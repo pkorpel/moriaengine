@@ -1,22 +1,21 @@
 using System;
 
 namespace SteamEngine.DIExperiment {
-	// A process-lifetime service. Its constructor takes validated settings and its dependencies.
-	// Construction must not do I/O; Init does the real work.
+	// A process-lifetime service. Its constructor takes its settings and dependencies and does no I/O;
+	// Init does the real work.
 	internal interface ICoreService : IDisposable {
 		void Init();
 	}
 
-	// A service's typed settings have a public parameterless constructor and defaults on their properties.
-	// Validate runs before any service is constructed, so it must not need another service.
+	// A service's typed settings: a public parameterless constructor and defaults on their properties.
+	// Validate checks the values alone, without any service.
 	internal interface ICoreSettings {
 		void Validate();
 	}
 
-	// Not a discovered service: the orchestrator needs it before any service, and the caller picks it (file or fake).
-	// Like a service, its constructor does no I/O; the orchestrator calls Load first and logs its failure.
+	// Where settings are read from and saved to.
 	internal interface IConfigStore {
-		// False means the configuration is missing; the host reads its defaults but starts no services.
+		// Returns false when there is no configuration yet; reads then return defaults.
 		bool Load();
 
 		// Stage missing keys, retaining existing values. The type needs a public parameterless constructor.
@@ -25,7 +24,7 @@ namespace SteamEngine.DIExperiment {
 
 		T Read<T>() where T : class, new() => (T) Read(typeof(T));
 
-		// Persist the staged configuration after every settings type has been validated.
+		// Writes the staged configuration.
 		void Save();
 	}
 }

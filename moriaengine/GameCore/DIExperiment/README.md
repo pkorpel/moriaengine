@@ -13,8 +13,11 @@ static singletons wired up by hand. Production startup does not use it yet.
 - **Configure everything before starting anything.** All settings are read and validated first, and every
   error is reported at once. Missing keys get their defaults and the INI is written once, only if everything
   succeeded. A missing INI is generated and startup stops so it can be reviewed.
+- **The logger comes first**, so every later error, including a broken configuration, is reported through it.
 - **Then start in dependency order.** Each service is constructed with its validated settings and its
   already-started dependencies, then `Init()` runs. If one fails, what has started is disposed in reverse.
+- **Several implementations** of one interface can be injected together as `IEnumerable<T>`. At least one
+  must exist; like a missing dependency, an empty collection fails when the dependency graph is built.
 - **No I/O in constructors**, so services and the config store are easy to replace in tests
   (`InMemoryConfigStore`, stub services).
 
