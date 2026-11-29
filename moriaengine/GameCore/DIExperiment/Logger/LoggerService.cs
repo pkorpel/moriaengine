@@ -27,6 +27,16 @@ namespace SteamEngine.DIExperiment {
 
 		internal string FilePath { get; private set; }
 
+		/// <summary>
+		/// Creates an initialized, file-less facade for legacy static code such as MultiData.Init().
+		/// It forwards to the static logger and owns no resources.
+		/// </summary>
+		internal static LoggerService CreateLegacyFacade() {
+			var facade = new LoggerService(LoggerConfiguration.Emergency);
+			facade.Init();
+			return facade;
+		}
+
 		/// <summary>Applies the settings once and opens a dedicated log file only when file logging is enabled.</summary>
 		public void Init() {
 			lock (gate) {

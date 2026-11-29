@@ -55,6 +55,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 		public void DiscoveryFindsConcreteServicesButExcludesOpenGenericTypes() {
 			var types = ServiceGraph.Discover(typeof(LoggerService).Assembly, typeof(ExampleCatalog).Assembly).ToArray();
 			Assert.Contains(typeof(LoggerService), types);
+			Assert.Contains(typeof(MultiDataService), types);
 			Assert.Contains(typeof(ExampleCatalog), types);
 			Assert.DoesNotContain(typeof(DependsOn<>), types);
 		}

@@ -206,6 +206,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			Assert.Equal(StartupResult.Running, host.Start(LoggerOnlyStore()));
 			Assert.IsType<FirstBackend<int>>(Assert.Single(host.Get<UsesBackends<int>>().Dependencies));
 			Assert.Throws<InvalidOperationException>(() => host.Get<SecondBackend<int>>());
+			Assert.Throws<InvalidOperationException>(() => host.Get<MultiDataService>());
 			Assert.Throws<InvalidOperationException>(() => host.Get<ExampleCatalog>());
 			// The mandatory logger is a service even though it is not represented by a graph plan.
 			Assert.Same(host.Get<ILogger>(), Assert.Single(host.Get<IEnumerable<ILogger>>()));

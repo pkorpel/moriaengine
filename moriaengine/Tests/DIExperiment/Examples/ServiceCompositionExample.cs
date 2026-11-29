@@ -17,11 +17,12 @@ namespace SteamEngine.Tests.DIExperiment.Examples {
 			// A fake store supplies only the settings needed by this composition.
 			var store = new InMemoryConfigStore();
 			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });
+			store.WriteDefaults(new MultiDataConfiguration { UseMultiItems = false });
 			store.WriteDefaults(new ExampleCatalogConfiguration { EntryCount = 5 });
 			store.WriteDefaults(new ExampleConfiguration { StartupMessage = "Starting with test configuration." });
 			store.WriteDefaults(new ExampleReportConfiguration());
 			// Tests opt into the types they need instead of scanning the test assembly.
-			return Run(store, [typeof(ExampleCatalog), typeof(ExampleConsumer), typeof(ExampleReport)]);
+			return Run(store, [typeof(MultiDataService), typeof(ExampleCatalog), typeof(ExampleConsumer), typeof(ExampleReport)]);
 		}
 
 		/// <summary>Shows runtime-style composition that explicitly discovers services in its assemblies.</summary>

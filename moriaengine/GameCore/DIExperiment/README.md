@@ -66,3 +66,9 @@ StartupResult result = host.Start(store); // Running, DefaultsWritten or Failed
 ```
 
 More examples are in `Tests/DIExperiment/Examples/`.
+
+## Migrating real systems
+
+`UoData/MultiDataService` is the first slice: a service with typed settings and an injected logger that
+calls `MultiData.Init` and `MultiData.Clear`. `MultiData` still loads and holds the data, and the rest of
+the engine keeps using `MultiData.GetByModel`.
