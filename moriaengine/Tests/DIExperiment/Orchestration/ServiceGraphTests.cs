@@ -2,111 +2,132 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using SteamEngine.DIExperiment;
-using SteamEngine.Tests.DIExperiment.Examples;
 using SteamEngine.Tests.Fixtures;
 using Xunit;
 using static SteamEngine.Tests.DIExperiment.Orchestration.GraphTestServices;
+using static SteamEngine.Tests.DIExperiment.Orchestration.OrchestratorTestServices;
 
 namespace SteamEngine.Tests.DIExperiment.Orchestration {
 	public sealed class ServiceGraphTests {
-		/// <summary>A dependency must precede its consumer even when the input order is reversed.</summary>
+		/// <summary>
+		/// Plans only the root's closure, dependencies before consumers whatever the input order.
+		/// Broken candidates outside the closure (a cycle, two constructors) are never inspected.
+		/// </summary>
 		[Fact]
-		public void OrdersDependenciesBeforeConsumers() {
-			// Supply the consumer first so the graph, not the input order, must put its dependency first.
-			var graph = Create(typeof(DependsOn<FirstBackend<int>>), typeof(FirstBackend<int>));
+		public void PlansOnlyTheRootClosureInDependencyOrder() {
+			var plan = Plan<Root<DependsOn<FirstBackend<int>>>>(
+				typeof(CycleA<int>), typeof(CycleB<int>), typeof(MultipleConstructors<int>), typeof(SecondBackend<int>),
+				typeof(DependsOn<FirstBackend<int>>), typeof(FirstBackend<int>));
 
-			Assert.Equal(new[] { typeof(FirstBackend<int>), typeof(DependsOn<FirstBackend<int>>) },
-				graph.Plans.Select(plan => plan.Type));
-		}
-
-		/// <summary>Every implementation in an enumerable is an edge that must precede its consumer.</summary>
-		[Fact]
-		public void OrdersEveryEnumerableDependencyBeforeItsConsumer() {
-			var graph = Create(typeof(UsesBackends<int>), typeof(FirstBackend<int>), typeof(SecondBackend<int>));
-			var order = graph.Plans.Select(plan => plan.Type).ToArray();
-
-			// Siblings may be in either order, but both must exist and precede the consumer.
-			Assert.Equal(3, order.Length);
-			Assert.Contains(typeof(FirstBackend<int>), order);
-			Assert.Contains(typeof(SecondBackend<int>), order);
-			Assert.Contains(typeof(UsesBackends<int>), order);
-			Assert.True(Array.IndexOf(order, typeof(FirstBackend<int>)) < Array.IndexOf(order, typeof(UsesBackends<int>)));
-			Assert.True(Array.IndexOf(order, typeof(SecondBackend<int>)) < Array.IndexOf(order, typeof(UsesBackends<int>)));
-		}
-
-		/// <summary>A collection with no implementation is a missing service, reported while planning.</summary>
-		[Fact]
-		public void RejectsEmptyEnumerables() {
-			var error = Assert.Throws<InvalidOperationException>(() => Create(typeof(UsesBackends<int>)));
-			Assert.Contains("(dependencies), but no service implements", error.Message);
+			Assert.Equal(new[] { typeof(FirstBackend<int>), typeof(DependsOn<FirstBackend<int>>) }, plan);
 		}
 
 		/// <summary>Shared settings are loaded once, while logger settings remain part of phase zero.</summary>
 		[Fact]
-		public void ListsEachServiceSettingsTypeOnceAndLeavesLoggerToPhaseZero() {
-			var graph = Create(typeof(NeedsSettings<int>), typeof(NeedsSettings<string>), typeof(LoggerService));
+		public void ListsEachClosureSettingsTypeOnceAndLeavesLoggerToPhaseZero() {
+			var plan = Create(typeof(NeedsSettings<int>), typeof(NeedsSettings<string>), typeof(LoggerService))
+				.PlanFor(typeof(Root<NeedsSettings<int>, NeedsSettings<string>>), allCandidates: false);
 
-			Assert.Equal(new[] { typeof(SharedSettings) }, graph.SettingsTypes);
-			Assert.DoesNotContain(graph.Plans, plan => plan.Type == typeof(LoggerService));
+			Assert.Equal(new[] { typeof(SharedSettings) }, plan.SettingsTypes);
+			Assert.DoesNotContain(plan.Services, service => service.Type == typeof(LoggerService));
 		}
 
-		/// <summary>Explicit scanning finds real services without picking up open generic test types.</summary>
-		[Fact]
-		public void DiscoveryFindsConcreteServicesButExcludesOpenGenericTypes() {
-			var types = ServiceGraph.Discover(typeof(LoggerService).Assembly, typeof(ExampleCatalog).Assembly).ToArray();
-			Assert.Contains(typeof(LoggerService), types);
-			Assert.Contains(typeof(MultiDataService), types);
-			Assert.Contains(typeof(ExampleCatalog), types);
-			Assert.DoesNotContain(typeof(DependsOn<>), types);
+		/// <summary>Only an external collection replaces the candidate list; the logger can supply its own collection.</summary>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void PlansCollectionsFromCandidatesOrAnExplicitCollection(bool supplyCollection) {
+			var logger = new RecordingLogger();
+			var external = new ExternalBackend();
+			IEnumerable<IBackend> collection = new[] { external };
+			var graph = new ServiceGraph(
+				[typeof(UsesBackends<int>), typeof(SecondBackend<int>), typeof(FirstBackend<int>)],
+				logger, [supplyCollection ? collection : external]);
+
+			var plan = graph.PlanFor(typeof(Root<UsesBackends<int>, IEnumerable<ILogger>>), allCandidates: false);
+			var consumer = plan.Services.Single(service => service.Type == typeof(UsesBackends<int>));
+			if (supplyCollection) {
+				Assert.Same(collection, Assert.IsType<InstanceDependency>(Assert.Single(consumer.Arguments)).Value);
+				Assert.Single(plan.Services);
+			} else {
+				var dependencies = Assert.IsType<CollectionDependency>(Assert.Single(consumer.Arguments));
+				Assert.False(dependencies.IncludesLogger);
+				Assert.Equal(new[] { typeof(SecondBackend<int>), typeof(FirstBackend<int>) }, dependencies.Services);
+				Assert.Equal(dependencies.Services.Append(typeof(UsesBackends<int>)),
+					plan.Services.Select(service => service.Type));
+			}
+			var loggers = Assert.IsType<CollectionDependency>(plan.Root.Arguments[1]);
+			Assert.True(loggers.IncludesLogger);
+			Assert.Empty(loggers.Services);
 		}
 
-		/// <summary>A missing single dependency is reported while planning rather than during startup.</summary>
+		/// <summary>A supplied single dependency takes precedence and stops traversal into candidate services.</summary>
 		[Fact]
-		public void RejectsMissingDependencies() {
-			var error = Assert.Throws<InvalidOperationException>(() => Create(typeof(DependsOn<string>)));
-			Assert.Contains("which no service implements", error.Message);
-		}
-
-		/// <summary>A singular dependency with multiple implementations requires an explicit choice.</summary>
-		[Fact]
-		public void RejectsAmbiguousDependencies() {
-			var error = Assert.Throws<InvalidOperationException>(() =>
-				Create(typeof(DependsOn<IBackend>), typeof(FirstBackend<int>), typeof(SecondBackend<int>)));
-			Assert.Contains("more than one service", error.Message);
-		}
-
-		/// <summary>An explicit single dependency avoids an ambiguity among service types.</summary>
-		[Fact]
-		public void ExternalDependencyAvoidsAmbiguity() {
+		public void ExternalDependencyStopsTraversal() {
+			var external = new ExternalBackend();
 			var graph = new ServiceGraph(
 				[typeof(DependsOn<IBackend>), typeof(FirstBackend<int>), typeof(SecondBackend<int>)],
-				new RecordingLogger(), [new ExternalBackend()]);
+				new RecordingLogger(), [external]);
 
-			Assert.Equal(3, graph.Plans.Count);
+			var plan = graph.PlanFor(typeof(Root<DependsOn<IBackend>>), allCandidates: false);
+			var consumer = Assert.Single(plan.Services);
+			Assert.Equal(typeof(DependsOn<IBackend>), consumer.Type);
+			Assert.Same(external, Assert.IsType<InstanceDependency>(Assert.Single(consumer.Arguments)).Value);
 		}
 
-		/// <summary>The graph detects cycles between ordinary constructor dependencies.</summary>
+		/// <summary>A missing single dependency or empty collection fails during planning.</summary>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void RejectsMissingDependencies(bool collection) {
+			var error = Assert.Throws<InvalidOperationException>(() => {
+				if (collection) Plan<Root<UsesBackends<int>>>(typeof(UsesBackends<int>));
+				else Plan<Root<DependsOn<string>>>(typeof(DependsOn<string>));
+			});
+			Assert.Contains(collection ? "(dependencies), but no service implements" : "which no service implements",
+				error.Message);
+		}
+
+		/// <summary>A singular dependency with several matching candidates or externals requires an explicit choice.</summary>
 		[Fact]
-		public void RejectsCycles() {
-			var error = Assert.Throws<InvalidOperationException>(() => Create(typeof(CycleA<int>), typeof(CycleB<int>)));
+		public void RejectsAmbiguousDependencies() {
+			var services = Assert.Throws<InvalidOperationException>(() => Plan<Root<DependsOn<IBackend>>>(
+				typeof(DependsOn<IBackend>), typeof(FirstBackend<int>), typeof(SecondBackend<int>)));
+			Assert.Contains("more than one of the services", services.Message);
+
+			var externals = Assert.Throws<InvalidOperationException>(() =>
+				new ServiceGraph([], new RecordingLogger(), [new ExternalBackend(), new ExternalBackend()])
+					.PlanFor(typeof(Root<IBackend>), allCandidates: false));
+			Assert.Contains("more than one of the externals", externals.Message);
+		}
+
+		/// <summary>The graph detects cycles through single dependencies or collections containing the consumer.</summary>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void RejectsCycles(bool throughCollection) {
+			var error = Assert.Throws<InvalidOperationException>(() => {
+				if (throughCollection) Plan<Root<EnumerableCycle<int>>>(typeof(EnumerableCycle<int>));
+				else Plan<Root<CycleA<int>>>(typeof(CycleA<int>), typeof(CycleB<int>));
+			});
 			Assert.Contains("Dependency cycle", error.Message);
 		}
 
-		/// <summary>A service depending on a collection containing itself is also a cycle.</summary>
+		/// <summary>Planning rejects a needed service with no unique constructor, and a root that is itself a service.</summary>
 		[Fact]
-		public void RejectsCyclesThroughEnumerableDependencies() {
-			var error = Assert.Throws<InvalidOperationException>(() => Create(typeof(EnumerableCycle<int>)));
-			Assert.Contains("Dependency cycle", error.Message);
+		public void RejectsServicesWithMultipleConstructorsAndServiceRoots() {
+			var constructors = Assert.Throws<ArgumentException>(() =>
+				Plan<Root<MultipleConstructors<int>>>(typeof(MultipleConstructors<int>)));
+			Assert.Contains("exactly one constructor", constructors.Message);
+
+			var root = Assert.Throws<ArgumentException>(() => Plan<FirstBackend<int>>(typeof(FirstBackend<int>)));
+			Assert.Contains("not a root", root.Message);
 		}
 
-		/// <summary>Planning rejects a service when it cannot choose a unique constructor.</summary>
-		[Fact]
-		public void RejectsServicesWithMultipleConstructors() {
-			var error = Assert.Throws<ArgumentException>(() => Create(typeof(MultipleConstructors<int>)));
-			Assert.Contains("exactly one constructor", error.Message);
-		}
+		private static ServiceGraph Create(params Type[] candidates) => new(candidates, new RecordingLogger(), []);
 
-		private static ServiceGraph Create(params Type[] types) => new(types, new RecordingLogger(), []);
+		private static IReadOnlyList<Type> Plan<TRoot>(params Type[] candidates) =>
+			Create(candidates).PlanFor(typeof(TRoot), allCandidates: false).Services.Select(service => service.Type).ToList();
 
 		private sealed class SharedSettings : ICoreSettings {
 			public void Validate() { }

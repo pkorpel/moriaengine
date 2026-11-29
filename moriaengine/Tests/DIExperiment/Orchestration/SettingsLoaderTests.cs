@@ -14,20 +14,17 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			this.output = output;
 		}
 
-		/// <summary>Valid settings are returned by identity; a new configuration still stops for review.</summary>
-		[Theory]
-		[InlineData(false)]
-		[InlineData(true)]
-		public void ReadsAndValidatesSettingsAndStopsOnlyForNewConfiguration(bool existingConfiguration) {
+		/// <summary>Valid settings are returned by identity with no errors.</summary>
+		[Fact]
+		public void ReadsAndValidatesSettings() {
 			var store = new InMemoryConfigStore();
 			var value = new ValidSettings();
 			store.WriteDefaults(value);
 			store.Load();
 			var settings = new Dictionary<Type, object>();
 
-			var result = SettingsLoader.Load(store, [typeof(ValidSettings)], settings, new RecordingLogger(), existingConfiguration);
+			Assert.Empty(SettingsLoader.Load(store, [typeof(ValidSettings)], settings, new RecordingLogger()));
 
-			Assert.Equal(existingConfiguration ? StartupResult.Running : StartupResult.DefaultsWritten, result);
 			Assert.Same(value, settings[typeof(ValidSettings)]);
 			Assert.Equal(1, value.ValidationCount);
 		}
@@ -45,9 +42,9 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			var logger = new RecordingLogger();
 
 			// A bad value must not hide errors in the settings read after it.
-			var result = SettingsLoader.Load(store, [typeof(InvalidSettings), typeof(ValidSettings)], settings, logger, true);
+			var errors = SettingsLoader.Load(store, [typeof(InvalidSettings), typeof(ValidSettings)], settings, logger);
 
-			Assert.Equal(StartupResult.Failed, result);
+			Assert.Equal(isSEException ? "InvalidSettings" : "InvalidSettings.Validate", Assert.Single(errors).Source);
 			Assert.Equal(new[] { "store.read InvalidSettings", "store.read ValidSettings" }, trace.Events);
 			Assert.Single(settings);
 			Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Error && entry.Display.Contains("invalid settings"));

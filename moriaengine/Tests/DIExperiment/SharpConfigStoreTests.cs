@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.ComponentModel;
 using System.IO;
 using SharpConfig;
@@ -40,141 +39,48 @@ namespace SteamEngine.Tests.DIExperiment {
 			return store;
 		}
 
-		/// <summary>Reading a partial section preserves existing values and supplies missing defaults immediately.</summary>
-		[Fact]
-		public void ReadCompletesPartialSettingsWithoutASecondPass() {
-			using var folder = new TempDirectory();
-			string path = Path.Combine(folder.Path, "steamengine.ini");
-			File.WriteAllText(path, "[files]\nlogPath=custom/logs\n");
-			var store = Loaded(path);
-
-			// A partial section must produce usable settings immediately, not a null retry signal.
-			Assert.Equal(new LoggerConfiguration { LogPath = "custom/logs" }, store.Read<LoggerConfiguration>());
-		}
-
-		/// <summary>An existing INI can gain a whole section without preventing its consumer from starting.</summary>
-		[Theory]
-		[InlineData("")]
-		[InlineData("[unrelated]\nkey=value\n")]
-		public void ExistingIniIsCompletedAndStartupContinues(string content) {
-			using var folder = new TempDirectory();
-			string path = Path.Combine(folder.Path, "steamengine.ini");
-			File.WriteAllText(path, content);
-			var events = new List<string>();
-			using var host = new CoreServiceOrchestrator([typeof(ConfigProbe<MulSettings>)], events);
-
-			Assert.Equal(StartupResult.Running, host.Start(new SharpConfigStore(path)));
-			Assert.Equal(new[] { "init" }, events);
-			Assert.Equal(new MulSettings(), host.Get<ConfigProbe<MulSettings>>().Settings);
-		}
-
-		/// <summary>A missing INI is generated for review without starting services; its next boot can run.</summary>
-		[Fact]
-		public void MissingIniIsGeneratedAndStopsOnlyItsFirstStartup() {
-			using var folder = new TempDirectory();
-			string path = Path.Combine(folder.Path, "steamengine.ini");
-			var events = new List<string>();
-
-			// First boot generates the file but starts no consumer.
-			using (var firstHost = new CoreServiceOrchestrator([typeof(ConfigProbe<MulSettings>)], events)) {
-				Assert.Equal(StartupResult.DefaultsWritten, firstHost.Start(new SharpConfigStore(path)));
-				Assert.Empty(events);
-			}
-
-			// The generated file is an existing configuration on the next boot.
-			using var secondHost = new CoreServiceOrchestrator([typeof(ConfigProbe<MulSettings>)], events);
-			Assert.Equal(StartupResult.Running, secondHost.Start(new SharpConfigStore(path)));
-			Assert.Equal(new[] { "init" }, events);
-		}
-
-		/// <summary>A failed final write prevents services from starting and cleans up its temporary file.</summary>
-		[Fact]
-		public void FailedSaveStopsStartup() {
-			using var folder = new TempDirectory();
-			string path = Path.Combine(folder.Path, "steamengine.ini");
-			Directory.CreateDirectory(path);
-			var events = new List<string>();
-			using var host = new CoreServiceOrchestrator([typeof(ConfigProbe<MulSettings>)], events);
-
-			Assert.Equal(StartupResult.Failed, host.Start(new SharpConfigStore(path)));
-			Assert.Empty(events);
-			Assert.Single(Directory.EnumerateFileSystemEntries(folder.Path));
-		}
-
-		[IniSection("invalid")]
-		internal sealed class InvalidSettings : ICoreSettings {
-			[Description("A setting that fails validation")]
-			public int value { get; init; }
-
-			public void Validate() => throw new InvalidOperationException("Invalid settings.");
-		}
-
-		/// <summary>Syntax, conversion, and validation failures stop startup without creating or changing the INI.</summary>
-		[Theory]
-		[InlineData(null, typeof(ConfigProbe<InvalidSettings>))]
-		[InlineData("[unrelated]\nkey=value\n", typeof(ConfigProbe<InvalidSettings>))]
-		[InlineData("[broken", typeof(ConfigProbe<ModelSettings>))]
-		[InlineData("[scripts]\ndefaultItemModel=not-a-number\n", typeof(ConfigProbe<ModelSettings>))]
-		public void FailedConfigurationStopsStartupWithoutWriting(string content, Type failing) {
-			using var folder = new TempDirectory();
-			string path = Path.Combine(folder.Path, "steamengine.ini");
-			if (content != null) File.WriteAllText(path, content);
-			var events = new List<string>();
-			// MulSettings has defaults to stage, so a premature write would be visible.
-			using (var host = new CoreServiceOrchestrator([typeof(ConfigProbe<MulSettings>), failing], events)) {
-				Assert.Equal(StartupResult.Failed, host.Start(new SharpConfigStore(path)));
-				Assert.Empty(events);
-			}
-			if (content == null) Assert.False(File.Exists(path));
-			else Assert.Equal(content, File.ReadAllText(path));
-
-			// A retry after the failure must still stop for review when no INI existed before.
-			if (failing == typeof(ConfigProbe<InvalidSettings>)) {
-				using var retry = new CoreServiceOrchestrator([typeof(ConfigProbe<MulSettings>)], events);
-				var expected = content == null ? StartupResult.DefaultsWritten : StartupResult.Running;
-				Assert.Equal(expected, retry.Start(new SharpConfigStore(path)));
-			}
-		}
-
-		internal sealed class ConfigProbe<T>(T settings, List<string> events) : ICoreService where T : ICoreSettings {
-			internal T Settings => settings;
-			public void Init() => events.Add("init");
-			public void Dispose() => events.Add("dispose");
-		}
-
 		/// <summary>Syntax errors name the file and line; conversion errors name the file, section, and value.</summary>
 		[Theory]
-		[InlineData("[files]\nmulPath=x\n[broken\n", new[] { "steamengine.ini, 3" })]
-		[InlineData("[text]\ndefaultLanguage=unknown\n", new[] { "[text]", "unknown" })]
-		public void ErrorsReportWhereTheyAre(string content, string[] expected) {
+		[InlineData("[files]\nmulPath=x\n[broken\n", typeof(LanguageSettings), new[] { "steamengine.ini, 3" })]
+		[InlineData("[text]\ndefaultLanguage=unknown\n", typeof(LanguageSettings), new[] { "[text]", "unknown" })]
+		[InlineData("[scripts]\ndefaultItemModel=not-a-number\n", typeof(ModelSettings), new[] { "[scripts]", "not-a-number" })]
+		public void ErrorsReportWhereTheyAreWithoutWriting(string content, Type type, string[] expected) {
 			using var folder = new TempDirectory();
 			string path = Path.Combine(folder.Path, "steamengine.ini");
 			File.WriteAllText(path, content);
 			IConfigStore store = new SharpConfigStore(path);
 			var error = Assert.Throws<SEException>(() => {
 				store.Load();
-				store.Read<LanguageSettings>();
+				store.Read<MulSettings>();
+				store.Read(type);
 			});
 			string message = error.NiceMessage.RawString + " " + error.InnerException?.Message;
 			Assert.Contains(path, message);
 			foreach (string fragment in expected) Assert.Contains(fragment, message);
+			Assert.Equal(content, File.ReadAllText(path));
 		}
 
-		/// <summary>A new file gains described defaults from several settings types only when saved.</summary>
-		[Fact]
-		public void MissingFileWritesDescribedDefaultsFromSeveralTypesIntoOneSection() {
+		/// <summary>Missing or existing files gain described defaults only when saved.</summary>
+		[Theory]
+		[InlineData(null)]
+		[InlineData("")]
+		[InlineData("[unrelated]\nkey=value\n")]
+		public void WritesDescribedDefaultsFromSeveralTypesIntoOneSection(string content) {
 			using var folder = new TempDirectory();
 			string path = Path.Combine(folder.Path, "steamengine.ini");
 			IConfigStore store = new SharpConfigStore(path);
-			Assert.False(store.Load());
+			if (content != null) File.WriteAllText(path, content);
+			Assert.Equal(content != null, store.Load());
 
 			Assert.Equal(new LoggerConfiguration(), store.Read<LoggerConfiguration>());
 			Assert.Equal(new MulSettings(), store.Read<MulSettings>());
-			Assert.False(File.Exists(path));
+			if (content == null) Assert.False(File.Exists(path));
+			else Assert.Equal(content, File.ReadAllText(path));
 			store.Save();
 
 			var ini = Configuration.LoadFromFile(path);
-			Assert.Single(ini);
+			if (content == "[unrelated]\nkey=value\n") Assert.Equal("value", ini["unrelated"]["key"].StringValue);
+			else Assert.Single(ini);
 			Assert.Equal("Path to the log files", ini["files"]["LogPath"].PreComment);
 			Assert.Equal("Whether to log console output to a file", ini["files"]["LogToFiles"].PreComment);
 			Assert.Equal("Path to the mul files", ini["files"]["mulPath"].PreComment);

@@ -23,7 +23,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			var sink = new RecordingLogger();
 			using var logger = new LoggerService(LoggerConfiguration.Emergency, sink);
 
-			Assert.True(LoggerBootstrap.Initialize(store, logger, out bool existingConfiguration));
+			Assert.Null(LoggerBootstrap.Initialize(store, logger, out bool existingConfiguration));
 			Assert.True(existingConfiguration);
 			Assert.Same(configuration, logger.Settings);
 			((ILogger) logger).WriteLine("Configured logger is ready.");
@@ -43,7 +43,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			var sink = new RecordingLogger();
 			using var logger = new LoggerService(LoggerConfiguration.Emergency, sink);
 
-			Assert.False(LoggerBootstrap.Initialize(new SharpConfigStore(path), logger, out _));
+			Assert.Equal(nameof(LoggerConfiguration), LoggerBootstrap.Initialize(new SharpConfigStore(path), logger, out _).Source);
 			Assert.Same(LoggerConfiguration.Emergency, logger.Settings);
 			Assert.Contains("emergency configuration", sink.Entries[0].Display);
 			Assert.Equal(LogKind.Error, sink.Entries[1].Kind);
@@ -67,7 +67,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			var sink = new RecordingLogger();
 			using var logger = new LoggerService(LoggerConfiguration.Emergency, sink);
 
-			Assert.False(LoggerBootstrap.Initialize(store, logger, out _));
+			Assert.Equal("LoggerService.Init", LoggerBootstrap.Initialize(store, logger, out _).Source);
 			Assert.Same(LoggerConfiguration.Emergency, logger.Settings);
 			Assert.Contains(sink.Entries, entry => entry.Kind == LogKind.Warning && entry.Display.Contains("emergency configuration"));
 			Assert.Contains(sink.Entries, entry => entry.Kind == LogKind.Error && entry.Display.Contains(folder.Path));

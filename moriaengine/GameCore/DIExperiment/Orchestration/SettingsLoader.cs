@@ -5,12 +5,12 @@ using SteamEngine.Common;
 namespace SteamEngine.DIExperiment {
 	internal static class SettingsLoader {
 		/// <summary>
-		/// Reads and validates service settings, reporting all errors, then saves any staged defaults once.
-		/// Startup stops if any setting is invalid, the save fails, or the configuration did not exist before.
+		/// Reads and validates service settings, then saves any staged defaults once.
+		/// Returns every error (also logged); nothing is saved unless the list is empty.
 		/// </summary>
-		internal static StartupResult Load(IConfigStore store, IEnumerable<Type> types, IDictionary<Type, object> settings,
-			ILogger logger, bool existingConfiguration) {
-			bool invalid = false;
+		internal static IReadOnlyList<StartupError> Load(IConfigStore store, IEnumerable<Type> types,
+			IDictionary<Type, object> settings, ILogger logger) {
+			var errors = new List<StartupError>();
 			// Continue after an error so every invalid setting is reported in one pass.
 			foreach (var type in types) {
 				try {
@@ -20,23 +20,25 @@ namespace SteamEngine.DIExperiment {
 				} catch (Exception ex) when (StartupException.Unwrap(ex) is SEException see) {
 					// Preserve any file and line information already attached to the SEException.
 					logger.WriteError(see);
-					invalid = true;
+					errors.Add(new StartupError(type.Name, see));
 				} catch (Exception ex) {
-					logger.WriteError($"{type.Name}.{nameof(ICoreSettings.Validate)}", StartupException.Unwrap(ex));
-					invalid = true;
+					string source = $"{type.Name}.{nameof(ICoreSettings.Validate)}";
+					ex = StartupException.Unwrap(ex);
+					logger.WriteError(source, ex);
+					errors.Add(new StartupError(source, ex));
 				}
 			}
-			if (invalid) return StartupResult.Failed;
+			if (errors.Count > 0) return errors;
 
 			// Nothing is written unless every setting is valid.
 			try {
 				store.Save();
 			} catch (Exception ex) {
-				logger.WriteError(StartupException.Unwrap(ex));
-				return StartupResult.Failed;
+				ex = StartupException.Unwrap(ex);
+				logger.WriteError(ex);
+				errors.Add(new StartupError($"{nameof(IConfigStore)}.{nameof(IConfigStore.Save)}", ex));
 			}
-			// A newly generated configuration is reviewed before the next boot.
-			return existingConfiguration ? StartupResult.Running : StartupResult.DefaultsWritten;
+			return errors;
 		}
 	}
 }
