@@ -2460,29 +2460,28 @@ namespace SteamEngine.CompiledScripts {
 
 		}
 
-		/// <summary>#1558 - the step's default checks, after the @denyStep handlers (the holds: freeze, paralysis, vine...):
-		/// #779 Sphere's fatigue/overload refusal, then the terrain (base, which finds the destination), then what stands
-		/// on the destination - a house's doorstep, a dragon's fire cage, #767 another character (Sphere's shove for players,
-		/// a hard block for NPCs). A GM (CanMoveEverywhere) gets the terrain's z and nothing else, as before.</summary>
+		/// <summary>The character's step checks, after the @denyStep handlers (the holds): Sphere's fatigue and overload
+		/// (MovementStamina), then what stands at the destination - a house's doorstep, a dragon's fire cage, another
+		/// character (CharacterCollision: Sphere's shove for players, a hard block for NPCs). A CanMoveEverywhere mover
+		/// passes all of them.</summary>
 		public override TriggerResult On_DenyStep(DenyStepArgs args) {
-			if (!args.CanMoveEverywhere && !MovementStamina.CheckCanMove(this)) {
+			if (args.CanMoveEverywhere) {
+				return TriggerResult.Continue;
+			}
+			if (!MovementStamina.CheckCanMove(this)) {
 				args.Result = DenyResultMessages.Deny_NoMessage;
 				return TriggerResult.Cancel;
 			}
-			TriggerResult result = base.On_DenyStep(args);
-			if ((result == TriggerResult.Cancel) || !args.Result.Allow || args.CanMoveEverywhere) {
-				return result;
-			}
 			Map map = this.GetMap();
 			Point4D to = args.Destination;
-			if (HouseDoorstep.Refuses(this, map, to.X, to.Y, to.Z)) { //a house's doorstep tile, i_duch_dlazba
+			if (HouseDoorstep.Refuses(this, map, to.X, to.Y, to.Z)) {
 				if (this is Player) {
 					this.SysMessage(HouseDoorstep.Refused);
 				}
 				args.Result = DenyResultMessages.Deny_NoMessage;
 				return TriggerResult.Cancel;
 			}
-			if (DragonCage.Refuses(this, to.X, to.Y, this.M) || !CharacterCollision.CheckStep(this, map, to.X, to.Y, to.Z)) { //#1022 a dragon's fire cage
+			if (DragonCage.Refuses(this, to.X, to.Y, this.M) || !CharacterCollision.CheckStep(this, map, to.X, to.Y, to.Z)) {
 				args.Result = DenyResultMessages.Deny_NoMessage;
 				return TriggerResult.Cancel;
 			}
@@ -2507,14 +2506,6 @@ namespace SteamEngine.CompiledScripts {
 				Arena.OnStep(player, item); //#1116 - the arena's exit gate
 				Q017.OnStep(player, item); //#1268 - Terlak's entry and exit gates
 			}
-		}
-
-		/// <summary>#1558 - whether something holds this character in place: its @denyStep handlers (the plugins and trigger
-		/// groups - a GM's freeze, paralysis, a vine, a looter's hold...) refuse a step, asked without taking one. The
-		/// step's own checks (stamina, terrain, collision, regions) aren't asked.</summary>
-		public bool IsHeld(bool running) {
-			DenyStepArgs args = new DenyStepArgs(this, this.Direction, running);
-			return (this.TryCancellableTrigger(TriggerKey.denyStep, args) == TriggerResult.Cancel) || !args.Result.Allow;
 		}
 
 		/// <summary>#1558 - after a step was taken (was On_StepTaken, #1414). #779 walking stamina drain and the rest; not
@@ -2719,13 +2710,18 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>#1558 - the one rule for GMs and hostile effects (pkorpel's decision): a GM never receives a hostile skill,
-		/// spell or ability effect from anyone but themselves. Asked where such effects land - all damage (On_DenyDamage), a
-		/// swing at them (On_DenySwing), a harmful spell's effect (On_SpellEffect), paralysis
-		/// (ParalyzeEffectPluginDef.Paralyze), the strangler vine's hold, a warcry and a voodoo curse - so those effects need
-		/// no GM checks of their own. "GM" is IsGM until a real GM-mode flag exists (#1582).</summary>
+		/// <summary>The one rule for GMs and hostile effects (#1558): a GM receives no hostile skill, spell or ability effect
+		/// from a source of a lower plevel, nor from one that isn't a character (a trap, lava). Themselves and a GM of the same
+		/// or a higher plevel can affect them. Asked where such effects land - all damage (On_DenyDamage), a swing at them
+		/// (On_DenySwing), a harmful spell's effect (On_SpellEffect), paralysis (ParalyzeEffectPluginDef.Paralyze), the
+		/// strangler vine's hold, a warcry and a voodoo curse - so those effects need no GM checks of their own. "GM" is IsGM
+		/// until a real GM-mode flag exists (#1582).</summary>
 		public virtual bool IsImmuneToHostileEffects(Thing source) {
-			return this.IsGM && !ReferenceEquals(source, this);
+			if (!this.IsGM) {
+				return false;
+			}
+			AbstractCharacter attacker = source as AbstractCharacter;
+			return (attacker == null) || (attacker.Plevel < this.Plevel);
 		}
 
 		//method: On_DClick
@@ -3445,16 +3441,23 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>#941 - Sphere's macro: the first door within 4 tiles, open ones too, used without a touch test. #1558 - used
-		/// by a double click like any other (only the reach test skipped), so a door's denies (its key, a quest's handler) apply.
-		/// 0.99z8's macro bypassed the item's @UserDClick, but there a scripted door was another type, which the macro skipped.</summary>
+		/// <summary>The client's OpenDoor macro: a double click on the nearest door within 4 tiles (Door.IsMacroDoor, open
+		/// ones too), with every check a double click has, its reach included.</summary>
 		public override void On_OpenDoorMacro() {
+			Door nearest = null;
+			int nearestDistance = int.MaxValue;
 			foreach (AbstractItem found in this.GetMap().GetItemsInRange(this.X, this.Y, 4)) {
 				Door door = found as Door;
 				if ((door != null) && door.IsMacroDoor) {
-					door.Trigger_DClick(this, true);
-					return;
+					int distance = Point2D.GetSimpleDistance(this, door);
+					if (distance < nearestDistance) {
+						nearest = door;
+						nearestDistance = distance;
+					}
 				}
+			}
+			if (nearest != null) {
+				nearest.Trigger_DClick(this);
 			}
 		}
 
@@ -3473,22 +3476,6 @@ namespace SteamEngine.CompiledScripts {
 				}
 				return EmptyReadOnlyGenericCollection<AbstractCharacter>.instance;
 			}
-		}
-
-		/// <summary>#483/#486 - the character's part of a dispel: a summoned creature goes whole. Its dispellable effects
-		/// (book-sourced, EffectDurationPlugin.Dispellable; not potion effects) end in their own On_Dispell, which the
-		/// @dispell raised just before this reaches (#1558 - this used to call them a second time).</summary>
-		public virtual void On_Dispell(SpellEffectArgs spellEffectArgs) {
-			// #485's own summon-pet infrastructure tags its creatures specifically so this check
-			// could be added once this method actually did something - dispelling a summoned
-			// creature removes the whole creature, not just a buff on it.
-			if (SummonSpellDef.IsSummonedCreature(this)) {
-				this.Delete();
-				return;
-			}
-
-			//#1558 - the dispellable effects themselves end through @dispell, which DispellDef.Trigger_Dispell raises on this
-			//character before this: it reaches each EffectDurationPlugin's own On_Dispell
 		}
 	}
 

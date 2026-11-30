@@ -8,7 +8,7 @@ A step is a deny chain, then the move, then notifications (#1558, the `@denyX` /
 [the trigger architecture](../02-engine-core/trigger-system-architecture.md)):
 
 1. `@denyStep` on the mover (`DenyStepArgs`: direction, running, `CanMoveEverywhere`). Its handlers are the holds, plugins
-   that refuse: paralysis, a cast under Standcast (#1386), a GM's `.freeze` `GmFreezePlugin`, Sphere's flag_immobile
+   that refuse: paralysis, a cast under Standcast (#1386), a GM's `.freeze` (the `E_GmFreeze` trigger group), Sphere's flag_immobile
    `ImmobilePlugin`, a looter's hold `LootHoldPlugin`, a strangler vine's `EntangledPlugin`/`VineHoldPlugin` (#1409; was
    `@denyMove`). With several, the newest answers first and its line shows. As in Sphere they come before the terrain,
    so a held character never shoves anyone. They are asked for GMs too, but the hostile ones (paralysis, the vine) never
@@ -31,7 +31,6 @@ A step is a deny chain, then the move, then notifications (#1558, the `@denyX` /
    footprint on the tile left (it ran before the move until #1558).
 7. `On_RegionChanged` when the region changed.
 
-`Character.IsHeld(running)` asks only the `@denyStep` handlers, without taking a step (what a hold check needs).
 
 A refused player step sends the move-rejection packet (0x21), so the client snaps back.
 

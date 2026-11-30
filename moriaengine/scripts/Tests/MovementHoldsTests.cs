@@ -7,6 +7,13 @@ namespace SteamEngine.CompiledScripts {
 	public static class MovementHoldsTests {
 		private static NPC vine;
 
+		/// <summary>Whether the character's @denyStep handlers (the holds) refuse a step, asked without taking one.</summary>
+		internal static bool IsHeld(Character ch) {
+			DenyStepArgs args = new DenyStepArgs(ch, ch.Direction, false);
+			ch.TryCancellableTrigger(TriggerKey.denyStep, args);
+			return !args.Result.Allow;
+		}
+
 		private static void Check(string name, bool ok) {
 			Console.WriteLine("HOLDS_CHECK: " + name + "=" + ok);
 		}
@@ -18,15 +25,15 @@ namespace SteamEngine.CompiledScripts {
 			VerificationTestUtils.CleanupNearbyNpcs(self, 10);
 			self.Stam = self.MaxStam;
 			self.Direction = Direction.East;
-			GmFreezePlugin.Freeze(self, true);
-			Check("frozenIsAPlugin", (self.GetPlugin(GmFreezePlugin.key) is GmFreezePlugin) && GmTools.IsFrozen(self) && self.IsHeld(false));
+			E_GmFreeze.Freeze(self, true);
+			Check("frozenHolds", GmTools.IsFrozen(self) && MovementHoldsTests.IsHeld(self));
 			Console.WriteLine("HOLDS_FROZEN");
 		}
 
 		[SteamFunction]
 		public static void TestHoldsUnfreeze(Character self) {
-			GmFreezePlugin.Freeze(self, false);
-			Check("unfrozen", !GmTools.IsFrozen(self) && !self.IsHeld(false));
+			E_GmFreeze.Freeze(self, false);
+			Check("unfrozen", !GmTools.IsFrozen(self) && !MovementHoldsTests.IsHeld(self));
 			self.Stam = self.MaxStam;
 			Console.WriteLine("HOLDS_UNFROZEN");
 		}
@@ -34,14 +41,14 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestHoldsOthers(Character self) {
 			ImmobilePlugin.Set(self, true);
-			bool immobile = self.IsHeld(false) && MysticMind.CheckCanMove(self) == false;
+			bool immobile = MovementHoldsTests.IsHeld(self) && MysticMind.CheckCanMove(self) == false;
 			ImmobilePlugin.Set(self, false);
-			Check("immobile", immobile && !self.IsHeld(false) && !ImmobilePlugin.IsImmobile(self));
+			Check("immobile", immobile && !MovementHoldsTests.IsHeld(self) && !ImmobilePlugin.IsImmobile(self));
 
 			LootHoldPlugin.Extend(self, 0.5);
 			LootHoldPlugin.Extend(self, 0.5); //a second pick adds
 			LootHoldPlugin hold = self.GetPlugin(LootHoldPlugin.key) as LootHoldPlugin;
-			Check("lootHeld", (hold != null) && (hold.Timer > 0.8) && self.IsHeld(false) && !CorpseLooting.CheckCanMove(self));
+			Check("lootHeld", (hold != null) && (hold.Timer > 0.8) && MovementHoldsTests.IsHeld(self) && !CorpseLooting.CheckCanMove(self));
 
 			//a strangler vine on the player's tile
 			StranglerVineAbilityDef def = (StranglerVineAbilityDef) AbstractScript.GetByDefname("a_tevent_e_ovinovac");
@@ -52,7 +59,7 @@ namespace SteamEngine.CompiledScripts {
 			vine.SetRealAbilityPoints(def, 1);
 			MonsterSpecialAttacks.TryEntangle(vine, self);
 			VineHoldPlugin vineHold = vine.GetPlugin(VineHoldPlugin.key) as VineHoldPlugin;
-			Check("entangled", (vineHold != null) && (self.GetPlugin(EntangledPlugin.key) is EntangledPlugin) && vine.IsHeld(false));
+			Check("entangled", (vineHold != null) && (self.GetPlugin(EntangledPlugin.key) is EntangledPlugin) && MovementHoldsTests.IsHeld(vine));
 			Console.WriteLine("HOLDS_OTHERS");
 		}
 
@@ -61,7 +68,7 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestHoldsAfter(Character self) {
 			Check("lootHoldRanOut", !LootHoldPlugin.IsHeld(self));
-			Check("entangledHolds", self.IsHeld(false));
+			Check("entangledHolds", MovementHoldsTests.IsHeld(self));
 			int swings = 0;
 			vine.Flag_Invulnerable = true; //#1411 - every landed blow counts, also one CauseDamage refuses (@getHit, not @damage)
 			while ((vine.GetPlugin(VineHoldPlugin.key) != null) && (swings < 500)) {
@@ -72,14 +79,14 @@ namespace SteamEngine.CompiledScripts {
 			StranglerVineAbilityDef def = (StranglerVineAbilityDef) AbstractScript.GetByDefname("a_tevent_e_ovinovac");
 			Console.WriteLine("HOLDS_SWINGS: " + swings + " hitsToBreak=" + def.HitsToBreak);
 			Check("blowsFree", (vine.GetPlugin(VineHoldPlugin.key) == null) && (self.GetPlugin(EntangledPlugin.key) == null)
-				&& (swings >= def.HitsToBreak) && !self.IsHeld(false));
+				&& (swings >= def.HitsToBreak) && !MovementHoldsTests.IsHeld(self));
 
 			MonsterSpecialAttacks.TryEntangle(vine, self);
-			bool heldAgain = self.IsHeld(false);
+			bool heldAgain = MovementHoldsTests.IsHeld(self);
 			self.P(self.X + 1, self.Y, self.Z);
-			bool vineGoes = !vine.IsHeld(false); //the vine's own check finds the hold broken and lets go
+			bool vineGoes = !MovementHoldsTests.IsHeld(vine); //the vine's own check finds the hold broken and lets go
 			Check("leavingTheTileFrees", heldAgain && vineGoes && (vine.GetPlugin(VineHoldPlugin.key) == null)
-				&& (self.GetPlugin(EntangledPlugin.key) == null) && !self.IsHeld(false));
+				&& (self.GetPlugin(EntangledPlugin.key) == null) && !MovementHoldsTests.IsHeld(self));
 
 			//#1412 - a spell's damage counts as a blow does (Erebor's damage_final raised @aftergetswing for both), 6 in all
 			vine.Flag_Invulnerable = false;
@@ -90,14 +97,14 @@ namespace SteamEngine.CompiledScripts {
 			bool heldAfterFive = true;
 			for (int i = 0; i < 6; i++) {
 				if (i == 5) {
-					heldAfterFive = (vine.GetPlugin(VineHoldPlugin.key) != null) && self.IsHeld(false);
+					heldAfterFive = (vine.GetPlugin(VineHoldPlugin.key) != null) && MovementHoldsTests.IsHeld(self);
 				}
 				DamageManager.CauseSpellDamage(mage, vine, DamageType.MagicFire, 1);
 				vine.Hits = vine.MaxHits;
 			}
 			Console.WriteLine("HOLDS_SPELLS: hitsToBreak=" + def.HitsToBreak + " heldAfterFive=" + heldAfterFive);
 			Check("spellsFreeAfterSix", (def.HitsToBreak == 6) && heldAfterFive && (vine.GetPlugin(VineHoldPlugin.key) == null)
-				&& (self.GetPlugin(EntangledPlugin.key) == null) && !self.IsHeld(false));
+				&& (self.GetPlugin(EntangledPlugin.key) == null) && !MovementHoldsTests.IsHeld(self));
 			mage.Delete();
 
 			//#1511 - an ability's hit through Erebor's damagecust counts too: a warrior's hit around, 6 of them
@@ -105,14 +112,14 @@ namespace SteamEngine.CompiledScripts {
 			bool heldAfterFiveHits = true;
 			for (int i = 0; i < 6; i++) {
 				if (i == 5) {
-					heldAfterFiveHits = (vine.GetPlugin(VineHoldPlugin.key) != null) && self.IsHeld(false);
+					heldAfterFiveHits = (vine.GetPlugin(VineHoldPlugin.key) != null) && MovementHoldsTests.IsHeld(self);
 				}
 				WarriorAbilities.HitAround((Player) self, 100, false);
 				vine.Hits = vine.MaxHits;
 			}
 			Console.WriteLine("HOLDS_ABILITY: heldAfterFive=" + heldAfterFiveHits);
 			Check("abilityHitsFreeAfterSix", heldAfterFiveHits && (vine.GetPlugin(VineHoldPlugin.key) == null)
-				&& (self.GetPlugin(EntangledPlugin.key) == null) && !self.IsHeld(false));
+				&& (self.GetPlugin(EntangledPlugin.key) == null) && !MovementHoldsTests.IsHeld(self));
 			vine.Delete();
 			Console.WriteLine("HOLDS_DONE");
 		}
@@ -133,7 +140,7 @@ namespace SteamEngine.CompiledScripts {
 
 			ParalyzeEffectPluginDef.Paralyze(self, gmTestParalysisPK, TimeSpan.FromSeconds(30), foe, EffectFlag.FromAbility);
 			ParalyzeEffectPluginDef.Paralyze(self, gmTestParalysisPK, TimeSpan.FromSeconds(30)); //a trap or a monster's freeze: no source
-			Check("gmNotParalysed", !ParalyzeEffectPluginDef.IsParalyzed(self) && !self.IsHeld(false));
+			Check("gmNotParalysed", !ParalyzeEffectPluginDef.IsParalyzed(self) && !MovementHoldsTests.IsHeld(self));
 
 			StranglerVineAbilityDef def = (StranglerVineAbilityDef) AbstractScript.GetByDefname("a_tevent_e_ovinovac");
 			NPC gmVine = (NPC) ((NPCDef) ThingDef.GetByDefname("c_sheep_woolly")).Create(self.X, self.Y, self.Z, self.M);
@@ -155,7 +162,7 @@ namespace SteamEngine.CompiledScripts {
 
 			self.Account.PLevel = 1; //the same effects on a player
 			ParalyzeEffectPluginDef.Paralyze(self, gmTestParalysisPK, TimeSpan.FromSeconds(30), foe, EffectFlag.FromAbility);
-			Check("playerParalysed", ParalyzeEffectPluginDef.IsParalyzed(self) && self.IsHeld(false));
+			Check("playerParalysed", ParalyzeEffectPluginDef.IsParalyzed(self) && MovementHoldsTests.IsHeld(self));
 			self.DeletePlugin(gmTestParalysisPK);
 			Check("playerSwungAt", foe.Trigger_DenySwing(self).Allow && (SwingDrawnAt(foe, self) != null));
 			foe.AbortSkill();

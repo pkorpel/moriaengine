@@ -39,7 +39,7 @@ namespace SteamEngine.Tests.Protocol {
 		public void TheStepIsADenyChainThenNotifications() {
 			using (TestGameClient game = this.Login("Krokar")) {
 				this.Run(game, ".TestChainStep", "CHAIN_STEP_DONE");
-				this.AssertChecks("stepOrder", "teleportNotAStep", "denyStepStopsAll", "regionDenyStops");
+				this.AssertChecks("stepOrder", "teleportNotAStep", "denyStepStopsAll", "regionDenyStops", "forceAllowSkipsRest");
 			}
 		}
 	}

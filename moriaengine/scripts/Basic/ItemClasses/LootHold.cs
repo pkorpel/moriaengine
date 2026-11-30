@@ -41,6 +41,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public TriggerResult On_DenyStep(DenyStepArgs args) {
+			args.Result = DenyResultMessages.Deny_NoMessage;
 			return TriggerResult.Cancel;
 		}
 

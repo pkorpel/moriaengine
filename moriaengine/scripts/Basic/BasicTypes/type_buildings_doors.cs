@@ -17,7 +17,7 @@
 
 namespace SteamEngine.CompiledScripts {
 
-	//#1558 - a door swings in Door.On_DClick and wants its key in Door.On_DenyDClick; its type only names it
+	//a door swings in Door.On_DClick
 	public partial class t_door : CompiledTriggerGroup {
 	}
 
@@ -25,6 +25,21 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	public partial class t_door_locked : CompiledTriggerGroup {
+		/// <summary>A locked door on the ground wants its key (Locks.HasKeyFor), whether it stands open or closed, as Sphere's
+		/// Use_Item. A GM is told it's locked and passes. Raised after the door's other @denyDClick handlers, so a quest's
+		/// handler can let someone through without the key.</summary>
+		public TriggerResult On_DenyDClick(Item self, DenyClickArgs args) {
+			Character user = args.ClickingChar as Character;
+			if ((user == null) || !self.IsOnGround || Locks.HasKeyFor(user, self)) {
+				return TriggerResult.Continue;
+			}
+			if (!user.IsGM) {
+				args.Result = new DenyResult_ClilocSysMessage(Door.LockedCliloc);
+				return TriggerResult.Cancel;
+			}
+			user.ClilocSysMessage(Door.LockedCliloc);
+			return TriggerResult.Continue;
+		}
 	}
 
 	public partial class t_portculis : CompiledTriggerGroup {

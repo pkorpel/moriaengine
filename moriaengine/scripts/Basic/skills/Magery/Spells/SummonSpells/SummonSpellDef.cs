@@ -40,15 +40,10 @@ namespace SteamEngine.CompiledScripts {
 	/// defaults true) - no new pet-AI code needed, same precedent TamingSkillDef.On_Success
 	/// already established.
 	///
-	/// Dispel integration is deliberately NOT done here - #486 (Character/Item.On_Dispell being
-	/// empty virtuals) is a separate, not-yet-shipped phase. A summoned creature is tagged
-	/// IsSummonedCreature so #486's fix has something to check for once it lands; until then, a
-	/// summon can only be removed by its own despawn timer or normal death, not by casting Dispel
-	/// on it - a known, deliberate gap, not an oversight.
+	/// A summoned creature carries the E_SummonedCreature trigger group: Dispel deletes it.
 	/// </summary>
 	[ViewableClass]
 	public class SummonSpellDef : DurableSpellDef {
-		private static readonly TagKey isSummonedCreatureTK = TagKey.Acquire("_isSummonedCreature_");
 		private static readonly TagKey summonerTK = TagKey.Acquire("_summoner_");
 		private static readonly TimerKey despawnTimerKey = TimerKey.Acquire("_summonDespawn_");
 
@@ -119,7 +114,7 @@ namespace SteamEngine.CompiledScripts {
 		/// Dispel knows this NPC is removable, and usable generally to distinguish a real
 		/// player/monster from a conjured one.</summary>
 		public static bool IsSummonedCreature(Character character) {
-			return character.GetTag(isSummonedCreatureTK) is bool flag && flag;
+			return character.HasTriggerGroup(SingletonScript<E_SummonedCreature>.Instance);
 		}
 
 		/// <summary>#1033 - creatures caster summoned that are near it, pets or hostile ones.</summary>
@@ -133,12 +128,10 @@ namespace SteamEngine.CompiledScripts {
 			return count;
 		}
 
-		/// <summary>Marks a character as "summoned" for IsSummonedCreature's own check, same tag
-		/// this spell's own On_EffectGround uses - exposed so OTHER summon-shaped mechanisms
-		/// (e.g. MonsterSpecialAttacks.TryApplySummoning's own reinforcements) mark their spawns
-		/// the same way, keeping them consistently recognizable to Dispel/e_summoneater too.</summary>
+		/// <summary>Makes a character a summoned creature (the E_SummonedCreature trigger group): every summon, this spell's
+		/// and the monsters' reinforcements, so Dispel and e_summoneater know it.</summary>
 		public static void MarkAsSummonedCreature(Character character) {
-			character.SetTag(isSummonedCreatureTK, true);
+			character.AddTriggerGroup(SingletonScript<E_SummonedCreature>.Instance);
 		}
 
 		protected override void On_EffectGround(IPoint3D target, SpellEffectArgs spellEffectArgs) {
@@ -160,7 +153,7 @@ namespace SteamEngine.CompiledScripts {
 				summon.ControlMaster = caster;
 				summon.Flag_WarMode = false;
 			}
-			summon.SetTag(isSummonedCreatureTK, true);
+			MarkAsSummonedCreature(summon);
 			summon.SetTag(summonerTK, caster);
 			NecroAbilities.StrengthenUndead(summon, caster); //#1017
 
@@ -188,6 +181,13 @@ namespace SteamEngine.CompiledScripts {
 			protected override void OnTimeout(TagHolder cont) {
 				cont.Delete();
 			}
+		}
+	}
+
+	/// <summary>A summoned creature: a dispel deletes it whole.</summary>
+	public partial class E_SummonedCreature : CompiledTriggerGroup {
+		public void On_Dispell(Character self, ScriptArgs args) {
+			self.Delete();
 		}
 	}
 }

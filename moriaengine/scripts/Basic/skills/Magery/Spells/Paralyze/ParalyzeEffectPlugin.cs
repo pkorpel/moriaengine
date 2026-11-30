@@ -34,6 +34,7 @@ namespace SteamEngine.CompiledScripts {
 		public TriggerResult On_DenyStep(DenyStepArgs args) {
 			Character self = (Character) this.Cont;
 			self.ClilocSysMessage(500111); //You are frozen and cannot move.
+			args.Result = DenyResultMessages.Deny_NoMessage;
 			return TriggerResult.Cancel;
 		}
 

@@ -46,7 +46,7 @@ namespace SteamEngine.CompiledScripts {
 
 		//#962 - Sphere's double click: no key, no way in, but for a GM
 		public TriggerResult On_Dclick(Item self, Character dclicker) {
-			if ((self is TaxChest) || Item.HasKeyFor(dclicker, self)) { //a tax chest's own click comes first, as on Erebor
+			if ((self is TaxChest) || Locks.HasKeyFor(dclicker, self)) { //a tax chest's own click comes first, as on Erebor
 				return TriggerResult.Continue;
 			}
 			dclicker.ClilocSysMessage(dclicker.IsGM ? LockedButYouMayOpen : ThatIsLocked);

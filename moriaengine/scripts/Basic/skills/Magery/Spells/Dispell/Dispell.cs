@@ -42,8 +42,8 @@ namespace SteamEngine.CompiledScripts {
 			Trigger_Dispell(target, spellEffectArgs);
 		}
 
-		/// <summary>@dispell on the item (its trigger groups and plugins), then its On_Dispell. #1558 - the one dispel path:
-		/// the spell and the dispel bomb both come here.</summary>
+		/// <summary>@dispell on the item (its trigger groups and plugins), then its On_Dispell. The spell and the dispel bomb
+		/// both dispel through here.</summary>
 		public static void Trigger_Dispell(Item target, SpellEffectArgs spellEffectArgs) {
 			target.TryTrigger(dispellTK, spellEffectArgs.scriptArgs);
 			try {
@@ -51,13 +51,10 @@ namespace SteamEngine.CompiledScripts {
 			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
 		}
 
-		/// <summary>@dispell on the character (its trigger groups and plugins: each dispellable EffectDurationPlugin ends
-		/// there), then its On_Dispell.</summary>
+		/// <summary>@dispell on the character: its trigger groups and plugins do the dispelling. Each dispellable
+		/// EffectDurationPlugin ends, and a summoned creature (E_SummonedCreature) is deleted.</summary>
 		public static void Trigger_Dispell(Character target, SpellEffectArgs spellEffectArgs) {
 			target.TryTrigger(dispellTK, spellEffectArgs.scriptArgs);
-			try {
-				target.On_Dispell(spellEffectArgs);
-			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
 		}
 
 		public static ScriptHolder F_dispellEffect_char {

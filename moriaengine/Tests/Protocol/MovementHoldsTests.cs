@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		public void TheHoldsArePluginsRefusingTheStep() {
 			using (TestGameClient game = this.Login("Drzeny")) {
 				this.Run(game, ".TestHoldsFreeze", "HOLDS_FROZEN");
-				this.AssertChecks("frozenIsAPlugin");
+				this.AssertChecks("frozenHolds");
 				game.SendMoveRequest(2, false, 0); //east
 				var (accepted, _, _, _) = game.ReadMoveResult(TimeSpan.FromSeconds(10));
 				Assert.False(accepted, "A frozen player's step was taken.");

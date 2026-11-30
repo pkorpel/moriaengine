@@ -34,6 +34,7 @@ namespace SteamEngine.CompiledScripts {
 			me = self;
 			log.Clear();
 			E_ChainProbeChar.cancelDenyStep = false;
+			E_ChainProbeChar.forceStep = false;
 			E_ChainProbeRegion.cancelEnter = false;
 		}
 
@@ -108,13 +109,13 @@ namespace SteamEngine.CompiledScripts {
 				string plain = Logged() + "/" + DoorOpen(door);
 				door.Model = door.TypeDef.Model;
 				door.Type = (TriggerGroup) TriggerGroup.GetByDefname("t_door_locked");
-				door.LockUid = 77;
+				Locks.SetUid(door, 77);
 				door.Trigger_DClick(self);
 				string locked = Logged() + "/" + DoorOpen(door);
 				self.On_OpenDoorMacro();
 				string macro = Logged() + "/" + DoorOpen(door);
 				key = (Item) ThingDef.GetByDefname("i_door_key_probe").Create(self.Backpack);
-				key.LockUid = 77;
+				Locks.SetUid(key, 77);
 				door.Trigger_DClick(self);
 				string withKey = Logged() + "/" + DoorOpen(door);
 				Console.WriteLine("CHAIN_DOOR: plain=" + plain + " locked=" + locked + " macro=" + macro + " key=" + withKey + " |");
@@ -187,6 +188,17 @@ namespace SteamEngine.CompiledScripts {
 				E_ChainProbeRegion.cancelEnter = false;
 				Console.WriteLine("CHAIN_STEP_REGION: still=" + refusedStill + " " + refused + " |");
 				Check("regionDenyStops", refusedStill && (refused == "me:denyStep," + denyExit + "to:denyEnter"));
+
+				//a cancel that leaves the step allowed lets it through, past a region that would refuse it
+				E_ChainProbeChar.forceStep = true;
+				E_ChainProbeRegion.cancelEnter = true;
+				self.WalkRunOrFly(Direction.East, false, true);
+				string forced = Logged();
+				bool forcedMoved = self.X == x + 1;
+				E_ChainProbeChar.forceStep = false;
+				E_ChainProbeRegion.cancelEnter = false;
+				Console.WriteLine("CHAIN_STEP_FORCED: moved=" + forcedMoved + " " + forced + " |");
+				Check("forceAllowSkipsRest", forcedMoved && (forced == "me:denyStep," + exitFrom + "to:enter0,me:newPosition,me:itemStep,it:step,me:step"));
 			} finally {
 				self.RemoveTriggerGroup(SingletonScript<E_ChainProbeChar>.Instance);
 				from.RemoveTriggerGroup(SingletonScript<E_ChainProbeRegion>.Instance);
@@ -270,7 +282,7 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>On the clicker and the clicked character, and on the mover: every trigger of the two chains it may hear,
 	/// the pre-#1558 ones too (they show what the old chain did).</summary>
 	public partial class E_ChainProbeChar : CompiledTriggerGroup {
-		internal static bool cancelDenyStep;
+		internal static bool cancelDenyStep, forceStep;
 
 		public TriggerResult On_DenyItemDClick(Character self, ScriptArgs args) { TriggerChainTests.Log(self, "denyItemDClick"); return TriggerResult.Continue; }
 		public TriggerResult On_DenyCharDClick(Character self, ScriptArgs args) { TriggerChainTests.Log(self, "denyCharDClick"); return TriggerResult.Continue; }
@@ -282,7 +294,11 @@ namespace SteamEngine.CompiledScripts {
 		public TriggerResult On_DenyMove(Character self, ScriptArgs args) { TriggerChainTests.Log(self, "denyMove"); return TriggerResult.Continue; }
 		public TriggerResult On_DenyStep(Character self, ScriptArgs args) {
 			TriggerChainTests.Log(self, "denyStep");
-			return cancelDenyStep ? TriggerResult.Cancel : TriggerResult.Continue;
+			if (cancelDenyStep) {
+				((DenyStepArgs) args).Result = DenyResultMessages.Deny_NoMessage;
+				return TriggerResult.Cancel;
+			}
+			return forceStep ? TriggerResult.Cancel : TriggerResult.Continue;
 		}
 		public TriggerResult On_Step(Character self, ScriptArgs args) { TriggerChainTests.Log(self, "step"); return TriggerResult.Continue; }
 		public void On_StepTaken(Character self, ScriptArgs args) { TriggerChainTests.Log(self, "stepTaken"); }
@@ -318,7 +334,11 @@ namespace SteamEngine.CompiledScripts {
 		public TriggerResult On_DenyExit(Region self, ScriptArgs args) { Log(self, "denyExit"); return TriggerResult.Continue; }
 		public TriggerResult On_DenyEnter(Region self, ScriptArgs args) {
 			Log(self, "denyEnter");
-			return cancelEnter ? TriggerResult.Cancel : TriggerResult.Continue;
+			if (cancelEnter) {
+				((DenyStepArgs) args).Result = DenyResultMessages.Deny_NoMessage;
+				return TriggerResult.Cancel;
+			}
+			return TriggerResult.Continue;
 		}
 		public TriggerResult On_Exit(Region self, ScriptArgs args) { Log(self, "exit" + args.Argv[1]); return TriggerResult.Continue; }
 		public TriggerResult On_Enter(Region self, ScriptArgs args) {

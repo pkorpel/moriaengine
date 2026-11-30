@@ -109,6 +109,7 @@ namespace SteamEngine.CompiledScripts {
 			Character self = (Character) this.Cont;
 			if ((this.vine != null) && (this.vine.GetPlugin(VineHoldPlugin.key) is VineHoldPlugin hold) && (hold.Victim == self) && hold.IsIntact()) {
 				self.SysMessage("You are entangled and cannot move!");
+				args.Result = DenyResultMessages.Deny_NoMessage;
 				return TriggerResult.Cancel;
 			}
 			VineHoldPlugin.Release(this.vine, self);
@@ -184,6 +185,7 @@ namespace SteamEngine.CompiledScripts {
 
 		public TriggerResult On_DenyStep(DenyStepArgs args) {
 			if (this.IsIntact()) {
+				args.Result = DenyResultMessages.Deny_NoMessage;
 				return TriggerResult.Cancel; //the vine holds on, it doesn't walk off
 			}
 			Release((Character) this.Cont, this.victim);

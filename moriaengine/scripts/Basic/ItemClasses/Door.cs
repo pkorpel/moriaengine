@@ -31,15 +31,16 @@ namespace SteamEngine.CompiledScripts {
 
 		public bool IsLocked {
 			get {
-				return this.TypeName == "t_door_locked";
+				return this.Type == SingletonScript<t_door_locked>.Instance;
 			}
 		}
 
-		/// <summary>What the OpenDoor macro looks for: an open door's type stays t_door, only t_door_open is left out.</summary>
+		/// <summary>The doors the OpenDoor macro opens, as Sphere's: t_door and t_door_locked, whether standing open or
+		/// closed. A t_door_open is a doorway that never swings.</summary>
 		public bool IsMacroDoor {
 			get {
-				string type = this.TypeName;
-				return (type == "t_door") || (type == "t_door_locked");
+				TriggerGroup type = this.Type;
+				return (type == SingletonScript<t_door>.Instance) || (type == SingletonScript<t_door_locked>.Instance);
 			}
 		}
 
@@ -48,20 +49,6 @@ namespace SteamEngine.CompiledScripts {
 				int offset = this.Model - this.TypeDef.Model;
 				return ((offset < 0) || (offset > OffsetMax)) ? 0 : offset;
 			}
-		}
-
-		/// <summary>A locked door wants a key, and a GM passes after hearing it's locked (Sphere's Use_Item for t_door_locked,
-		/// whether the door stands open or not).</summary>
-		public override void On_DenyDClick(DenyClickArgs args) {
-			Character user = args.ClickingChar as Character;
-			if ((user != null) && this.IsLocked && this.IsOnGround && !HasKeyFor(user, this)) {
-				if (!user.IsGM) {
-					args.Result = new DenyResult_ClilocSysMessage(LockedCliloc);
-					return;
-				}
-				user.ClilocSysMessage(LockedCliloc);
-			}
-			base.On_DenyDClick(args);
 		}
 
 		/// <summary>The door asks for a key itself, so a house lock doesn't refuse it the way it refuses other things.</summary>
@@ -115,22 +102,22 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>A house lock makes a door t_door_locked (friends and up open it), as Sphere's locked multi doors.</summary>
 		internal override void LockTo(House house, HouseRank level, Character person) {
 			base.LockTo(house, level, person);
-			if (this.TypeName == "t_door") {
-				this.Type = (TriggerGroup) TriggerGroup.GetByDefname("t_door_locked");
+			if (this.Type == SingletonScript<t_door>.Instance) {
+				this.Type = SingletonScript<t_door_locked>.Instance;
 			}
 		}
 
 		internal override void Unlock() {
 			base.Unlock();
-			if (this.TypeName == "t_door_locked") {
-				this.Type = (TriggerGroup) TriggerGroup.GetByDefname("t_door");
+			if (this.IsLocked) {
+				this.Type = SingletonScript<t_door>.Instance;
 			}
 		}
 
 		/// <summary>A house or rented place given up: its doors stay, open to anyone.</summary>
 		internal void TakeOffLock() {
-			this.Type = (TriggerGroup) TriggerGroup.GetByDefname("t_door");
-			this.LockUid = 0;
+			this.Type = SingletonScript<t_door>.Instance;
+			Locks.SetUid(this, 0);
 		}
 
 		private static void Step(int offset, out int dx, out int dy) {

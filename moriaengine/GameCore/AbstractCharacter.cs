@@ -807,49 +807,43 @@ namespace SteamEngine {
 			}
 		}
 
-		/// <summary>#1558 - the step's deny chain, without taking the step: the character's @denyStep (trigger groups and
-		/// plugins: holds), its On_DenyStep (the terrain check, which finds the destination; scripts add stamina and
-		/// collision), then @denyExit on each region left and @denyEnter on each region entered (not for CanMoveEverywhere).
-		/// Stops at the first cancel or deny. The destination is in args.Destination when allowed.</summary>
-		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
+		/// <summary>The step's checks, without taking the step. First the terrain (Map.CheckMovement) works out
+		/// args.Destination: the map's edge refuses everyone, the terrain anyone but CanMoveEverywhere, and a step it refuses
+		/// goes no further. Then the deny chain: the character's @denyStep (trigger groups and plugins: the holds), its
+		/// On_DenyStep (scripts: stamina, collision), and @denyExit on each region left and @denyEnter on each region entered
+		/// (not for CanMoveEverywhere). A refusing Result stops the chain. A cancel that leaves Result allowing allows the step
+		/// and skips the rest of the chain.</summary>
 		public DenyResult Trigger_DenyStep(DenyStepArgs args) {
 			this.ThrowIfDeleted();
-			TriggerResult result = this.TryCancellableTrigger(TriggerKey.denyStep, args);
-			if ((result != TriggerResult.Cancel) && args.Result.Allow) {
-				try {
-					result = this.On_DenyStep(args);
-				} catch (FatalException) { throw; } catch (Exception e) {
-					Logger.WriteError(e);
-					result = TriggerResult.Cancel;
-				}
-			}
-			if ((result == TriggerResult.Cancel) || !args.Result.Allow || (args.Destination == null)) {
-				if (args.Result.Allow) {
-					args.Result = DenyResultMessages.Deny_NoMessage; //a cancel without a reason, or no destination found
-				}
+			int newX, newY, newZ;
+			if (!this.GetMap().CheckMovement(this, this.MovementSettings, args.Direction, args.CanMoveEverywhere, out newX, out newY, out newZ)) {
+				args.Result = DenyResultMessages.Deny_NoMessage;
 				return args.Result;
 			}
-			if (!args.CanMoveEverywhere) {
-				Region oldRegion = this.Region;
-				Region newRegion = this.GetMap().GetRegionFor(args.Destination.X, args.Destination.Y);
-				if ((oldRegion != newRegion) && (Region.Trigger_DenyExitAndEnter(oldRegion, newRegion, args) == TriggerResult.Cancel)
-						&& args.Result.Allow) {
-					args.Result = DenyResultMessages.Deny_NoMessage;
-				}
+			args.Destination = new Point4D(newX, newY, newZ, this.M);
+
+			TriggerResult result = this.TryCancellableTrigger(TriggerKey.denyStep, args);
+			if ((result == TriggerResult.Cancel) || !args.Result.Allow) {
+				return args.Result;
+			}
+			try {
+				result = this.On_DenyStep(args);
+			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
+			if ((result == TriggerResult.Cancel) || !args.Result.Allow || args.CanMoveEverywhere) {
+				return args.Result;
+			}
+			Region oldRegion = this.Region;
+			Region newRegion = this.GetMap().GetRegionFor(newX, newY);
+			if (oldRegion != newRegion) {
+				Region.Trigger_DenyExitAndEnter(oldRegion, newRegion, args);
 			}
 			return args.Result;
 		}
 
-		/// <summary>#1558 - the default step check: the terrain (skipped for CanMoveEverywhere), which sets args.Destination.
-		/// Scripts override it to add their own rules around it (stamina, collision).</summary>
+		/// <summary>The character's own step check, after its @denyStep handlers; args.Destination is set. Core has none;
+		/// Character checks stamina and collision.</summary>
 		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member")]
 		public virtual TriggerResult On_DenyStep(DenyStepArgs args) {
-			int newX, newY, newZ;
-			if (!this.GetMap().CheckMovement(this, this.MovementSettings, args.Direction, args.CanMoveEverywhere, out newX, out newY, out newZ)) {
-				args.Result = DenyResultMessages.Deny_NoMessage;
-				return TriggerResult.Cancel;
-			}
-			args.Destination = new Point4D(newX, newY, newZ, this.M);
 			return TriggerResult.Continue;
 		}
 

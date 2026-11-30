@@ -44,7 +44,7 @@ namespace SteamEngine.CompiledScripts {
 			door = (Door) Make("i_flip_door_probe", self);
 			if (sa.Args == "locked") {
 				door.Type = (TriggerGroup) TriggerGroup.GetByDefname("t_door_locked");
-				door.LockUid = 77;
+				Locks.SetUid(door, 77);
 			}
 			Console.WriteLine("DOOR_SETUP: uid=" + (uint) door.FlaggedUid + " model=" + door.Model);
 		}
@@ -65,7 +65,7 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestDoorKey(Character self, ScriptArgs sa) {
 			Item key = (Item) ((ItemDef) ThingDef.GetByDefname("i_door_key_probe")).Create(self.Backpack);
-			key.LockUid = Convert.ToInt32(sa.Args, System.Globalization.CultureInfo.InvariantCulture);
+			Locks.SetUid(key, Convert.ToInt32(sa.Args, System.Globalization.CultureInfo.InvariantCulture));
 			Console.WriteLine("DOOR_KEY: done");
 		}
 

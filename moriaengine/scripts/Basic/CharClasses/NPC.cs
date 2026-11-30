@@ -2050,10 +2050,63 @@ namespace SteamEngine.CompiledScripts {
 			if (MonsterSpecialAttacks.TryRefuseItem(this, args.ManipulatedItem)) {
 				return TriggerResult.Cancel;
 			}
-			if (NpcItemGive.OnItemGive(this, args.PuttingChar as Character, args.ManipulatedItem) == TriggerResult.Cancel) {
+			if (this.GiveItem(args.PuttingChar as Character, args.ManipulatedItem) == TriggerResult.Cancel) {
 				return TriggerResult.Cancel;
 			}
 			return base.On_PutItemOn(args);
+		}
+
+		/// <summary>
+		/// An item dropped on this NPC, after @ReceiveItem-style refusals (e_item_refuser, #807):
+		/// Sphere 0.99z8's NPC_OnItemGive (EreborNext CChar.NpcGive.cs) as far as Erebor's content
+		/// reaches it.
+		///  - a GM: the item goes into the NPC's pack;
+		///  - the NPC's owner/friend (Character.IsPetOf): a humanoid pet eats food it's hungry for
+		///    ("Mmm. Thank you." / "No thank you."), otherwise carries the item in its pack if it can
+		///    ("Tell me to drop this when you want it back." / "I'm too weak to carry that."); an animal
+		///    pet eats food it's hungry for, anything else falls through to the refusal below;
+		///  - everyone else is refused. Sphere first asks NPC_WantThisItem (DESIRES, food while hungry,
+		///    vendor buys it), but on Erebor's content that's never true for an unowned NPC: DESIRES is
+		///    only on mounts/elementals (not converted) and only pets track hunger. So gold on a banker
+		///    is refused too (user decision on #808). The refusal runs the NPC's @NPCRefuseItem (Erebor's
+		///    guards: "you can't bribe me"); unless that returns 1, the giver sees "They don't appear to
+		///    want the item" over the NPC.
+		/// Continue: the item goes into the NPC's pack. Cancel: handled here, and what is left of a refused or eaten item
+		/// goes back to the giver.
+		/// </summary>
+		private TriggerResult GiveItem(Character giver, AbstractItem item) {
+			if (giver == null) {
+				return TriggerResult.Continue;
+			}
+			if (giver.IsGM) {
+				return TriggerResult.Continue;
+			}
+
+			Item asItem = item as Item;
+			if (this.IsPetOf(giver)) {
+				bool isFood = (asItem != null) && PetFeedingSystem.IsFoodFor(this, asItem);
+				if (this.IsHuman) {
+					if (isFood) {
+						this.Say(PetFeedingSystem.TryFeedWith(this, asItem) ? "Mmm. Thank you." : "No thank you.");
+						return TriggerResult.Cancel;
+					}
+					if (MovementStamina.CarriedWeight(this) + item.Weight > MovementStamina.MaxCarryWeight(this.Str)) {
+						this.Say("I'm too weak to carry that.");
+						return TriggerResult.Cancel;
+					}
+					if (item.Def == GoldUtils.GoldDef) {
+						this.Say("Thank thee.");
+					}
+					this.Say("Tell me to drop this when you want it back.");
+					return TriggerResult.Continue;
+				}
+				if (isFood && PetFeedingSystem.TryFeedWith(this, asItem)) {
+					return TriggerResult.Cancel;
+				}
+			}
+
+			this.Trigger_NpcRefuseItem(giver, item);
+			return TriggerResult.Cancel;
 		}
 
 		public override short MaxHits {
