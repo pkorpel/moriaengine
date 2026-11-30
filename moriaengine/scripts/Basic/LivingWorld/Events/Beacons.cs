@@ -141,23 +141,24 @@ namespace SteamEngine.CompiledScripts {
 				this.Win();
 			} else if (Globals.TimeInSeconds >= this.EndsAt) {
 				this.End(false);
-				WorldEvents.SetOutcome(this.City, 0, 0, "Majaky Gondoru nezaplaly vcas. Rohan se o nasi nouzi nedozvedel.");
+				WorldEvents.SetOutcome(this, 0, 0, "Majaky Gondoru nezaplaly vcas. Rohan se o nasi nouzi nedozvedel.");
 			}
 		}
 
 		private void Win() {
 			this.End(true);
 			foreach (Player lighter in this.Lighters) {
-				WorldEvents.Reward(lighter, this.City, Settings.beaconGold, Settings.beaconExp, Settings.beaconFavour);
+				WorldEvents.Reward(this, lighter, Settings.beaconGold, Settings.beaconExp, Settings.beaconFavour);
 			}
 			if (this.Lighters.Count == 0) {
-				WorldEvents.SetOutcome(this.City, 0, 0, "Majaky Gondoru zaplaly, ale nikdo z Gondoru u nich nebyl.");
+				WorldEvents.SetOutcome(this, 0, 0, "Majaky Gondoru zaplaly, ale nikdo z Gondoru u nich nebyl.");
 				return; //a chain lit by staff alone rouses nobody
 			}
 			WorldEvents.SetExperienceBonus(Realm.Gondor, Settings.beaconBonusPercent, Settings.beaconBonusMinutes);
+			this.Log("experience bonus for Gondor: +" + Settings.beaconBonusPercent + "% for " + Settings.beaconBonusMinutes + " min"); //#1601
 			ChatSystem.Announce(ChatChannel.Gondor, "Minas Tirith", "Vsechny majaky hori! Gondor povstava: " + Settings.beaconBonusMinutes
 				+ " minut o " + Settings.beaconBonusPercent + "% vic zkusenosti.");
-			WorldEvents.SetOutcome(this.City, 0, 0, "Majaky Gondoru zaplaly az k Edorasu. Gondor je pripraven.");
+			WorldEvents.SetOutcome(this, 0, 0, "Majaky Gondoru zaplaly az k Edorasu. Gondor je pripraven.");
 		}
 
 		protected override bool IsFoe(NPC npc) {

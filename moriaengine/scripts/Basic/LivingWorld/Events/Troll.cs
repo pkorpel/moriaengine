@@ -106,10 +106,11 @@ namespace SteamEngine.CompiledScripts {
 			if (this.beastDied) {
 				this.End(true);
 				foreach (Player hero in this.Heroes.Keys) {
-					WorldEvents.Reward(hero, this.City, Settings.trollGold, Settings.trollExp, Settings.trollFavour);
+					WorldEvents.Reward(this, hero, Settings.trollGold, Settings.trollExp, Settings.trollFavour);
 				}
-				WorldEvents.SetOutcome(this.City, 0, 0, "Trol u brodu za " + this.CityName + " padl. Cesta je volna.");
+				WorldEvents.SetOutcome(this, 0, 0, "Trol u brodu za " + this.CityName + " padl. Cesta je volna.");
 			} else if ((this.Beast == null) || this.Beast.IsDeleted) {
+				this.Log("the troll was removed"); //#1601
 				this.End(false); //a GM took it away (before a save too: #1307): no outcome to tell
 			} else if (IsDawn() && this.sawNight) {
 				this.Dawn();
@@ -128,7 +129,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private void Leave() {
 			this.End(false);
-			WorldEvents.SetOutcome(this.City, 0, 0, "Trol u brodu za " + this.CityName + " s usvitem odesel do hor.");
+			WorldEvents.SetOutcome(this, 0, 0, "Trol u brodu za " + this.CityName + " s usvitem odesel do hor.");
 		}
 
 		/// <summary>Those fighting it lately (as experience counts them), of the city's side.</summary>
@@ -155,13 +156,14 @@ namespace SteamEngine.CompiledScripts {
 				this.Stone.Direction = this.Beast.Direction;
 				NPCAiTimer.Freeze(this.Stone, (Settings.trollStoneMinutes * 60) + 60);
 				WorldEvents.AddLandmark(this.Stone, Settings.trollStoneMinutes);
+				this.LogCreated("spawned", TrollKind.StoneDef, this.Stone); //#1601 - a landmark, not one of its NPCs
 			}
 			this.End(true);
 			foreach (Player fighter in fighters) {
-				WorldEvents.Reward(fighter, this.City, Settings.trollGold, Settings.trollExp, Settings.trollFavour);
+				WorldEvents.Reward(this, fighter, Settings.trollGold, Settings.trollExp, Settings.trollFavour);
 				fighter.SysMessage("Prvni paprsky slunce promenily trola v kamen.");
 			}
-			WorldEvents.SetOutcome(this.City, 0, 0, "U brodu za " + this.CityName + " stoji kamenny trol. Zdrzeli ho az do usvitu.");
+			WorldEvents.SetOutcome(this, 0, 0, "U brodu za " + this.CityName + " stoji kamenny trol. Zdrzeli ho az do usvitu.");
 		}
 
 		protected override bool IsFoe(NPC npc) {

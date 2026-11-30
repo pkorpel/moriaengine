@@ -1,4 +1,5 @@
 using System;
+using System.Text.RegularExpressions;
 using Xunit;
 
 namespace SteamEngine.Tests.Protocol {
@@ -25,6 +26,14 @@ namespace SteamEngine.Tests.Protocol {
 				}
 				Assert.Contains("running=1 kind=najezd city=Edoras", state);
 
+				//#1601 - the engine log: who started it and where, then what it spawned, each line after the event's id
+				string log = this.fixture.GameOutputSnapshot();
+				Match started = Regex.Match(log, @"\[udalost (najezd/Edoras/\d+)\] started by GM Obrance Edorasu \(acc worldeventtests\): Skreti najezd in Edoras, centre -?\d+,-?\d+,-?\d+,\d+, \d+ min");
+				Assert.True(started.Success, "No start line in the log:\n" + log);
+				string raidId = Regex.Escape(started.Groups[1].Value);
+				Assert.Matches(@"\[udalost " + raidId + @"\] spawned c_event_raid_chief "".+"" \(uid \d+\) at -?\d+,-?\d+,-?\d+,\d+", log);
+				Assert.Matches(@"\[udalost " + raidId + @"\] spawned c_event_raider "".+"" \(uid \d+\) at ", log);
+
 				this.Run(game, ".TestWorldEventsJournal", "WORLDEVENTS_JOURNAL_DONE");
 				var journal = game.ReadGumpDialogWithStrings(Wait);
 				for (int i = 0; (i < 5) && !journal.Strings.Contains("Prave se deje"); i++) {
@@ -36,6 +45,14 @@ namespace SteamEngine.Tests.Protocol {
 				this.Run(game, ".TestWorldEventsChain", "WORLDEVENTS_CHAIN_DONE");
 				this.AssertChecks("raidRules", "raidStarted", "raidWon", "noStrangersCredited", "raidLost", "startRefused", "caravanAmbush",
 					"caravanArrived", "bystanderUnpaid", "caravanLost", "leftoversCleared", "scheduler");
+				//#1601 - the server's raids and caravans: rewards, prices, won and lost, the bandits that came later, the scheduler's starts
+				log = this.fixture.GameOutputSnapshot();
+				Assert.Matches(@"\[udalost najezd/Edoras/\d+\] reward .+: \d+ gold, \d+ exp, \+\d+ standing in Edoras", log);
+				Assert.Matches(@"\[udalost najezd/Edoras/\d+\] prices -\d+% for \d+ min", log);
+				Assert.Matches(@"\[udalost najezd/Edoras/\d+\] won", log);
+				Assert.Matches(@"\[udalost najezd/Minas_Tirith/\d+\] lost", log); //the lost raid is on Minas Tirith
+				Assert.Matches(@"\[udalost karavana/\w+/\d+\] spawned c_event_bandit ", log);
+				Assert.Matches(@"\[udalost \w+/\w+/\d+\] started by the scheduler: ", log);
 
 				//#1315 - .udalost's dialog: a raid started on Edoras by kind and place, listed, stopped
 				this.Run(game, ".TestWorldEventsSetup", "WORLDEVENTS_SETUP_DONE");
@@ -56,6 +73,12 @@ namespace SteamEngine.Tests.Protocol {
 				Assert.Contains("Ted nic nebezi.", dialog.Strings);
 				this.Run(game, ".TestWorldEventsState", "WORLDEVENTS_STATE:");
 				Assert.Contains("running=0", this.LastLine("WORLDEVENTS_STATE:"));
+				Assert.Matches(@"\[udalost najezd/Edoras/\d+\] stopped by GM Obrance Edorasu \(acc worldeventtests\)", this.fixture.GameOutputSnapshot()); //#1601
+
+				//#1601 - a refused start is logged too: no orc raid on Harad (Mordor's)
+				game.SendSpeech(".udalost \"start najezd Harad\"");
+				this.Run(game, ".TestWorldEventsState", "WORLDEVENTS_STATE:");
+				Assert.Contains("GM Obrance Edorasu (acc worldeventtests) couldn't start Skreti najezd in Harad: not a place of it", this.fixture.GameOutputSnapshot());
 
 				//#1335 - the raid's description from its info button: what it does and where; on to its places, back to the
 				//description by Popis, then back to the overview
@@ -200,8 +223,10 @@ namespace SteamEngine.Tests.Protocol {
 				this.Run(game, ".TestWorldEventsFestivalSetup", "WORLDEVENTS_FESTIVAL:");
 				string setup = this.LastLine("WORLDEVENTS_FESTIVAL:");
 				Assert.Contains("started=1", setup);
+				Assert.Matches(@"\[udalost slunovrat/Minas_Tirith/\d+\] started by the calendar: ", this.fixture.GameOutputSnapshot()); //#1601
 				game.SendDoubleClick((uint) Number(setup, "host"));
 				Assert.Contains("kind=slunovrat city=Minas_Tirith fed=1", this.State(game, "fed=1"));
+				Assert.Matches(@"\[udalost slunovrat/Minas_Tirith/\d+\] gave \S+ \(uid \d+\) to Host slavnosti", this.fixture.GameOutputSnapshot()); //#1601
 
 				this.Run(game, ".TestWorldEventsFestivalAnimal", "WORLDEVENTS_ANIMAL:");
 				game.SendDoubleClick((uint) Number(this.LastLine("WORLDEVENTS_ANIMAL:"), "uid"));

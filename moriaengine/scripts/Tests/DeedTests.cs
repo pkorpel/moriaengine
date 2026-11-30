@@ -153,7 +153,9 @@ namespace SteamEngine.CompiledScripts {
 			//an enemy of the city does no deed by it
 			Realm realm = player.Realm;
 			player.Realm = Realm.Mordor;
-			WorldEvents.Reward(player, "Edoras", 0, 0, 0);
+			if (troll != null) {
+				WorldEvents.Reward(troll, player, 0, 0, 0); //the Edoras troll's reward, after it
+			}
 			player.Realm = realm;
 			Report("anEnemyDoesNone", Count(player, Deeds.Defender) == 1);
 
