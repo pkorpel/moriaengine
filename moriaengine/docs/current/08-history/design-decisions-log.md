@@ -186,3 +186,16 @@ the port began on 8 because that was the SDK installed (PR #1). One property mea
 one line, and the paths derived from it (`build.ps1`, `scripts/run-local.sh`, the protocol tests' fixture)
 follow. Without `global.json`, whatever SDK was newest on a machine built the solution, and also built the
 scripts at every boot. The upgrade was done in one PR at the maintainer's request.
+
+## Emote texts are written in full by the caller, no "You see" wrapper (#1604)
+
+**Decision**: `Thing.Emote` sends exactly the texts it's given: `Emote(text)` one text to everyone in range, and the
+multi-audience `Emote(others, self, target, forTarget, color, crowdLimit)` one full text per audience. It doesn't build
+Sphere's `*You see <name> <text>*` / `*You <text>*` around a phrase. A busy-place limit is a per-call number
+(`crowdLimit`), not a fixed rule.
+
+**Why**: the maintainer wants full control of the texts (2026-11-30). Sphere 0.99z8's `CObjBase::Emote` wraps a phrase
+that way, but its own attack emote bypasses it and passes whole texts to `UpdateObjMessage`. So both ways exist in
+Sphere, and the full-text one serves every case. An emote that should look exactly as on Erebor writes its
+`*You see ...*` text itself. Sphere's crowd checks are per call site with their own numbers (attack 7, alchemy 5), which
+the parameter mirrors.
