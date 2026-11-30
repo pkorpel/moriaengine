@@ -191,7 +191,8 @@ namespace SteamEngine.CompiledScripts {
 		[DefField(typeof(bool), DefaultExpression = "false")]
 		private FieldValue dragonBrain;
 
-		//#1604 - Sphere's NPC=brain_beserk (blade spirits, vortexes): it attacks anything, with no attack emote
+		//#1604 - Sphere's NPC=brain_beserk (the blade spirit, the vortex and 4 others): Sphere sends no attack emote for it
+		//(targeting stays AggroMode's)
 		[DefField(typeof(bool), DefaultExpression = "false")]
 		private FieldValue berserkBrain;
 
