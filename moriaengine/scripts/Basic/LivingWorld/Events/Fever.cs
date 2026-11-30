@@ -97,6 +97,7 @@ namespace SteamEngine.CompiledScripts {
 			if (this.Sick.Count == 0) {
 				return false; //nobody lives here yet (no venues marked)
 			}
+			this.Log("sick: " + string.Join(", ", this.Sick.ConvertAll(n => n.Name + " (uid " + n.Uid + ")"))); //#1601 - residents, not created
 			this.EndsAt = this.StartedAt + (Settings.feverMinutes * 60.0);
 			foreach (Player player in WorldEvents.PlayersNear(this.City, this.Kind)) {
 				player.RedMessage("V " + this.CityName + " se siri horecka! Nemocni potrebuji obvaz a lecive koreni.");
@@ -167,10 +168,10 @@ namespace SteamEngine.CompiledScripts {
 				this.Win();
 			} else if (this.Sick.Count == 0) {
 				this.End(false);
-				WorldEvents.SetOutcome(this.City, 0, 0, "Horecka v " + this.CityName + " skoncila, ale ne vsichni nemocni se uzdravili.");
+				WorldEvents.SetOutcome(this, 0, 0, "Horecka v " + this.CityName + " skoncila, ale ne vsichni nemocni se uzdravili.");
 			} else if (Globals.TimeInSeconds >= this.EndsAt) {
 				this.End(false);
-				WorldEvents.SetOutcome(this.City, 0, 0, "Horecka v " + this.CityName + " si vyzadala svou dan. Nemocni se lizou z nemoci jen pomalu.");
+				WorldEvents.SetOutcome(this, 0, 0, "Horecka v " + this.CityName + " si vyzadala svou dan. Nemocni se lizou z nemoci jen pomalu.");
 			} else if ((++this.ticks % CoughEveryTicks) == 0) {
 				this.Sick[Globals.dice.Next(this.Sick.Count)].Say("*kasle*");
 			}
@@ -179,9 +180,10 @@ namespace SteamEngine.CompiledScripts {
 		private void Win() {
 			this.End(true);
 			foreach (KeyValuePair<Player, int> curer in this.Curers) {
-				WorldEvents.Reward(curer.Key, this.City, Settings.feverGold * curer.Value, Settings.feverExp * curer.Value, Settings.feverFavour);
+				WorldEvents.Reward(this, curer.Key, Settings.feverGold * curer.Value, Settings.feverExp * curer.Value, Settings.feverFavour);
 				if (string.Equals(this.City, BeaconsKind.City, StringComparison.OrdinalIgnoreCase) && !curer.Key.IsDeleted) {
 					Reputation.ChangeFaction(curer.Key, FeverKind.HealersFaction, Settings.feverFavour); //the Houses of Healing remember
+					this.Log("standing " + curer.Key.Name + ": +" + Settings.feverFavour + " with " + FeverKind.HealersFaction); //#1601
 				}
 			}
 			foreach (KeyValuePair<Player, Item> one in this.cured) {
@@ -189,7 +191,7 @@ namespace SteamEngine.CompiledScripts {
 					Residents.AddFriendship(one.Key, Residents.IdOf(one.Value), Settings.feverFriendship);
 				}
 			}
-			WorldEvents.SetOutcome(this.City, 0, 0, "Horecka v " + this.CityName + " ustoupila. Nemocni jsou na nohou.");
+			WorldEvents.SetOutcome(this, 0, 0, "Horecka v " + this.CityName + " ustoupila. Nemocni jsou na nohou.");
 		}
 
 		protected override bool IsFoe(NPC npc) {

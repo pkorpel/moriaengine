@@ -239,6 +239,34 @@ standing and bath-house discounts, so the vendor dialogs show it. Several outcom
 - `.udalost stop` ends the events in the GM's city (all of them outside a city, or with `"stop vse"`), with no
   outcome.
 
+## The engine log (#1601)
+
+Every event writes `Info:` lines to the engine log (console and log file), each after the event's id, so a search for
+`najezd/Edoras/12` shows one event's whole story. The lines use only what the code has at hand: nothing is looked up for
+the log. An event writes one line per thing it creates or pays, plus its start and end.
+
+| When | Line (after `[udalost <id>] `) |
+|---|---|
+| it starts | `started by GM <name> (acc <account>)`, `the scheduler`, `the calendar` (or `a script`, the tests' direct starts; `the console` for a start without a character): kind, city, centre, minutes |
+| an NPC appears (`WorldEvent.Spawn`, also mid-event: the ambush, a festival's next animal; and the troll's stone) | `spawned <def> "<name>" (uid <n>) at x,y,z,m` |
+| an item is placed (`WorldEvent.Place`: beacons, each fire as it spreads) | `placed <def> (uid <n>) at x,y,z,m` |
+| fever picks its sick (residents, not created) | `sick: <name> (uid <n>), ...` |
+| a festival's host gives food | `gave <def> (uid <n>) to <player>` |
+| a reward (`WorldEvents.Reward`) | `reward <player>: <gold> gold, <exp> exp[, +<n> standing in <city>]` |
+| a price change (`SetOutcome` with the event) | `prices <+/-n>% for <n> min` |
+| the beacons' realm bonus | `experience bonus for Gondor: +<n>% for <n> min` |
+| a curer's Houses of Healing standing (fever in Minas Tirith) | `standing <player>: +<n> with mt_healers` |
+| the end (`WorldEvent.End`, before the rewards) | `won` or `lost` (a troll a GM removed: `the troll was removed`, then `lost`) |
+| a stop (`WorldEvents.Stop`) | `stopped`, `stopped by GM <name> (acc <account>)` or `stopped after an error` |
+
+A GM's start that's refused has no id yet: `GM <name> (acc <account>) couldn't start <kind> in <city>: not a place of it`
+(or `already running there or no room`). The lines written while an event begins wait for its start line, so the start
+comes first; an event that finds no room logs nothing. What an event removes when it ends isn't listed thing by thing, and
+neither is the residents' friendship a fire or a fever gives. Items are logged by def, without a name.
+
+The lines go through the static `Logger.WriteInfo`, as the other GM audit lines do (`.sethome`, `.presun`, kick). The DI
+logger prototype (`GameCore/DIExperiment`, #1577) is internal to GameCore and forwards to the same call.
+
 ## Not done here
 
 - The NPCs' looks and strength are mine. The archive's own bandits (`c_zm_bandita`, ~2000 hits) are a dungeon's.
@@ -289,7 +317,9 @@ standing and bath-house discounts, so the vendor dialogs show it. Several outcom
   - the troll left alone;
   - the troll killed.
 
-**RaidsAndCaravansComeAndGo** (#1284) is below.
+**RaidsAndCaravansComeAndGo** (#1284) is below. Since #1601 it and the festival fact also check the engine log: the GM's
+start with its spawns, rewards, prices, won and lost, the bandits, a scheduler's start, the GM's stop and a refused start;
+the calendar's start and the host's food.
 
 `Tests/Protocol/WorldEventsTests.cs` (server side: `scripts/Tests/WorldEventsTests.cs`, account `worldeventtests`).
 
