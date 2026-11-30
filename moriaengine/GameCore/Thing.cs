@@ -1561,7 +1561,8 @@ namespace SteamEngine {
 		/// audience nothing. One text per audience, whatever each viewer's language. Sent to the clients alone, unlike
 		/// Emote(string): no speech triggers, nobody hears it.
 		/// `crowdLimit` (0: none) keeps busy places quiet as Sphere does: from that many characters in this thing's
-		/// 64x64 sector (Map.GetCharComplexity), the onlookers and this thing get nothing; the target is still told.</summary>
+		/// 64x64 sector (Map.GetCharComplexity), the onlookers and this thing get nothing; the target is still told (unless
+		/// the target is this thing itself, which counts as `self`).</summary>
 		public void Emote(string others, string self, AbstractCharacter target, string forTarget, int color = 0x22, int crowdLimit = 0) {
 			this.ThrowIfDeleted();
 			Thing top = this.TopObj();

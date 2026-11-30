@@ -332,7 +332,8 @@ It mirrors Sphere's `UpdateObjMessage`:
 
 `crowdLimit` is Sphere's way of keeping busy places quiet, and each caller passes its own number, as in Sphere. From that
 many characters in the thing's sector (`Map.GetCharComplexity`), the onlookers and the thing itself get nothing, while the
-target is still told. The attack emote passes `attackEmoteCrowd`. Sphere's alchemy grinding emote would pass 5 (not ported).
+target is still told. The attack emote passes `attackEmoteCrowd`. Alchemy's grinding emote passes 5 (`Alchemy.FewPeople`, Sphere's
+`Skill_Alchemy`), to everyone and the alchemist alike.
 
 The old `Emote(string)` stays as it was: every client in range, the same text.
 
