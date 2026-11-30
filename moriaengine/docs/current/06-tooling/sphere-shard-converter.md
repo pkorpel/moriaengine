@@ -97,6 +97,9 @@ second `ITEM=` repaired - see [Monster loot](../04-gameplay-systems/monster-loot
 The rest of the block (#793): `ITEMNEWBIE=` -> `Equip =` (NPC gear, newbie), `COLOR=`/`NAME=` ->
 `EquipColor =`/`EquipName =` for the latest gear line, `ADDSPELL=` -> `AddSpell =`. `tag(isBoss,1)`
 in `@Create` -> `IsBoss = 1` (#794, bosses never turn [elite](../04-gameplay-systems/elite-monsters.md)).
+`NPC=brain_dragon` -> `DragonBrain = 1` (#1017) and `NPC=brain_beserk` -> `BerserkBrain = 1` (#1604: 6 chardefs,
+the blade spirit and the vortex among them; the attack emote skips them, as Sphere's berserk brain).
+`c_m_frenzied_zostrich`'s misspelled `BRAIN_BERSERK` isn't a Sphere brain, so it doesn't count.
 A bow's `TDATA3` -> `AmmoType = "t_weapon_..."` (a coloured bow inherits its base's), and a jagged bolt's
 `BleedCoefficient` from `nastaveni_arrowdamage_` 25 after its damage slot (#1070).
 `spherename.scp`'s `[NAMES x]` -> `[NameList x]` with a `Name = "..."` line each (#1070), read by `NameList`

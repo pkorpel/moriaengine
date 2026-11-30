@@ -29,6 +29,7 @@ namespace SteamEngine.CompiledScripts {
 			Check("moveRate", Def("c_vetesnik").MoveRate == 4.0);
 			Check("isBoss", Def("c_ztracene_mesto_necromancer").IsBoss);
 			Check("dragonBrain", Def("c_dragon_bone").DragonBrain);
+			Check("berserkBrain", Def("c_blade_spirit").BerserkBrain && Def("c_vortex_mage").BerserkBrain); //#1604
 			Check("noAnimate", Def("c_warcamp_gorbag").NoAnimate);
 			Check("hypnotizable", Def("c_ratman").Hypnotizable == 19);
 			Check("resistSilence", Def("c_golem_crystal").ResistSilence == 350);
@@ -41,7 +42,7 @@ namespace SteamEngine.CompiledScripts {
 			Check("defaultTeaches", plain.TeachesSkill == SkillName.None);
 			Check("defaultMoveRate", plain.MoveRate == 3.0);
 			Check("defaultSpellCastRange", plain.SpellCastRange == -1);
-			Check("defaultFlags", !plain.IsBoss && !plain.DragonBrain && !plain.NoAnimate);
+			Check("defaultFlags", !plain.IsBoss && !plain.DragonBrain && !plain.BerserkBrain && !plain.NoAnimate);
 			Check("defaultNumbers", (plain.Hypnotizable == 0) && (plain.ResistSilence == 0));
 			Check("defaultStrings", (plain.MonsterType == null) && (plain.MagicHorse == null) && (plain.SerpentForm == null));
 			//#1377 - the ranges: "min max", a single value for both ends, a renamed keyword, a field read by its name
@@ -68,7 +69,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			Check("noOldTags", noTags);
 
-			//every NPCDef's 15 values read: a script value the field can't parse throws on read
+			//every NPCDef's 16 values read: a script value the field can't parse throws on read
 			int defs = 0, unreadable = 0;
 			System.Diagnostics.Stopwatch readAll = System.Diagnostics.Stopwatch.StartNew();
 			foreach (AbstractScript script in AbstractScript.AllScripts) {
@@ -79,9 +80,9 @@ namespace SteamEngine.CompiledScripts {
 				defs++;
 				try {
 					object[] defRefs = { def.CombatSpell, def.MountCharDef }; //read only for the throw: a name that isn't a def fails here
-					object[] values = { def.AggroMode, def.Realm, def.TeachesSkill, def.MoveRate, def.SpellCastRange, def.IsBoss, def.DragonBrain,
+					object[] values = { def.AggroMode, def.Realm, def.TeachesSkill, def.MoveRate, def.SpellCastRange, def.IsBoss, def.DragonBrain, def.BerserkBrain,
 						def.NoAnimate, def.Hypnotizable, def.ResistSilence, def.MonsterType, def.MonsterType2, def.MonsterType3, def.MagicHorse, def.SerpentForm };
-					if (values.Length != 15) {
+					if (values.Length != 16) {
 						unreadable++;
 					}
 					foreach (PropertyInfo range in typeof(NPCDef).GetProperties()) {
