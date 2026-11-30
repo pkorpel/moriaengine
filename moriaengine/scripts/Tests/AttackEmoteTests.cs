@@ -90,7 +90,7 @@ namespace SteamEngine.CompiledScripts {
 					StopEarlierFights();
 					Character npc = Spawn(PlainDef, -2);
 					npc.Name = "Emote Strazce";
-					CombatSettings.instance.attackEmoteCrowd = AttackEmote.Crowd(npc) + 1;
+					CombatSettings.instance.attackEmoteCrowd = 1000; //the AI's tick comes later: a passer-by mustn't make a crowd meanwhile
 					NPCAiTimer.Attack((NPC) npc, target);
 					line = "attacker=" + npc.Name;
 					break;

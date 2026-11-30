@@ -303,8 +303,9 @@ it, and the texts are its English in both resx files.
 - **The same fight picked up again stays silent too.** Sphere's fight memory outlives a lost sight; here a lost sight
   deletes the queue (`WeaponSkillDef.On_Stroke`). So when the NPC AI hands the same target back (`lastEngagedTarget`), it
   uses `WeaponSkillTargetQueuePlugin.ResumeTarget`, which sends no emote. Likewise `NPCAiTimer.Attack` on the target the NPC
-  already fights (`MaybeTurnOn`, boss scripts) does nothing, as Sphere's `Fight_Attack` on its running fight doesn't
-  restart it.
+  already fights (`MaybeTurnOn`, boss scripts) sends nothing again; as Sphere's `Fight_Attack` on its running fight, it
+  only restarts a swing that has stopped. A **player** who loses sight and attacks again does get the emote again (Sphere
+  would stay silent): a known difference, since it needs a new attack by hand.
 - **Dead or invalid characters** on either side, and attacking oneself, send nothing (Sphere's `Fight_Attack` refuses them
   first).
 - **Who counts as an attacker:** everything that reaches `AddTarget`: a player's attack, the NPC AI (pets and fighting back

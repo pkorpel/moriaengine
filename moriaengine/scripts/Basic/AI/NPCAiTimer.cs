@@ -528,7 +528,12 @@ namespace SteamEngine.CompiledScripts {
 			if ((timer != null) && (victim != null) && !victim.IsDeleted && victim.IsAliveAndValid) {
 				timer.isHeld = false;
 				if (timer.target == victim) {
-					return; //#1604 - Sphere's Fight_Attack on the fight it's already in: no restart, no second attack emote
+					//#1604 - Sphere's Fight_Attack on the fight it's already in: no second attack emote, and the swing restarts
+					//only when it has stopped (an equip change aborts it but keeps the queue)
+					if (!(self.CurrentSkill is WeaponSkillDef)) {
+						WeaponSkillTargetQueuePlugin.ResumeTarget(self, victim);
+					}
+					return;
 				}
 				timer.Disengage();
 				timer.EngageTarget(victim);
