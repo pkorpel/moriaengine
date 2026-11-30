@@ -13,7 +13,7 @@ namespace SteamEngine.Tests.Protocol {
 		public void TheScriptsValuesAreTypedDefFields() {
 			using (TestGameClient game = this.Login("Zkoumal")) {
 				this.Run(game, ".TestNpcDefFields", "NPCDEFFIELDS_DONE");
-				this.AssertChecks("aggroGuards", "aggroHostile", "realm", "teaches", "moveRate", "isBoss", "dragonBrain", "noAnimate",
+				this.AssertChecks("aggroGuards", "aggroHostile", "realm", "teaches", "moveRate", "isBoss", "dragonBrain", "berserkBrain", "noAnimate",
 					"hypnotizable", "resistSilence", "monsterType", "monsterType2", "magicHorse", "serpentForm", "defaultAggro", "defaultRealm",
 					"defaultTeaches", "defaultMoveRate", "defaultSpellCastRange", "defaultFlags", "defaultNumbers", "defaultStrings", "noOldTags",
 					"everyDefReads", "readAllQuickly", "savedTyped",
