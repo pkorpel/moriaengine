@@ -32,14 +32,17 @@ namespace SteamEngine.Tests.Protocol {
 				Assert.Contains("default=7 ", this.Ask(onlooker, ".TestAttackEmoteSetup \"" + uid + "\"", "ATTACKEMOTE_SETUP:")); //Sphere's literal 7
 
 				//an NPC attacks the target: the onlooker sees the emote, the target its own label, both red over the attacker
-				string npc = Between(this.Step(onlooker, "npc"), "attacker=", " end");
+				string npcLine = this.Step(onlooker, "npc");
+				string npc = Between(npcLine, "attacker=", " uid=");
+				uint npcUid = uint.Parse(Between(npcLine, "uid=", " "), System.Globalization.CultureInfo.InvariantCulture);
 				var seen = Find(onlooker, "*You see " + npc + " attacking " + TargetName + "*", Wait);
 				Assert.True(seen.HasValue, "The onlooker didn't see the attack emote.");
 				Assert.Equal((Emote, Red), (seen.Value.Type, seen.Value.Color));
 				var told = Find(target, "*" + npc + " is attacking you*", Wait);
 				Assert.True(told.HasValue, "The target wasn't told.");
 				Assert.Equal((Label, Red), (told.Value.Type, told.Value.Color));
-				Assert.Equal(seen.Value.Uid, told.Value.Uid); //both over the attacker
+				Assert.Equal(npcUid, seen.Value.Uid); //both over the attacker
+				Assert.Equal(npcUid, told.Value.Uid);
 				Assert.False(Find(target, "*You see " + npc, NotSeen).HasValue, "The target saw the onlookers' emote too.");
 
 				//the same fight once more: once per engagement, not per swing
@@ -58,6 +61,28 @@ namespace SteamEngine.Tests.Protocol {
 				Assert.Equal(Between(crowd, "crowd=", " "), Between(crowd, "limit=", " "));
 				Assert.True(Find(target, "*Emote Davovy is attacking you*", Wait).HasValue, "The target wasn't told in a crowd.");
 				Assert.False(Find(onlooker, "*You see Emote Davovy", NotSeen).HasValue, "The onlookers' emote showed in a crowd.");
+
+				//the NPC AI's own path: an attack order is announced on its next Fight tick
+				this.Step(onlooker, "ai");
+				Assert.True(Find(onlooker, "*You see Emote Strazce attacking " + TargetName + "*", Wait).HasValue, "No emote for the AI's attack.");
+				Assert.True(Find(target, "*Emote Strazce is attacking you*", Wait).HasValue, "The target wasn't told of the AI's attack.");
+
+				//a lost sight deletes the queue; the AI picks the same fight up again, silently (Sphere's memory outlives it)
+				Assert.Contains("engaged=False", this.Step(onlooker, "lostsight"));
+				bool resumed = false;
+				for (int i = 0; (i < 40) && !resumed; i++) {
+					Thread.Sleep(250);
+					resumed = this.Step(onlooker, "engaged").Contains("engaged=True");
+				}
+				Assert.True(resumed, "The AI never picked the fight up again: the check below would prove nothing.");
+				Assert.False(Find(onlooker, "*You see Emote Strazce", NotSeen).HasValue, "The emote came again after a lost sight.");
+				Assert.False(Find(target, "*Emote Strazce is attacking you*", NotSeen).HasValue, "The target was told again after a lost sight.");
+
+				//an order to attack the target it already fights: nothing again
+				this.Step(onlooker, "attackagain");
+				Thread.Sleep(3000); //a couple of AI ticks
+				Assert.False(Find(onlooker, "*You see Emote Strazce", NotSeen).HasValue, "The emote came again for an attack order on the same fight.");
+				Assert.False(Find(target, "*Emote Strazce is attacking you*", NotSeen).HasValue, "The target was told again for an attack order on the same fight.");
 
 				//a berserk brain says nothing to anyone
 				Assert.Contains("berserk=True", this.Step(onlooker, "berserk"));

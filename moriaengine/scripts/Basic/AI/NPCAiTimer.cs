@@ -527,6 +527,9 @@ namespace SteamEngine.CompiledScripts {
 			NPCAiTimer timer = GetFor(self);
 			if ((timer != null) && (victim != null) && !victim.IsDeleted && victim.IsAliveAndValid) {
 				timer.isHeld = false;
+				if (timer.target == victim) {
+					return; //#1604 - Sphere's Fight_Attack on the fight it's already in: no restart, no second attack emote
+				}
 				timer.Disengage();
 				timer.EngageTarget(victim);
 			}
@@ -740,10 +743,13 @@ namespace SteamEngine.CompiledScripts {
 			//WeaponSkillTargetQueuePlugin (see IsActivelyEngaging's own doc comment), and
 			//lastEngagedTarget has no way to notice that happened. Re-add whenever the plugin's
 			//own state disagrees with ours, not just on a target change.
-			if ((this.lastEngagedTarget != target) || !WeaponSkillTargetQueuePlugin.IsActivelyEngaging(self, target)) {
+			if (this.lastEngagedTarget != target) {
 				Logger.WriteDebug("NPCAiTimer.Fight: " + self.Name + "#" + self.Uid + " handing " + target.Name + " to WeaponSkillTargetQueuePlugin (new engagement)");
 				WeaponSkillTargetQueuePlugin.AddTarget(self, target);
 				this.lastEngagedTarget = target;
+			} else if (!WeaponSkillTargetQueuePlugin.IsActivelyEngaging(self, target)) {
+				//#1604 - the same fight, picked up again after a lost sight: Sphere's fight memory outlives that, so no new attack emote
+				WeaponSkillTargetQueuePlugin.ResumeTarget(self, target);
 			}
 		}
 

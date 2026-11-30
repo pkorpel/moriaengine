@@ -30,6 +30,15 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("ATTACKEMOTE_SETUP: default=" + CombatSettings.instance.attackEmoteCrowd + " end");
 		}
 
+		/// <summary>Earlier attackers stop, so only the new fight can send anything; the target is healed.</summary>
+		private static void StopEarlierFights() {
+			foreach (Character old in spawned) {
+				WeaponSkillTargetQueuePlugin.RemoveTarget(old, target);
+				NPCAiTimer.GetFor((NPC) old)?.Disengage();
+			}
+			target.Hits = target.MaxHits;
+		}
+
 		private static Character Spawn(string defname, int dx) {
 			Character npc = (Character) ((NPCDef) ThingDef.GetByDefname(defname)).Create(target.X + dx, target.Y + 1, target.Z, target.M);
 			spawned.Add(npc);
@@ -44,10 +53,11 @@ namespace SteamEngine.CompiledScripts {
 			string line;
 			switch (step) {
 				case "npc": {
+					StopEarlierFights();
 					Character npc = Spawn(PlainDef, 1);
 					CombatSettings.instance.attackEmoteCrowd = AttackEmote.Crowd(npc) + 1; //quiet, whatever stands about the test spot
 					WeaponSkillTargetQueuePlugin.AddTarget(npc, target);
-					line = "attacker=" + npc.Name;
+					line = "attacker=" + npc.Name + " uid=" + npc.Uid.ToString(CultureInfo.InvariantCulture);
 					break;
 				}
 				case "again": {
@@ -57,6 +67,7 @@ namespace SteamEngine.CompiledScripts {
 					break;
 				}
 				case "player": {
+					StopEarlierFights();
 					Character npc = Spawn(PlainDef, -1);
 					npc.Name = "Emote Terc";
 					CombatSettings.instance.attackEmoteCrowd = AttackEmote.Crowd(target) + 1;
@@ -65,9 +76,8 @@ namespace SteamEngine.CompiledScripts {
 					break;
 				}
 				case "crowd": {
-					foreach (Character old in spawned) {
-						WeaponSkillTargetQueuePlugin.RemoveTarget(old, target); //no earlier fight left to answer for
-					}
+					StopEarlierFights();
+					WeaponSkillTargetQueuePlugin.RemoveTarget(target, spawned[spawned.Count - 1]); //nor the player's own
 					Character npc = Spawn(PlainDef, 2);
 					npc.Name = "Emote Davovy";
 					CombatSettings.instance.attackEmoteCrowd = AttackEmote.Crowd(npc); //exactly the limit: Sphere shows it only below
@@ -75,7 +85,37 @@ namespace SteamEngine.CompiledScripts {
 					line = "attacker=" + npc.Name + " crowd=" + AttackEmote.Crowd(npc) + " limit=" + CombatSettings.instance.attackEmoteCrowd;
 					break;
 				}
+				case "ai": {
+					//the NPC AI's own path: an attack order, then its Fight tick hands the target to AddTarget
+					StopEarlierFights();
+					Character npc = Spawn(PlainDef, -2);
+					npc.Name = "Emote Strazce";
+					CombatSettings.instance.attackEmoteCrowd = AttackEmote.Crowd(npc) + 1;
+					NPCAiTimer.Attack((NPC) npc, target);
+					line = "attacker=" + npc.Name;
+					break;
+				}
+				case "lostsight": {
+					//what WeaponSkillDef.On_Stroke does when the attacker loses sight: the queue (and its plugin) goes
+					Character npc = spawned[spawned.Count - 1];
+					WeaponSkillTargetQueuePlugin.RemoveTarget(npc, target);
+					line = "engaged=" + WeaponSkillTargetQueuePlugin.IsActivelyEngaging(npc, target);
+					break;
+				}
+				case "engaged": {
+					Character npc = spawned[spawned.Count - 1];
+					line = "engaged=" + WeaponSkillTargetQueuePlugin.IsActivelyEngaging(npc, target);
+					break;
+				}
+				case "attackagain": {
+					//MaybeTurnOn and the boss scripts order an attack on the target it already fights
+					Character npc = spawned[spawned.Count - 1];
+					NPCAiTimer.Attack((NPC) npc, target);
+					line = "attacker=" + npc.Name;
+					break;
+				}
 				case "berserk": {
+					StopEarlierFights();
 					CombatSettings.instance.attackEmoteCrowd = 1000;
 					Character spirit = Spawn("c_blade_spirit", 3);
 					spirit.Name = "Emote Duch";

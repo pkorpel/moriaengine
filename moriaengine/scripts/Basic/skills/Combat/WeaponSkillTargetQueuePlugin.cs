@@ -37,6 +37,12 @@ namespace SteamEngine.CompiledScripts {
 			AcquireCombatPlugin(attacker).AddTarget(target);
 		}
 
+		/// <summary>#1604 - AddTarget for a fight the attacker is already in (the NPC AI picking it up after a lost sight
+		/// deleted this plugin): no attack emote.</summary>
+		public static void ResumeTarget(Character attacker, Character target) {
+			AcquireCombatPlugin(attacker).AddTarget(target, false);
+		}
+
 		[SteamFunction]
 		public static void RemoveTarget(Character attacker, Character target) {
 			WeaponSkillTargetQueuePlugin p = attacker.GetPlugin(combatPluginPK) as WeaponSkillTargetQueuePlugin;
@@ -74,7 +80,13 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public void AddTarget(Character target) {
-			bool newEngagement = !this.targetQueue.Contains(target); //#1604 - Sphere's Memory_Fight_Start: not again for a target already fought
+			this.AddTarget(target, true);
+		}
+
+		/// <summary>Puts the target first and fights it. #1604 - `announce`: Sphere's fight-start emote for a target that
+		/// isn't in the queue yet (Memory_Fight_Start: not again for a target already fought).</summary>
+		public void AddTarget(Character target, bool announce) {
+			bool newEngagement = announce && !this.targetQueue.Contains(target);
 			LinkedListNode<Character> node = this.targetQueue.First;
 			if (node != null) {
 				if (target != this.targetQueue.First.Value) {

@@ -28,6 +28,9 @@ namespace SteamEngine.CompiledScripts {
 		private const int SphereSectorSize = 64;
 
 		internal static void Send(Character attacker, Character target) {
+			if (!attacker.IsAliveAndValid || !target.IsAliveAndValid || (attacker == target)) {
+				return; //Sphere's Fight_Attack refuses these before Memory_Fight_Start
+			}
 			if ((attacker.Def as NPCDef)?.BerserkBrain == true) {
 				return; //Sphere's NPCBRAIN_BESERK (blade spirits, vortexes) attacks everything without a word
 			}

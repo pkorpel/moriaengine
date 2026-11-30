@@ -298,11 +298,20 @@ Sphere 0.99z8 (`CCharFight.cpp` `Memory_Fight_Start`) shows who starts a fight. 
 it, and the texts are its English in both resx files.
 
 - **When:** a character starts fighting a **new** target. `WeaponSkillTargetQueuePlugin.AddTarget` calls `AttackEmote.Send`
-  only when the target wasn't in the attacker's queue already. So it fires once per engagement: the per-swing restarts and
-  switching among queued targets stay silent.
+  only when the target wasn't in the attacker's queue already. The per-swing restarts and switching among queued targets
+  stay silent.
+- **The same fight picked up again stays silent too.** Sphere's fight memory outlives a lost sight; here a lost sight
+  deletes the queue (`WeaponSkillDef.On_Stroke`). So when the NPC AI hands the same target back (`lastEngagedTarget`), it
+  uses `WeaponSkillTargetQueuePlugin.ResumeTarget`, which sends no emote. Likewise `NPCAiTimer.Attack` on the target the NPC
+  already fights (`MaybeTurnOn`, boss scripts) does nothing, as Sphere's `Fight_Attack` on its running fight doesn't
+  restart it.
+- **Dead or invalid characters** on either side, and attacking oneself, send nothing (Sphere's `Fight_Attack` refuses them
+  first).
 - **Who counts as an attacker:** everything that reaches `AddTarget`: a player's attack, the NPC AI (pets and fighting back
   included).
-- **Not for spells:** Sphere sends it only from `Fight_Attack`, not when casting.
+- **Not for spells:** Sphere sends it only from `Fight_Attack`, not when casting. A caster NPC here hands its target to
+  `AddTarget` only on a tick it doesn't cast, so its emote can come a few seconds after it picks the target. In Sphere it
+  comes at once.
 - **The onlookers:** every player whose client can see the attacker (`CanSeeForUpdate`: range and visibility) gets
   `*You see <attacker> attacking <target>*`, a red (`0x22`) emote over the attacker. The target and the attacker don't
   get it.
@@ -323,7 +332,8 @@ The sending is the engine's multi-audience emote, `Thing.Emote(others, self, tar
 The old `Emote(string)` stays as it was: every client in range, the same text.
 
 Tested in `Tests/Protocol/AttackEmoteTests.cs` (server side `scripts/Tests/AttackEmoteTests.cs`): both lines with their
-type and colour, no repeat, a player attacker, the crowd limit at its exact value and a blade spirit. The test client is
+type, colour and attacker, no repeat, a player attacker, the NPC AI's attack order, silence after a lost sight and after a
+second order, the crowd limit at its exact value and a blade spirit. The test client is
 7.0.15.1, and 3.0.6m isn't tried.
 
 ## Settings
