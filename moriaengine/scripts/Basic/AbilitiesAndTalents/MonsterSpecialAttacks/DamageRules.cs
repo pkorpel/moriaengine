@@ -20,6 +20,7 @@ using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Persistence;
 using SteamEngine.Regions;
 using SteamEngine.Timers;
+using SteamEngine.Common;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -341,7 +342,7 @@ namespace SteamEngine.CompiledScripts {
 			if (!Reacts(self, def) || PeacemakingSkillDef.IsAsleep(self) || !OneIn(def.CryOneIn)) {
 				return;
 			}
-			self.Emote("crying.");
+			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).IsCrying, self.Name));
 			OdinvisCryTimer cry = new OdinvisCryTimer { x = self.X, y = self.Y, m = self.M };
 			self.AddTimer(OdinvisCryTimer.Key, cry);
 			cry.DueInSeconds = 1;

@@ -1,4 +1,5 @@
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Common;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -55,7 +56,6 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly TagKey berserkDexTK = TagKey.Acquire("_npcBerserkDex_");
 		private static readonly TagKey berserkSpeedTK = TagKey.Acquire("_npcBerserkSpeed_");
 		private static readonly TagKey berserkLostTK = TagKey.Acquire("_npcBerserkLost_");
-		private static readonly string[] berserkEmotes = { "zacina zurive utocit a prestava se branit", "se prestava ovladat", "propadl silenstvi" };
 
 		internal static BerserkAbilityDef BerserkDef { get { return Lookup<BerserkAbilityDef>("a_tevent_e_berserk_potvora"); } }
 
@@ -84,7 +84,9 @@ namespace SteamEngine.CompiledScripts {
 				ChangeBaseDamageResists(self, -lost);
 				self.SetTag(berserkLostTK, ((self.GetTag(berserkLostTK) is int soFar) ? soFar : 0) + lost);
 				self.InvalidateCombatWeaponValues();
-				self.Emote(berserkEmotes[stage - 1]);
+				EmoteLoc emotes = Loc<EmoteLoc>.Get(Language.Default);
+				string[] berserkEmotes = { emotes.AttackingFuriously, emotes.LosingControl, emotes.GoneMad };
+				self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, berserkEmotes[stage - 1], self.Name));
 			} else if ((permille > def.CalmAbove) && (stage > 1)) {
 				self.SetTag(berserkStageTK, 1);
 				self.Dex = (short) (int) self.GetTag(berserkDexTK);
@@ -92,7 +94,7 @@ namespace SteamEngine.CompiledScripts {
 				ChangeBaseDamageResists(self, (int) self.GetTag(berserkLostTK));
 				self.RemoveTag(berserkLostTK);
 				self.InvalidateCombatWeaponValues();
-				self.Emote("pusobi vyrovnane a odhodlane");
+				self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).CalmAndDetermined, self.Name));
 			}
 		}
 

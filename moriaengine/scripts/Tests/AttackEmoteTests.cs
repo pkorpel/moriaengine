@@ -121,6 +121,13 @@ namespace SteamEngine.CompiledScripts {
 					line = "speaker=" + npc.Name;
 					break;
 				}
+				case "kick": {
+					//#1608 - a rewritten emote end to end: kick.scp's SteamFunction, loc_kick's sentence, the stars
+					Character npc = spawned[spawned.Count - 1];
+					EmoteFunctions.KickEmote(npc, target);
+					line = "kicker=" + npc.Name;
+					break;
+				}
 				case "berserk": {
 					StopEarlierFights();
 					CombatSettings.instance.attackEmoteCrowd = 1000;

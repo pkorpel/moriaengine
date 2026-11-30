@@ -67,7 +67,8 @@ namespace SteamEngine.CompiledScripts {
 				return false;
 			}
 			if ((item != null) && (item.ItemDef.Type != null) && (item.ItemDef.Type.Defname == "t_reagent")) {
-				string grinding = string.Format((stroke == 0) ? texts.StartGrinding : texts.ContinueGrinding, name);
+				EmoteLoc emotes = Loc<EmoteLoc>.Get(Language.Default);
+				string grinding = string.Format(System.Globalization.CultureInfo.InvariantCulture, (stroke == 0) ? emotes.StartGrinding : emotes.ContinueGrinding, self.Name, name);
 				self.Emote(grinding, grinding, null, null, crowdLimit: FewPeople); //#1604 - the emote's own crowd limit
 			}
 			self.Sound(0x242);
@@ -83,7 +84,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		protected override void On_Fail(SkillSequenceArgs skillSeqArgs) {
-			skillSeqArgs.Self.Emote(Loc<CraftSkillsLoc>.Get(skillSeqArgs.Self.Language).TossMixture);
+			skillSeqArgs.Self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).TossMixture, skillSeqArgs.Self.Name));
 			base.On_Fail(skillSeqArgs);
 		}
 

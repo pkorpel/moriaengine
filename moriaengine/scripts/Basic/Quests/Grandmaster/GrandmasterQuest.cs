@@ -151,7 +151,6 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		private static readonly string[] spellbound = { "Aaaa ji aa ooa.", "Oo oOoo Ooo.", "Iia ai aia yaah.", "Gaaaah ah...", "Ajikido olaja pakauu!", "Rijaaaaa hi!", "Agika kajaka hajitaa.", "Bala ka burburak!", "Big bada bum!" };
-		private static readonly string[] spellboundEmotes = { "je jako uhranuta.", "si skube vlasy.", "nepritomne zira.", "nekomunikuje.", "te ignoruje.", "je naprosto mimo sebe." };
 
 		/// <summary>Erebor's f_q000_ElviraDClick + f_q000_Elvira.</summary>
 		private static void TalkToElvira(NPC elvira, Player player, bool clicked) {
@@ -161,18 +160,24 @@ namespace SteamEngine.CompiledScripts {
 				Advance(player, 7);
 				Reward(player, 50);
 				elvira.Say("Aaaaah...");
-				elvira.Emote("zacala prudce dychat.");
+				elvira.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).BreathingHeavily, elvira.Name));
 				return;
 			}
 			if (stage >= 7) {
 				elvira.Dialog(player, SingletonScript<D_Q000Elvira>.Instance, elvira);
 				return;
 			}
+			EmoteLoc emotes = Loc<EmoteLoc>.Get(Language.Default);
+			string[] spellboundEmotes = { emotes.LooksSpellbound, emotes.TearingHair, emotes.StaringBlankly, emotes.NotResponding, emotes.IgnoringSomeone, emotes.BesideHerself };
 			int roll = Globals.dice.Next(spellbound.Length + spellboundEmotes.Length);
 			if (roll < spellbound.Length) {
 				elvira.Say(spellbound[roll]);
 			} else {
-				elvira.Emote(spellboundEmotes[roll - spellbound.Length]);
+				//#1608 - who she ignores is the player who spoke to her; the onlookers see that one by name
+				string emote = string.Format(System.Globalization.CultureInfo.InvariantCulture, spellboundEmotes[roll - spellbound.Length], elvira.Name, player.Name);
+				string toPlayer = (spellboundEmotes[roll - spellbound.Length] == emotes.IgnoringSomeone)
+					? string.Format(System.Globalization.CultureInfo.InvariantCulture, emotes.IgnoringYou, elvira.Name) : emote;
+				elvira.Emote(emote, null, player, toPlayer);
 			}
 			if (stage > 0) {
 				player.SysMessage("Tohle musi byt Elvira. Je strasne podobna sve matce");

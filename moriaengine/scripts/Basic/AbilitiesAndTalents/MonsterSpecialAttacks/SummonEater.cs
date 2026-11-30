@@ -16,6 +16,7 @@
 */
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Common;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -113,7 +114,7 @@ namespace SteamEngine.CompiledScripts {
 			eater.Hits = hits;
 			eater.Mana = mana;
 			eater.Stam = stam;
-			eater.Emote("devours its prey and grows stronger!");
+			eater.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).DevouringPrey, eater.Name));
 		}
 
 		private static short AddCapped(int own, int added, int cap) {

@@ -67,7 +67,7 @@ namespace SteamEngine.CompiledScripts {
 			int most = clothes.MaxDurability - 1;
 			int now = failed ? (clothes.Durability - 1) : most;
 			if ((most < 1) || (now < 1)) {
-				self.Emote(string.Format(texts.Destroyed, clothes.Name));
+				self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).DestroysItem, self.Name, clothes.Name));
 				clothes.Delete();
 				return;
 			}
@@ -100,7 +100,7 @@ namespace SteamEngine.CompiledScripts {
 			int most = clothes.MaxDurability - 1;
 			int now = failed ? (clothes.Durability - 1) : most;
 			if ((most < 1) || (now < 1)) {
-				self.Emote("destroyed " + clothes.Name);
+				self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).DestroysItem, self.Name, clothes.Name));
 				clothes.Delete();
 				return;
 			}
@@ -113,7 +113,6 @@ namespace SteamEngine.CompiledScripts {
 	internal class TailoringLoc : CompiledLocStringCollection<TailoringLoc> {
 		public string NoNeedOfRepair = "{0} nepotrebuje opravit.";
 		public string TooPoorToRepair = "Se svou ubohou dovednosti nic neopravis.";
-		public string Destroyed = "destroyed {0}";
 		public string RepairSpoiltMale = "Zkazil jsi opravu {0}.";
 		public string RepairSpoiltFemale = "Zkazila jsi opravu {0}.";
 		public string RepairedMale = "Opravil jsi {0}.";

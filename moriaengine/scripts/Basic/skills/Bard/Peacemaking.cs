@@ -175,7 +175,7 @@ namespace SteamEngine.CompiledScripts {
 				npc.AddTimer(Key, timer);
 				SkillSequenceArgs.AbortSkill(npc);
 				NPCAiTimer.GetFor(npc)?.Disengage();
-				npc.Emote("is falling asleep");
+				npc.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).FallingAsleep, npc.Name));
 				EffectFactory.StationaryEffect(npc, ThingDef.GetByDefname("i_fx_sleeping").Model, EffectSpeed, EffectLength);
 			}
 			timer.bard = bard;
@@ -193,7 +193,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private static void Awake(NPC npc) {
 			if (npc.Hits > 0) {
-				npc.Emote("woke up");
+				npc.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).WakesUp, npc.Name));
 			}
 		}
 

@@ -27,7 +27,7 @@ namespace SteamEngine.CompiledScripts {
 			this.restSeconds = this.InitTypedField("restSeconds", (double) 10, typeof(double));
 			this.nearDeathRest = this.InitTypedField("nearDeathRest", (double) 1000, typeof(double));
 			this.morphName = this.InitTypedField("morphName", "Menivec", typeof(string));
-			this.morphEmote = this.InitTypedField("morphEmote", "polymorphing!", typeof(string));
+			this.morphEmote = this.InitTypedField("morphEmote", "{0} is changing shape", typeof(string)); //#1608 - {0}: the shapeshifter
 		}
 
 		/// <summary>The name it goes by in a form.</summary>
@@ -160,7 +160,7 @@ namespace SteamEngine.CompiledScripts {
 			self.SetTag(ownModelTK, self.Model);
 			self.SetTag(ownNameTK, self.Name);
 			EffectFactory.StationaryEffect(self, SparkleEffect, 6, 20);
-			self.Emote(def.MorphEmote);
+			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, def.MorphEmote, self.Name));
 			self.Model = form.Model;
 			self.Name = def.MorphName;
 			self.AddTimer(shapeshiftTK, new ShapeshiftTimer()).DueInSeconds = def.FormSeconds;
@@ -174,7 +174,7 @@ namespace SteamEngine.CompiledScripts {
 				self.RemoveTag(ownModelTK);
 				self.RemoveTag(ownNameTK);
 				EffectFactory.StationaryEffect(self, SparkleEffect, 6, 20);
-				self.Emote(def.MorphEmote);
+				self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, def.MorphEmote, self.Name));
 			}
 			if (rest) {
 				self.SetTag(nextShapeshiftTK, Globals.TimeInSeconds + def.RestSeconds);

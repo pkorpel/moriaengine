@@ -117,8 +117,9 @@ namespace SteamEngine.CompiledScripts {
 				return;
 			}
 			victim.SysMessage("Mas pocit jako by nekdo tancil na tvem hrobe!");
-			string[] feelings = { "Citis jako by te probodla dyka", "Citis podivnou bolest", "Citis se velmi divne", "Mas neblahe tuseni smrti" };
-			victim.Emote(feelings[Globals.dice.Next(feelings.Length)], 0);
+			EmoteLoc emotes = Loc<EmoteLoc>.Get(Language.Default);
+			string[] feelings = { emotes.FeelDagger, emotes.FeelStrangePain, emotes.FeelVeryStrange, emotes.FeelDeath };
+			victim.Emote(null, feelings[Globals.dice.Next(feelings.Length)], null, null, 0); //#1608 - a feeling: the victim's own, not the onlookers'
 			victim.Sound(0x19d);
 			shaman.SysMessage("Prokleti voodoo seslano uspesne", ClassAbilities.ClassMessageHue);
 			VoodooHandlePlugin.Send(victim, shaman, kind); //#1450 - i_mem_woodoo

@@ -403,7 +403,7 @@ namespace SteamEngine.CompiledScripts {
 					!RollWithCooldown(dragon, nextDragonFireTK, Tuned(dragon, "fireDragonChance", def.Chance), Tuned(dragon, "fireDragonCooldown", def.Cooldown))) {
 				return;
 			}
-			dragon.Emote(" se zhluboka nadychuje");
+			dragon.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).DeepBreath, dragon.Name));
 			NPCAiTimer.Freeze(dragon, 1);
 			DragonActionTimer.Start(dragon, DragonActionTimer.Breath, 1, Tuned(dragon, "fireDragonDamage", def.Damage), Tuned(dragon, "fireDragonFireType", def.FireType), 0);
 		}
@@ -433,7 +433,7 @@ namespace SteamEngine.CompiledScripts {
 					!RollWithCooldown(dragon, nextDragonRoundTK, Tuned(dragon, "fireDragonRoundChance", def.Chance), Tuned(dragon, "fireDragonRoundCooldown", def.Cooldown))) {
 				return;
 			}
-			dragon.Emote(" se zhluboka nadychuje");
+			dragon.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).DeepBreath, dragon.Name));
 			int breaths = Tuned(dragon, "fireDragonRoundTurns", def.Turns) * 9;
 			DragonActionTimer.Start(dragon, DragonActionTimer.Round, 2, Tuned(dragon, "fireDragonRoundDamage", def.Damage), Tuned(dragon, "fireDragonRoundFireType", def.FireType), breaths);
 		}

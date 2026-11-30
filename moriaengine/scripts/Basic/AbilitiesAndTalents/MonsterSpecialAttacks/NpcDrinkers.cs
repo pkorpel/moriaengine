@@ -1,6 +1,7 @@
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Persistence;
 using SteamEngine.Timers;
+using SteamEngine.Common;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -99,8 +100,8 @@ namespace SteamEngine.CompiledScripts {
 			}
 			if (OneIn(def.HealOneIn)) {
 				self.Hits = (short) System.Math.Min(self.MaxHits, self.Hits + (self.MaxHits / def.HealDivisor));
-				self.Emote("drinking potion");
-				self.Emote("regenerating!");
+				self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).DrinkingPotion, self.Name));
+				self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).IsRegenerating, self.Name));
 			} else if (OneIn(def.StoneskinOneIn)) {
 				Drink(self, NpcPotion.Stoneskin);
 			} else if (OneIn(def.SpellshieldOneIn)) {
@@ -131,19 +132,19 @@ namespace SteamEngine.CompiledScripts {
 			if (self.GetTimer(PotionTK(potion)) != null) {
 				return;
 			}
-			self.Emote("drinking potion.");
+			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).DrinkingPotion, self.Name));
 			switch (potion) {
 				case NpcPotion.Stoneskin:
 					self.ResistPhysical += ResistFromPotion;
-					self.Emote("s skin becomes harder.");
+					self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).SkinHardens, self.Name));
 					break;
 				case NpcPotion.Spellshield:
 					self.ResistFire += ResistFromPotion;
 					self.ResistElectric += ResistFromPotion;
-					self.Emote("becomes resistent to spells!");
+					self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).ResistantToSpells, self.Name));
 					break;
 				case NpcPotion.Strength:
-					self.Emote("becomes stronger.");
+					self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).GrowsStronger, self.Name));
 					break;
 				case NpcPotion.Speed:
 					if (self is NPC npc) {
@@ -151,14 +152,14 @@ namespace SteamEngine.CompiledScripts {
 						npc.SwingStamina = SpeedFromPotion;
 						npc.InvalidateCombatWeaponValues();
 					}
-					self.Emote("becomes much faster.");
+					self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).BecomesFaster, self.Name));
 					break;
 				case NpcPotion.Intellect:
 					self.Int = (short) (self.Int + IntFromPotion);
 					if (self.Mana < ManaBelowWhichPotionFills) {
 						self.Mana = (short) (self.Mana + IntFromPotion);
 					}
-					self.Emote("becomes more clever.");
+					self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).BecomesCleverer, self.Name));
 					break;
 			}
 			NpcPotionTimer timer = new NpcPotionTimer();

@@ -125,7 +125,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void ThrowDispelBomb(NPC self, int x, int y) {
 			DispelBombAbilityDef def = DispelBombDef;
 			Point4D point = new Point4D(x, y, self.Z, self.M);
-			self.Emote("throws a dispel bomb");
+			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).ThrowsDispelBomb, self.Name));
 			EffectFactory.EffectFromTo(self, point, DispelBombGraphic, 10, 1, false, false, DispelBombHue, RenderModes.Opaque);
 			dispelBombs.GetOrCreateValue(self).Add(new PendingDispelBomb {
 				point = point,
