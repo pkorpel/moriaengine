@@ -43,6 +43,14 @@
   r_default_rock, r_doly), `RainChance`/`ColdChance` (no weather system yet) and `Group`
   ("Doly", "Mesta Gondor", ...). `FLAGS` is read in Sphere's hex form (`00812`).
 
+## Sphere's sector complexity (#1604)
+
+Our map sectors are 16×16 (`Map.sectorFactor = 4`), but Sphere's are 64×64 (`Map.SphereSectorSize`). Sphere counts how
+busy a sector is (`CSector.GetCharComplexity`: its connected characters, players and NPCs) to keep busy places quiet.
+`Map.GetCharComplexity(x, y)` gives the same count over the 64×64 block holding x,y. It's used through
+`Thing.Emote(..., crowdLimit)`: the attack emote's onlookers' line from 7, alchemy's grinding emote from 5. Sphere also
+uses it for spawns and the NPC look range, which aren't ported.
+
 ## Lookup priority: dynamic regions always win
 
 `Sector.GetRegionFor(x, y)` (`GameCore/Regions/Sector.cs:287-301`) checks every dynamic

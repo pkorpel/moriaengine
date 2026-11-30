@@ -136,7 +136,7 @@ namespace SteamEngine.CompiledScripts {
 				EffectFactory.StationaryEffect(self, TeleportGlowEffect, 10, 10);
 				self.Go(target.X, target.Y, target.Z, target.M);
 				EffectFactory.StationaryEffect(self, TeleportGlowEffect, 10, 10);
-				self.Emote("teleports!");
+				self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).Teleports, self.Name));
 				SwitchTargetTo(self, target);
 				made++;
 			}

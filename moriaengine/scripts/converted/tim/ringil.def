@@ -55,6 +55,7 @@ Loot = loot_DAEMON
 Loot = i_gold(3000 5000)
 Loot = i_sword_broad_obsidian
 AggroMode = Hostile
+BerserkBrain = 1 //#1604 - no attack emote, as Sphere's NPCBRAIN_BESERK 
 
 [NPCDef c_h_elmir]
 TEVENTS = e_character

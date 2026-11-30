@@ -116,7 +116,7 @@ namespace SteamEngine.CompiledScripts {
 			if (((nextHide is double) && (now < (double) nextHide)) || !PlayerNearby(self, def.NoticeRange)) {
 				return false;
 			}
-			self.Emote("is hiding");
+			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).IsHiding, self.Name));
 			self.SetTag(backstabHiddenAtTK, now + def.HideDelay);
 			return false;
 		}
@@ -161,7 +161,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			defender.RemoveTag(backstabHiddenAtTK);
 			defender.SetTag(backstabNextHideTK, Globals.TimeInSeconds + BackstabDef.InterruptDelay);
-			defender.Emote("has been interrupted!");
+			defender.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).IsInterrupted, defender.Name));
 			return true;
 		}
 	}

@@ -883,6 +883,18 @@ namespace SteamEngine.Tests.Protocol {
 			return (gumpUid, layoutText, strings);
 		}
 
+		/// <summary>#1604 - reads the next UnicodeSpeechOutPacket (0xAE) with what ReadSystemMessage leaves out: the uid it's
+		/// over, its speech type (0 speech, 2 emote, 6 label...) and its colour.</summary>
+		public (uint Uid, byte Type, ushort Color, string Text) ReadSpeech(TimeSpan timeout) {
+			byte[] payload = this.ReadPacketPayload(0xAE, timeout);
+			const int prefixLen = 2 + 4 + 2 + 1 + 2 + 2 + 4 + 30;
+			uint uid = (uint) ((payload[2] << 24) | (payload[3] << 16) | (payload[4] << 8) | payload[5]);
+			byte type = payload[8];
+			ushort color = (ushort) ((payload[9] << 8) | payload[10]);
+			string text = Encoding.BigEndianUnicode.GetString(payload, prefixLen, payload.Length - prefixLen - 2);
+			return (uid, type, color, text);
+		}
+
 		/// <summary>Reads UnicodeSpeechOutPacket (0xAE) - the packet behind both
 		/// AbstractCharacter.SysMessage and the plain-string overload of ClilocSysMessage's
 		/// sibling methods, confirming the player actually received a given line of text (e.g.

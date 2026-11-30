@@ -5,8 +5,8 @@ paths:
 
 # Engine code
 
-How the engine works is in `moriaengine/docs/current/`. This file only says which page to read first, and
-lists the rules whose breakage is silent.
+How the engine works is in `moriaengine/docs/current/`. This file points to the page to read first and
+lists the rules for C# code.
 
 ## Pattern first (#1366)
 
@@ -15,6 +15,24 @@ commit `2dbc90b` (`git show 2dbc90b:<path>`). If the page is missing or wrong, f
 fine). Build in that pattern. A bug in the pattern is fixed in the pattern, never worked around with a second
 mechanism; the reviewer blocks one. Prefer a plugin that reacts to triggers over a static class called from many
 files, and typed def fields over tags.
+
+## Comments
+
+Give public and internal methods longer than a few lines docstrings. Comment each logical chunk of a larger
+method to clarify its purpose.
+
+A comment or docstring describes what the code does now (doc pages: `.claude/rules/docs.md`). It never says
+what was fixed, what changed, what used to happen or since when it works ("fixes X", "used to crash", "before
+this…", "no longer…", "now also…", "since #n", "added in #n"). That history goes in the commit message, the PR
+and the issue. An issue number may stay as a pointer, but the text beside it describes the current behaviour.
+Rewrite the history comments in the code you change; untouched code isn't swept.
+
+- A method that converts or maps something says what becomes what, with complete input and output examples:
+  `{ i_arrow }` is written as `i_arrow`, not "fixes one-element lists LScript can't parse".
+- A guard says what it does: "a constant read while it resolves throws", not "this used to recurse until the
+  server died".
+- A deliberate difference from Erebor is stated as it stands: "Erebor does X; this does Y because …", not
+  "fixes Erebor's bug".
 
 ## Touching X? Read this first (`moriaengine/docs/current/…`)
 

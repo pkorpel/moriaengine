@@ -187,7 +187,7 @@ namespace SteamEngine.CompiledScripts {
 					return;
 				}
 				if ((button >= PlaceBase) && (button - PlaceBase < listed.Length)) {
-					gm.SysMessage(WorldEvents.StartByGm(kind, listed[button - PlaceBase]));
+					gm.SysMessage(WorldEvents.StartByGm(kind, listed[button - PlaceBase], gm));
 				}
 				Show(gm, null);
 				return;
@@ -206,7 +206,7 @@ namespace SteamEngine.CompiledScripts {
 				foreach (string id in listed) {
 					WorldEvent e = ById(id);
 					if (e != null) {
-						WorldEvents.Stop(e);
+						WorldEvents.Stop(e, gm);
 						stopped++;
 					}
 				}
@@ -214,7 +214,7 @@ namespace SteamEngine.CompiledScripts {
 			} else if ((button >= StopBase) && (button - StopBase < listed.Length)) {
 				WorldEvent e = ById(listed[button - StopBase]);
 				if (e != null) {
-					WorldEvents.Stop(e);
+					WorldEvents.Stop(e, gm);
 					gm.SysMessage("Ukonceno: " + e.Kind.Name + ", " + e.CityName + ".");
 				}
 			} else if ((button >= GoBase) && (button - GoBase < listed.Length)) {

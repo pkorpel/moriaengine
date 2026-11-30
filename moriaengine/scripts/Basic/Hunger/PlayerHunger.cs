@@ -101,7 +101,7 @@ namespace SteamEngine.CompiledScripts {
 			SetFood(eater, now);
 			eater.Sound(eatSounds[Globals.dice.Next(eatSounds.Length)]);
 			AnimCalculator.PerformAnim(eater, GenericAnim.Eat);
-			eater.Emote(string.Format(texts.EatSome, name));
+			eater.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).EatingSome, eater.Name, name));
 			string[] feelings = { texts.StillHungry, texts.LessHungry, texts.Satiated, texts.Satiated, texts.NearlyStuffed, texts.QuiteFull, texts.Stuffed2 };
 			eater.SysMessage(feelings[System.Math.Min((now * 6) / MaxFood, feelings.Length - 1)]);
 		}
@@ -132,7 +132,6 @@ namespace SteamEngine.CompiledScripts {
 		public string Dying = "Umiras hlady...";
 		public string CantMove = "You can't move the item.";
 		public string TooFull = "You are simply too full to eat any more!";
-		public string EatSome = "eat some {0}";
 		public string StillHungry = "You eat the food, but are still extremely hungry.";
 		public string LessHungry = "After eating the food, you feel much less hungry.";
 		public string Satiated = "You eat the food, and begin to feel more satiated.";

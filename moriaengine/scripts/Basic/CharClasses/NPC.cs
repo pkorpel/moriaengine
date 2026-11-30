@@ -191,6 +191,11 @@ namespace SteamEngine.CompiledScripts {
 		[DefField(typeof(bool), DefaultExpression = "false")]
 		private FieldValue dragonBrain;
 
+		//#1604 - Sphere's NPC=brain_beserk (the blade spirit, the vortex and 4 others): Sphere sends no attack emote for it
+		//(targeting stays AggroMode's)
+		[DefField(typeof(bool), DefaultExpression = "false")]
+		private FieldValue berserkBrain;
+
 		//#962 - Erebor's tag(noanimate,1): its corpse can't be raised
 		[DefField(typeof(bool), DefaultExpression = "false")]
 		private FieldValue noAnimate;

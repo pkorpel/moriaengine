@@ -1508,15 +1508,24 @@ namespace SteamEngine {
 		}
 
 		/**
-			Makes this thing send an emote to all clients in range.
+			Makes this thing send an emote to all clients in range. #1604 - the text is shown between stars (Starred).
 			
 			@param arg The text to emote
 			@param color  The color the text should be
 		 */
 		public void Emote(string arg, int color) {
 			if (!string.IsNullOrEmpty(arg)) {
-				this.Speech(arg, 0, SpeechType.Emote, color, ClientFont.Unified, null, null);
+				this.Speech(Starred(arg), 0, SpeechType.Emote, color, ClientFont.Unified, null, null);
 			}
+		}
+
+		/// <summary>#1604 - an emote's text as players see emotes: between stars. The caller writes the whole sentence, the
+		/// name included ("Ork lets out a war cry"); a text that is between stars already stays as it is.</summary>
+		public static string Starred(string text) {
+			if (string.IsNullOrEmpty(text) || ((text.Length >= 2) && (text[0] == '*') && (text[text.Length - 1] == '*'))) {
+				return text;
+			}
+			return $"*{text}*";
 		}
 
 		/**
@@ -1574,6 +1583,44 @@ namespace SteamEngine {
 		 */
 		public void Emote(string arg) {
 			this.Emote(arg, 0x22);
+		}
+
+		/// <summary>#1604 - an emote that reads differently to each audience, as Sphere's UpdateObjMessage: every player whose
+		/// client can see this thing (Map.GetConnectionsWhoCanSee: range and visibility) gets `others`, this thing itself gets
+		/// `self`, and `target` gets `forTarget` as a label over this thing instead of `others`. A null text sends that
+		/// audience nothing. Each text is shown between stars (Starred). One text per audience, whatever each viewer's
+		/// language. Sent to the clients alone, unlike Emote(string): no speech triggers, nobody hears it.
+		/// `crowdLimit` (0: none) keeps busy places quiet as Sphere does: from that many characters in this thing's
+		/// 64x64 sector (Map.GetCharComplexity), the onlookers and this thing get nothing; the target is still told (unless
+		/// the target is this thing itself, which counts as `self`).</summary>
+		public void Emote(string others, string self, AbstractCharacter target, string forTarget, int color = 0x22, int crowdLimit = 0) {
+			this.ThrowIfDeleted();
+			Thing top = this.TopObj();
+			Map map = top.GetMap();
+			if ((crowdLimit > 0) && (map.GetCharComplexity(top.X, top.Y) >= crowdLimit)) {
+				others = null;
+				self = null;
+			}
+			if ((others == null) && (self == null) && ((target == null) || (forTarget == null))) {
+				return; //nobody to tell
+			}
+			others = Starred(others);
+			self = Starred(self);
+			forTarget = Starred(forTarget);
+			foreach (TcpConnection<GameState> conn in map.GetConnectionsWhoCanSee(this)) {
+				AbstractCharacter viewer = conn.State.Character;
+				if (viewer == this) {
+					if (self != null) {
+						PacketSequences.InternalSendMessage(conn, this, self, this.Name, SpeechType.Emote, ClientFont.Unified, color);
+					}
+				} else if (viewer == target) {
+					if (forTarget != null) {
+						PacketSequences.InternalSendMessage(conn, this, forTarget, this.Name, SpeechType.Name, ClientFont.Unified, color);
+					}
+				} else if (others != null) {
+					PacketSequences.InternalSendMessage(conn, this, others, this.Name, SpeechType.Emote, ClientFont.Unified, color);
+				}
+			}
 		}
 		/**
 			Makes this thing send an emote to all clients in range.

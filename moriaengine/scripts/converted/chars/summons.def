@@ -1495,6 +1495,7 @@ ResistFire = 600
 ResistElectric = 600
 ResistCold = 400
 AggroMode = Hostile
+BerserkBrain = 1 //#1604 - no attack emote, as Sphere's NPCBRAIN_BESERK 
 
 [NPCDef 0xd]
 CATEGORY = Monsters
@@ -1858,3 +1859,4 @@ ResistFire = 600
 ResistElectric = 0
 ResistCold = 400
 AggroMode = Hostile
+BerserkBrain = 1 //#1604 - no attack emote, as Sphere's NPCBRAIN_BESERK 

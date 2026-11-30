@@ -168,7 +168,7 @@ namespace SteamEngine.CompiledScripts {
 				self.RedMessage(texts.DidntWork);
 			}
 			Provoke(self, this.first, this.second, this.firstWorks, texts);
-			this.second.Emote("is furious");
+			this.second.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).IsFurious, this.second.Name));
 			Provoke(self, this.second, this.first, this.secondWorks, texts);
 		}
 

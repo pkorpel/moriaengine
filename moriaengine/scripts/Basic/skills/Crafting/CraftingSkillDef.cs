@@ -213,7 +213,7 @@ namespace SteamEngine.CompiledScripts {
 					SetCrafter(newItem, self); //#799 - e_craft_monster's "weapon you made yourself" critical
 					string madeType = (newItem.Type == null) ? null : newItem.Type.Defname;
 					if (madeType == "t_potion") {
-						self.Emote(Loc<CraftSkillsLoc>.Get(self.Language).PourPotion);
+						self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).PourPotion, self.Name));
 						self.Sound(0x240);
 					} else if (madeType != "t_scroll") {
 						this.SetQualityOf(newItem, self);
@@ -453,9 +453,6 @@ namespace SteamEngine.CompiledScripts {
 
 	internal class CraftSkillsLoc : CompiledLocStringCollection<CraftSkillsLoc> {
 		public string FailedMaking = "Vyroba se nezdarila.";
-		public string TossMixture = "toss the failed mixture from the mortar";
-		public string StartGrinding = "start grinding some {0} in the mortar";
-		public string ContinueGrinding = "add {0} and continue grinding";
 		public string LackForPotion = "Hmmm, you lack {0} for this potion.";
 		public string SpoiltProductMale = "Zkazil jsi vyrobek.";
 		public string SpoiltProductFemale = "Zkazila jsi vyrobek.";
@@ -463,7 +460,6 @@ namespace SteamEngine.CompiledScripts {
 		public string SpoiltScrollFemale = "Zkazila jsi svitek.";
 		public string FailedPotion = "Lektvar se nezdaril.";
 		public string FailedFood = "Jidlo neni pozivatelne.";
-		public string PourPotion = "pour the completed potion into a bottle";
 		public string QualityShoddy = "Due to your poor skill, the item is of shoddy quality";
 		public string QualityPoor = "You were barely able to make this item.  It is of poor quality";
 		public string QualityBelowAverage = "You make the item, but it is of below average quality";

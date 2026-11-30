@@ -193,6 +193,41 @@ namespace SteamEngine.CompiledScripts {
 			get { return WorldEventSettings.instance; }
 		}
 
+		private List<string> heldLines; //#1601 - written while Begin runs, logged after the start line
+
+		/// <summary>#1601 - a line in the engine log about this event, after its id (one grep shows all of one event). While the event
+		/// begins, the lines wait for WorldEvents.Start's start line.</summary>
+		internal void Log(string what) {
+			string line = "[udalost " + this.Id + "] " + what;
+			if (this.heldLines != null) {
+				this.heldLines.Add(line);
+			} else {
+				Logger.WriteInfo(true, line);
+			}
+		}
+
+		internal void HoldLog() {
+			this.heldLines = new List<string>();
+		}
+
+		/// <summary>#1601 - the start line, then what Begin logged; nothing when it didn't begin (its things are gone already).</summary>
+		internal void ReleaseLog(string startLine) {
+			List<string> held = this.heldLines;
+			this.heldLines = null;
+			if (startLine != null) {
+				this.Log(startLine);
+				foreach (string line in held) {
+					Logger.WriteInfo(true, line);
+				}
+			}
+		}
+
+		/// <summary>#1601 - a thing the event put in the world, for the log.</summary>
+		internal void LogCreated(string verb, string defname, Thing thing) {
+			this.Log(verb + " " + defname + ((thing is Character) ? " \"" + thing.Name + "\"" : "") + " (uid " + thing.Uid + ") at "
+				+ thing.X + "," + thing.Y + "," + thing.Z + "," + thing.M);
+		}
+
 		public string CityName {
 			get { return this.Kind.PlaceName(this.City); }
 		}
@@ -228,6 +263,7 @@ namespace SteamEngine.CompiledScripts {
 			item.SetAttribute(ItemAttributes.attr_move_never, true);
 			item.SetTag(EventTK, this.Id);
 			this.Items.Add(item);
+			this.LogCreated("placed", defname, item);
 			return item;
 		}
 
@@ -260,6 +296,7 @@ namespace SteamEngine.CompiledScripts {
 				ai.NeverSleeps = true; //its doings matter unseen: a raid or a caravan goes on with nobody watching
 			}
 			this.Npcs.Add(npc);
+			this.LogCreated("spawned", defname, npc);
 			return npc;
 		}
 
@@ -313,6 +350,7 @@ namespace SteamEngine.CompiledScripts {
 		protected void End(bool won) {
 			this.Ended = true;
 			this.Won = won;
+			this.Log(won ? "won" : "lost"); //#1601 - before its rewards
 			this.DeleteAll();
 		}
 	}
@@ -392,15 +430,25 @@ namespace SteamEngine.CompiledScripts {
 			get { return kinds.AsReadOnly(); }
 		}
 
-		/// <summary>A GM's start of a kind in a city (the command's and the dialog's): what the GM is told.</summary>
-		public static string StartByGm(WorldEventKind kind, string city) {
+		/// <summary>A GM's start of a kind in a city (the command's and the dialog's): what the GM is told. The log says who (#1601).</summary>
+		public static string StartByGm(WorldEventKind kind, string city, Character gm) {
 			EnsureRunning();
 			string known = (city == null) ? null : System.Linq.Enumerable.FirstOrDefault(kind.Places, c => string.Equals(c, city, StringComparison.OrdinalIgnoreCase));
 			if ((known == null) || !kind.IsFor(known)) {
+				Logger.WriteInfo(true, Who(gm) + " couldn't start " + kind.Name + " in " + (city ?? "(no city)") + ": not a place of it");
 				return kind.Name + " nemuze byt v " + (city ?? "(zadne mesto)") + ".";
 			}
-			WorldEvent e = Start(kind, known);
-			return (e == null) ? "Udalost se nepodarilo zacit (uz tam nejaka bezi, nebo neni misto)." : "Zacala: " + e.Describe();
+			WorldEvent e = Start(kind, known, Who(gm));
+			if (e == null) {
+				Logger.WriteInfo(true, Who(gm) + " couldn't start " + kind.Name + " in " + known + ": already running there or no room");
+				return "Udalost se nepodarilo zacit (uz tam nejaka bezi, nebo neni misto).";
+			}
+			return "Zacala: " + e.Describe();
+		}
+
+		/// <summary>#1601 - a GM for the log: name and account.</summary>
+		private static string Who(Character gm) {
+			return (gm == null) ? "the console" : "GM " + gm.Name + " (acc " + gm.Account?.Name + ")";
 		}
 
 		/// <summary>The minutes an event has left.</summary>
@@ -664,7 +712,7 @@ namespace SteamEngine.CompiledScripts {
 					throw;
 				} catch (Exception ex) {
 					Logger.WriteError(ex);
-					Stop(e); //a broken event mustn't stay forever, nor its raiders
+					StopLogged(e, "stopped after an error"); //a broken event mustn't stay forever, nor its raiders
 					continue;
 				}
 				if (e.Ended) {
@@ -703,7 +751,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			while (choices.Count > 0) {
 				int i = Globals.dice.Next(choices.Count);
-				if (Start(choices[i].Key, choices[i].Value) != null) {
+				if (Start(choices[i].Key, choices[i].Value, "the scheduler") != null) {
 					return true;
 				}
 				choices.RemoveAt(i);
@@ -720,7 +768,7 @@ namespace SteamEngine.CompiledScripts {
 				}
 				foreach (string city in kind.Places) {
 					if (kind.IsFor(city) && !IsBusy(city) && !HeldRecently(city) && (PlayersNear(city, kind).Count > 0)) {
-						if (Start(kind, city) != null) {
+						if (Start(kind, city, "the calendar") != null) {
 							started++;
 						} else {
 							MarkHeld(city); //no room for it here: not tried again every minute
@@ -755,8 +803,9 @@ namespace SteamEngine.CompiledScripts {
 			return running.Exists(e => string.Equals(e.City, city, StringComparison.OrdinalIgnoreCase));
 		}
 
-		/// <summary>Starts an event of `kind` in `city` now, whatever the hour; null when it found no room there.</summary>
-		public static WorldEvent Start(WorldEventKind kind, string city) {
+		/// <summary>Starts an event of `kind` in `city` now, whatever the hour; null when it found no room there. `startedBy` goes
+		/// to the log (#1601): a GM, the scheduler or the calendar.</summary>
+		public static WorldEvent Start(WorldEventKind kind, string city, string startedBy = "a script") {
 			if ((kind == null) || !kind.IsFor(city) || IsBusy(city)) {
 				return null;
 			}
@@ -764,6 +813,7 @@ namespace SteamEngine.CompiledScripts {
 			WorldEvent e = kind.Make(city);
 			e.StartedAt = Globals.TimeInSeconds;
 			bool begun = false;
+			e.HoldLog();
 			try {
 				begun = (e.Centre != null) && e.Begin(PlayersNear(city, kind).Count);
 			} catch (FatalException) {
@@ -772,9 +822,12 @@ namespace SteamEngine.CompiledScripts {
 				Logger.WriteError(ex);
 			}
 			if (!begun) {
+				e.ReleaseLog(null);
 				e.DeleteAll();
 				return null;
 			}
+			e.ReleaseLog("started by " + startedBy + ": " + kind.Name + " in " + e.CityName + ", centre " + e.Centre.X + "," + e.Centre.Y + ","
+				+ e.Centre.Z + "," + e.Centre.M + ", " + Math.Round((e.EndsAt - e.StartedAt) / 60).ToString(CultureInfo.InvariantCulture) + " min");
 			running.Add(e);
 			byId[e.Id] = e;
 			if (kind.StartsByCalendar) {
@@ -786,8 +839,13 @@ namespace SteamEngine.CompiledScripts {
 			return e;
 		}
 
-		/// <summary>A GM's stop: the event ends with no outcome.</summary>
-		public static void Stop(WorldEvent e) {
+		/// <summary>A GM's stop: the event ends with no outcome. The log says who (#1601).</summary>
+		public static void Stop(WorldEvent e, Character gm = null) {
+			StopLogged(e, (gm == null) ? "stopped" : "stopped by " + Who(gm));
+		}
+
+		private static void StopLogged(WorldEvent e, string how) {
+			e.Log(how);
 			e.DeleteAll();
 			e.Ended = true;
 			outcomes.RemoveAll(o => o.eventId == e.Id); //what it changed while running goes with it (a festival's prices)
@@ -894,6 +952,14 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
+		/// <summary>#1601 - an event's outcome for its city: as SetOutcome, and a price change goes to the event's log.</summary>
+		internal static void SetOutcome(WorldEvent e, int percent, int minutes, string news, string eventId = null) {
+			if ((percent != 0) && (minutes > 0)) {
+				e.Log("prices " + ((percent > 0) ? "+" : "") + percent + "% for " + minutes + " min");
+			}
+			SetOutcome(e.City, percent, minutes, news, eventId);
+		}
+
 		internal static readonly List<CityOutcome> history = new List<CityOutcome>();
 
 		/// <summary>In percent: how the city's prices stand now after its events (from -50 up to +100).</summary>
@@ -932,7 +998,8 @@ namespace SteamEngine.CompiledScripts {
 
 		/// <summary>Pays a hero: gold, experience, standing in the city; and counts the event toward a deed (#1296: the defender's
 		/// by default, null none).</summary>
-		internal static void Reward(Player player, string city, int gold, int exp, int favour, string deed = Deeds.Defender) {
+		internal static void Reward(WorldEvent e, Player player, int gold, int exp, int favour, string deed = Deeds.Defender) {
+			string city = e.City;
 			if (!IsOnCitysSide(player, city)) {
 				return; //no GM, no enemy of the city
 			}
@@ -942,9 +1009,11 @@ namespace SteamEngine.CompiledScripts {
 			if (exp > 0) {
 				LevelingSystem.AddExperience(player, exp);
 			}
-			if ((favour != 0) && (Reputation.RealmOfCity(city) != Realm.None) && !NPCAiTimer.IsOppositeRealm(player.Realm, Reputation.RealmOfCity(city))) {
+			bool standing = (favour != 0) && (Reputation.RealmOfCity(city) != Realm.None) && !NPCAiTimer.IsOppositeRealm(player.Realm, Reputation.RealmOfCity(city));
+			if (standing) {
 				Reputation.Change(player, city, favour);
 			}
+			e.Log("reward " + player.Name + ": " + gold + " gold, " + exp + " exp" + (standing ? ", " + ((favour > 0) ? "+" : "") + favour + " standing in " + e.CityName : ""));
 			player.SysMessage("Odmena: " + gold + " zlatych, " + exp + " zkusenosti.");
 			if (deed != null) {
 				Deeds.Add(player, deed);
@@ -1011,7 +1080,7 @@ namespace SteamEngine.CompiledScripts {
 					self.SysMessage("Pouziti: .udalost start <" + string.Join("|", kinds.ConvertAll(k => k.Key)) + "> [mesto]");
 					return;
 				}
-				self.SysMessage(StartByGm(kind, city));
+				self.SysMessage(StartByGm(kind, city, self));
 				return;
 			}
 			if (verb == "stop") {
@@ -1019,7 +1088,7 @@ namespace SteamEngine.CompiledScripts {
 				int stopped = 0;
 				foreach (WorldEvent e in running.ToArray()) {
 					if ((here == null) || string.Equals(e.City, here, StringComparison.OrdinalIgnoreCase)) {
-						Stop(e);
+						Stop(e, self);
 						stopped++;
 					}
 				}

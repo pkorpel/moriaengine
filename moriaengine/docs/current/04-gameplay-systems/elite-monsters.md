@@ -24,7 +24,7 @@ before the gold - Erebor's `f_spawnEliteForm`:
 | Str / Dex / Int | +25% |
 | its swing damage | +20%; + power/3 % more vs summoned creatures |
 | a player's swing at it | the elite absorbs power permille (50-90%); message "Your target absorbed most of your attack." |
-| regeneration | power/7 hit points every 2 s while hurt ("is regenerating.") |
+| regeneration | power/7 hit points every 2 s while hurt ("<monster> is regenerating") |
 | resists | poison at least 700 and at least the power; summon at least 970 |
 | experience | × (300 + (power - 500)/2) % - 300-500% - so its **gold** grows too (creaturestart runs after) |
 | loot | 2× high reagents (power/10), 2× any reagents (power/20), gems (power/50), diamonds (power/100); `(power-400)/1000` chance of an `i_mi_pouch` |

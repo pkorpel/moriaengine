@@ -16,6 +16,7 @@
 */
 
 using System.Collections.Generic;
+using SteamEngine.Common;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -112,7 +113,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 
 			if (fedAnything) {
-				pet.Emote("eats some food");
+				pet.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).EatingFood, pet.Name));
 			}
 			return fedAnything;
 		}
@@ -127,7 +128,7 @@ namespace SteamEngine.CompiledScripts {
 				return false;
 			}
 			if (FeedOne(hunger, def.MaxFood, foodItem)) {
-				pet.Emote("eats some food");
+				pet.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).EatingFood, pet.Name));
 				return true;
 			}
 			return false;

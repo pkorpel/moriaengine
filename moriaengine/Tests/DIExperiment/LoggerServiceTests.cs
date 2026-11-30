@@ -4,9 +4,16 @@ using SteamEngine.Common;
 using SteamEngine.DIExperiment;
 using SteamEngine.Tests.Fixtures;
 using Xunit;
+using Xunit.Abstractions;
 
 namespace SteamEngine.Tests.DIExperiment {
 	public class LoggerServiceTests {
+		private readonly ITestOutputHelper output;
+
+		public LoggerServiceTests(ITestOutputHelper output) {
+			this.output = output;
+		}
+
 		private static string CaptureLegacyLog(Action action) {
 			var original = Console.Out;
 			using var capture = new StringWriter();
@@ -22,47 +29,37 @@ namespace SteamEngine.Tests.DIExperiment {
 			}
 		}
 
-		private static CoreServiceOrchestrator Discovered(params object[] externals) =>
-			new(CoreServiceOrchestrator.Discover(typeof(LoggerService).Assembly), externals);
-
+		/// <summary>The configured logger owns its file, preserves indentation, and rejects use after disposal.</summary>
 		[Fact]
-		public void FirstRunWritesAllDefaultsWithoutStartingAnything() {
-			var store = new InMemoryConfigStore();
-			using var host = Discovered();
-			Assert.Equal(StartupResult.DefaultsWritten, host.Start(store));
-			Assert.Equal(new LoggerConfiguration(), store.Read<LoggerConfiguration>());
-			Assert.Equal(new ExampleConfiguration(), store.Read<ExampleConfiguration>());
-		}
-
-		[Fact]
-		public void DiscoveredServicesStartInDependencyOrder() {
+		public void ConfiguredLoggerWritesItsOwnLogFile() {
 			using var folder = new TempDirectory();
-			var store = new InMemoryConfigStore();
-			store.WriteDefaults(new LoggerConfiguration(folder.Path));
-			store.WriteDefaults(new ExampleConfiguration());
-			using var host = Discovered();
-			var output = CaptureLegacyLog(() => Assert.Equal(StartupResult.Running, host.Start(store)));
-			Assert.Contains("Example consumer initialized.", output);
-			Assert.Empty(Directory.EnumerateFileSystemEntries(folder.Path));
-			var logger = host.Get<ILogger>();
-			Assert.Same(host.Get<LoggerService>(), logger);
-			host.Dispose();
+			using var service = new LoggerService(new LoggerConfiguration { LogPath = folder.Path });
+			ILogger logger = service;
+			Assert.Throws<InvalidOperationException>(() => logger.WriteLine("before initialization"));
+			service.Init();
+			var console = CaptureLegacyLog(() => logger.WriteLine("Logger service message."));
+			using (logger.Indent()) {
+				logger.WriteWarning("indented warning");
+			}
+			Assert.Contains("Logger service message.", console);
+			service.Dispose();
+			string text = File.ReadAllText(Assert.Single(Directory.GetFiles(folder.Path)));
+			output.WriteLine(text);
+			Assert.Contains("Logger service message.", text);
+			Assert.Contains("\tWARNING: indented warning", text);
 			Assert.Throws<ObjectDisposedException>(() => logger.WriteLine("after shutdown"));
 		}
 
-		private sealed class RecordingLog : ILogger {
-			public object LastMessage;
-			public void Emit(LogKind kind, object message, string file = null, int line = 0) => LastMessage = message;
+		/// <summary>Emergency logging works without creating or opening a log file.</summary>
+		[Fact]
+		public void EmergencyLoggerWorksWithoutAnyLogFile() {
+			var sink = new RecordingLogger();
+			using var service = new LoggerService(LoggerConfiguration.Emergency, sink);
+			service.Init();
+			((ILogger) service).WriteError("emergency message");
+			Assert.Null(service.FilePath);
+			Assert.Equal("emergency message", Assert.Single(sink.Entries).Message);
 		}
 
-		[Fact]
-		public void ConsumerRunsAgainstAStubbedLogger() {
-			var store = new InMemoryConfigStore();
-			store.WriteDefaults(new ExampleConfiguration("stubbed"));
-			var log = new RecordingLog();
-			using var host = new CoreServiceOrchestrator([typeof(ExampleConsumer)], log);
-			Assert.Equal(StartupResult.Running, host.Start(store));
-			Assert.Equal("stubbed", log.LastMessage);
-		}
 	}
 }

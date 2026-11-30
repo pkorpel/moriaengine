@@ -15,11 +15,13 @@
 	Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
+using SteamEngine.Common;
+
 namespace SteamEngine.CompiledScripts {
 
 	public partial class t_booze : CompiledTriggerGroup {
 		public TriggerResult On_DClick(Item self, Character dclicker) {
-			dclicker.Emote("Hic!");
+			dclicker.Emote(Loc<EmoteLoc>.Get(Language.Default).Hic);
 			self.Delete();
 			return TriggerResult.Cancel;
 		}
