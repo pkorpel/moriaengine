@@ -2168,9 +2168,9 @@
     <value>{0}: mrtvi pujdou na vychozi misto.</value>
   </data>
   <data name="AttackEmoteLoc_YouSeeAttacking" xml:space="preserve">
-    <value>*You see {0} attacking {1}*</value>
+    <value>You see {0} attacking {1}</value>
   </data>
   <data name="AttackEmoteLoc_IsAttackingYou" xml:space="preserve">
-    <value>*{0} is attacking you*</value>
+    <value>{0} is attacking you</value>
   </data>
 </root>

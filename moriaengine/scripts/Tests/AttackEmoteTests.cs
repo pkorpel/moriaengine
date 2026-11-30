@@ -114,6 +114,13 @@ namespace SteamEngine.CompiledScripts {
 					line = "attacker=" + npc.Name;
 					break;
 				}
+				case "plain": {
+					//the plain Emote(text): the caller's sentence, shown between stars
+					Character npc = spawned[spawned.Count - 1];
+					npc.Emote(npc.Name + " zkousi emote");
+					line = "speaker=" + npc.Name;
+					break;
+				}
 				case "berserk": {
 					StopEarlierFights();
 					CombatSettings.instance.attackEmoteCrowd = 1000;

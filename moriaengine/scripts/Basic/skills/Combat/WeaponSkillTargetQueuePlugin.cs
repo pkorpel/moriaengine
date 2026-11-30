@@ -265,8 +265,8 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	public class AttackEmoteLoc : CompiledLocStringCollection<AttackEmoteLoc> {
-		internal string YouSeeAttacking = "*You see {0} attacking {1}*";
-		internal string IsAttackingYou = "*{0} is attacking you*";
+		internal string YouSeeAttacking = "You see {0} attacking {1}";
+		internal string IsAttackingYou = "{0} is attacking you";
 	}
 
 	[ViewableClass]

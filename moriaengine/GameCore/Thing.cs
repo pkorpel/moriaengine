@@ -1487,15 +1487,24 @@ namespace SteamEngine {
 		}
 
 		/**
-			Makes this thing send an emote to all clients in range.
+			Makes this thing send an emote to all clients in range. #1604 - the text is shown between stars (Starred).
 			
 			@param arg The text to emote
 			@param color  The color the text should be
 		 */
 		public void Emote(string arg, int color) {
 			if (!string.IsNullOrEmpty(arg)) {
-				this.Speech(arg, 0, SpeechType.Emote, color, ClientFont.Unified, null, null);
+				this.Speech(Starred(arg), 0, SpeechType.Emote, color, ClientFont.Unified, null, null);
 			}
+		}
+
+		/// <summary>#1604 - an emote's text as players see emotes: between stars. The caller writes the whole sentence, the
+		/// name included ("Ork lets out a war cry"); a text that is between stars already stays as it is.</summary>
+		public static string Starred(string text) {
+			if (string.IsNullOrEmpty(text) || ((text.Length >= 2) && (text[0] == '*') && (text[text.Length - 1] == '*'))) {
+				return text;
+			}
+			return "*" + text + "*";
 		}
 
 		/**
@@ -1558,8 +1567,8 @@ namespace SteamEngine {
 		/// <summary>#1604 - an emote that reads differently to each audience, as Sphere's UpdateObjMessage: every player whose
 		/// client can see this thing (Map.GetConnectionsWhoCanSee: range and visibility) gets `others`, this thing itself gets
 		/// `self`, and `target` gets `forTarget` as a label over this thing instead of `others`. A null text sends that
-		/// audience nothing. One text per audience, whatever each viewer's language. Sent to the clients alone, unlike
-		/// Emote(string): no speech triggers, nobody hears it.
+		/// audience nothing. Each text is shown between stars (Starred). One text per audience, whatever each viewer's
+		/// language. Sent to the clients alone, unlike Emote(string): no speech triggers, nobody hears it.
 		/// `crowdLimit` (0: none) keeps busy places quiet as Sphere does: from that many characters in this thing's
 		/// 64x64 sector (Map.GetCharComplexity), the onlookers and this thing get nothing; the target is still told (unless
 		/// the target is this thing itself, which counts as `self`).</summary>
@@ -1574,6 +1583,9 @@ namespace SteamEngine {
 			if ((others == null) && (self == null) && ((target == null) || (forTarget == null))) {
 				return; //nobody to tell
 			}
+			others = Starred(others);
+			self = Starred(self);
+			forTarget = Starred(forTarget);
 			foreach (TcpConnection<GameState> conn in map.GetConnectionsWhoCanSee(this)) {
 				AbstractCharacter viewer = conn.State.Character;
 				if (viewer == this) {

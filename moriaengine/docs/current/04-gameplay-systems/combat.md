@@ -328,6 +328,8 @@ The sending is the engine's multi-audience emote, `Thing.Emote(others, self, tar
 It mirrors Sphere's `UpdateObjMessage`:
 - one text for every client that can see the thing, one for the thing itself, and a label for one target instead;
 - a null text sends that audience nothing;
+- each text is shown between stars (`Thing.Starred`, the same as `Emote(text)`), so the strings are written without them
+  and as whole sentences (see the design-decisions log, "Emotes: natural sentences between stars");
 - it is sent to the clients alone, so unlike `Emote(string)` no speech trigger runs and no NPC hears it.
 
 `crowdLimit` is Sphere's way of keeping busy places quiet, and each caller passes its own number, as in Sphere. From that

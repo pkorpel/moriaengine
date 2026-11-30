@@ -38,9 +38,11 @@ namespace SteamEngine.Tests.Protocol {
 				var seen = Find(onlooker, "*You see " + npc + " attacking " + TargetName + "*", Wait);
 				Assert.True(seen.HasValue, "The onlooker didn't see the attack emote.");
 				Assert.Equal((Emote, Red), (seen.Value.Type, seen.Value.Color));
+				Assert.Equal("*You see " + npc + " attacking " + TargetName + "*", seen.Value.Text); //Emote's stars, not doubled
 				var told = Find(target, "*" + npc + " is attacking you*", Wait);
 				Assert.True(told.HasValue, "The target wasn't told.");
 				Assert.Equal((Label, Red), (told.Value.Type, told.Value.Color));
+				Assert.Equal("*" + npc + " is attacking you*", told.Value.Text);
 				Assert.Equal(npcUid, seen.Value.Uid); //both over the attacker
 				Assert.Equal(npcUid, told.Value.Uid);
 				Assert.False(Find(target, "*You see " + npc, NotSeen).HasValue, "The target saw the onlookers' emote too.");
@@ -84,7 +86,13 @@ namespace SteamEngine.Tests.Protocol {
 				Assert.False(Find(onlooker, "*You see Emote Strazce", NotSeen).HasValue, "The emote came again for an attack order on the same fight.");
 				Assert.False(Find(target, "*Emote Strazce is attacking you*", NotSeen).HasValue, "The target was told again for an attack order on the same fight.");
 
-				//a berserk brain says nothing to anyone
+				//the plain Emote(text) gets its stars too
+				this.Step(onlooker, "plain");
+				var plain = Find(onlooker, "Emote Strazce zkousi emote", Wait);
+				Assert.True(plain.HasValue, "The plain emote never came.");
+				Assert.Equal(("*Emote Strazce zkousi emote*", Emote), (plain.Value.Text, plain.Value.Type));
+
+								//a berserk brain says nothing to anyone
 				Assert.Contains("berserk=True", this.Step(onlooker, "berserk"));
 				Assert.False(Find(onlooker, "Emote Duch", NotSeen).HasValue, "A blade spirit's attack showed to the onlooker.");
 				Assert.False(Find(target, "Emote Duch", NotSeen).HasValue, "A blade spirit's attack showed to the target.");
