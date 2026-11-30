@@ -99,9 +99,10 @@ Full process: `docs/wiki/Process/Dev-Process.md` (branches, hooks, CI, tests, re
 - **The server is blank:** no migration code for old saves when saved data is renamed or removed.
 - **Players mostly run the 3.0.6m client.** Design for it first. The test client (7.0.15.1) and TazUO
   prove nothing about it.
-- **Comments and docs describe the code as it is now** (#1613), never what was fixed or what used to
-  happen. The history goes in the commit, the PR and the issue. History pages are exempt
-  (`moriaengine/docs/current/08-history/`, `docs/history/`). Details: `.claude/rules/engine-patterns.md`.
+- **Comments and docs describe the code as it is now**, never what was fixed, what used to happen or since
+  when it works. In docs, a convention reads as a rule ("must", "should", "never"), and a fact as a
+  description. History pages are exempt (`moriaengine/docs/current/08-history/`, `docs/history/`). Details:
+  `.claude/rules/docs.md`, and for code comments `.claude/rules/engine-patterns.md`.
 - **Zero build warnings.**
 - **Line endings vary per file** (some are CRLF), and some sources aren't UTF-8. Keep each file's existing
   endings and encoding. Search with `grep -a` / `--binary-files=text`.
@@ -118,6 +119,7 @@ Full process: `docs/wiki/Process/Dev-Process.md` (branches, hooks, CI, tests, re
 | `lscript.md` | `.def`/`.scp` |
 | `localization.md` | `.resx` and loc strings |
 | `world-setup.md` | `scripts/Setup` and `.SetupWorld` |
+| `docs.md` | Writing docs: read the page first, current state, conventions vs facts |
 
 How the engine and its systems work lives in `moriaengine/docs/current/`, not in these rules. The rules point
 there and add only what has to be followed.

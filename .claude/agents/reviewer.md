@@ -46,7 +46,8 @@ Only on code the diff touches:
   client input (sizes, indexes, serials);
 - fit: names, structure and comment density like the surrounding code; no dead code;
 - history in comments (#1613): a comment or docstring the diff adds or changes that says what was
-  fixed, what changed or what used to happen, instead of what the code does now, is blocking. So is a
+  fixed, what changed, what used to happen or since when it works, instead of what the code does now, is
+  blocking. So is a
   conversion method's docstring without complete input → output examples;
 - engine patterns (#1366): a second way of doing what the engine already does (plugins,
   code-made defs, def fields, tags, triggers) is blocking unless the PR says why the
@@ -62,9 +63,13 @@ Only on code the diff touches:
 Every factual statement the diff adds or changes (behaviour, file/class/method names, numbers, issue
 numbers, paths, commands) is checked against the code. Wrong → blocking; imprecise or unverifiable →
 non-blocking with the evidence. Also flag a contradiction with another doc page or rule file, and a page
-that stopped being true because of the code in the same diff. A sentence the diff adds that tells history
-("fixed", "used to", "no longer", "now also") instead of the current behaviour is blocking (#1613), except
-on history pages (`moriaengine/docs/current/08-history/`, `docs/history/`).
+that stopped being true because of the code in the same diff. These are blocking
+(`.claude/rules/docs.md`):
+
+- a sentence that tells history ("fixed", "used to", "no longer", "now also", "since #n") instead of the
+  current behaviour, except on history pages (`moriaengine/docs/current/08-history/`, `docs/history/`);
+- a convention written as a fact ("sits in" where new code must put it there);
+- an addition that doesn't fit the page's subject, or is appended out of place.
 
 Don't report style nits or taste.
 
