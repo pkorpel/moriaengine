@@ -5,8 +5,9 @@ paths:
 
 # Writing docs
 
-For `moriaengine/docs/current/`, `docs/wiki/`, the rule files, `AGENTS.md` and `CLAUDE.md`. History pages
-(`moriaengine/docs/current/08-history/`, `docs/history/`) are exempt from "The state as it is".
+For every Markdown file in the repo: docs, the wiki, `AGENTS.md`, `CLAUDE.md`, and everything under
+`.claude/` (rules, agents, skills). History pages (`moriaengine/docs/current/08-history/`, `docs/history/`)
+are exempt from "The state as it is".
 
 ## Read the page before changing it
 

@@ -21,12 +21,11 @@ files, and typed def fields over tags.
 Give public and internal methods longer than a few lines docstrings. Comment each logical chunk of a larger
 method to clarify its purpose.
 
-A comment, docstring or doc page describes what the code does now. It never says what was fixed, what
-changed, what used to happen or since when it works ("fixes X", "used to crash", "before this…", "no
-longer…", "now also…", "since #n", "added in #n"). That history goes in the commit message, the PR and the issue. An issue number may stay as a pointer, but the text
-beside it describes the current behaviour. Pages whose job is history (`moriaengine/docs/current/08-history/`,
-which holds the design decisions log, and the repo-root `docs/history/`) are exempt. Rewrite the history comments
-in the code you change; untouched code isn't swept.
+A comment or docstring describes what the code does now (doc pages: `.claude/rules/docs.md`). It never says
+what was fixed, what changed, what used to happen or since when it works ("fixes X", "used to crash", "before
+this…", "no longer…", "now also…", "since #n", "added in #n"). That history goes in the commit message, the PR
+and the issue. An issue number may stay as a pointer, but the text beside it describes the current behaviour.
+Rewrite the history comments in the code you change; untouched code isn't swept.
 
 - A method that converts or maps something says what becomes what, with complete input and output examples:
   `{ i_arrow }` is written as `i_arrow`, not "fixes one-element lists LScript can't parse".

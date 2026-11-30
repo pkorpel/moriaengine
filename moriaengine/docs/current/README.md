@@ -18,8 +18,8 @@ Each page is written at a "middle ground" depth: enough to explain how a system 
 works and *why* it's built the way it is (pitfalls the design avoids, alternatives rejected,
 open gaps), stated as how it works now: the story of a fix belongs in the issue and PR. It
 doesn't reproduce exact method signatures the code itself already states better. A page
-marks its conventions (how new code must do something) as rules, apart from its description
-of how existing code works. File:line references point at the real, current location of the thing being
+should write its conventions (how new code must do something) as rules ("must", "should",
+"never"), apart from its description of how existing code works. File:line references point at the real, current location of the thing being
 described - if a reference goes stale, that's a documentation bug, fix it.
 
 A lot of the "why" content here was mined from the old session log, now archived as

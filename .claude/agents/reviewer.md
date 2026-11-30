@@ -46,7 +46,8 @@ Only on code the diff touches:
   client input (sizes, indexes, serials);
 - fit: names, structure and comment density like the surrounding code; no dead code;
 - history in comments (#1613): a comment or docstring the diff adds or changes that says what was
-  fixed, what changed or what used to happen, instead of what the code does now, is blocking. So is a
+  fixed, what changed, what used to happen or since when it works, instead of what the code does now, is
+  blocking. So is a
   conversion method's docstring without complete input → output examples;
 - engine patterns (#1366): a second way of doing what the engine already does (plugins,
   code-made defs, def fields, tags, triggers) is blocking unless the PR says why the
