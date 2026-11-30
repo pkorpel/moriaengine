@@ -97,6 +97,21 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			}
 		}
 
+		// Roots are what a test requests; they receive services but are not services themselves.
+		internal sealed record Root<T>(T Service);
+		internal sealed record Root<T1, T2>(T1 First, T2 Second);
+
+		internal sealed class UnrelatedSettings(StartupTrace trace) : ICoreSettings {
+			public void Validate() => trace.Events.Add("unrelated.validate");
+		}
+
+		// A candidate outside the requested closure: neither it nor its settings may be touched.
+		internal sealed class Unrelated<T> : ICoreService {
+			public Unrelated(UnrelatedSettings settings, StartupTrace trace) => trace.Events.Add("unrelated.construct");
+			public void Init() { }
+			public void Dispose() { }
+		}
+
 		internal sealed class Downstream<T> : ICoreService {
 			public Downstream(TrackedDependent<T> dependency, StartupTrace trace) => trace.Events.Add("downstream.construct");
 			public void Init() { }
