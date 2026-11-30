@@ -128,6 +128,7 @@ namespace SteamEngine.CompiledScripts {
 					ActivableAbilityDef kick = (ActivableAbilityDef) AbilityDef.GetByDefname("a_kick");
 					npc.ModifyAbilityPoints(kick, 20); //0.09 a point: a sure kick
 					npc.Stam = npc.MaxStam;
+					target.Stam = 1; //the kick comes on a landed swing: a tired target can't dodge, whatever the client's stats
 					kick.Activate(npc);
 					line = "kicker=" + npc.Name + " active=" + kick.IsActive(npc);
 					break;

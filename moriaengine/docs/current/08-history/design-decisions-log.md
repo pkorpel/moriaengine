@@ -206,14 +206,15 @@ with their own numbers (attack 7, alchemy 5), which the parameter mirrors.
 
 ## Emote texts: one collection, English for now, tense by kind (#1608)
 
-**Decision**: every emote's text is in `EmoteLoc` (`scripts/Basic/Emotes/EmoteLoc.cs`), a whole sentence with the doer as `{0}`
-(other names as `{1}`). Present continuous for what goes on (`{0} is hiding`, `{0} is eating some {1}`), simple present for
+**Decision**: every emote's text is in `EmoteLoc` (`scripts/Basic/Emotes/EmoteLoc.cs`), except kick's (`loc_kick`, read by
+LScript), the attack emote's (`AttackEmoteLoc`) and the shapeshifters' GM-tunable `morphEmote`: a whole sentence with the doer
+as `{0}` (other names as `{1}`). Present continuous for what goes on (`{0} is hiding`, `{0} is eating some {1}`), simple present for
 an instant event (`{0} wakes up`, `{0} teleports`, `{0} throws a lava bomb`). `Hic!` stays as it was. Both resx files carry
 the English text for now; Czech is #1609. A message about one player is told apart where the code knows the player:
 that player gets "you" (`{0} is ignoring you`), the onlookers the name. A feeling in the second person ("You feel a strange
-pain") goes to the one who feels it alone.
+pain", the shaman's voodoo) goes to the one who feels it alone: our fix of an Erebor quirk, where Sphere's wrapper showed
+the onlookers "*You see Pepa Citis podivnou bolest*".
 
-**Why**: the maintainer's calls (2026-11-30). The old texts were fragments for Sphere's wrapper, partly Czech and partly
+**Why**: the maintainer's calls (2026-11-30), apart from the voodoo fix. The old texts were fragments for Sphere's wrapper, partly Czech and partly
 English, hard-coded in many files. One collection makes the later Czech pass one file. The tense rule follows how an
 onlooker sees it: something going on, or something that just happened.
-
