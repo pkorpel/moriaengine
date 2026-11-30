@@ -122,7 +122,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>#1429 - the warrior's state is its profession plugin's, and the blow modifiers reach a blow through
-		/// @hit and @getHit (#1558, were @swingLanding/@getSwingLanding): the stance both ways, the shield block (any class) on the way in.</summary>
+		/// @hit and @getHit: the stance both ways, the shield block (any class) on the way in.</summary>
 		private static void TestWarriorPlugin(Player player, Item sword) {
 			WarriorProfessionPlugin war = ProfessionPlugin.GetInstalledPlugin(player) as WarriorProfessionPlugin;
 			Report("theWarriorsPluginIsItsProfessionPlugin", war != null);
@@ -161,7 +161,7 @@ namespace SteamEngine.CompiledScripts {
 			ClassAbilities.SetPoints(player, "vykryti", 0);
 			TestSwingLandingInASwing(player);
 
-			Item mace = (Item) ((ItemDef) ThingDef.GetByDefname("i_mace_mithril")).Create(player); //#1459 - the stun blow at @afterSwing (#1558)
+			Item mace = (Item) ((ItemDef) ThingDef.GetByDefname("i_mace_mithril")).Create(player); //#1459 - the stun blow at @afterSwing
 			player.InvalidateCombatWeaponValues();
 			NPC stunned = Dummy(player, 2);
 			stunned.ExperienceReward = 0;
@@ -586,7 +586,7 @@ namespace SteamEngine.CompiledScripts {
 				player.SetRealSkillValue((int) skill, 1000);
 			}
 			((ItemDef) ThingDef.GetByDefname("i_kryss")).Create(player);
-			Item thiefShield = (Item) ((ItemDef) ThingDef.GetByDefname("i_MITHRIL_METAL_SHIELD")).Create(player); //#1459 - at @afterSwing (#1558)
+			Item thiefShield = (Item) ((ItemDef) ThingDef.GetByDefname("i_MITHRIL_METAL_SHIELD")).Create(player); //#1459 - at @afterSwing
 			player.InvalidateCombatWeaponValues();
 			int victimExp = victim.ExperienceReward;
 			victim.ExperienceReward = 0;
@@ -743,7 +743,7 @@ namespace SteamEngine.CompiledScripts {
 
 		/// <summary>Magery's @spellSuccess after a cast, without the cast.</summary>
 		private static void CastDone(Player player, SpellDef spell, bool fromScroll) {
-			player.Trigger_SpellSuccess(new SpellSuccessArgs(player, spell, null, fromScroll)); //#1558
+			player.Trigger_SpellSuccess(new SpellSuccessArgs(player, spell, null, fromScroll));
 		}
 
 		internal static NPC Dummy(Character self, int offset) {
@@ -764,7 +764,7 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>#1429 - a probe on both: the attacker's @hit sets the blow (trigger groups run before plugins), the defender's
-	/// @denyDamage reads what reaches the damage (#1558: after both sides' @hit/@getHit plugins) and refuses it.</summary>
+	/// @denyDamage reads what reaches the damage (after both sides' @hit/@getHit plugins) and refuses it.</summary>
 	public partial class E_SwingLandingProbe : CompiledTriggerGroup {
 		public void On_Hit(Character self, WeaponSwingArgs swingArgs) {
 			if (ClassAbilityTests.setTheBlow) {

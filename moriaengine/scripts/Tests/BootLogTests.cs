@@ -191,7 +191,7 @@ namespace SteamEngine.CompiledScripts {
 				WeaponSkillTargetQueuePlugin.AcquireCombatPlugin(sheep);
 				WeaponSkillTargetTrackerPlugin.InstallTargetTracker(self, sheep);
 				byte plevel = self.Account.PLevel;
-				self.Account.PLevel = 1; //#1558 - a GM is immune to paralysis, and test accounts start as GMs
+				self.Account.PLevel = 1; //a GM is immune to paralysis, and test accounts start as GMs
 				ParalyzeEffectPluginDef.Paralyze(self, paralyzeKey, TimeSpan.FromHours(2));
 				self.Account.PLevel = plevel;
 

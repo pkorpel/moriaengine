@@ -1,8 +1,7 @@
 using Xunit;
 
 namespace SteamEngine.Tests.Protocol {
-	/// <summary>#1558 - chain probes for a death, written against the chain before #1558 (the lines they print show the old
-	/// behaviour) and then changed to expect the reworked one. Server side: scripts/Tests/TriggerChainDeathTests.cs.</summary>
+	/// <summary>Chain probes for a death: which triggers fire, in what order, and what a refused death leaves. Server side: scripts/Tests/TriggerChainDeathTests.cs.</summary>
 	[Collection(TriggerChainDeathCollection.Name)]
 	public class TriggerChainDeathTests : LivingWorldTestBase {
 		public TriggerChainDeathTests(GameServerPairFixture servers)

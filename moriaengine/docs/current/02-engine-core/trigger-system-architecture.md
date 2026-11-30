@@ -77,8 +77,15 @@ The vocabulary used in this guide is:
    - Example: `@splitFromStack`, '@startup'
 
 2. **Deny**
-   - Permission gate.
-   - Default action exists and proceeds unless denied (by setting `DenyTriggerArgs.Result` / `argv[0]` in LScript to a refusing `DenyResult`, see section 10).
+   - Permission gate: may this character do it?
+   - The default action is what the engine does when nothing refuses. In a pickup it is the engine's own check, `CanReach`
+     (sight, distance, line of sight, an open container), and then the item moving into the picker's hand.
+   - A handler refuses by setting `DenyTriggerArgs.Result` (`argv[0]` in LScript) to a refusing `DenyResult` (section 10).
+   - A handler that cancels and leaves `Result` allowing **force-allows**: the rest of the chain is skipped, typically the
+     built-in deny checks too (reach, line of sight), and the action goes ahead. A quest door lets someone in without
+     the key this way.
+   - Force-allow is dangerous: it skips every check after the handler, the engine's included. A script should force-allow
+     only where skipping all of them is intended.
    - Example: `@denyPickup*`, `@denyPut*`, `@denyEquip*`.
 
 3. **Implementation**
@@ -266,45 +273,35 @@ var finalDamage = damageArgs.damage;
 
 ---
 
-## 9) Naming convention (#1558)
+## 9) Naming convention
 
-Trigger names say the semantic type (section 4), so a scripter can tell from the key what a handler may do.
+Trigger names say the semantic type (section 4), so a scripter can tell from the key what a handler may do. New triggers
+must be named this way:
 
 - **`@denyX`**: a deny, with a `DenyTriggerArgs` subclass (`argv[0]` is the `DenyResult`). It runs on every participant
   in the documented order; each participant's default check is its `On_DenyX`, so it can be overridden. Deny handlers
-  only decide. Whatever a refusal leads to happens elsewhere (the hypnosis plugins note a refused death and act on their
-  own timer).
-- **`@X`**: the implementation, cancellable. Where there is nothing to cancel, `@X` is a plain notification instead,
-  and there is no separate `@afterX` (a character's `@step` comes after the move).
-- **`@afterX`**: a notification after an implementation that can be cancelled (`@afterSwing` after `@swing`).
+  only decide. Whatever a refusal leads to must happen elsewhere (the hypnosis plugins note a refused death and act on
+  their own timer).
+- **`@X`**: the implementation, cancellable: a handler can take the action over.
+- **`@afterX`**: a notification after the implementation.
 - **Calculation triggers** carry the mutable value in their args and mostly have a noun name (`@hit`, `@damage`,
   `@spellPower`).
 
-Examples, from the code:
+Three chains as examples:
 
 | Chain | deny | implementation / calculation | notification |
 |---|---|---|---|
 | Double click | `@denyItemDClick`/`@denyCharDClick`, `@denyDClick` | `@dClick` | |
 | Step | `@denyStep`, region `@denyExit`/`@denyEnter` | | `@step`, region `@exit`/`@enter` |
 | Swing | `@denySwing`, `@denyDamage` | `@swing`/`@getSwing`, `@hit`/`@getHit`, `@causeDamage`/`@damage` | `@afterSwing`/`@afterGetSwing` |
-| Death | `@denyDeath` | | `@death`, `@killCredit`, `@kill` |
-| Spell cast | `@denySpellCast` | the spell's `@start`, `@spellPower`, `@causeSpellEffect`, `@spellEffect` | `@spellCast`, `@spellSuccess` |
 
-**Exceptions, kept on purpose:**
+- The double click is the plain shape: denies on two participants, then a cancellable implementation.
+- The step has no implementation trigger, only notifications after the denies. Its `@step` comes after the move, so it
+  is a notification, named after Sphere's `@Step` rather than `@afterStep`.
+- The swing puts calculations between the denies and the notification: each stage changes the blow's numbers.
 
-- `@swing`/`@getSwing` are calculations with a verb name: they can still cancel the whole swing (`kick.scp`).
-- `@causeSpellEffect` is an original key that already works as a calculation.
-- `@monsterSpellPower`, `@beforeDoEffect` and `@beforeGetEffect` keep their separate stages:
-  - `@monsterSpellPower` is a term of the multiplier, needed before there is any power to change;
-  - `@beforeDoEffect` keeps the slayers in their own step, before `@causeSpellEffect`'s talents whatever the plugins'
-    order (section 3);
-  - `@beforeGetEffect` merged into `@spellEffect` would re-run the caster's `@causeSpellEffect` on a reflected spell.
-- **The skill chain keeps its names** (`@skillSelect`, `@skillStart`, `@skillStroke`, `@skillSuccess`/`@skillFail`,
-  `@skillAbort`). It is original and named by stage, and the other chains hang off it.
-- **Single-stage triggers keep their names:** `@death`, `@kill`, `@killCredit`, `@disruption`, `@hostileAction`,
-  `@npcRefuseItem`, `@gainExperience`, `@leaveSpawn`, `@pickingUp`, `@contextMenuSelect`.
-
-Old names, and Sphere's and Erebor's, are in [trigger-catalog.md](trigger-catalog.md) section 5.
+Every chain is in [trigger-catalog.md](trigger-catalog.md) section 1; the keys that don't follow this convention, and
+Sphere's and Erebor's names, are in its section 5.
 
 ---
 
@@ -316,17 +313,15 @@ is told: `DenyResult_StringSysMessage` (a string), `DenyResult_ClilocSysMessage`
 (`Deny_ThatIsTooFarAway`, `Deny_ContainerClosed`, `Deny_ThatDoesNotBelongToYou`, `Deny_YouCannotPickThatUp`,
 `Deny_ThatIsLocked`, ...): look there before adding a new message.
 
-A step **denies** by setting `args.Result` to a refusing `DenyResult`, and usually cancels too. A step that **cancels
-while leaving `args.Result` allowed** lets the action through without the later steps, including the default check.
-The caller reads `args.Result` at the end.
+A handler **denies** by setting `args.Result` to a refusing `DenyResult`, and usually cancels too, which stops the
+chain. A handler that **cancels and leaves `args.Result` allowing** force-allows (section 4): the participants and the
+default check after it are skipped, and the action goes ahead. Once the chain is over, the caller acts on `args.Result`.
+Every deny chain works this way, the step's included, so a hold that refuses a step must set a refusing `Result`, not
+only cancel.
 
-**The exception is the step chain** (`AbstractCharacter.Trigger_DenyStep`, the regions' `@denyExit`/`@denyEnter`): there
-a cancel always refuses the step, with or without a refusing `Result`, because the holds (paralysis, the vine, the GM
-freeze) answer `@denyStep` with a bare cancel. A handler can't let someone through the later steps of a step by allowing
-and cancelling.
-
-**Permission first, then reach.** The deny chain decides whether this character may do it at all (ownership, locks,
-flags, scripts). The engine's default check comes after it and decides whether they can from where they stand:
+Every participant in a deny chain looks for a reason to refuse, and so does the engine's default check. The default
+check comes last, so a handler can force-allow past it; otherwise the order of the participants doesn't change the
+outcome. In a pickup the default check is `CanReach`:
 
 ```csharp
 public DenyResult CanPickup(AbstractItem item) {
@@ -341,21 +336,16 @@ public DenyResult CanPickup(AbstractItem item) {
 ```
 
 `CanReach` (`GameCore/CanSeeImplementation.cs`) checks sight, distance, line of sight, and for an item in a container
-that the container is open. A ground drop's default is `CanReachCoordinates`. In a pickup, the cancels that count are
-the picker's `@denyPickupItem`/`On_DenyPickupItem`, the item's `@denyPickup`/`On_DenyPickup`, the container's or
-holder's `@denyPickupItemFrom` trigger, and each region's `@denyPickupItemFrom`/`On_DenyPickupItemFrom` (every region up
-to the world region, #1579). The container's and holder's `On_DenyPickupItemFrom` return nothing, so they can only deny.
-A double click's reach test is the clicker's `On_DenyItemDClick`, skipped when `DenyClickArgs.SkipReachChecks` is set
-(Telekinesis, the OpenDoor macro, the potion macro); every other deny still applies. A macro's click is a whole double
-click, so the clicker's `On_ItemDClick` runs too: like any item use it ends the clicker's current skill (a cast), as
-Sphere's item use starts its idle skill for macro clicks too (`Cmd_Use_Item`, `Skill_Start(121)`). Its disruption also
-breaks the clicker's own paralysis, which a real double click already did before #1558; the macros now do it as well.
+that the container is open. A ground drop's default is `CanReachCoordinates`. Which participants each chain asks, and in
+what order, is in [trigger-catalog.md](trigger-catalog.md) (the pickup is 1.1, the double click 1.10).
 
 A test of a deny rule checks both sides from the same spot: refused for the character the rule refuses, allowed for
 one it allows. The allowed case proves the character is in reach, so the refusal is the rule's.
 
 **The one path that skips the chain:** `SecureTrade.AddItem` (`scripts/Basic/Trading/SecureTrade.cs`) puts items into
-the trade box with `PutItemInItem(box, 0, 0, false)`, as the trade parties were checked when the trade started. A rule
+the trade box with `PutItemInItem(box, 0, 0, false)`. A drop onto another player starts or adds to a trade
+(`SecureTrade.TryStartOrAddItem`), which makes the trade's own checks (both alive, the partner within reach), and the
+move into the box then skips the chain ([trading-secure-trade.md](../04-gameplay-systems/trading-secure-trade.md)). A rule
 that must hold there (`attr_nodroptrade`) is an explicit check in `AddItem`. Taking items out of a trade box does go
 through the chain.
 
@@ -364,30 +354,34 @@ through the chain.
 ## 11) GMs
 
 **Core has no GM concept** beyond `AbstractCharacter.CanMoveEverywhere` (a player of `Globals.PlevelOfGM` or more): it
-skips the terrain check, as it did in 2dbc90b, and the regions' step denies (#1558, as Sphere never refuses a GM).
+skips the terrain check and the regions' step denies, as Sphere never refuses a GM.
 
-**Scripts:**
+**Conventions for scripts:**
 
-- A GM's "allow all" sits in the script's `On_DenyX` override (allow, and skip or cancel the rest), never in whether
-  the trigger is raised. Notifications fire for GMs too; a handler that must spare a GM checks itself
-  (`Character.On_Step`'s after-step calls, the hiding, mystic and voodoo plugins).
-- **Hostile effects never land on a GM** (pkorpel, #1558): `Character.IsImmuneToHostileEffects(source)` is true for a GM
-  and any source but themselves, a missing source (a trap, lava) included. It is asked where hostile effects come
-  through:
-  - `Character.On_DenyDamage`: every kind of damage;
-  - the swing: `WeaponSkillDef.On_Stroke` ends a swing drawn at a GM (no retry), and `DamageManager.ProcessSwing` lands no
-    blow on one, so nothing a blow carries lands (a GM swinging at another GM included); NPC AI doesn't pick a GM as a
+- A pass for GMs (letting a GM do what a player can't) must go in the script's `On_DenyX` override, which allows and
+  cancels for a GM so the rest of the chain is skipped. It never goes in whether the trigger is raised.
+- Notifications fire for GMs too. A handler that must spare a GM checks for one itself (`Character.On_Step`'s after-step
+  calls, the hiding, mystic and voodoo plugins).
+- A hostile effect must ask `Character.IsImmuneToHostileEffects(source)` where it lands, and needs no GM check of its
+  own.
+
+**How it works now:**
+
+- **Hostile effects don't land on a GM** (pkorpel, #1558): `Character.IsImmuneToHostileEffects(source)` is true for a GM
+  and a source of a lower plevel, or a source that isn't a character (a trap, lava). The GM themselves and a GM of the
+  same or a higher plevel can affect them. It is asked:
+  - in `Character.On_DenyDamage`: every kind of damage;
+  - in the swing: `WeaponSkillDef.On_Stroke` ends a swing drawn at an immune GM (no retry), and
+    `DamageManager.ProcessSwing` lands no blow on one, so nothing a blow carries lands. NPC AI doesn't pick a GM as a
     target, as Sphere's NPCs give up on an invulnerable one;
-  - `Character.On_SpellEffect`: no harmful spell;
-  - `ParalyzeEffectPluginDef.Paralyze`: every paralysis or stun;
-  - the effects applied directly: the vine hold, warcry, voodoo curses.
+  - in `Character.On_SpellEffect`: no harmful spell;
+  - in `ParalyzeEffectPluginDef.Paralyze`: every paralysis or stun;
+  - in the effects that aren't damage, spells or paralysis: the vine hold, the warcry, the voodoo curses.
 
-  So the holding plugins need no GM checks of their own. `.freeze` is a GM tool, not a hostile effect, and holds
-  whoever a GM freezes.
+  `.freeze` is a GM tool, not a hostile effect, and holds whoever a GM freezes.
 - A GM drops things on the ground anywhere: `Character.On_DenyPutItemOnGround` allows and cancels for a GM, so no item,
-  region or reach check follows. #1579 made that reach check real for everyone; before it, a region's cancel skipped it.
-  A GM's pickups were reach-checked before and still are.
-- Core's `CanMoveEverywhere` is plevel 4 or more, scripts' `IsGM` plevel above 1: the step's GM passes
-  (`Character.On_DenyStep`, `Character.On_Step`) use the first, the immunity and the swing's work light the second, so a
-  counselor gets some passes and not others until #1582.
+  region or reach check follows. A GM's pickups are reach-checked like anyone's.
+- Core's `CanMoveEverywhere` is plevel 4 or more, scripts' `IsGM` plevel above 1. The step's GM passes
+  (`Character.On_DenyStep`, `Character.On_Step`) use the first; the immunity and the swing's work light use the second.
+  So a counselor gets some passes and not others until #1582.
 - "GM" in scripts is `Character.IsGM` (account plevel above 1, toggled by `.gm`) until #1582 makes it a flag.

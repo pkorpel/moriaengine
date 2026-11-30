@@ -262,7 +262,7 @@ namespace SteamEngine.CompiledScripts {
 			if ((!bearsBlood && !givesBlood) || pact.bloodOff || (damage <= 0)) {
 				return;
 			}
-			if (!attacker.IsDeleted && attacker.IsPlayer) { //#1558 - an NPC attacker reactive armour killed still shares
+			if (!attacker.IsDeleted && attacker.IsPlayer) { //an NPC attacker that reactive armour killed still shares
 				pact.bloodOff = true;
 				return;
 			}

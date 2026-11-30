@@ -25,7 +25,7 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("DOOR_TABLE: " + line.Trim());
 		}
 
-		/// <summary>A dupe model is its master, and so a door: #1558 - a Door, the converter makes the dupes of a door's def DoorDefs.</summary>
+		/// <summary>A dupe model is its master, and so a door: a Door, as the converter makes the dupes of a door's def DoorDefs.</summary>
 		[SteamFunction]
 		public static void TestDoorDupe(Character self) {
 			Item second = Make("i_gate_iron", self);

@@ -155,7 +155,7 @@ namespace SteamEngine.CompiledScripts {
 			mysticBlow.DamageAfterAC = 100;
 			DamageManager.Trigger_Hit(mysticBlow);
 			SpellPowerArgs power = new SpellPowerArgs(player, (SpellDef) SpellDef.GetByDefname("s_magic_arrow"), robbed, robbed, 1000);
-			player.Trigger_SpellPower(power); //#1558
+			player.Trigger_SpellPower(power);
 			Report("aStolenAttackAddsToBlowsAndSpells", ((int) mysticBlow.DamageAfterAC == 105) && (power.SpellPower == 1050));
 
 			if (stealing != null) { //#1457 - e_mystik's @death consumes i_buffSteal; a held Strength goes back
@@ -239,7 +239,7 @@ namespace SteamEngine.CompiledScripts {
 			MysticHypnosis.Targeted(player, body);
 			ConcentrationPlugin concentration = ConcentrationPlugin.Of(player); //#1461 - i_hypno_timer
 			Report("concentrationStarts", (concentration != null) && (concentration.monster == body) && (concentration.Timer > 0)); //1 to 14 s, read a moment after it's set
-			player.TryTrigger(TriggerKey.step, new ScriptArgs(player.Direction, false, new Point4D(player.P()))); //@step (#1558; was @stepTaken), as a real step raises it
+			player.TryTrigger(TriggerKey.step, new ScriptArgs(player.Direction, false, new Point4D(player.P()))); //@step, as a real step raises it
 			Report("aStepBreaksIt", ConcentrationPlugin.Of(player) == null);
 			MysticHypnosis.Targeted(player, body);
 			ConcentrationPlugin second = ConcentrationPlugin.Of(player);
@@ -318,7 +318,7 @@ namespace SteamEngine.CompiledScripts {
 			MysticHypnosis.Swap(player, body);
 			state = MysticHypnosis.Possession(player);
 			player.CauseDeath(null);
-			//#1558 - the deny only refuses (alive at 1 hit, still possessing); the plugin's timer, due at once, comes home
+			//the deny only refuses (alive at 1 hit, still possessing); the plugin's timer, due at once, comes home
 			Report("dyingInTheBodyIsRefused", !player.Flag_Dead && MysticHypnosis.IsPossessing(player) && (player.Hits == 1)
 				&& (state.Timer > -0.5) && (state.Timer < 0.5)); //due now (a due timer reads a hair below 0)
 			state.On_Timer(); //what the due timer runs

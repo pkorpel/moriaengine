@@ -266,7 +266,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>i_q008_vrata_1's @UserDClick: in for a hero at stage 2 the outside pad has just let in, out for one locked in whose
-		/// mustang is tamed (or gone, as Erebor's). Anyone else finds it shut. #1558 - the gate's @denyDClick (E_Q008Gate).</summary>
+		/// mustang is tamed (or gone, as Erebor's). Anyone else finds it shut. Asked by the gate's @denyDClick (E_Q008Gate).</summary>
 		internal static bool MayUseGate(Item gate, Player player) {
 			int stage = GetStage(player);
 			return player.IsGM || ((stage == 2) && IsUnlocked(gate)) || ((stage == 3) && (HasTamed(player, gate) || !MustangThere(gate)));
@@ -480,8 +480,8 @@ namespace SteamEngine.CompiledScripts {
 		}
 	}
 
-	/// <summary>#1274 - the corral gate, i_q008_vrata_1 (a locked door): a trigger group on the gate itself (setup adds it). #1558 -
-	/// its @denyDClick: the quest's rule decides, and an allowed hero's cancel skips the door's own key check (Door.On_DenyDClick).</summary>
+	/// <summary>#1274 - the corral gate, i_q008_vrata_1 (a locked door): a trigger group on the gate itself (setup adds it).
+	/// Its @denyDClick: the quest's rule decides, and an allowed hero's cancel skips the door's own key check (Door.On_DenyDClick).</summary>
 	public partial class E_Q008Gate : CompiledTriggerGroup {
 		public TriggerResult On_DenyDClick(Item self, DenyClickArgs args) {
 			Player player = args.ClickingChar as Player;

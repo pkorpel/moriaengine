@@ -5,7 +5,7 @@ using SteamEngine.Persistence;
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#924, #1396 - a player's hunger, on every player from login. It does its work in its holder's triggers,
 	/// as Erebor's player event e_allplayers does (sphereevents.scp): its timer is Sphere's food tick, @skillSuccess
-	/// (ishungrymsg: a hungry player's success is a failure), and #1558 the skill chain's attempt, @skillStart and a swing's
+	/// (ishungrymsg: a hungry player's success is a failure), and the skill chain's attempt, @skillStart and a swing's
 	/// @skillStroke (hungryhurts: Erebor's @hittry, @spellcast, mining, taming and makestring_start; a starving attempt fails,
 	/// pkorpel's call). Each is charged only where Erebor charged it, past the skill's own checks: see AttemptAtStart and
 	/// WeaponSkillDef.IsSwingAttempt. Lockpicking isn't on the skill chain, so Targ_Lockpick asks PlayerHunger itself.</summary>
@@ -61,7 +61,7 @@ namespace SteamEngine.CompiledScripts {
 			return TriggerResult.Continue;
 		}
 
-		/// <summary>#1558 - hungryhurts at the start of the skills Erebor charged it on: a starving player is hurt and the attempt
+		/// <summary>hungryhurts at the start of the skills Erebor charged it on: a starving player is hurt and the attempt
 		/// fails. Cancelling here skips the skill's On_Start, so nothing of the attempt happens.</summary>
 		public TriggerResult On_SkillStart(SkillSequenceArgs skillSeqArgs) {
 			if (AttemptAtStart(skillSeqArgs) && PlayerHunger.HurtIfStarving((Character) this.Cont)) {
@@ -73,7 +73,7 @@ namespace SteamEngine.CompiledScripts {
 			return TriggerResult.Continue;
 		}
 
-		/// <summary>#1558 - Erebor's @hittry: hungryhurts when a swing is drawn in reach, past the stroke's own checks (a target
+		/// <summary>Erebor's @hittry: hungryhurts when a swing is drawn in reach, past the stroke's own checks (a target
 		/// gone or out of sight ends the attack in On_Stroke, uncharged). A starving swing fails and stays drawn, tried again a
 		/// weapon delay later: the hurt once a swing, as Erebor's.</summary>
 		public TriggerResult On_SkillStroke(SkillSequenceArgs skillSeqArgs) {

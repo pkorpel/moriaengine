@@ -29,7 +29,7 @@ namespace SteamEngine.CompiledScripts {
 	/// past the vine (#767's @personalSpace) gets entangled: neither of them can move and the vine
 	/// attacks. The grip loosens once the vine has taken HitsToBreak landed hits, when it dies, or
 	/// when the two no longer share a tile. Erebor checked the last two with a 2s timer item on the
-	/// victim; here they're checked whenever the victim tries to step (@denyStep, #1558), which is the
+	/// victim; here they're checked whenever the victim tries to step (@denyStep), which is the
 	/// only time the hold matters. One victim at a time; invulnerable characters aren't grabbed.
 	/// </summary>
 	[ViewableClass]
@@ -74,7 +74,7 @@ namespace SteamEngine.CompiledScripts {
 				return; //already holding someone
 			}
 			if (!VineHoldPlugin.Hold(vine, pusher, (int) def.HitsToBreak)) {
-				return; //#1558 - a GM isn't held, so neither told so nor attacked
+				return; //a GM isn't held, so neither told so nor attacked
 			}
 			pusher.RedMessage("Byl jsi omotan a nemuzes se hnout!"); //#1412 - Erebor's e_ovinovac
 			NPCAiTimer timer = NPCAiTimer.GetFor(vine);
@@ -144,9 +144,9 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>False when the victim can't be held (#1558: a GM, immune to hostile effects).</summary>
+		/// <summary>False when the victim can't be held (a GM, immune to hostile effects).</summary>
 		internal static bool Hold(Character vine, Character victim, int hitsToBreak) {
-			if (victim.IsImmuneToHostileEffects(vine)) { //#1558 - a GM is never held
+			if (victim.IsImmuneToHostileEffects(vine)) { //a GM is never held
 				return false;
 			}
 			VineHoldPlugin hold = (VineHoldPlugin) VineHoldPluginDef.instance.Create();

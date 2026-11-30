@@ -2,11 +2,9 @@ using System;
 using System.Collections.Generic;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>#1558 - chain probes for a cast: a trigger group on the caster and its target records which triggers a cast's start
-	/// and its success raise, in what order, and what a starving caster's attempt does. Written against the code before #1558,
-	/// then the rework changed what Tests/Protocol/TriggerChainSpellTests.cs expects. Before: a start was me:skillStart,
-	/// me:spellCastTry,me:denySpellCast,me:spellCast (a refused one stopped after denySpellCast), and a starving cast was hurt
-	/// (10) and still got under way. The success line (power stages, then the effect's) is unchanged.</summary>
+	/// <summary>Chain probes for a cast: a trigger group on the caster and its target records which triggers a cast's start
+	/// and its success raise, in what order, and what a starving caster's attempt does.
+	/// Protocol side: Tests/Protocol/TriggerChainSpellTests.cs.</summary>
 	public static class TriggerChainSpellTests {
 		internal static readonly List<string> log = new List<string>();
 		internal static Thing me;

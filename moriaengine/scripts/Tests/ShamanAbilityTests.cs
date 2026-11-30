@@ -401,7 +401,7 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("SHAMAN_SOUL_DONE");
 		}
 
-		/// <summary>#1450 - the caster's @denySpellCast handlers alone (#1558: before the casting rules): does its own event refuse?</summary>
+		/// <summary>#1450 - the caster's @denySpellCast handlers alone (before the casting rules): does its own event refuse?</summary>
 		private static bool DeniesCast(Player self, string spell) {
 			SkillSequenceArgs args = SkillSequenceArgs.Acquire(self, SkillName.Magery, null, null, null, SpellDef.GetByDefname(spell), null);
 			return self.TryCancellableTrigger(TriggerKey.Acquire("denySpellCast"), new DenySpellCastArgs(args)) == TriggerResult.Cancel;

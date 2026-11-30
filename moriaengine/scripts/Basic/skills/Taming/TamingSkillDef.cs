@@ -95,7 +95,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		//f_tamingstart. #1558 - its reveal came first, then hungryhurts: Targ_Tame reveals before the start, whose @skillStart is
+		//f_tamingstart: its reveal first, then hungryhurts: Targ_Tame reveals before the start, whose @skillStart is
 		//HungerPlugin's (a starving attempt fails there)
 		private static void Start(Character self, Character target) {
 			HidingSkillDef.Reveal(self);
@@ -224,7 +224,7 @@ namespace SteamEngine.CompiledScripts {
 		protected override TargetResult On_TargonChar(Player self, Character targetted, object parameter) {
 			SkillSequenceArgs skillSeq = (SkillSequenceArgs) parameter;
 			skillSeq.Target1 = targetted;
-			HidingSkillDef.Reveal(self); //f_tamingstart's first line, before its hungryhurts (#1558: at the start's @skillStart)
+			HidingSkillDef.Reveal(self); //f_tamingstart's first line, before its hungryhurts (at the start's @skillStart)
 			skillSeq.PhaseStart();
 			return TargetResult.Done;
 		}

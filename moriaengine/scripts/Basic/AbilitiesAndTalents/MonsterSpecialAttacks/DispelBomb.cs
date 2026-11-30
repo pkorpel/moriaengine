@@ -165,7 +165,7 @@ namespace SteamEngine.CompiledScripts {
 				}
 				SpellEffectArgs args = SpellEffectArgs.Acquire(thrower, point, ch, dispelSpellDef, 1000, EffectFlag.FromAbility | EffectFlag.HarmfulEffect);
 				DispellDef.ShowDispellEffect(ch);
-				DispellDef.Trigger_Dispell(ch, args); //#1558 - through @dispell, as the spell
+				DispellDef.Trigger_Dispell(ch, args); //through @dispell, as the spell does
 				dispelled++;
 			}
 			return dispelled;

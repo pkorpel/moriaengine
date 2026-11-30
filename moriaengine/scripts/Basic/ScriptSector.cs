@@ -243,8 +243,8 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>For the given player make a record of the point he stepped from as a new tracking step (#1558 - recorded
-		/// after the step now, so given the point left)</summary>
+		/// <summary>For the given player make a record of the point he stepped from as a new tracking step (recorded
+		/// after the step, so given the point left)</summary>
 		internal static void AddTrackingStep(Player whose, IPoint4D steppedFrom, Direction direction) {
 			//get actual sector
 			ScriptSector hisSector = GetScriptSector(steppedFrom);

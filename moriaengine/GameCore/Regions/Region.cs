@@ -143,7 +143,7 @@ namespace SteamEngine.Regions {
 			return FindCommonParent(a.parent, b);
 		}
 
-		/// <summary>#1558 - a step's deny chain on the regions: @denyExit on each region left (the innermost first, up to the
+		/// <summary>A step's deny chain on the regions: @denyExit on each region left (the innermost first, up to the
 		/// shared parent), then @denyEnter on each region entered (the outermost first). Stops at the first cancel or deny.</summary>
 		public static TriggerResult Trigger_DenyExitAndEnter(Region oldRegion, Region newRegion, DenyStepArgs args) {
 			Region sharedParent = FindCommonParent(oldRegion, newRegion);
@@ -203,7 +203,7 @@ namespace SteamEngine.Regions {
 		}
 
 		/// <summary>Exits and enters all the regions in the hierarchy: @exit/@enter, then On_Exit/On_Enter, as notifications
-		/// (#1558 - a step's regions were asked in its deny chain, @denyExit/@denyEnter).</summary>
+		/// (a step's whole deny chain, the regions' @denyExit/@denyEnter included, has already allowed it).</summary>
 		public static void ExitAndEnter(Region oldRegion, Region newRegion, AbstractCharacter ch) {
 			ExitAndEnter(oldRegion, newRegion, ch, true);
 		}
@@ -264,7 +264,7 @@ namespace SteamEngine.Regions {
 		}
 
 		/// <summary>Asks this region and then each parent up to the world region, stopping at the first that cancels
-		/// or denies (#1579 - it used to stop after the first region that allowed).</summary>
+		/// or denies.</summary>
 		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
 		internal TriggerResult Trigger_DenyPickupItemFrom(DenyPickupArgs args) {
 			Region region = this;
@@ -292,8 +292,7 @@ namespace SteamEngine.Regions {
 		}
 
 		/// <summary>Asks this region and then each parent up to the world region, stopping at the first that cancels
-		/// or denies (#1579 - it returned Cancel after the first region whatever it answered, so the caller's default
-		/// reach check never ran).</summary>
+		/// or denies. A drop no region refuses goes on to the caller's default reach check.</summary>
 		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
 		internal TriggerResult Trigger_DenyPutItemOn(DenyPutOnGroundArgs args) {
 			this.ThrowIfDeleted();
@@ -390,14 +389,16 @@ namespace SteamEngine.Regions {
 			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
 		}
 
-		/// <summary>#1558 - a notification: the step or teleport is happening, the regions already allowed it (@denyEnter).</summary>
+		/// <summary>A notification: the character is entering this region by a step or a teleport. A step's whole deny chain
+		/// has already allowed it.</summary>
 		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member"), SuppressMessage("Microsoft.Design", "CA1062:ValidateArgumentsOfPublicMethods")]
 		public virtual void On_Enter(AbstractCharacter ch, bool teleported) {
 			Logger.WriteDebug(ch + " entered " + this);
 			ch.SysMessage("You have just entered " + this);
 		}
 
-		/// <summary>#1558 - a notification, as On_Enter.</summary>
+		/// <summary>A notification: the character is leaving this region by a step or a teleport. A step's whole deny chain
+		/// has already allowed it.</summary>
 		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member"), SuppressMessage("Microsoft.Design", "CA1062:ValidateArgumentsOfPublicMethods")]
 		public virtual void On_Exit(AbstractCharacter ch, bool teleported) {
 			Logger.WriteDebug(ch + " left " + this);

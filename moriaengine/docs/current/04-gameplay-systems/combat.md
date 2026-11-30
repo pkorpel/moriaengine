@@ -150,13 +150,14 @@ In order:
    this shard's client era doesn't confirm supporting one.
 
 `ProcessSwing` (line 149) is what `WeaponSkillDef.On_Success` actually calls - plays the
-attack sound and a swing animation picked by weapon type (`GetSwingAnim`, line 167; this
-animation call didn't exist before a documented fix - previously an attacker only made a
-sound, never visibly swung), then runs the cancellable `@swing`/`@getSwing` calculation pair
-before calling `CauseDamage` with the pre-computed `DamageAfterAC`. After the dodge it raises
-`@hit` on the attacker (a dodged blow too, flagged `Dodged`) and, for a landed blow, `@getHit`
-on the defender (#1411, #1558); `CauseDamage` asks the defender's `@denyDamage` first. The blow
-ends in `@afterSwing`/`@afterGetSwing`. The drawn swing's deny is `@denySwing` (was `@hitTry`).
+attack sound and a swing animation picked by weapon type (`GetSwingAnim`), then runs the
+cancellable `@swing`/`@getSwing` calculation pair before calling `CauseDamage` with the
+pre-computed `DamageAfterAC`. The weapon's `WeaponAnimTimer` (`AnimCalculator.PerformAttackAnim`)
+also plays an attack animation halfway through the swing; which of the two the client shows is
+open in #1618. After the dodge it raises `@hit` on the attacker (a dodged blow too, flagged
+`Dodged`) and, for a landed blow, `@getHit` on the defender; `CauseDamage` asks the defender's
+`@denyDamage` first. The blow ends in `@afterSwing`/`@afterGetSwing`. The drawn swing's deny is
+`@denySwing`.
 The whole chain is in [trigger-catalog.md](../02-engine-core/trigger-catalog.md) section 1.12.
 
 ## Fixed bug: NPC spellcasting ignored walls made of real placed items

@@ -54,7 +54,7 @@ namespace SteamEngine.CompiledScripts {
 
 		/// <summary>[Function woodooeffect]: on now, then every 30 s, beside whatever voodoo is there already.</summary>
 		internal static void Apply(Character ch, int kind, Character shaman) {
-			if ((kind < 10) && ch.IsImmuneToHostileEffects(shaman)) { //#1558 - no curse lands on a GM; blessings do
+			if ((kind < 10) && ch.IsImmuneToHostileEffects(shaman)) { //no curse lands on a GM; blessings do
 				return;
 			}
 			VoodooEffectPlugin effect = (VoodooEffectPlugin) VoodooEffectPluginDef.instance.Create();
@@ -97,7 +97,7 @@ namespace SteamEngine.CompiledScripts {
 			ShamanVoodoo.On(ch, this.kind, this.shaman);
 		}
 
-		/// <summary>e_warcry_effect's and e_noport's @spellcast. #1558 - a @denySpellCast handler, so before the casting rules
+		/// <summary>e_warcry_effect's and e_noport's @spellcast. A @denySpellCast handler, so they run before the casting rules
 		/// (Character.On_DenySpellCast); Erebor ran them after e_allplayers' rules. A scroll's custom spell never reached them
 		/// (customspellcast skips @spellcast).</summary>
 		public TriggerResult On_DenySpellCast(DenySpellCastArgs args) {
@@ -116,7 +116,7 @@ namespace SteamEngine.CompiledScripts {
 			return TriggerResult.Continue;
 		}
 
-		/// <summary>e_nohorse's @step: a rider gets off. #1558 - @step after the move (was @stepTaken); the curse never lands on
+		/// <summary>e_nohorse's @step: a rider gets off, after the move. The curse never lands on
 		/// a GM (Character.IsImmuneToHostileEffects), so it needs no GM check of its own.</summary>
 		public void On_Step(Direction direction, bool running) {
 			if ((this.kind == ShamanVoodoo.NoHorse) && (this.Cont is Character ch) && ch.Flag_Riding) {

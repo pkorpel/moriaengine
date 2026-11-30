@@ -22,7 +22,7 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>#1416 - @gainExperience: a player about to gain (or lose) experience through LevelingSystem.AddExperience.
 	/// Amount is what will be added, the inline bonuses (boosters, RP rank, the beacons) already in it; a handler may
 	/// change it, adding to it a share of BaseAmount as those do, or cancel, and nothing is added. Both are negative for
-	/// a loss (a hypnosis paying back less than nothing). Argv is (BaseAmount, Amount): #1558 - a scripted handler changes
+	/// a loss (a hypnosis paying back less than nothing). Argv is (BaseAmount, Amount): a scripted handler changes
 	/// Amount by setting argv[1].</summary>
 	public class GainExperienceArgs : ScriptArgs {
 		private readonly int baseAmount, originalAmount;

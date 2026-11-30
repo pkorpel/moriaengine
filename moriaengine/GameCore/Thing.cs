@@ -1008,8 +1008,8 @@ namespace SteamEngine {
 			this.Trigger_DClick(dclicker, false);
 		}
 
-		/// <summary>#1558 - skipReachChecks: the whole deny chain runs, only the clicker's reach test is skipped
-		/// (DenyClickArgs.SkipReachChecks). Telekinesis, Sphere's Use_Obj without the touch test.</summary>
+		/// <summary>skipReachChecks runs the whole deny chain and skips only the clicker's reach test
+		/// (DenyClickArgs.SkipReachChecks). Telekinesis uses it, as Sphere's Telekinesis uses the target without a touch test.</summary>
 		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member"), SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
 		public void Trigger_DClick(AbstractCharacter dclicker, bool skipReachChecks) {
 			this.ThrowIfDeleted();
@@ -1068,7 +1068,7 @@ namespace SteamEngine {
 					} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
 				}
 			} else {
-				result = dclicker.TryCancellableTrigger(TriggerKey.denyCharDClick, denyArgs); //#1558 - was @denyItemDClick, since 2dbc90b
+				result = dclicker.TryCancellableTrigger(TriggerKey.denyCharDClick, denyArgs);
 				if (result != TriggerResult.Cancel) {
 					try {
 						result = dclicker.On_DenyCharDClick(denyArgs);
@@ -1251,7 +1251,7 @@ namespace SteamEngine {
 		public virtual void On_BuildContextMenu(ContextMenu menu, AbstractCharacter requester) {
 		}
 
-		/// <summary>#1558 - the requester picked entry `selectedIndex` of this Thing's context menu: @contextMenuSelect
+		/// <summary>The requester picked entry `selectedIndex` of this Thing's context menu: @contextMenuSelect
 		/// (argv: requester, index), then On_ContextMenuSelect, both before the entry's action and able to cancel it (an
 		/// implementation trigger, section 8). The menu is rebuilt for the selection, as GetContextMenu says.</summary>
 		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
@@ -1899,7 +1899,7 @@ namespace SteamEngine {
 			this.skipReachChecks = skipReachChecks;
 		}
 
-		/// <summary>#1558 - the clicker's default reach test (its On_DenyItemDClick) is skipped; every other deny still runs.</summary>
+		/// <summary>The clicker's default reach test (its On_DenyItemDClick) is skipped; every other deny still runs.</summary>
 		public bool SkipReachChecks {
 			get {
 				return this.skipReachChecks;

@@ -1478,7 +1478,7 @@ namespace SteamEngine.CompiledScripts {
 		private static TriggerKey killTK = TriggerKey.Acquire("kill"); //#1431
 		private static TriggerKey denyDeathTK = TriggerKey.Acquire("denyDeath"); //#1463
 
-		/// <summary>#1463, #1558 - the death's deny (Sphere's @death RETURN 1), before anything of the death happens: the
+		/// <summary>#1463 - the death's deny (Sphere's @death RETURN 1), before anything of the death happens: the
 		/// handlers' @denyDeath, then On_DenyDeath. Stops at the first cancel or deny.</summary>
 		public DenyResult Trigger_DenyDeath(DenyDeathArgs args) {
 			TriggerResult result = this.TryCancellableTrigger(denyDeathTK, args);
@@ -1499,7 +1499,7 @@ namespace SteamEngine.CompiledScripts {
 
 		public void CauseDeath(Character killedBy) {
 			if (!this.Flag_Dead) {
-				//#1463 - only a living character asks. #1558 - a refused death leaves it alive at 1 hit point, unless a handler
+				//#1463 - only a living character asks. A refused death leaves it alive at 1 hit point, unless a handler
 				//set the hits itself (the Hits setter calls this instead of writing a value below 1, so they'd otherwise stay
 				//what they were before the blow, and .kill wouldn't touch them). #1467 - a possessing mystic and its alter ego
 				//refuse this way, and come home on their plugin's timer.
@@ -1604,7 +1604,7 @@ namespace SteamEngine.CompiledScripts {
 			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
 		}
 
-		/// <summary>#1431, #1558 - Sphere's @Kill on the killer, a notification after the victim's @death (and so after the
+		/// <summary>#1431 - Sphere's @Kill on the killer, a notification after the victim's @death (and so after the
 		/// fighters' @killCredit): the ranger's spree charge (Erebor's @finalBlow).</summary>
 		public void Trigger_Kill(Character victim) {
 			this.TryTrigger(killTK, new ScriptArgs(victim));
@@ -1618,7 +1618,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private static readonly TriggerKey killCreditTK = TriggerKey.Acquire("killCredit");
 
-		/// <summary>#1416, #1558 - @killCredit, a notification on a fighter (player or NPC) credited with a death, from
+		/// <summary>#1416 - @killCredit, a notification on a fighter (player or NPC) credited with a death, from
 		/// LevelingSystem's share of it: Erebor's trigger_kill (@playerKill, @npckill). Raised inside the victim's On_Death
 		/// (NPC.On_Death, or Player.On_Death's ApplyDeathExperienceLoss), so before the killer's @kill; and on a possessing
 		/// mystic's refused death, from PossessionPlugin's timer.</summary>
@@ -2106,9 +2106,9 @@ namespace SteamEngine.CompiledScripts {
 
 		private static readonly TriggerKey denySpellCastTK = TriggerKey.Acquire("denySpellCast");
 
-		/// <summary>#1558 - Magery's deny before a cast gets under way (after the mana and reagents): the caster's @denySpellCast
+		/// <summary>Magery's deny before a cast gets under way (after the mana and reagents): the caster's @denySpellCast
 		/// (trigger groups, plugins: the energy shield's and voodoo's Recall), then On_DenySpellCast (the casting rules). Stops at the
-		/// first cancel or deny. Was @spellCastTry (hunger, now a call just before this in Magery.On_Start), the rules, then @denySpellCast (#1401).</summary>
+		/// first cancel or deny. Hunger is charged before it, at @skillStart (HungerPlugin).</summary>
 		public DenyResult Trigger_DenySpellCast(DenySpellCastArgs args) {
 			TriggerResult result = this.TryCancellableTrigger(denySpellCastTK, args);
 			if ((result != TriggerResult.Cancel) && args.Result.Allow) {
@@ -2122,7 +2122,7 @@ namespace SteamEngine.CompiledScripts {
 			return args.Result;
 		}
 
-		/// <summary>#1558 - the casting rules, Erebor's e_allplayers @spellcast refusals (SpellCastRules): a refusal sends its own
+		/// <summary>The casting rules, Erebor's e_allplayers @spellcast refusals (SpellCastRules): a refusal sends its own
 		/// message, and args.Fizzle says whether Magery shows it as a fizzle.</summary>
 		public virtual TriggerResult On_DenySpellCast(DenySpellCastArgs args) {
 			if (!SpellCastRules.Allow(this, args.Spell, args.Target, out bool fizzle)) {
@@ -2134,7 +2134,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private static readonly TriggerKey spellCastTK = TriggerKey.Acquire("spellCast");
 
-		/// <summary>#1386, #1558 - Sphere's @spellCast, a notification: the cast is under way (after the spell's own @start).</summary>
+		/// <summary>#1386 - Sphere's @spellCast, a notification: the cast is under way (after the spell's own @start).</summary>
 		public void Trigger_SpellCast(SkillSequenceArgs mageryArgs) {
 			this.TryTrigger(spellCastTK, mageryArgs.scriptArgs);
 			try {
@@ -2147,7 +2147,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private static readonly TriggerKey spellSuccessTK = TriggerKey.Acquire("spellSuccess");
 
-		/// <summary>#1419, #1558 - a notification after a successful Magery cast, its effect and the after-cast work done (which
+		/// <summary>#1419 - a notification after a successful Magery cast, its effect and the after-cast work done (which
 		/// @skillSuccess comes before). The profession plugin gives mana back here (#1440).</summary>
 		public void Trigger_SpellSuccess(SpellSuccessArgs args) {
 			this.TryTrigger(spellSuccessTK, new ScriptArgs(args));
@@ -2161,7 +2161,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private static readonly TriggerKey monsterSpellPowerTK = TriggerKey.Acquire("monsterSpellPower");
 
-		/// <summary>#1386, #1558 - a calculation on the caster: what to add to the level bonus of a spell's multiplier on a
+		/// <summary>#1386 - a calculation on the caster: what to add to the level bonus of a spell's multiplier on a
 		/// monster (Standcast), at the point Erebor's magie.scp adds it. Not part of @spellPower: the bonus is a term of the
 		/// multiplier, needed before there is a power to change.</summary>
 		public void Trigger_MonsterSpellPower(MonsterSpellPowerArgs args) {
@@ -2176,7 +2176,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private static readonly TriggerKey spellPowerTK = TriggerKey.Acquire("spellPower");
 
-		/// <summary>#1419, #1558 - a calculation on the caster: the spell's power on one target, after the multipliers and the inline
+		/// <summary>#1419 - a calculation on the caster: the spell's power on one target, after the multipliers and the inline
 		/// modifiers (charge, Koncentrace), before the target's defense.</summary>
 		public void Trigger_SpellPower(SpellPowerArgs args) {
 			this.TryTrigger(spellPowerTK, new ScriptArgs(args));
@@ -2190,7 +2190,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private static readonly TriggerKey beforeDoEffectTK = TriggerKey.Acquire("beforeDoEffect");
 
-		/// <summary>#1476, #1558 - a calculation on the caster: the power after the target's defense (the slayers), before the
+		/// <summary>#1476 - a calculation on the caster: the power after the target's defense (the slayers), before the
 		/// caster's @causeSpellEffect.</summary>
 		public void Trigger_BeforeDoEffect(SpellPowerArgs args) {
 			this.TryTrigger(beforeDoEffectTK, new ScriptArgs(args));
@@ -2204,7 +2204,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private static readonly TriggerKey beforeGetEffectTK = TriggerKey.Acquire("beforeGetEffect");
 
-		/// <summary>#1476, #1558 - cancellable, on a spell's target before anything of the effect runs (the caster's @causeSpellEffect
+		/// <summary>#1476 - cancellable, on a spell's target before anything of the effect runs (the caster's @causeSpellEffect
 		/// included): the items' reflex and block turn the spell back or away here.</summary>
 		public TriggerResult Trigger_BeforeGetEffect(SpellEffectArgs args) {
 			TriggerResult result = this.TryCancellableTrigger(beforeGetEffectTK, args.scriptArgs);
@@ -2344,7 +2344,7 @@ namespace SteamEngine.CompiledScripts {
 
 		public virtual TriggerResult On_SpellEffect(SpellEffectArgs spellEffectArgs) {
 			if (((spellEffectArgs.EffectFlag & EffectFlag.HarmfulEffect) == EffectFlag.HarmfulEffect)
-					&& this.IsImmuneToHostileEffects(spellEffectArgs.Caster)) { //#1558 - no harmful spell lands on a GM but their own
+					&& this.IsImmuneToHostileEffects(spellEffectArgs.Caster)) { //no harmful spell from a lower plevel lands on a GM
 				return TriggerResult.Cancel;
 			}
 			if (PriestAbilities.TooSoonToRise(this, spellEffectArgs.SpellDef)) { //#1070 - 5 s after a death
@@ -2438,8 +2438,8 @@ namespace SteamEngine.CompiledScripts {
 
 		private static readonly TriggerKey hostileActionTK = TriggerKey.Acquire("hostileAction");
 
-		/// <summary>@hostileAction, a notification: `enemy` attacked this character. #1558 - not raised without an enemy
-		/// (a death with no killer), which 2dbc90b did.</summary>
+		/// <summary>@hostileAction, a notification: `enemy` attacked this character. Not raised without an enemy
+		/// (a death with no killer).</summary>
 		public void Trigger_HostileAction(Character enemy) {
 			if (enemy == null) {
 				return;
@@ -2508,8 +2508,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>#1558 - after a step was taken (was On_StepTaken, #1414). #779 walking stamina drain and the rest; not
-		/// for a GM (CanMoveEverywhere), as before.</summary>
+		/// <summary>After a step was taken: #779 walking stamina drain and the rest; not for a GM (CanMoveEverywhere).</summary>
 		public override void On_Step(Direction direction, bool running, Point4D oldPoint) {
 			base.On_Step(direction, running, oldPoint);
 			if (this.CanMoveEverywhere) {
@@ -2710,7 +2709,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>The one rule for GMs and hostile effects (#1558): a GM receives no hostile skill, spell or ability effect
+		/// <summary>The one rule for GMs and hostile effects: a GM receives no hostile skill, spell or ability effect
 		/// from a source of a lower plevel, nor from one that isn't a character (a trap, lava). Themselves and a GM of the same
 		/// or a higher plevel can affect them. Asked where such effects land - all damage (On_DenyDamage), a swing at them
 		/// (On_DenySwing), a harmful spell's effect (On_SpellEffect), paralysis (ParalyzeEffectPluginDef.Paralyze), the
@@ -2749,7 +2748,7 @@ namespace SteamEngine.CompiledScripts {
 
 		public override TriggerResult On_DenyItemDClick(DenyClickArgs args) {
 			if (args.SkipReachChecks) {
-				return TriggerResult.Continue; //#1558 - Telekinesis: every other deny still runs
+				return TriggerResult.Continue; //Telekinesis: every other deny still runs
 			}
 			DenyResult dr = this.CanReach(args.Target);
 			args.Result = dr;
@@ -3243,7 +3242,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private static readonly TriggerKey denySwingTK = TriggerKey.Acquire("denySwing");
 
-		/// <summary>#1558 - Erebor's @hittry as a deny (was @hitTry): @denySwing on the attacker, then On_DenySwing, as a swing
+		/// <summary>Erebor's @hittry as a deny: @denySwing on the attacker, then On_DenySwing, as a swing
 		/// is drawn in reach (WeaponSkillDef), for every attacker. A deny means "not now": WeaponSkillDef tries the stroke again
 		/// a second later. Handlers only decide; the deny's message, if any, is theirs to send.</summary>
 		public DenyResult Trigger_DenySwing(Character target) {
@@ -3260,14 +3259,12 @@ namespace SteamEngine.CompiledScripts {
 			return args.Result;
 		}
 
-		/// <summary>#1558 - the default swing check: nothing here; Player adds the work light. A swing at one immune to hostile
-		/// effects (a GM) never gets this far: WeaponSkillDef.On_Stroke ends it, and DamageManager.ProcessSwing lands no blow.</summary>
+		/// <summary>The default swing check allows the swing; Player adds the work light.</summary>
 		public virtual TriggerResult On_DenySwing(DenySwingArgs args) {
 			return TriggerResult.Continue;
 		}
 
-		/// <summary>#1558 - the GM pass for a drop on the ground (allow and cancel: no item, region or reach check after it). #1579
-		/// made the reach check real for everyone; before it, a region's cancel skipped it for all.</summary>
+		/// <summary>The GM pass for a drop on the ground (allow and cancel: no item, region or reach check after it).</summary>
 		public override TriggerResult On_DenyPutItemOnGround(DenyPutOnGroundArgs args) {
 			if (this.IsGM) {
 				return TriggerResult.Cancel;
@@ -3283,18 +3280,18 @@ namespace SteamEngine.CompiledScripts {
 			return TriggerResult.Continue;
 		}
 
-		/// <summary>#1411, #1558 - the attacker's calculation after the dodge (DamageManager.Trigger_Hit); args.Dodged on a
+		/// <summary>#1411 - the attacker's calculation after the dodge (DamageManager.Trigger_Hit); args.Dodged on a
 		/// dodged blow.</summary>
 		public virtual void On_Hit(WeaponSwingArgs args) {
 		}
 
-		/// <summary>#1411, #1558 - the defender's calculation after the dodge, a landed blow only (DamageManager.Trigger_GetHit).</summary>
+		/// <summary>#1411 - the defender's calculation after the dodge, a landed blow only (DamageManager.Trigger_GetHit).</summary>
 		public virtual void On_GetHit(WeaponSwingArgs args) {
 		}
 
 		private static readonly TriggerKey denyDamageTK = TriggerKey.Acquire("denyDamage");
 
-		/// <summary>#1558 - may this character be hurt by this damage at all: @denyDamage, then On_DenyDamage, first thing in
+		/// <summary>May this character be hurt by this damage at all: @denyDamage, then On_DenyDamage, first thing in
 		/// DamageManager.CauseDamage, for every kind of damage. Refused damage does nothing; a swing's blow still ends in
 		/// @afterSwing/@afterGetSwing with FinalDamage 0.</summary>
 		public DenyResult Trigger_DenyDamage(DenyDamageArgs args) {
@@ -3310,11 +3307,11 @@ namespace SteamEngine.CompiledScripts {
 			return args.Result;
 		}
 
-		/// <summary>#1558 - the default refusals (were hard-coded at the top of CauseDamage): Rinald, the copy guard, a guard
+		/// <summary>The default refusals: Rinald, the copy guard, a guard
 		/// spawn's monster, invulnerability on either side, and a creature hurting its own master.</summary>
 		public virtual TriggerResult On_DenyDamage(DenyDamageArgs args) {
 			Character attacker = args.attacker;
-			if (this.IsImmuneToHostileEffects(attacker)) { //#1558 - a GM takes no damage but their own
+			if (this.IsImmuneToHostileEffects(attacker)) { //a GM takes no damage from a lower plevel
 				args.Result = DenyResultMessages.Deny_NoMessage;
 				return TriggerResult.Cancel;
 			}
@@ -3361,7 +3358,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public void On_AfterGetSwing(WeaponSwingArgs args) {
-			if (!args.attacker.IsDeleted) { //#1558 - raised also after reactive armour killed the attacker
+			if (!args.attacker.IsDeleted) { //reactive armour may have killed the attacker
 				NPCAiTimer.MaybeTurnOn(this as NPC, args.attacker); //#1022
 			}
 		}

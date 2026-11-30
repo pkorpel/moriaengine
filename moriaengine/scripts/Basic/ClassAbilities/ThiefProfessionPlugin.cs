@@ -40,7 +40,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>#1459 - the shared stun blow (the base's), then the shield strike, once a landed blow's damage is dealt
-		/// (#1558: @afterSwing, was @afterHit).</summary>
+		/// (@afterSwing).</summary>
 		public override void On_AfterSwing(WeaponSwingArgs swing) {
 			base.On_AfterSwing(swing);
 			if (!swing.Dodged && (this.Cont is Player self) && (swing.defender is NPC target) && !target.IsDeleted) {
@@ -49,7 +49,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>e_thief's @AfterSwing, in its order: from behind and the throat slit, the war fork's charge, then its
-		/// double swing, which spends the slit. #1558 - @hit, a dodged blow too, as Erebor's @AfterSwing.</summary>
+		/// double swing, which spends the slit. On @hit, so a dodged blow too, as Erebor's @AfterSwing.</summary>
 		public void On_Hit(WeaponSwingArgs swing) {
 			ThiefAbilities.ModifyOwnBlow(this, swing);
 			ThiefAbilities.ChargeWarFork(this, swing);

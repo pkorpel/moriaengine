@@ -27,7 +27,7 @@ namespace SteamEngine.CompiledScripts {
 			return ch.GetPlugin(professionKey) as RangerProfessionPlugin;
 		}
 
-		/// <summary>e_killingSpreeCharge on the ranger's blow, after the critical shot. #1558 - @hit, a dodged blow too, as
+		/// <summary>e_killingSpreeCharge on the ranger's blow, after the critical shot. On @hit, so a dodged blow too, as
 		/// Erebor's @AfterSwing.</summary>
 		public void On_Hit(WeaponSwingArgs swing) {
 			RangerAbilities.ApplySpree(this, swing);

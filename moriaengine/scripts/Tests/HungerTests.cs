@@ -80,9 +80,9 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>A blow tried on nothing in the stomach costs 10, as the swing is drawn in reach (Erebor's @hittry, before
-		/// @denySwing), and fails (#1558, pkorpel's call): the swing stays drawn, tried again a weapon delay later, so once a swing
-		/// as Erebor's. One at a target out of sight costs nothing and ends, as on main. The landed blow costs nothing more
-		/// (#1396: it cost another 10 since #995). Cooking raw food on a fire costs nothing (not a craft-menu order).</summary>
+		/// @denySwing), and fails (pkorpel's call): the swing stays drawn, tried again a weapon delay later, so once a swing
+		/// as Erebor's. One at a target out of sight costs nothing and ends. The landed blow costs nothing more
+		/// (#1396). Cooking raw food on a fire costs nothing (not a craft-menu order).</summary>
 		[SteamFunction]
 		public static void TestHungerSwing(Character self) {
 			NPC rabbit = (NPC) ((NPCDef) ThingDef.GetByDefname("c_a_jackrabbit")).Create(self.X + 1, self.Y, self.Z, self.M);
@@ -128,7 +128,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>#1396 - the hunger is a plugin on the logged-in player, its food on it, no tag; a spell cast on
-		/// nothing in the stomach costs 10 (#1558: at @skillStart) and fails; #1401 - so does one the casting rules would refuse
+		/// nothing in the stomach costs 10 (at @skillStart) and fails; #1401 - so does one the casting rules would refuse
 		/// (reactive armor on another, for a mage), as Erebor's hungryhurts came before them.</summary>
 		[SteamFunction]
 		public static void TestHungerPlugin(Character self) {

@@ -71,7 +71,7 @@ namespace SteamEngine.CompiledScripts {
 			Character other = (Character) Thing.UidGetCharacter(uint.Parse(sa.Args.Trim().Trim('"'), System.Globalization.CultureInfo.InvariantCulture));
 			NPC rabbit = (NPC) self.GetTag(monsterTK);
 			byte plevel = self.Account.PLevel;
-			self.Account.PLevel = 1; //#1558 - a GM is immune to hostile effects and NPCs skip GMs, and test accounts start as GMs
+			self.Account.PLevel = 1; //a GM is immune to hostile effects and NPCs skip GMs, and test accounts start as GMs
 			int monster = Lost(self, rabbit, DamageType.Physical, 20);
 			int player = Lost(self, other, DamageType.Physical, 20);
 			int god = Lost(self, rabbit, DamageType.Irresistable, 5);

@@ -3,11 +3,9 @@ using System.Collections.Generic;
 using SteamEngine.Regions;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>#1558 - chain probes: trigger groups on every participant record which triggers fire, in what order, and what
-	/// a cancel stops, for the double click and the step (with its regions). Written against the code before #1558 (its old
-	/// chain shows in the lines it prints), then the rework changed what Tests/Protocol/TriggerChainTests.cs expects. Before:
-	/// a character's double click raised the item's @denyItemDClick; a step was me:denyMove,me:step,(regions' cancellable
-	/// enter/exit),me:newPosition,me:itemStep,it:step,me:stepTaken.</summary>
+	/// <summary>Chain probes: trigger groups on every participant record which triggers fire, in what order, and what
+	/// a cancel stops, for the double click and the step (with its regions).
+	/// Protocol side: Tests/Protocol/TriggerChainTests.cs.</summary>
 	public static class TriggerChainTests {
 		internal static readonly List<string> log = new List<string>();
 		internal static Thing me;
@@ -65,7 +63,7 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("CHAIN_DCLICK_DONE");
 		}
 
-		/// <summary>#1558 - Telekinesis's double click (skipReachChecks): the whole deny chain runs and only the reach test is
+		/// <summary>Telekinesis's double click (skipReachChecks): the whole deny chain runs and only the reach test is
 		/// skipped; a plain double click from afar is refused by that test, before the target is asked.</summary>
 		[SteamFunction]
 		public static void TestChainDClickFromAfar(Character self) {
@@ -93,10 +91,8 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("CHAIN_AFAR_DONE");
 		}
 
-		/// <summary>#1558 P7 - a door's double click and the client's OpenDoor macro, the clicker and the door probed: a plain door,
-		/// a locked one without its key (by click and by macro), then with the key. Before P7 the door swung in its type's @DClick
-		/// handler (a locked door refused there, after the whole chain had run) and the macro used the door directly, raising
-		/// nothing: plain=me:denyItemDClick,it:denyDClick,me:itemDClick,it:DClick/1 locked=(the same)/0 macro=/0 key=(the same)/1.</summary>
+		/// <summary>A door's double click and the client's OpenDoor macro, the clicker and the door probed: a plain door,
+		/// a locked one without its key (by click and by macro), then with the key.</summary>
 		[SteamFunction]
 		public static void TestChainDoor(Character self) {
 			Ready(self);
@@ -280,7 +276,7 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>On the clicker and the clicked character, and on the mover: every trigger of the two chains it may hear,
-	/// the pre-#1558 ones too (they show what the old chain did).</summary>
+	/// and retired names no code raises (a line with one shows that something still raises it).</summary>
 	public partial class E_ChainProbeChar : CompiledTriggerGroup {
 		internal static bool cancelDenyStep, forceStep;
 

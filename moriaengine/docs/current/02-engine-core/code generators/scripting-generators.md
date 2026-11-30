@@ -112,7 +112,7 @@ public partial class StepCounterPlugin : Plugin {
     [SaveableData, CopyableData]
     private int steps = 0;
 
-    public void On_Step(Direction direction, bool running) {
+    public void On_Step(Direction direction, bool running, Point4D pointLeft) {
         this.steps++;
     }
 }
@@ -136,10 +136,9 @@ character.AddNewPlugin(
     PluginDef.GetByDefname("p_step_counter"));
 ```
 
-The character's `@step` now reaches the plugin's handler. Its `direction` and `running` arguments
-come from the event payload (`Argv` 0 and 1; the third, the point left, isn't taken here); this
-example counts walking and running alike. The event represents completed steps, not teleports
-(#1558: raised after the move, GMs included). Each installed plugin keeps its own
+The character's `@step` now reaches the plugin's handler. Its `direction`, `running` and `pointLeft`
+arguments come from the event payload (`Argv` 0 to 2); this example counts walking and running
+alike. The event comes after a completed step, never a teleport, for GMs too. Each installed plugin keeps its own
 counter, saved with its holder and copied through the marked field.
 
 The template generator does not attach the plugin, and the dispatch generator does not invent

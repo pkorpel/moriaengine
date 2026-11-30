@@ -57,7 +57,7 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestReactiveArmorReport(Character self) {
 			byte plevel = self.Account.PLevel;
-			self.Account.PLevel = 1; //#1558 - a GM is immune to hostile effects, and test accounts start as GMs
+			self.Account.PLevel = 1; //a GM is immune to hostile effects, and test accounts start as GMs
 			NPC monster = (NPC) ThingDef.GetByDefname("c_titan").Create(self.X + 1, self.Y, self.Z, self.M);
 			self.MaxHits = 5000;
 			self.Hits = 5000;

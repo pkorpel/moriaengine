@@ -2,13 +2,9 @@ using System;
 using System.Collections.Generic;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>#1558 - chain probes for the swing: a trigger group on the attacker and the defender records which triggers
+	/// <summary>Chain probes for the swing: a trigger group on the attacker and the defender records which triggers
 	/// fire, in what order, for a landed blow, a dodged one, a cancelled swing, refused damage and a swing being drawn.
-	/// Written against the code before #1558, then the rework changed what Tests/Protocol/TriggerChainCombatTests.cs expects.
-	/// Before: a landed blow was me:beforeSwing,it:beforeGetSwing,me:swingLanding,it:getSwingLanding,me:hit,it:getHit,
-	/// me:causeDamage,it:damage,me:afterHit,it:afterGetHit,me:afterSwing,it:afterGetSwing; a dodged one ended after
-	/// @getSwingLanding in @afterSwing/@afterGetSwing; refused damage raised nothing between @getHit and @afterHit; the
-	/// drawn swing raised @hitTry.</summary>
+	/// Protocol side: Tests/Protocol/TriggerChainCombatTests.cs.</summary>
 	public static class TriggerChainCombatTests {
 		internal static readonly List<string> log = new List<string>();
 		internal static Thing me;
@@ -17,7 +13,7 @@ namespace SteamEngine.CompiledScripts {
 			log.Add(((who == me) ? "me" : "it") + ":" + what);
 		}
 
-		/// <summary>#1558 - what ProcessSwing raises once a landed blow dealt its damage (was DamageManager.Trigger_AfterHit):
+		/// <summary>What ProcessSwing raises once a landed blow dealt its damage:
 		/// @afterSwing on the attacker, @afterGetSwing on the defender, with that FinalDamage.</summary>
 		internal static void AfterLandedBlow(WeaponSwingArgs swing, int damage) {
 			swing.InternalSetFinalDamage(damage);
@@ -144,8 +140,8 @@ namespace SteamEngine.CompiledScripts {
 		}
 	}
 
-	/// <summary>On the attacker and the defender: every swing trigger it may hear, the pre-#1558 ones too (they show what the
-	/// old chain did).</summary>
+	/// <summary>On the attacker and the defender: every swing trigger it may hear, and retired names
+	/// no code raises (a line with one shows that something still raises it).</summary>
 	public partial class E_ChainProbeFighter : CompiledTriggerGroup {
 		internal static bool cancelSwing, denySwing;
 

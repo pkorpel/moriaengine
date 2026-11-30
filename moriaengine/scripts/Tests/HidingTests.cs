@@ -40,7 +40,7 @@ namespace SteamEngine.CompiledScripts {
 			for (int i = 0; i < 100; i++) {
 				self.Flag_Hidden = true;
 				pluginFollows &= HiddenPlugin.Of(self) != null; //#1478 - on while hidden
-				self.TryTrigger(TriggerKey.step, new ScriptArgs(self.Direction, false, new Point4D(self.P()))); //its @step (#1558; was @stepTaken), as a real step raises it
+				self.TryTrigger(TriggerKey.step, new ScriptArgs(self.Direction, false, new Point4D(self.P()))); //its @step, as a real step raises it
 				if (self.Flag_Hidden) {
 					stayed++;
 				} else {

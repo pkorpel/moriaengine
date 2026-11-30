@@ -1,8 +1,7 @@
 using Xunit;
 
 namespace SteamEngine.Tests.Protocol {
-	/// <summary>#1558 - chain probes for the double click and the step, written against the chains before #1558 (the lines
-	/// they print show the old order) and then changed to expect the reworked ones. Server side: scripts/Tests/TriggerChainTests.cs.</summary>
+	/// <summary>Chain probes for the double click and the step: which triggers fire, and in what order. Server side: scripts/Tests/TriggerChainTests.cs.</summary>
 	[Collection(TriggerChainCollection.Name)]
 	public class TriggerChainTests : LivingWorldTestBase {
 		public TriggerChainTests(GameServerPairFixture servers)
@@ -26,7 +25,7 @@ namespace SteamEngine.Tests.Protocol {
 			}
 		}
 
-		/// <summary>#1558 P7 - a door is asked like anything else, by a click and by the OpenDoor macro.</summary>
+		/// <summary>A door is asked like any other item, by a click and by the OpenDoor macro.</summary>
 		[Fact]
 		public void ADoorIsADoubleClickByClickAndByMacro() {
 			using (TestGameClient game = this.Login("Dverar")) {

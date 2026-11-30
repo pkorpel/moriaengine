@@ -65,8 +65,8 @@ namespace SteamEngine.CompiledScripts {
 			return false;
 		}
 
-		/// <summary>hungryhurts, trying a blow, a spell or a job on nothing: true when it hurt, and the attempt then fails (#1558,
-		/// pkorpel's call; on Erebor it only hurt). Never a GM's. Asked by HungerPlugin on the skill chain (a swing drawn in reach,
+		/// <summary>hungryhurts, trying a blow, a spell or a job on nothing: true when it hurt, and the attempt then fails
+		/// (pkorpel's call; on Erebor it only hurt). Never a GM's. Asked by HungerPlugin on the skill chain (a swing drawn in reach,
 		/// a cast past Sphere's own checks, gathering past the dark, taming, a craft-menu order's first item), and by a lockpick
 		/// try, which isn't a skill start.</summary>
 		public static bool HurtIfStarving(Character ch) {

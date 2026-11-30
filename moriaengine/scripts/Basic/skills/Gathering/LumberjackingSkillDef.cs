@@ -133,7 +133,7 @@ namespace SteamEngine.CompiledScripts {
 				return TargetResult.Done; //#391 - show the message once and stop, don't loop
 			}
 			skillSeq.Target1 = targetted;
-			if (Gathering.Prepare(self, SkillName.Lumberjacking)) { //#1558 - the wait, the saddle and the dark before the start's hunger
+			if (Gathering.Prepare(self, SkillName.Lumberjacking)) { //the wait, the saddle and the dark before the start's hunger
 				skillSeq.PhaseStart();
 			}
 			return TargetResult.Done;

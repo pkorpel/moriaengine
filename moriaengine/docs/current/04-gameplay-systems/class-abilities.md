@@ -44,7 +44,7 @@ It goes once it holds neither side. One plugin, not one per side: a mana pact ma
 - **Death and logout:** the plugin's own `@death` and `@logout` end the pacts, the borne one first, otherwise the given
   one. They were direct calls before.
 - **Blood sharing:** a monster's blow moves 15%, at most 20, from the one hit to the other side. It answers
-  `@afterGetSwing` for a landed blow (`!Dodged`), raised once the blow's damage is dealt (#1558; was `@afterGetHit`).
+  `@afterGetSwing` for a landed blow (`!Dodged`), raised once the blow's damage is dealt.
 - **Experience:** the blood pact's experience (the giver earns through the bearer) is still read by the leveling code.
 
 ## Shaman's life pact and empathy elixir (#1447)
@@ -58,7 +58,7 @@ It goes once it holds neither side. One plugin, not one per side: a mana pact ma
 - **The empathy elixir** is an `EmpathyPlugin` for 8 s (in `LifePactPlugin.cs`): Erebor's `i_getphysresists` with
   `e_getphysresists`.
   - Its own `@hit` reads the struck monster's physical resists by Arms Lore. Erebor's `@AfterSwing` ran for a dodged
-    blow and a landed one alike, and `@hit` runs for both (#1558), so a dodged blow is still read.
+    blow and a landed one alike, and `@hit` runs for both, so a dodged blow is still read.
   - It stays through death and shows in `.boosts`. It ends with Erebor's line ("Nyni jiz nejsi schopen rozpoznat
     rezisty.").
 
@@ -92,7 +92,7 @@ How these are held (#1450):
   - A shaman with either can't curse ("Prokleti ti brani proklinat nekoho jinyho."), and someone with either throws a
     curse back.
   - A curse's events are the plugin's own triggers: no casting and no Recall at `@denySpellCast`, before the casting
-    rules since #1558 (Erebor's events ran after e_allplayers). No riding is at `@step` (after the move, #1558).
+    rules (Erebor's events ran after e_allplayers). No riding is at `@step` (after the move).
   - The travel stone and the ferry still ask the curse directly, as nothing there raises a trigger.
 - **Not ported:** the extra `i_warcry_effect` Erebor's woodooeffect gave a curse. Its time reads `var(warcry_src)`, a
   global left by whoever last used a warcry anywhere. Also e_noport's telepad refusal (`t_telepad2` does nothing here).
@@ -148,8 +148,8 @@ The body swap itself is in `MysticHypnosis.cs` (#1467):
 - **The mystic's `PossessionPlugin`** (Erebor's `i_hypno_delka`) holds everything needed to come home, and its timer ends
   the possession.
   - At its `@denyDeath` the mystic doesn't die: the deny refuses (the mystic is left at 1 hit), and the plugin's timer,
-    due at once (#1558), pays the killers as for the monster and brings the mystic home with a fifth of the hits. The
-    monster comes back with the 1 hit left (before #1558, with the hits from before the killing blow).
+    due at once, pays the killers as for the monster and brings the mystic home with a fifth of the hits. The
+    monster comes back with the 1 hit left.
   - At its `@logout` the mystic comes home.
   - At its `@gainExperience` a gain only counts, its base before bonuses; it is paid, with its bonuses, at home.
 - **The alter ego's `AlterEgoPlugin`** rings the alarm pads every second.
@@ -203,7 +203,7 @@ and exactly 60 does nothing, as Erebor's.
 - When it ends, by time, emptied or by `.cancelenergyshield`, "Stit se vycerpal." and 180 s of rest, then "Nyni muzes
   pouzit stit znovu.". It stays through death, as Erebor's memory item.
 - While it's up: Recall is refused ("Nelze cestovat kouzlem.", the caster's `@denySpellCast`, before the casting
-  rules since #1558); Gate isn't, Erebor's `argn==32 || argn==32` typo, kept as it ran. No knockback, eye drain, monster bleeding or wraith curse (q026). Standcast can't be switched on, and
+  rules); Gate isn't, Erebor's `argn==32 || argn==32` typo, kept as it ran. No knockback, eye drain, monster bleeding or wraith curse (q026). Standcast can't be switched on, and
   raising the shield switches it off. Moving is allowed: Erebor's `flag_immobile` line was commented out (ours used to
   drop the shield on a step or any travel spell).
 
@@ -227,12 +227,12 @@ detection, left out in #777.
 The warrior has its own profession plugin, `WarriorProfessionPlugin` (`p_profession_warrior` in warrior.def, #1429). It
 holds the stance and the cooldowns of round attack, leap, war cry and both taunts. Erebor kept these in tags. It also
 changes the warrior's blows through `@hit` and `@getHit`: double swing and the stance on its own blow, the stance on a
-monster's. A blow's order (#1558, Erebor's `damage_final`): the critical blow (the shared counter), then the dodge,
+monster's. A blow's order (Erebor's `damage_final`): the critical blow (the shared counter), then the dodge,
 then `@hit`, where each class's plugin does its own part (warrior, ranger #1431, thief #1433), the mystic's buff steal
 on either side (#1457) and the magic items' slayers (`MagicWearerPlugin`, #1476; all of them multiply, so their order
 doesn't matter), then the jagged bolt (which reads the slayed damage), then `@getHit` on a landed blow. `@hit` and the
-jagged bolt run on a dodged blow too, so their charges are spent either way, as Erebor's `@AfterSwing`. Before #1558
-`@hit`'s handlers ran before the dodge, so a thief's reflected blow saw the class bonuses; now it doesn't. Shield blocking (`vykryti`) is open to six
+jagged bolt run on a dodged blow too, so their charges are spent either way, as Erebor's `@AfterSwing`. A
+thief's reflected blow comes before `@hit`, so it doesn't carry the class bonuses. Shield blocking (`vykryti`) is open to six
 classes, so every profession plugin does it in `@getHit`, after the stance.
 The critical blow is shared by several classes and is still a plain call (the counter itself is the profession plugin's
 since #1438). The stun blow (`.omraceni`, warriors, priests and craftsmen, Erebor's `e_stunattack`) is the base profession

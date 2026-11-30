@@ -4,33 +4,36 @@ Every step a character takes goes through `AbstractCharacter.WalkRunOrFly`
 (`GameCore/AbstractCharacter.cs`), whether it's a player's move-request packet
 (`MovementState.Movement`), an NPC AI step (`NPCAiTimer.TryStep`) or an AStar walk. The order is:
 
-A step is a deny chain, then the move, then notifications (#1558, the `@denyX` / `@X` convention of
+A step is the terrain check, a deny chain, then the move, then notifications (the `@denyX` / `@X` convention of
 [the trigger architecture](../02-engine-core/trigger-system-architecture.md)):
 
-1. `@denyStep` on the mover (`DenyStepArgs`: direction, running, `CanMoveEverywhere`). Its handlers are the holds, plugins
-   that refuse: paralysis, a cast under Standcast (#1386), a GM's `.freeze` (the `E_GmFreeze` trigger group), Sphere's flag_immobile
-   `ImmobilePlugin`, a looter's hold `LootHoldPlugin`, a strangler vine's `EntangledPlugin`/`VineHoldPlugin` (#1409; was
-   `@denyMove`). With several, the newest answers first and its line shows. As in Sphere they come before the terrain,
-   so a held character never shoves anyone. They are asked for GMs too, but the hostile ones (paralysis, the vine) never
-   land on a GM: `Character.IsImmuneToHostileEffects` refuses them where they are applied (#1558). A GM's own `.freeze`
+1. The terrain: `Map.CheckMovement` (terrain, statics, items, climb height; characters aren't considered) works out the
+   destination (`args.Destination`) in `AbstractCharacter.Trigger_DenyStep`. The map's edge refuses everyone; the rest
+   doesn't apply to a GM player (`CanMoveEverywhere`, plevel of GM). A step it refuses goes no further.
+2. `@denyStep` on the mover (`DenyStepArgs`: direction, running, `CanMoveEverywhere`, the destination). Its handlers are the
+   holds, plugins and trigger groups that refuse: paralysis, a cast under Standcast, a GM's `.freeze` (the `E_GmFreeze`
+   trigger group), Sphere's flag_immobile `ImmobilePlugin`, a looter's hold `LootHoldPlugin`, a strangler vine's
+   `EntangledPlugin`/`VineHoldPlugin`. With several, the newest answers first and its line shows. They come before the
+   push, so a held character never shoves anyone. They are asked for GMs too, but the hostile ones (paralysis, the vine)
+   don't land on a GM: `Character.IsImmuneToHostileEffects` refuses them where they are applied. A GM's own `.freeze`
    and a GM looter (no loot hold) are not hostile effects; `.freeze` holds whoever a GM freezes, another GM included.
-2. The mover's `On_DenyStep`. The core's (`AbstractCharacter`) is the terrain check, `Map.CheckMovement` (terrain,
-   statics, items, climb height; characters aren't considered), which finds the destination (`args.Destination`).
-   `Character.On_DenyStep` wraps it: too exhausted or too overloaded first (#778/#779, below), then the terrain, then
-   what stands on the destination - a house's doorstep, a dragon's fire cage, other characters (#767, below). A GM
-   player (`CanMoveEverywhere`, plevel of GM) skips the terrain rules and everything else here, as before.
-3. `@denyExit` on each region left, then `@denyEnter` on each region entered, with the same args (skipped for
-   `CanMoveEverywhere`). The first cancel or deny anywhere refuses the step.
-4. The regions' `@exit`/`@enter` and `On_Exit`/`On_Enter`, now pure notifications (the same for a walk and a teleport;
-   `argv[1]`/`teleported` tells them apart).
-5. The actual move and the 0x77 broadcast, then `@newPosition` and the destination items' `@step`/`@itemStep`.
-6. `@step` on the mover, with (direction, running, the point left), and `On_Step` (#1558; was `@stepTaken`, #1414): for a
-   real step only, never a teleport, and not for a character that step deleted (an NPC killed by a trap). It is raised for
-   GMs too, but `Character.On_Step`'s after-step calls (#779's stamina drain, hazards, dismounting...) and the hiding and
-   mystic plugins skip a `CanMoveEverywhere` mover, as `@stepTaken` did; a voodoo curse never lands on a GM. `Player.On_Step` records the tracking
-   footprint on the tile left (it ran before the move until #1558).
-7. `On_RegionChanged` when the region changed.
+3. The mover's `On_DenyStep`. `Character.On_DenyStep` refuses a mover too exhausted or too overloaded (#778/#779, below),
+   then checks what stands on the destination: a house's doorstep, a dragon's fire cage, other characters (#767, below).
+   A GM player skips all of it.
+4. `@denyExit` on each region left, then `@denyEnter` on each region entered, with the same args (skipped for
+   `CanMoveEverywhere`).
+5. The regions' `@exit`/`@enter` and `On_Exit`/`On_Enter`, notifications (the same for a walk and a teleport;
+   `argv[1]`/`teleported` tells them apart), just before the position changes.
+6. The actual move and the 0x77 broadcast, then `@newPosition` and the destination items' `@step`/`@itemStep`.
+7. `@step` on the mover, with (direction, running, the point left), and `On_Step`: for a real step only, never a
+   teleport, and not for a character that step deleted (an NPC killed by a trap). It is raised for GMs too, but
+   `Character.On_Step`'s after-step calls (#779's stamina drain, hazards, dismounting...) and the hiding and mystic plugins
+   skip a `CanMoveEverywhere` mover; a voodoo curse never lands on a GM. `Player.On_Step` records the tracking footprint on
+   the tile left.
+8. `On_RegionChanged` when the region changed.
 
+In steps 2-4 a refusing `Result` refuses the step. A handler that cancels and leaves `Result` allowing lets the step
+through and skips the rest of 2-4.
 
 A refused player step sends the move-rejection packet (0x21), so the client snaps back.
 
@@ -187,7 +190,7 @@ NPC stamina and carried weight aren't kept Sphere-accurate here.
 `scripts/Basic/AbilitiesAndTalents/MonsterSpecialAttacks/StranglerVine.cs`), ported from
 Erebor's `e_ovinovac` (`systems/new_events.scp`). A player who shoves past the monster
 (`NPC.On_PersonalSpace`) is entangled: "Byl jsi omotan a nemuzes se hnout!". Neither of
-them can step (their `@denyStep`, #1558), and the vine attacks. The grip loosens ("Sevreni povolilo...")
+them can step (their `@denyStep`), and the vine attacks. The grip loosens ("Sevreni povolilo...")
 once the vine has taken `vineHitsToBreak` (6) hits, when either one dies, or when they
 no longer share a tile (e.g. the victim is teleported or knocked back). Erebor checked the
 last two with a 2s timer item; here they're checked when the victim tries to move. One victim

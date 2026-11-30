@@ -727,7 +727,7 @@ namespace SteamEngine {
 			if (this.Direction == dir) { //no dir change = step forward
 				Point4D oldPoint = new Point4D(this.point4d);
 
-				//#1558 - the deny chain: the mover's @denyStep, its On_DenyStep (terrain, finds the destination), the regions
+				//the deny chain: the mover's @denyStep, its On_DenyStep (terrain, finds the destination), the regions
 				DenyStepArgs denyArgs = new DenyStepArgs(this, dir, running);
 				if (!this.Trigger_DenyStep(denyArgs).Allow) {
 					return false;
@@ -737,7 +737,7 @@ namespace SteamEngine {
 				Region oldRegion = this.Region;
 				Region newRegion = this.GetMap().GetRegionFor(destination.X, destination.Y);
 				if (oldRegion != newRegion) {
-					Region.ExitAndEnter(oldRegion, newRegion, this, false); //#1558 - notifications now, the regions were asked in the deny chain
+					Region.ExitAndEnter(oldRegion, newRegion, this, false); //notifications: the deny chain above already allowed the step
 				}
 
 				MovementType mt;
@@ -755,7 +755,7 @@ namespace SteamEngine {
 
 				this.point4d.SetXYZ(destination.X, destination.Y, destination.Z);
 				this.ChangedP(oldPoint, mt);
-				this.Trigger_Step(dir, running, oldPoint); //#1558 - after the move, as Sphere's @Step (was @stepTaken, #1414)
+				this.Trigger_Step(dir, running, oldPoint); //after the move, as Sphere's @Step
 				if ((oldRegion != newRegion) && !this.IsDeleted) {
 					this.On_RegionChanged(oldRegion, newRegion); //#813
 				}
@@ -799,7 +799,7 @@ namespace SteamEngine {
 		}
 
 
-		/// <summary>#1558 - whether this character's steps skip the terrain check and the regions' denies: a player of
+		/// <summary>Whether this character's steps skip the terrain check and the regions' denies: a player of
 		/// GM plevel. Core uses it only for those; scripts give GMs their other passes in their own On_DenyStep.</summary>
 		public bool CanMoveEverywhere {
 			get {
@@ -847,9 +847,9 @@ namespace SteamEngine {
 			return TriggerResult.Continue;
 		}
 
-		/// <summary>#1558 - right after a step was taken (not a teleport): @step with (direction, running, the point left), then
+		/// <summary>Right after a step was taken (not a teleport): @step with (direction, running, the point left), then
 		/// On_Step. As Sphere's @Step it comes after the move, after @newPosition and the destination items' @step. Raised for
-		/// everyone, GMs included (was @stepTaken, #1414, not raised for GMs). Not raised for a character the move itself
+		/// everyone, GMs included. Not raised for a character the move itself
 		/// deleted (an NPC killed by a trap it stepped on).</summary>
 		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
 		private void Trigger_Step(Direction dir, bool running, Point4D oldPoint) {
@@ -1550,7 +1550,7 @@ namespace SteamEngine {
 		}
 	}
 
-	/// <summary>#1558 - @denyStep and the regions' @denyExit/@denyEnter: Argv is (DenyResult, mover, direction, running).
+	/// <summary>@denyStep and the regions' @denyExit/@denyEnter: Argv is (DenyResult, mover, direction, running).
 	/// The mover's On_DenyStep sets Destination (the terrain check); the regions' denies see it.</summary>
 	public class DenyStepArgs : DenyTriggerArgs {
 		private readonly AbstractCharacter mover;

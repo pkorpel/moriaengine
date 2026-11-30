@@ -110,7 +110,7 @@ namespace SteamEngine.CompiledScripts {
 			throw new SEException("Casting without book or scroll not implemented yet."); //would apply for NPCs perhaps?
 		}
 
-		/// <summary>#1558 - whether a cast gets past Sphere's own checks in On_Start: the target in reach and sight, the mana, and for a
+		/// <summary>Whether a cast gets past Sphere's own checks in On_Start: the target in reach and sight, the mana, and for a
 		/// book the reagents and other requirements. Asks only, with no message (On_Start says why). Not a custom scroll: Erebor's
 		/// customspellcast never ran e_allplayers' @spellcast. HungerPlugin charges a cast at @skillStart only when this holds,
 		/// so hunger comes where Erebor's @spellcast hungryhurts came: past these, before the casting rules (#1401).</summary>
@@ -164,9 +164,9 @@ namespace SteamEngine.CompiledScripts {
 						}
 					}
 
-					//#1401 - Erebor's @spellcast fired past Sphere's own checks above, its hungryhurts first, before its refusals:
-					//#1558 - HungerPlugin's, at @skillStart, for a cast that PassesOwnChecks
-					//#1558 - @denySpellCast: the caster's handlers (the energy shield's Recall), then the casting rules in
+					//#1401 - Erebor's @spellcast fires past Sphere's own checks above, its hungryhurts first, before its refusals:
+					//hunger is HungerPlugin's, at @skillStart, for a cast that PassesOwnChecks
+					//then @denySpellCast: the caster's handlers (the energy shield's Recall), then the casting rules in
 					//Character.On_DenySpellCast
 					DenySpellCastArgs denyArgs = new DenySpellCastArgs(skillSeqArgs);
 					if (!self.Trigger_DenySpellCast(denyArgs).Allow) {

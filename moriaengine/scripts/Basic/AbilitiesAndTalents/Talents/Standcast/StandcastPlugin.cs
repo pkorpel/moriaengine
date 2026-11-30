@@ -130,7 +130,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>Erebor's flag_immobile: refused before the step is worked out (#1558 @denyStep).</summary>
+		/// <summary>Erebor's flag_immobile: refused before the step is worked out (@denyStep).</summary>
 		public TriggerResult On_DenyStep(DenyStepArgs args) {
 			args.Result = DenyResultMessages.Deny_NoMessage;
 			return TriggerResult.Cancel;

@@ -77,7 +77,7 @@ namespace SteamEngine.CompiledScripts {
 		[SaveableData, CopyableData]
 		internal bool monsterInvulnerable = false;
 
-		/// <summary>#1558 - the death in the body was refused, and the timer, due at once, comes home that way.</summary>
+		/// <summary>The death in the body was refused, and the timer, due at once, comes home that way.</summary>
 		[SaveableData, CopyableData]
 		internal bool diedInTheBody = false;
 
@@ -90,7 +90,7 @@ namespace SteamEngine.CompiledScripts {
 			return (ch == null) ? null : ch.GetPlugin(Key) as PossessionPlugin;
 		}
 
-		/// <summary>i_hypno_delka's @timer, or (#1558) a refused death in the body coming home.</summary>
+		/// <summary>i_hypno_delka's @timer, or a refused death in the body coming home.</summary>
 		public void On_Timer() {
 			if (this.Cont is Player self) {
 				if (this.diedInTheBody) {
@@ -102,7 +102,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>A possessing mystic doesn't die (Erebor's e_hypnotising_mystic @death RETURN 1). #1558 - the deny only refuses
+		/// <summary>A possessing mystic doesn't die (Erebor's e_hypnotising_mystic @death RETURN 1). The deny only refuses
 		/// and notes who killed: the timer, due at once, pays the killers as for the monster and brings the mystic home.</summary>
 		public TriggerResult On_DenyDeath(DenyDeathArgs args) {
 			if (!this.diedInTheBody) {
@@ -119,7 +119,7 @@ namespace SteamEngine.CompiledScripts {
 		public void On_LogOut() {
 			if (this.Cont is Player self) {
 				if (this.diedInTheBody) {
-					MysticHypnosis.DiedInTheBody(self, this, this.diedBy); //#1558 - died in the body just before: paid and penalised as on the timer
+					MysticHypnosis.DiedInTheBody(self, this, this.diedBy); //died in the body just before: paid and penalised as on the timer
 				} else {
 					MysticHypnosis.SwapBack(self, this, 0, false);
 				}
@@ -147,7 +147,7 @@ namespace SteamEngine.CompiledScripts {
 		[SaveableData, CopyableData]
 		internal Player mystic = null;
 
-		/// <summary>#1558 - the ego's death was refused, and the timer, due at once, brings the mystic home that way.</summary>
+		/// <summary>The ego's death was refused, and the timer, due at once, brings the mystic home that way.</summary>
 		[SaveableData, CopyableData]
 		internal bool died = false;
 
@@ -157,7 +157,7 @@ namespace SteamEngine.CompiledScripts {
 			return (ch == null) ? null : ch.GetPlugin(Key) as AlterEgoPlugin;
 		}
 
-		/// <summary>The alarm pads' ring, or (#1558) the ego's refused death bringing the mystic home hurt (the swap back
+		/// <summary>The alarm pads' ring, or the ego's refused death bringing the mystic home hurt (the swap back
 		/// deletes the ego).</summary>
 		public void On_Timer() {
 			if (this.died) {
@@ -172,7 +172,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>The ego doesn't die (Erebor's e_hypnotising_mystic_ego @death RETURN 1). #1558 - the deny only refuses: the
+		/// <summary>The ego doesn't die (Erebor's e_hypnotising_mystic_ego @death RETURN 1). The deny only refuses: the
 		/// timer, due at once, brings the mystic home hurt.</summary>
 		public TriggerResult On_DenyDeath(DenyDeathArgs args) {
 			if (!this.died) {

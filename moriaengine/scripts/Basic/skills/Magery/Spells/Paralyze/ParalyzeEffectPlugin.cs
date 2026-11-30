@@ -30,7 +30,7 @@ namespace SteamEngine.CompiledScripts {
 			self.ClilocSysMessage(500111); //You are frozen and cannot move.
 		}
 
-		/// <summary>#1386 - a hold, at @denyStep (#1558; was @denyMove): before the step's collision, which would shove first.</summary>
+		/// <summary>#1386 - a hold, at @denyStep: before the step's collision, which would shove first.</summary>
 		public TriggerResult On_DenyStep(DenyStepArgs args) {
 			Character self = (Character) this.Cont;
 			self.ClilocSysMessage(500111); //You are frozen and cannot move.
@@ -105,7 +105,7 @@ namespace SteamEngine.CompiledScripts {
 
 		//paralyze method for general usage
 		public static void Paralyze(Character target, PluginKey key, TimeSpan duration, Thing source, EffectFlag type) {
-			if (target.IsImmuneToHostileEffects(source)) { //#1558 - a GM is never paralysed (a trap or a monster's freeze has no source)
+			if (target.IsImmuneToHostileEffects(source)) { //a GM is never paralysed (a trap or a monster's freeze has no source)
 				return;
 			}
 			type |= EffectFlag.HarmfulEffect;

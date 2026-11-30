@@ -355,7 +355,7 @@ namespace SteamEngine.CompiledScripts {
 
 		public override void On_Enter(AbstractCharacter ch, bool teleported) {
 			base.On_Enter(ch, teleported);
-			this.Ship.AddThing(ch); //#1558 - a notification: the regions were asked in the step's deny chain
+			this.Ship.AddThing(ch); //a notification: the step's deny chain already allowed it
 			ch.AddTriggerGroup(SingletonScript<E_BeingOnShip>.Instance);
 		}
 

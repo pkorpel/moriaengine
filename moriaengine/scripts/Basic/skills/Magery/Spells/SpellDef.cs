@@ -681,7 +681,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>#1476 - Sphere's @BeforeDoEffect on the caster: after the target's defense (or the resist roll), the power a
-		/// handler may still change (MagicWearerPlugin's slayers). #1558 - kept its own stage, so the slayers come before
+		/// handler may still change (MagicWearerPlugin's slayers). It has its own stage, so the slayers come before
 		/// @causeSpellEffect's talents whatever the plugins' order (pkorpel's call).</summary>
 		private int TriggerBeforeDoEffect(Character caster, IPoint3D mainTarget, IPoint3D target, int spellPower) {
 			SpellPowerArgs args = new SpellPowerArgs(caster, this, mainTarget, target, spellPower);

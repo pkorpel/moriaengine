@@ -35,7 +35,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>The warrior's own blow (e_war's double swing, the stance), after the critical blow in
-		/// ClassAbilities.ModifyOwnBlow. #1558 - @hit, a dodged blow too (the double swing's stamina), as Erebor's @AfterSwing.</summary>
+		/// ClassAbilities.ModifyOwnBlow. On @hit, so a dodged blow too (the double swing's stamina), as Erebor's @AfterSwing.</summary>
 		public void On_Hit(WeaponSwingArgs swing) {
 			WarriorAbilities.ModifyOwnBlow(this, swing);
 		}

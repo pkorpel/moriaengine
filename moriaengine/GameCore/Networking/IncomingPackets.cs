@@ -213,7 +213,7 @@ namespace SteamEngine.Networking {
 				// The menu is rebuilt fresh rather than cached from the request - see ContextMenu's own
 				// comment for why that's safe here (menus are small, infrequent, and the client
 				// only ever sends a selection right after requesting the same menu).
-				target.Trigger_ContextMenuSelect(requester, this.selectedIndex); //#1558 - @contextMenuSelect before the action
+				target.Trigger_ContextMenuSelect(requester, this.selectedIndex); //@contextMenuSelect, before the entry's action
 			}
 		}
 

@@ -191,9 +191,9 @@ namespace SteamEngine.CompiledScripts {
 		private static int CauseDamage(Character attacker, Character defender, DamageType flags, double damage, bool isSwing, bool isSpell, out double reactiveReturn, bool interruptCasting = true, bool noResponse = false, bool isCustom = false) {
 			reactiveReturn = 0;
 			if (defender.IsDeleted) {
-				return 0; //#1558 - one an earlier blow of the same ability took away (@denyDamage can't be raised on it)
+				return 0; //one an earlier blow of the same ability took away (@denyDamage can't be raised on it)
 			}
-			//#1558 - the refusals (Rinald, the copy guard, a guard spawn's monster, invulnerability, an own master) are the
+			//the refusals (Rinald, the copy guard, a guard spawn's monster, invulnerability, an own master) are the
 			//defender's @denyDamage / Character.On_DenyDamage
 			if (!defender.Trigger_DenyDamage(new DenyDamageArgs(attacker, defender, flags, damage, isSwing, isSpell, isCustom)).Allow) {
 				return 0;
@@ -241,8 +241,7 @@ namespace SteamEngine.CompiledScripts {
 				int newHits = (int) Math.Round(defender.Hits - damage);
 				Character.SetHitsBy(defender, (short) Math.Max(newHits, -1), attacker); //#1464 - a death names the attacker, not the last packet's sender; the floor keeps a huge blow from wrapping round into a heal
 
-				//#1558 - what was really taken: a death leaves 0 hits, a refused one 1 (or what its handler set), so the blow
-				//no longer counts hits that were never there
+				//what was really taken: a death leaves 0 hits, a refused one 1 (or what its handler set)
 				bool survived = !defender.IsDeleted && !defender.Flag_Dead;
 				int actualDamage = Math.Max(0, previousHits - (survived ? defender.Hits : 0));
 				HpSight.ShowChange(defender, actualDamage, false); //#927
@@ -294,7 +293,7 @@ namespace SteamEngine.CompiledScripts {
 				return; //#1107 - e_lagr_nodmg's @BeforeSwing (Sphere's name)
 			}
 			if (defender.IsImmuneToHostileEffects(attacker)) {
-				return; //#1558 - no blow lands on a GM, so nothing it carries does (a swing at one ends in WeaponSkillDef.On_Stroke)
+				return; //no blow lands on a GM, so nothing it carries does
 			}
 			HidingSkillDef.Reveal(attacker); //#962
 			WeaponSwingArgs swingArgs = GetWeaponSwingArgs(attacker, defender);
@@ -358,7 +357,7 @@ namespace SteamEngine.CompiledScripts {
 					if (reflected > 0) {
 						SendBlowBack(defender, attacker, damageType, reflected);
 					}
-					//#1558 - Erebor's @AfterSwing ran on a dodged blow too: the attacker's @hit, flagged dodged (not for an
+					//Erebor's @AfterSwing runs on a dodged blow too: the attacker's @hit, flagged dodged (not for an
 					//attacker the blow sent back killed), and both after-notifications, each side while it exists
 					swingArgs.InternalSetDodged();
 					Trigger_Hit(swingArgs);
@@ -372,7 +371,7 @@ namespace SteamEngine.CompiledScripts {
 				}
 				swingArgs.DamageAfterAC = Q026.WraithBlow(attacker, defender, swingArgs.DamageAfterAC); //#1272 e_q026_hcnPoisoning_NPC: curses, then hits a cursed hero harder
 
-				//#1411, #1558 - the blow landed: the attacker's @hit (each class's own part, on its profession plugin, the
+				//#1411 - the blow landed: the attacker's @hit (each class's own part, on its profession plugin, the
 				//slayers, the stolen talents), then the defender's @getHit (the stance and the shield block)
 				Trigger_Hit(swingArgs);
 				TryBleedBolt(attacker, defender, swingArgs);
@@ -385,11 +384,11 @@ namespace SteamEngine.CompiledScripts {
 				}
 
 				LandBlow(attacker, defender, swingArgs, damageType, attackerIsMystic);
-				Trigger_AfterSwing(swingArgs); //#1558 - also when the attacker or the defender didn't survive the blow
+				Trigger_AfterSwing(swingArgs); //also when the attacker or the defender didn't survive the blow
 			}
 		}
 
-		/// <summary>#1070 - e_bleed_bolt, a dodged blow too as before #1558, after the attacker's @hit so it reads the blow with
+		/// <summary>#1070 - e_bleed_bolt, a dodged blow too, after the attacker's @hit so it reads the blow with
 		/// the slayers and class bonuses (#1476).</summary>
 		private static void TryBleedBolt(Character attacker, Character defender, WeaponSwingArgs swingArgs) {
 			if ((attacker is Player bolter) && !attacker.IsDeleted && !defender.IsDeleted) {
@@ -397,13 +396,13 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>#1558 - a landed blow from its damage on. @afterSwing and @afterGetSwing follow it, even when one of the two
+		/// <summary>A landed blow from its damage on. @afterSwing and @afterGetSwing follow it, even when one of the two
 		/// died meanwhile.</summary>
 		private static void LandBlow(Character attacker, Character defender, WeaponSwingArgs swingArgs, DamageType damageType, bool attackerIsMystic) {
 			int actualDamage = CauseDamage(attacker, defender, damageType, swingArgs.DamageAfterAC, true, false, out double reactiveReturn);
 
 			//a_tevent_e_npc_stun (if the attacker has it) - a landed swing can also stun the defender.
-			MonsterSpecialAttacks.TryApplyStun(attacker, defender); //a player's stun blow and shield strike are @afterSwing's (#1459, #1558)
+			MonsterSpecialAttacks.TryApplyStun(attacker, defender); //a player's stun blow and shield strike are @afterSwing's (#1459)
 
 			//real-user-reported follow-up to #653's teventStubs batch - a_tevent_e_npc_knockback
 			//(if the attacker has it) can also push the defender back on a landed hit.
@@ -414,7 +413,7 @@ namespace SteamEngine.CompiledScripts {
 			//a_tevent_e_npc_bleed - scales off the REAL landed damage (actualDamage), not
 			//the pre-armor swing value, so this must run after CauseDamage above.
 			MonsterSpecialAttacks.TryApplyBleed(attacker, defender, actualDamage);
-			swingArgs.InternalSetFinalDamage(actualDamage); //#1558 - read by the @afterSwing handlers (the blood pact, the stun blow)
+			swingArgs.InternalSetFinalDamage(actualDamage); //read by the @afterSwing handlers (the blood pact, the stun blow)
 			MagicCombat.Leech(attacker, defender, actualDamage); //#1017 - leech (#1476: the slayers and the freezing blow are MagicWearerPlugin's)
 			if (attacker is NPC poisoner) {
 				Poison.FromMonster(poisoner, defender); //#962 - combat.scp's wasHarmed
@@ -651,7 +650,7 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly TriggerKey swingTK = TriggerKey.Acquire("swing");
 		private static readonly TriggerKey getSwingTK = TriggerKey.Acquire("getSwing");
 
-		/// <summary>#1558 - the swing's first calculation (was @beforeSwing/@beforeGetSwing): @swing and On_Swing on the attacker,
+		/// <summary>The swing's first calculation: @swing and On_Swing on the attacker,
 		/// then @getSwing and On_GetSwing on the defender, after armour and before the monsters' modifiers and the dodge.
 		/// Handlers change swingArgs.DamageAfterAC; a cancel stops the whole swing (kick.scp's failed kick does).</summary>
 		public static TriggerResult Trigger_Swing(WeaponSwingArgs swingArgs) {
@@ -687,7 +686,7 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly TriggerKey hitTK = TriggerKey.Acquire("hit");
 		private static readonly TriggerKey getHitTK = TriggerKey.Acquire("getHit");
 
-		/// <summary>#1411, #1558 - the attacker's calculation after the dodge (absorbs @swingLanding): @hit and On_Hit, after the
+		/// <summary>#1411 - the attacker's calculation after the dodge: @hit and On_Hit, after the
 		/// monsters' modifiers (and on a landed blow the thief's vigilance and the wraith's blow). Raised on a dodged blow too (swingArgs.Dodged,
 		/// as Erebor's @AfterSwing): handlers that spend a charge on any blow (the thief's throat slit, the ranger's spree,
 		/// the warrior's double swing) do so either way, and only DamageAfterAC of a landed blow is dealt. Not cancellable.</summary>
@@ -701,7 +700,7 @@ namespace SteamEngine.CompiledScripts {
 			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
 		}
 
-		/// <summary>#1411, #1558 - the defender's calculation after the dodge (absorbs @getSwingLanding): @getHit and On_GetHit,
+		/// <summary>#1411 - the defender's calculation after the dodge: @getHit and On_GetHit,
 		/// after the attacker's @hit, only for a blow that landed (Erebor's @aftergetswing never ran on a dodged one). The
 		/// profession plugins answer it (stance, shield block). Not cancellable.</summary>
 		public static void Trigger_GetHit(WeaponSwingArgs swingArgs) {
@@ -738,7 +737,7 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly TriggerKey afterSwingTK = TriggerKey.Acquire("afterSwing");
 		private static readonly TriggerKey afterGetSwingTK = TriggerKey.Acquire("afterGetSwing");
 
-		/// <summary>#1558 - the blow is over (absorbs @afterHit/@afterGetHit): @afterSwing and On_AfterSwing on the attacker,
+		/// <summary>The blow is over: @afterSwing and On_AfterSwing on the attacker,
 		/// then @afterGetSwing and On_AfterGetSwing on the defender, each only while it exists. Notifications: swingArgs.Dodged
 		/// tells a dodged blow, swingArgs.FinalDamage what a landed one dealt (0 when refused or fully absorbed, which still
 		/// landed). Raised after a dodge and after every landed blow whose damage was dealt, also when reactive armour, a blow sent
@@ -761,7 +760,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 	}
 
-	/// <summary>#1558 - the defender's @denyDamage: argv[0] the result, then the attacker (may be null), the defender, the damage
+	/// <summary>The defender's @denyDamage: argv[0] the result, then the attacker (may be null), the defender, the damage
 	/// type and the damage before the resists.</summary>
 	public class DenyDamageArgs : DenyTriggerArgs {
 		public readonly Character attacker, defender;
@@ -781,7 +780,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 	}
 
-	/// <summary>#1558 - the attacker's @denySwing, as a swing is drawn in reach: argv[0] the result, then the attacker and the
+	/// <summary>The attacker's @denySwing, as a swing is drawn in reach: argv[0] the result, then the attacker and the
 	/// target. A deny means "not now": the stroke is tried again a second later (Sphere's @HitTry RETURN 1).</summary>
 	public class DenySwingArgs : DenyTriggerArgs {
 		public readonly Character attacker, target;
@@ -859,7 +858,7 @@ namespace SteamEngine.CompiledScripts {
 			this.finalDamage = value;
 		}
 
-		/// <summary>#1558 - the blow was dodged (argv[7]): the attacker's @hit and both after-swing notifications still run,
+		/// <summary>The blow was dodged (argv[7]): the attacker's @hit and both after-swing notifications still run,
 		/// the defender's @getHit doesn't.</summary>
 		public bool Dodged {
 			get {

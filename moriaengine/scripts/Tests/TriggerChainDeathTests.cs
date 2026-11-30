@@ -2,11 +2,9 @@ using System;
 using System.Collections.Generic;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>#1558 - chain probes for a death: a trigger group on the killer and the victim records which death triggers fire,
-	/// in what order, and what a refused death leaves behind. Written against the code before #1558, then the rework changed
-	/// what Tests/Protocol/TriggerChainDeathTests.cs expects. Before: a killing blow was it:denyDeath,it:death,me:killCredit,
-	/// me:kill; a refused death kept the hits from before the blow (refusedHits=30) while CauseDamage still reported the whole
-	/// intended blow (10000, the hits it would have gone down to), and a refused .kill left the victim at full hits.</summary>
+	/// <summary>Chain probes for a death: a trigger group on the killer and the victim records which death triggers fire,
+	/// in what order, and what a refused death leaves behind.
+	/// Protocol side: Tests/Protocol/TriggerChainDeathTests.cs.</summary>
 	public static class TriggerChainDeathTests {
 		internal static readonly List<string> log = new List<string>();
 		internal static Thing me;

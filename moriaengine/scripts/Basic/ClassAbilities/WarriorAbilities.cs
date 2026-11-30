@@ -181,7 +181,7 @@ namespace SteamEngine.CompiledScripts {
 			return limit + ((limit * koeficient) / 100);
 		}
 
-		/// <summary>e_stunattack's @AfterSwing, from the profession plugin's @afterSwing (#1459, #1558).</summary>
+		/// <summary>e_stunattack's @AfterSwing, from the profession plugin's @afterSwing (#1459).</summary>
 		internal static void TryStun(Player self, ProfessionPlugin plugin, NPC target, int damage) {
 			if (!plugin.stunReady) {
 				return;

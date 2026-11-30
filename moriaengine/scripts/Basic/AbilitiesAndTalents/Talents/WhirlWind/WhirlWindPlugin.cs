@@ -34,7 +34,7 @@ namespace SteamEngine.CompiledScripts {
 
 		bool isProcessingOthers;
 
-		public void On_Swing(WeaponSwingArgs swingArgs) { //#1558 - was @beforeSwing
+		public void On_Swing(WeaponSwingArgs swingArgs) {
 			swingArgs.DamageAfterAC *= WhirlWindDef.EffectPower;
 
 			if (!this.isProcessingOthers) { //we don't want recursion

@@ -34,7 +34,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private bool stopped;
 
-		/// <summary>#1558 - the order's first item has got past makestring_start (hunger, then the light): the next items don't
+		/// <summary>The order's first item has got past makestring_start (hunger, then the light): the next items don't
 		/// ask again.</summary>
 		[SaveableData, CopyableData]
 		public bool begun;
@@ -54,7 +54,7 @@ namespace SteamEngine.CompiledScripts {
 			return null;
 		}
 
-		/// <summary>A craft-menu order. #1558 - makestring_start (hungryhurts first, once for the order, then the light, then the list)
+		/// <summary>A craft-menu order. makestring_start (hungryhurts first, once for the order, then the light, then the list)
 		/// comes with the first item's start: its @skillStart is HungerPlugin's (a starving order fails and stops), then
 		/// BeginOrder in the item's On_Start. Only a craft-menu order: cooking on a fire (Targ_CookOn) never comes here.</summary>
 		public static void StartCrafting(Character self, CraftingOrder crOrd) {
@@ -63,13 +63,13 @@ namespace SteamEngine.CompiledScripts {
 			p.StartCrafting();
 		}
 
-		/// <summary>#1558 - true while a craft-menu order's first item is starting: HungerPlugin charges hunger then.</summary>
+		/// <summary>True while a craft-menu order's first item is starting: HungerPlugin charges hunger then.</summary>
 		public static bool IsOrdersFirstItem(Character self) {
 			CraftingProcessPlugin p = self.GetPlugin(craftingProcessPK) as CraftingProcessPlugin;
 			return (p != null) && (p.craftingOrder != null) && !p.begun;
 		}
 
-		/// <summary>#1558 - the rest of makestring_start, in the order's first item's On_Start, past its @skillStart (hunger): the
+		/// <summary>The rest of makestring_start, in the order's first item's On_Start, past its @skillStart (hunger): the
 		/// light, then the list of what's to be made. False, the order gone, in the dark. Nothing for later items, or for an item
 		/// made outside an order (cooking on a fire).</summary>
 		internal static bool BeginOrder(Character self) {

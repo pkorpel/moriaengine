@@ -37,12 +37,12 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>The slayers on the wearer's own blow (#1558: @hit, after the dodge).</summary>
+		/// <summary>The slayers on the wearer's own blow (@hit, after the dodge).</summary>
 		public void On_Hit(WeaponSwingArgs swing) {
 			MagicCombat.ModifyBlow(swing.attacker, swing.defender, swing);
 		}
 
-		/// <summary>e_paralysing: a landed blow may freeze (#1558: @afterSwing, was @afterHit).</summary>
+		/// <summary>e_paralysing: a landed blow may freeze (@afterSwing).</summary>
 		public void On_AfterSwing(WeaponSwingArgs swing) {
 			if (!swing.Dodged && !swing.defender.IsDeleted) {
 				MagicCombat.TryFreeze(swing.attacker, swing.defender, swing.FinalDamage);

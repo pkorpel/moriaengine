@@ -3,7 +3,7 @@ using System.Globalization;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1411 - @hit on the attacker, then @getHit on the defender, for a landed blow, before its damage: the
-	/// attacker's handler sets the damage, the defender's sees it and can change it again. #1558 - neither cancels any more;
+	/// attacker's handler sets the damage, the defender's sees it and can change it again. Neither cancels;
 	/// a dodged blow raises the attacker's @hit (Dodged), no @getHit, no damage, and @afterSwing. A monster swings at the
 	/// player (a monster's blow on a player keeps its damage: no minimal-damage rule). Protocol side:
 	/// Tests/Protocol/MovementHoldsTests.cs.</summary>
@@ -56,7 +56,7 @@ namespace SteamEngine.CompiledScripts {
 			return self.MaxHits - self.Hits;
 		}
 
-		/// <summary>#1558 - one swing the player dodges for sure (a warrior's a_weapon_dodge, each point worth the whole roll);
+		/// <summary>One swing the player dodges for sure (a warrior's a_weapon_dodge, each point worth the whole roll);
 		/// the hits it cost.</summary>
 		private static int Dodged(Character self, NPC orc) {
 			Player player = (Player) self;

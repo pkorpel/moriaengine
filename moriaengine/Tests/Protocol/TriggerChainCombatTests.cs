@@ -1,8 +1,7 @@
 using Xunit;
 
 namespace SteamEngine.Tests.Protocol {
-	/// <summary>#1558 - chain probes for the swing, written against the chain before #1558 (the lines they print show the old
-	/// order) and then changed to expect the reworked one. Server side: scripts/Tests/TriggerChainCombatTests.cs.</summary>
+	/// <summary>Chain probes for the swing: which triggers fire, and in what order. Server side: scripts/Tests/TriggerChainCombatTests.cs.</summary>
 	[Collection(TriggerChainCombatCollection.Name)]
 	public class TriggerChainCombatTests : LivingWorldTestBase {
 		public TriggerChainCombatTests(GameServerPairFixture servers)

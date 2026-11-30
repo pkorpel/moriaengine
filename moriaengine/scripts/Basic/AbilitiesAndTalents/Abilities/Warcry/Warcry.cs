@@ -39,7 +39,7 @@ namespace SteamEngine.CompiledScripts {
 
 			foreach (Player target in chr.GetMap().GetPlayersInRange(chr.X, chr.Y, (ushort) this.ComputeRange(chr))) {
 				if ((chr == target) || target.IsImmuneToHostileEffects(chr)) {
-					continue; //dont do selfwarcry ;) #1558 - nor a GM
+					continue; //dont do selfwarcry ;) nor a GM
 				}
 
 				WarcryEffectPlugin warcryEffect = (WarcryEffectPlugin) WarcryEffectPluginDef.instance.Create();

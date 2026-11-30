@@ -5,7 +5,7 @@ using SteamEngine.Timers;
 
 namespace SteamEngine.CompiledScripts {
 
-	/// <summary>#1558 - the def of a door: the converter makes every t_door, t_door_open and t_door_locked def one, and the
+	/// <summary>The def of a door: the converter makes every t_door, t_door_open and t_door_locked def one, and the
 	/// dupes of their models too.</summary>
 	[ViewableClass]
 	[ThingDefTemplate]
@@ -13,7 +13,7 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>#941 - Sphere's doors, as EreborNext's CItem.Use_Door: locking a door is only a change of its type. A door is
-	/// its def's model plus an offset, the lowest bit being open. #1558 - a class of its own, asked like anything else on a
+	/// its def's model plus an offset, the lowest bit being open. A class of its own, asked like any other item on a
 	/// double click: a locked door wants its key in On_DenyDClick (so a quest's @denyDClick handler that allows and cancels
 	/// opens it without one), and swings in On_DClick. The client's OpenDoor macro is a double click too (Character).</summary>
 	[ViewableClass]

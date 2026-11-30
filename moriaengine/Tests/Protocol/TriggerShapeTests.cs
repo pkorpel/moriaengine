@@ -1,7 +1,7 @@
 using Xunit;
 
 namespace SteamEngine.Tests.Protocol {
-	/// <summary>#1558 P3 - triggers reshaped to the architecture's section 8: each from its own Trigger_X, in the moment it
+	/// <summary>Triggers shaped as the architecture's section 8 says: each from its own Trigger_X, in the moment it
 	/// names, with args a handler can read. Server side: scripts/Tests/TriggerShapeTests.cs. Three logins on its account.</summary>
 	[Collection(TriggerShapeCollection.Name)]
 	public class TriggerShapeTests : LivingWorldTestBase {

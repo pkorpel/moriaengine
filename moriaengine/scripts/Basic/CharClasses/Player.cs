@@ -453,14 +453,14 @@ namespace SteamEngine.CompiledScripts {
 		}
 		#endregion Race
 
-		/// <summary>Every step is monitored by the ScriptSector system (#1558 - after the step now: the footprint is on the
-		/// tile left)</summary>
+		/// <summary>Every step is monitored by the ScriptSector system, after the step: the footprint is on the
+		/// tile left.</summary>
 		public override void On_Step(Direction direction, bool running, Point4D oldPoint) {
 			ScriptSector.AddTrackingStep(this, oldPoint, direction);
 			base.On_Step(direction, running, oldPoint);
 		}
 
-		/// <summary>#1558 - a player's swing (Erebor's e_allplayers @hittry): a GM swings anyway; otherwise nolightfizz, too
+		/// <summary>A player's swing (Erebor's e_allplayers @hittry): a GM swings anyway; otherwise nolightfizz, too
 		/// dark to fight is a retry a second later (WorkLight).</summary>
 		public override TriggerResult On_DenySwing(DenySwingArgs args) {
 			if (this.IsGM) {

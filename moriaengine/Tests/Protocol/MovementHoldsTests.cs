@@ -3,7 +3,7 @@ using System.Threading;
 using Xunit;
 
 namespace SteamEngine.Tests.Protocol {
-	/// <summary>#1409 - the movement holds are plugins refusing @denyStep (#1558; was @denyMove); a frozen player's real step is refused and taken
+	/// <summary>#1409 - the movement holds are plugins refusing @denyStep; a frozen player's real step is refused and taken
 	/// once unfrozen. Server side: scripts/Tests/MovementHoldsTests.cs.</summary>
 	[Collection(MovementHoldsCollection.Name)]
 	public class MovementHoldsTests : LivingWorldTestBase {
@@ -35,8 +35,7 @@ namespace SteamEngine.Tests.Protocol {
 			}
 		}
 
-		/// <summary>#1414 - @stepTaken after a real step, heard by trigger groups and plugins. #1558 - the character's @step now,
-		/// raised for a GM too.</summary>
+		/// <summary>The character's @step after a real step, raised for a GM too, heard by trigger groups and plugins.</summary>
 		[Fact]
 		public void AStepTakenIsATrigger() {
 			using (TestGameClient game = this.Login("Krokovy")) {
@@ -45,7 +44,7 @@ namespace SteamEngine.Tests.Protocol {
 			}
 		}
 
-		/// <summary>#1558 - a GM never receives a hostile effect (one rule, Character.IsImmuneToHostileEffects); a player does.</summary>
+		/// <summary>A GM never receives a hostile effect (one rule, Character.IsImmuneToHostileEffects); a player does.</summary>
 		[Fact]
 		public void AGmIsImmuneToHostileEffects() {
 			using (TestGameClient game = this.Login("Nedotknutelny")) {

@@ -54,8 +54,8 @@ buried in a log whose job was session continuity, not permanent reference.
   `BoundTimer`, why timers are "just tags" and what that buys you for persistence.
 - [Trigger system architecture](02-engine-core/trigger-system-architecture.md) - triggers, chains, trigger groups vs
   plugins, adding a trigger point, the `@denyX`/`@X`/`@afterX` naming convention, GMs.
-- [Trigger catalog](02-engine-core/trigger-catalog.md) - every chain with its order, args and handlers, and the old
-  and Sphere names (#1558).
+- [Trigger catalog](02-engine-core/trigger-catalog.md) - every chain with its order, args and handlers, and Sphere's and
+  Erebor's names.
 - [Deny results and the default check](02-engine-core/trigger-system-architecture.md#10-deny-results-and-the-default-check) - the
   `TryCancellableTrigger`/`On_Deny*`/`args.Result` pattern used everywhere an action can be
   blocked (pickup, drop, trade, equip), and why reach is checked after it.

@@ -46,7 +46,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>#1558 - @step after the move (was @stepTaken); not for a GM (CanMoveEverywhere), as @stepTaken wasn't raised for one.</summary>
+		/// <summary>@step, after the move; not for a GM (CanMoveEverywhere).</summary>
 		public void On_Step(Direction direction, bool running) {
 			if (this.Cont is Character self) {
 				if (self.CanMoveEverywhere) {

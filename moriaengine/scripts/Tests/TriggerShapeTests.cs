@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>#1558 P3 - the fixes that needed no decision: each trigger raised from its own Trigger_X, in the moment
+	/// <summary>Each trigger raised from its own Trigger_X, in the moment
 	/// it names, with args a handler can read (and, for @gainExperience, change from LScript too). Protocol side:
 	/// Tests/Protocol/TriggerShapeTests.cs.</summary>
 	public static class TriggerShapeTests {

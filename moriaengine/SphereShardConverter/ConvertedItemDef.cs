@@ -247,7 +247,7 @@ namespace SteamEngine.Converter {
 				case "t_door":
 				case "t_door_open":
 				case "t_door_locked":
-					def.headerType = "DoorDef"; //#1558 - a door is a Door, not door code on every Item
+					def.headerType = "DoorDef";
 					break;
 				case "t_light_lit":
 				case "t_light_out":

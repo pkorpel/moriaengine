@@ -40,7 +40,7 @@ namespace SteamEngine.CompiledScripts {
 			return null;
 		}
 
-		//#1558 - who is dragging this potion and where it was lifted from the ground, for the commit steps below (never saved:
+		//who is dragging this potion and where it was lifted from the ground, for the commit steps below (never saved:
 		//both only last from one step of a pickup or drop to the next)
 		private Character draggedBy;
 		private Point4D liftedFrom;
@@ -58,7 +58,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>Sphere's @PICKUP_GROUND (Erebor's t_potion_bomba): a bomb lifted from the ground goes off where it lay.
-		/// #1558 - after the pickup, no longer inside its deny step; at once, but out of the pickup's own steps, which
+		/// It runs after the pickup, outside its deny step: at once, but out of the pickup's own steps, which
 		/// can't have the item deleted under them.</summary>
 		public override void On_EnterChar(ItemInCharArgs args) {
 			base.On_EnterChar(args);
@@ -77,8 +77,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>Sphere's @DROPON_GROUND: put down by who dragged it, a bomb starts counting, a dragon cure breaks.
-		/// #1558 - after the drop (the regions and the reach check may still refuse it before), no longer inside its
-		/// deny step, where a bomb still in the hand went off as a bomb in the pack.</summary>
+		/// It runs after the drop, which the regions and the reach check may refuse before it.</summary>
 		public override void On_EnterRegion(ItemOnGroundArgs args) {
 			base.On_EnterRegion(args);
 			Character by = this.draggedBy;

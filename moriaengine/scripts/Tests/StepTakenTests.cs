@@ -2,9 +2,8 @@ using System;
 using SteamEngine.Persistence;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>#1414 - @stepTaken after a real step: a trigger group and a plugin on the player each hear it once per step,
-	/// with `running`; a teleport raises nothing. #1558 - it is the character's @step now (direction, running, the point
-	/// left), raised for a GM's step too. Protocol side: Tests/Protocol/MovementHoldsTests.cs.</summary>
+	/// <summary>The character's @step after a real step (direction, running, the point left): a trigger group and a plugin
+	/// on the player each hear it once per step, a GM's step too; a teleport raises nothing. Protocol side: Tests/Protocol/MovementHoldsTests.cs.</summary>
 	public static class StepTakenTests {
 		private static readonly PluginKey probeKey = PluginKey.Acquire("_stepTakenProbe_");
 		internal static int groupHeard;
@@ -34,7 +33,7 @@ namespace SteamEngine.CompiledScripts {
 				self.P(self.X - 2, self.Y, self.Z); //a teleport isn't a step
 				Check("teleportNotAStep", (groupHeard == 2) && (probe.heard == 2));
 
-				self.Account.PLevel = (byte) Globals.PlevelOfGM; //#1558 - a GM's step is a step too: the handlers decide what a GM skips
+				self.Account.PLevel = (byte) Globals.PlevelOfGM; //a GM's step is a step too: the handlers decide what a GM skips
 				Point4D beforeGm = new Point4D(self.P());
 				bool gmStepped = Step(self, Direction.East, false);
 				Check("gmStepRaised", gmStepped && (groupHeard == 3) && (probe.heard == 3) && beforeGm.Equals(probe.left));
@@ -122,7 +121,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 	}
 
-	/// <summary>Counts the character's @step (#1558; was @stepTaken) and keeps its `running` and the point left. Never saved.</summary>
+	/// <summary>Counts the character's @step and keeps its `running` and the point left. Never saved.</summary>
 	[DeepCopyableClass]
 	[SaveableClass]
 	public partial class StepTakenProbePlugin : Plugin {

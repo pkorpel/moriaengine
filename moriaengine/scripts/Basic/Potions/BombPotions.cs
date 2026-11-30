@@ -173,7 +173,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 	}
 
-	/// <summary>#1558 - a bomb lifted from the ground goes off where it lay (Potion.On_EnterChar).</summary>
+	/// <summary>A bomb lifted from the ground goes off where it lay (Potion.On_EnterChar).</summary>
 	[SaveableClass, DeepCopyableClass]
 	public class BombLiftedTimer : BoundTimer {
 		public static readonly TimerKey Key = TimerKey.Acquire("_bomb_lifted_");

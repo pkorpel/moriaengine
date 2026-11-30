@@ -30,7 +30,7 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly TagKey strokesTK = TagKey.Acquire("_gatherStrokes_");
 
 		/// <summary>What comes before the skill's start, on the target (f_tezba_pauza, resource_targon_ground's first lines): the
-		/// wait since the last try, the saddle and the dark. False when it doesn't start. #1558 - then the start's @skillStart,
+		/// wait since the last try, the saddle and the dark. False when it doesn't start. Then comes the start's @skillStart,
 		/// where HungerPlugin charges hunger (miningfix: after the dark), then Begin.</summary>
 		internal static bool Prepare(Character self, SkillName skill) {
 			GatheringLoc texts = Loc<GatheringLoc>.Get(self.Language);

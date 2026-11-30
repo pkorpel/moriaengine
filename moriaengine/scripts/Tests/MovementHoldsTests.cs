@@ -1,7 +1,7 @@
 using System;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>#1409 - the movement holds as plugins answering @denyStep (#1558; was @denyMove): a GM's freeze (the client's real step is refused
+	/// <summary>#1409 - the movement holds as plugins answering @denyStep: a GM's freeze (the client's real step is refused
 	/// in Tests/Protocol/MovementHoldsTests.cs), flag_immobile, a looter's hold that runs out, a strangler vine that lets go
 	/// after landed blows and when its victim isn't on its tile any more.</summary>
 	public static class MovementHoldsTests {
@@ -126,8 +126,8 @@ namespace SteamEngine.CompiledScripts {
 
 		private static readonly PluginKey gmTestParalysisPK = PluginKey.Acquire("_gmTestParalysis_");
 
-		/// <summary>#1558 - the one GM rule (Character.IsImmuneToHostileEffects): a GM is never paralysed, held by a vine, hurt,
-		/// swung at or reached by a harmful spell, so the holds asked for GMs now never stop one; the same effects still land
+		/// <summary>The one GM rule (Character.IsImmuneToHostileEffects): a GM is never paralysed, held by a vine, hurt,
+		/// swung at or reached by a harmful spell, so no hold stops one; the same effects still land
 		/// on a player.</summary>
 		[SteamFunction]
 		public static void TestHoldsGmImmune(Character self) {
@@ -197,7 +197,7 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("HOLDS_GM_DONE");
 		}
 
-		/// <summary>#1558 - the attacker draws a swing at the target (the stroke WeaponSkillDef.On_Stroke takes in reach): its
+		/// <summary>The attacker draws a swing at the target (the stroke WeaponSkillDef.On_Stroke takes in reach): its
 		/// skill afterwards, null when the swing ended.</summary>
 		private static SkillSequenceArgs SwingDrawnAt(NPC attacker, Character target) {
 			SkillSequenceArgs drawn = SkillSequenceArgs.Acquire(attacker, SkillName.Wrestling, target, null, null, WeaponSkillDef.WeaponSkillPhase.Drawing, null);

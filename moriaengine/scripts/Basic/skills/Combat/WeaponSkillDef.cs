@@ -139,7 +139,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>#1558 - whether this stroke is a swing being drawn that On_Stroke would go on with: the target there, in
+		/// <summary>Whether this stroke is a swing being drawn that On_Stroke would go on with: the target there, in
 		/// sight and not immune, standing still if the weapon needs it, in strike reach. HungerPlugin charges hunger only for
 		/// such a stroke (Erebor's @hittry); for any other one On_Stroke ends or retries the attack itself. Asks only.</summary>
 		public static bool IsSwingAttempt(SkillSequenceArgs skillSeqArgs) {
@@ -155,7 +155,7 @@ namespace SteamEngine.CompiledScripts {
 				(StrikeDistance(self, target) <= self.WeaponStrikeStartRange);
 		}
 
-		/// <summary>#1558 - a swing @denySwing refused is tried again a second later.</summary>
+		/// <summary>A swing @denySwing refused is tried again a second later.</summary>
 		public static void RetryStroke(SkillSequenceArgs skillSeqArgs) {
 			skillSeqArgs.DelaySpan = TimeSpan.FromSeconds(1);
 			skillSeqArgs.DelayStroke();
@@ -189,7 +189,7 @@ namespace SteamEngine.CompiledScripts {
 				self.AbortSkill();
 				return TriggerResult.Cancel;
 			}
-			//#1558 - no swing at one immune to hostile effects (a GM): the attack ends, as a Sphere NPC gives up on an
+			//no swing at one immune to hostile effects (a GM): the attack ends, as a Sphere NPC gives up on an
 			//invulnerable target, rather than being retried
 			if (target.IsImmuneToHostileEffects(self)) {
 				WeaponSkillTargetQueuePlugin.RemoveTarget(self, target);
@@ -211,8 +211,8 @@ namespace SteamEngine.CompiledScripts {
 			WeaponSkillPhase phase = (WeaponSkillPhase) Convert.ToInt64(skillSeqArgs.Param1);
 			if (phase == WeaponSkillPhase.Drawing) {
 				if (distance <= self.WeaponStrikeStartRange) {
-					//#976, #1396 - Erebor's @hittry hungryhurts came first: #1558 - HungerPlugin's @skillStroke, for IsSwingAttempt
-					if (!self.Trigger_DenySwing(target).Allow) { //#1558 - was @hitTry; a deny is a retry a second later
+					//#976, #1396 - Erebor's @hittry charges hungryhurts first: here HungerPlugin's @skillStroke, for IsSwingAttempt
+					if (!self.Trigger_DenySwing(target).Allow) { //a deny is a retry a second later
 						RetryStroke(skillSeqArgs);
 						return TriggerResult.Cancel;
 					}

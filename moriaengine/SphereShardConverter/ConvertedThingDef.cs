@@ -244,7 +244,7 @@ namespace SteamEngine.Converter {
 					if (this.byModel.TryGetValue(dupeItemNum, out dupeItemDef)) {
 						this.Set(this.dupeItemLine.Name, dupeItemDef.PrettyDefname, this.dupeItemLine.Comment);
 						if ((dupeItemDef.headerType == "DoorDef") && (this.headerType == "ItemDef")) {
-							this.headerType = "DoorDef"; //#1558 - a door's other models are dupes, and made from one it must be a Door too
+							this.headerType = "DoorDef"; //a door's other models are dupes, and an item made from one is a Door too
 						}
 						dupeItemSet = true;
 						//Info(dupeItemLine.line, "DupeItem Written as "+dupeItemDef.PrettyDefname);

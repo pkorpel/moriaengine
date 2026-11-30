@@ -1,9 +1,8 @@
 # Trigger catalog (core + scripts)
 
 This is a reference for the current trigger system, including core and script-defined triggers. May not be complete as scripts can define their own triggers.
-It documents the code after the #1558 rework: the chains follow the naming convention in
-[Trigger system architecture](trigger-system-architecture.md) section 9, and section 5 below lists the old names and
-Sphere's/Erebor's.
+The chains follow the naming convention in [Trigger system architecture](trigger-system-architecture.md) section 9;
+section 5 below gives Sphere's and Erebor's names and the keys outside the convention.
 
 For architectural background (who hears a step in what order, deny results, GMs), see
 [Trigger system architecture](trigger-system-architecture.md).
@@ -30,8 +29,8 @@ comes after the deny gates unless one of them cancelled while allowing (architec
 |---|---|---|---|---|---|---|
 | 1 | `@denyPickupItem` | character (picker) | deny | cancellable | Picker decides whether pickup is allowed | Block pickup while stunned or overloaded |
 | 2 | `@denyPickup` | item (picked item) | deny | cancellable | Item decides whether it can be picked | Make item immovable unless unlocked |
-| 3 | `@denyPickupItemFrom` | source holder (item/char, or on the ground every region up to the world region, #1579) | deny | cancellable | Source holder/region may veto removing the item | Protected container/region denies taking items |
-| 3a | `@pickingUp` | character (picker) | notification | regular | The pickup is certain; the item still lies where it was (#1426, `Trigger_PickingUp`, argv: item, amount) | Weekly quests count a monster's loot |
+| 3 | `@denyPickupItemFrom` | source holder (item/char, or on the ground every region up to the world region) | deny | cancellable | Source holder/region may veto removing the item | Protected container/region denies taking items |
+| 3a | `@pickingUp` | character (picker) | notification | regular | The pickup is certain; the item still lies where it was (`Trigger_PickingUp`, argv: item, amount) | Weekly quests count a monster's loot |
 | 4* | `@splitFromStack` | item (picked stack part) | implementation/notification | regular | Stack split happened before transfer | Recompute per-stack metadata (e.g., poison doses) |
 | 5a | `@leaveItem` | item | notification | regular | Item leaves source container item | Cleanup when leaving container |
 | 5b | `@itemLeave` | source container item | notification | regular | Source container sees item leaving | Update UI, counters, bookkeeping |
@@ -43,13 +42,16 @@ comes after the deny gates unless one of them cancelled while allowing (architec
 
 \* Step 4 only occurs when picking part of a stack.
 
+Each participant's `On_DenyX` runs right after its handlers. The container's and holder's `On_DenyPickupItemFrom` return
+nothing, so they can only deny, never force-allow.
+
 ## 1.2 Chain: Put item on ground
 
 | Step | Trigger key | Class | Category | Shape | Meaning | Example script usage |
 |---|---|---|---|---|---|---|
 | 1 | `@denyPutItemOnGround` | character (actor) | deny | cancellable | Actor decides whether ground drop is allowed | Prevent dropping in restricted states |
 | 2 | `@denyPutOnGround` | item (dragged) | deny | cancellable | Item decides whether it may be dropped on ground | Bound item refuses ground placement |
-| 3 | `@denyPutItemOn` | target region hierarchy (every region up to the world region, #1579) | deny | cancellable | Region(s) may veto placement at target point; the default check after them is `CanReachCoordinates` | Safe-zone or house floor restrictions |
+| 3 | `@denyPutItemOn` | target region hierarchy (every region up to the world region) | deny | cancellable | Region(s) may veto placement at target point; the default check after them is `CanReachCoordinates` | Safe-zone or house floor restrictions |
 | 4 | `@enterRegion` | item | notification | regular | Item is placed on ground | Initialize on-ground behavior |
 | 5 | `@itemEnter` (child -> parent) | region hierarchy | notification | regular | Region chain observes ground entry | Region effects, zoning counters |
 
@@ -100,22 +102,23 @@ This is the implementation chain used when dropping one item onto another item.
 
 ## 1.7 Chain: Step (character), with the region transition
 
-Since #1558 (until then: `CheckCanMove` with `@denyMove`, `CheckCharacterObstacles`, a cancellable `@step` before the
-move, cancellable region `@exit`/`@enter`, and `@stepTaken` after the move, not for GMs).
+`AbstractCharacter.Trigger_DenyStep` first works out where the step lands (`Map.CheckMovement`, which sets
+`args.Destination`): the map's edge refuses everyone, the terrain anyone but a `CanMoveEverywhere` mover (a player of GM
+plevel). A step the terrain refuses goes no further. Then:
 
 | Step | Trigger key | Class | Category | Shape | Meaning | Example script usage |
 |---|---|---|---|---|---|---|
-| 1 | `@denyStep` (`DenyStepArgs`) | moving character | deny | cancellable | Holds refuse the step before anything is worked out | Paralysis, freeze, a vine |
-| 2 | `On_DenyStep` | moving character | deny | (method) | Core: terrain, finds `args.Destination`; scripts: stamina, doorstep, collision | Override for movement rules |
-| 3 | `@denyExit` (old branch, child -> parent) | region hierarchy | deny | cancellable | Old regions may refuse leaving (not for GM-plevel players) | Keep player inside event area until finished |
-| 4 | `@denyEnter` (new branch, parent -> child) | region hierarchy | deny | cancellable | New regions may refuse entry (not for GM-plevel players) | Entry checks by zone hierarchy |
-| 5 | `@exit` / `@enter` (`argv[1]`: 1 teleport, 0 step) | region hierarchy | notification | regular | Committed transition, also for teleports | Arrival/departure announcements |
+| 1 | `@denyStep` (`DenyStepArgs`) | moving character | deny | cancellable | The holds refuse the step | Paralysis, freeze, a vine |
+| 2 | `On_DenyStep` | moving character | deny | (method) | `Character`: stamina, a house's doorstep, a dragon's fire cage, collision; none for `CanMoveEverywhere` | Override for movement rules |
+| 3 | `@denyExit` (old branch, child -> parent) | region hierarchy | deny | cancellable | Old regions may refuse leaving (not asked for `CanMoveEverywhere`) | Keep player inside event area until finished |
+| 4 | `@denyEnter` (new branch, parent -> child) | region hierarchy | deny | cancellable | New regions may refuse entry (not asked for `CanMoveEverywhere`) | Entry checks by zone hierarchy |
+| 5 | `@exit` / `@enter` (`argv[1]`: 1 teleport, 0 step) | region hierarchy | notification | regular | The move is happening, just before the position changes; also for teleports | Arrival/departure announcements |
 | 6 | `@newPosition`, then the items' `@itemStep`/`@step` | character, items underfoot | notification | regular | The character is on the new tile | Traps, teleport pads |
 | 7 | `@step` (direction, running, point left) | character | notification | regular | A step was taken (not a teleport); also for GMs | Step-based effects, stamina drain |
 
-In steps 1-4 a cancel always refuses the step, with or without a refusing `Result` (unlike the other deny chains, see
-the architecture page's section 10): the holds answer with a bare cancel. Step 5 runs just before the character's
-position changes, as before #1558; steps 6 and 7 after.
+Steps 1-4 are a deny chain (architecture section 10). A refusing `Result` stops the step. A cancel that leaves `Result`
+allowing lets the step through and skips the steps after it, the regions included. A hold must set a refusing `Result`
+when it cancels (`DenyResultMessages.Deny_NoMessage` when it sends its own message).
 
 ## 1.8 Chain: Item stack merge
 
@@ -135,35 +138,33 @@ position changes, as before #1558; steps 6 and 7 after.
 
 | Step | Trigger key | Class | Category | Shape | Meaning | Example script usage |
 |---|---|---|---|---|---|---|
-| 1 | `@denyItemDClick` / `@denyCharDClick` (character-side, by target kind; #1558 - a character target raised `@denyItemDClick` until then) | dclicking character | deny | cancellable | Character-side gate before target dclick logic; the reach test is `Character.On_DenyItemDClick`, skipped for `DenyClickArgs.SkipReachChecks` (Telekinesis) | Block use while frozen / restricted |
+| 1 | `@denyItemDClick` / `@denyCharDClick` (character-side, by target kind) | dclicking character | deny | cancellable | Character-side gate before target dclick logic; the reach test is `Character.On_DenyItemDClick`, skipped for `DenyClickArgs.SkipReachChecks` (Telekinesis) | Block use while frozen / restricted |
 | 2 | `@denyDClick` | clicked thing | deny | cancellable | Target object gate for dclick | Item/target denies activation |
 | 3 | `@itemDClick` or `@charDClick` | dclicking character | notification | regular | Character-side dclick handling by target kind (not cancellable, as in 2dbc90b) | Route use action by target type |
 | 4 | `@dClick` | clicked thing | implementation | cancellable (#509) | Target object executes/consumes use behavior; a cancel skips `On_DClick` | Open/equip/activate object behavior; a banker's def trigger group replacing `On_DClick` |
 
-A cancel in step 1 that leaves the result allowed skips step 2 too. `SkipReachChecks` is set by Telekinesis, the OpenDoor
-macro and the potion macro (`Trigger_DClick(clicker, true)`).
+A cancel in step 1 that leaves the result allowed skips step 2 too. `SkipReachChecks` (`Trigger_DClick(clicker, true)`)
+is set by Telekinesis and the potion macro.
 
-A door is asked the same way (#1558): a locked one wants its key in `Door.On_DenyDClick`, a quest's `@denyDClick` handler on it can
-refuse or allow and cancel (no key asked), and it swings in `Door.On_DClick`. The client's OpenDoor macro runs this chain on the
-nearest door with only the reach test skipped.
+A door goes through the same chain. A locked door's type, `t_door_locked`, wants the key in its `@denyDClick` handler.
+An item's type answers after the item's other trigger groups and plugins, so a quest's `@denyDClick` handler on the door
+can refuse, or allow and cancel to let someone in without the key (the q008 gate, `E_Q008Gate`). The door swings in
+`Door.On_DClick`. The client's OpenDoor macro runs the whole chain on the nearest door, the reach test included.
 
 ## 1.11 Chain: Skill flow
 
 | Step | Trigger key | Class | Category | Shape | Meaning | Example script usage |
 |---|---|---|---|---|---|---|
 | 1 | `@skillSelect` | skill handlers | calculation/implementation | cancellable | Skill target/selection phase | Validate selected target |
-| 2 | `@skillStart` | skill handlers | implementation/notification | cancellable | Skill starts | Allocate temporary skill state; `HungerPlugin`: a starving attempt hurts and fails (#1558) |
-| 3 | `@skillStroke` | skill handlers | notification/implementation | cancellable | Skill tick/pulse phase | Progress long-running skill; `HungerPlugin`: a starving swing being drawn (#1558) |
+| 2 | `@skillStart` | skill handlers | implementation/notification | cancellable | Skill starts | Allocate temporary skill state; `HungerPlugin`: a starving attempt hurts and fails |
+| 3 | `@skillStroke` | skill handlers | notification/implementation | cancellable | Skill tick/pulse phase | Progress long-running skill; `HungerPlugin`: a starving swing being drawn |
 | 4a | `@skillSuccess` | skill handlers | notification | regular | Successful completion | Apply final rewards/effects |
 | 4b | `@skillFail` | skill handlers | notification | regular | Failed completion | Apply failure consequences |
 | 4c | `@skillAbort` | skill handlers | notification/deny | regular | Interrupted/cancelled completion | Roll back temporary state |
 
 ## 1.12 Chain: Combat resolution
 
-#1558 reworked this chain (`DamageManager`, `WeaponSkillDef`, `Character`). Old names: `@hitTry` became `@denySwing`;
-`@beforeSwing`/`@beforeGetSwing` became `@swing`/`@getSwing`; `@swingLanding`/`@getSwingLanding` merged into
-`@hit`/`@getHit`; `@afterHit`/`@afterGetHit` merged into `@afterSwing`/`@afterGetSwing`; the hard-coded refusals at the
-top of `CauseDamage` became `@denyDamage`. Each step is `@X` on the participant, then its `On_X`.
+`DamageManager`, `WeaponSkillDef` and `Character`. Each step is `@X` on the participant, then its `On_X`.
 
 | Step | Trigger key | Class | Category | Shape | Meaning | Example script usage |
 |---|---|---|---|---|---|---|
@@ -186,11 +187,10 @@ character while anything magic is worn and answers `@hit` (slayers), `@afterSwin
 
 ## 1.13 Chain: Spell cast (Magery)
 
-#1558 reworked the cast's start (`MagerySkillDef.On_Start`, `Character`). Old names: `@spellCastTry` is gone (hunger is
-`HungerPlugin`'s `@skillStart` handler, and a starving cast fails); the casting rules (`SpellCastRules`) became `Character.On_DenySpellCast`,
-after the `@denySpellCast` handlers instead of before them. Each step is `@X` on the participant, then its `On_X`. A cast
-starts with the skill chain (1.11): at `@skillStart` hunger charges a cast that would get past Magery's sight, mana and
-reagents (`MagerySkillDef.PassesOwnChecks`), then `On_Start` makes those checks with their messages.
+`MagerySkillDef.On_Start` and `Character`. Each step is `@X` on the participant, then its `On_X`. A cast starts with the
+skill chain (1.11): at `@skillStart` hunger (`HungerPlugin`) charges a cast that would get past Magery's sight, mana and
+reagents (`MagerySkillDef.PassesOwnChecks`), and a starving cast fails; then `On_Start` makes those checks with their
+messages. The casting rules are `Character.On_DenySpellCast`, after the `@denySpellCast` handlers.
 
 | Step | Trigger key | Class | Category | Shape | Meaning | Example script usage |
 |---|---|---|---|---|---|---|
@@ -207,8 +207,7 @@ reagents (`MagerySkillDef.PassesOwnChecks`), then `On_Start` makes those checks 
 
 ## 1.14 Chain: Death
 
-#1558 gave `@denyDeath` deny args and a defined outcome, and `@kill`/`@killCredit` their `Trigger_X` + `On_X`
-(`Character.CauseDeath`).
+`Character.CauseDeath`. Each step is `@X` on the participant, then its `On_X`.
 
 | Step | Trigger key | Class | Category | Shape | Meaning | Example script usage |
 |---|---|---|---|---|---|---|
@@ -305,7 +304,7 @@ not hurt or kill its own holder.
 | - | `@visibilityChange` | character handlers | notification | regular | Visibility changed | React to hide/reveal |
 | - | `@death` | character handlers | notification | regular | Death event (chain 1.14) | Cleanup/respawn flow |
 | - | `@disruption` | character | notification | regular (`DisruptionArgs`: argv[0] `InterruptCasting`) | Action disrupted (`Character.Trigger_Disrupt`); a soft disruption breaks paralysis and the like but not casting (#860) | Abort cast/channel/action |
-| - | `@hostileAction` | character | notification | regular (argv: enemy) | Hostile act happened; never with a null enemy (#1558) | PvP flagging/reaction logic |
+| - | `@hostileAction` | character | notification | regular (argv: enemy) | Hostile act happened; never with a null enemy | PvP flagging/reaction logic |
 | - | `@personalSpace` | character pushed past | notification | regular (argv: pusher) | Someone shoved past it (#767) | A strangler vine grabs them |
 | - | `@contextMenuSelect` | thing | implementation | cancellable (argv: requester, index) | An entry of its context menu was picked; before the entry's action, which a cancel skips (`Thing.Trigger_ContextMenuSelect`) | Replace a menu entry's action |
 | - | `@gainExperience` | player | calculation | cancellable (`GainExperienceArgs`: argv[0] base amount, argv[1] amount) | About to gain or lose experience (`Player.Trigger_GainExperience`); a handler may change `Amount` (LScript: `argv[1]`) or cancel | RP-rank and world-event bonuses |
@@ -319,8 +318,7 @@ not hurt or kill its own holder.
 | - | `@MemberAdded` / `@MemberRemoved` | social/guild/role handlers | notification | regular | Membership changed | Grant/revoke role effects |
 | - | `@DenyAddMember` / `@DenyRemoveMember` | social/guild/role handlers | deny | cancellable | Membership change gate | Permission checks |
 
-The original engine's door triggers (`@denyOpenDoor`, `@denyOpen`, `@open` and the close ones, on a `Door` class no def used) went
-in #941/PR #942; since #1558 a door is the dclick chain (1.10), with no triggers of its own.
+A door has no triggers of its own: it is the double click chain (1.10).
 
 ---
 
@@ -336,30 +334,45 @@ in #941/PR #942; since #1558 a door is the dclick chain (1.10), with no triggers
 
 ---
 
-## 5) Renames and Sphere's names (#1558)
+## 5) Sphere's and Erebor's names
 
-| Before #1558 | Now | Sphere 0.99z8 / Erebor |
-|---|---|---|
-| `@hitTry` (players only, not GMs) | `@denySwing` (`DenySwingArgs`, every attacker; a deny retries a second later) | Sphere's `@HitTry` (RETURN 1: stay ready, retry) |
-| `@beforeSwing` / `@beforeGetSwing` | `@swing` / `@getSwing` | Erebor's custom `@BeforeSwing` / `@BeforeGetSwing` (`combat.scp`, `damage_final`) |
-| `@swingLanding` / `@getSwingLanding` | merged into `@hit` / `@getHit` (after the dodge; the attacker's also on a dodged blow) | Erebor's `@AfterSwing` (also on a dodged blow) / `@AfterGetSwing` (landed only); Sphere's `@Hit`/`@GetHit` |
-| `@afterHit` / `@afterGetHit` | merged into `@afterSwing` / `@afterGetSwing` (`FinalDamage`, `Dodged`) | none: Erebor's `@AfterSwing` is the earlier stage above |
-| hard-coded refusals in `CauseDamage` | `@denyDamage` (`DenyDamageArgs`), defaults in `Character.On_DenyDamage` | Erebor's `@GetHit` RETURN 1 (invulnerable NPCs) |
-| `@denyMove`, `CheckCanMove`, `CheckCharacterObstacles` | `@denyStep` (`DenyStepArgs`) and `On_DenyStep` | Sphere checks freeze, stone and immobile before terrain and the push |
-| cancellable `@step` before the move, `@stepTaken` after it | `@step` after the move (direction, running, point left) | Sphere's `@Step`, after the move |
-| region `@enter` / `@exit`, cancellable | region `@denyEnter` / `@denyExit`, then `@enter` / `@exit` as notifications | Sphere's region `@Enter` / `@Exit` (a GM is never refused) |
-| `@spellCastTry` (hunger) | removed: hunger is `HungerPlugin` on `@skillStart` / a swing's `@skillStroke`, past each skill's own checks (hurts and fails) | Erebor's `e_allplayers` `@spellcast` / `@hittry` calling `hungryhurts` (hurt only) |
-| `@denySpellCast` after the hard-coded casting rules | `@denySpellCast` (`DenySpellCastArgs`) before `Character.On_DenySpellCast` (the rules) | Sphere's `@SpellCast` RETURN 1, after its own checks |
-| `@denyItemDClick` for a character target | `@denyCharDClick` | |
-| `Trigger_DClickFromAfar` (skipped every deny) | `Trigger_DClick(clicker, true)`: `DenyClickArgs.SkipReachChecks` | Sphere's `Use_Obj` without the touch test |
-| `@denyDeath` (`ScriptArgs`) | `@denyDeath` (`DenyDeathArgs`), refused = alive at 1 hit point | Sphere's `@Death` RETURN 1 (stays at 0 or below, fires again each tick) |
-| `@kill`, `@killCredit` (bare raises) | the same keys, with `Trigger_X` + `On_X` | Erebor's `@finalBlow`; `@playerKill` / `@npckill` (`trigger_kill`) |
-| `@disruption` with a private flag | `@disruption` with `DisruptionArgs` | |
-| `@denyOpenDoor`, `@denyOpen`, `@open` (2dbc90b, unused) | none: a `Door` is the dclick chain (1.10) | Sphere's `Use_Item` for `t_door*` |
+| SteamEngine | Sphere 0.99z8 / Erebor |
+|---|---|
+| `@denySwing` (`DenySwingArgs`, every attacker; a deny retries a second later) | Sphere's `@HitTry` (RETURN 1: stay ready, retry) |
+| `@swing` / `@getSwing` | Erebor's custom `@BeforeSwing` / `@BeforeGetSwing` (`combat.scp`, `damage_final`) |
+| `@hit` / `@getHit` (after the dodge; the attacker's also on a dodged blow) | Erebor's `@AfterSwing` (also on a dodged blow) / `@AfterGetSwing` (landed only); Sphere's `@Hit`/`@GetHit` |
+| `@afterSwing` / `@afterGetSwing` (`FinalDamage`, `Dodged`) | none: Erebor's `@AfterSwing` is the earlier stage above |
+| `@denyDamage` (`DenyDamageArgs`), defaults in `Character.On_DenyDamage` | Erebor's `@GetHit` RETURN 1 (invulnerable NPCs) |
+| `@denyStep` (`DenyStepArgs`) and `On_DenyStep` | Sphere checks freeze, stone and immobile before the terrain and the push; here the terrain comes first |
+| `@step` after the move (direction, running, point left) | Sphere's `@Step`, after the move |
+| region `@denyEnter` / `@denyExit`, then `@enter` / `@exit` as notifications | Sphere's region `@Enter` / `@Exit` (a GM is never refused) |
+| hunger: `HungerPlugin` on `@skillStart` / a swing's `@skillStroke` (hurts and fails) | Erebor's `e_allplayers` `@spellcast` / `@hittry` calling `hungryhurts` (hurt only) |
+| `@denySpellCast` (`DenySpellCastArgs`) before `Character.On_DenySpellCast` (the rules) | Sphere's `@SpellCast` RETURN 1, after its own checks |
+| `Trigger_DClick(clicker, true)`: `DenyClickArgs.SkipReachChecks` | Sphere's Telekinesis uses its target without the touch test |
+| `@denyDeath` (`DenyDeathArgs`), refused = alive at 1 hit point | Sphere's `@Death` RETURN 1 (stays at 0 or below, fires again each tick) |
+| `@kill`, `@killCredit` | Erebor's `@finalBlow`; `@playerKill` / `@npckill` (`trigger_kill`) |
+| a `Door`'s double click chain (1.10) | Sphere's `Use_Item` for `t_door*` |
 
-Kept as they were: `@spellPower`, `@monsterSpellPower`, `@beforeDoEffect` (Erebor's custom `@BeforeDoEffect`),
-`@beforeGetEffect` (Erebor's custom `@BeforeGetEffect`), `@causeSpellEffect`, `@spellEffect`, `@spellCast`,
-`@spellSuccess`, the skill chain.
+Erebor's names are kept for `@beforeDoEffect` (Erebor's custom `@BeforeDoEffect`) and `@beforeGetEffect` (`@BeforeGetEffect`).
+
+### Names outside the convention
+
+The naming convention is in [the architecture page](trigger-system-architecture.md) section 9. These keys don't follow it:
+
+- `@swing`/`@getSwing` are calculations with a verb name. A handler can still cancel the whole swing (`kick.scp`).
+- A character's `@step` is a notification after the move, named after Sphere's `@Step` rather than `@afterStep`.
+- `@causeSpellEffect` is a calculation that a handler can also cancel, which stops the effect.
+- Separate stages where one trigger might be expected:
+  - `@monsterSpellPower` is a term of the damage multiplier for a monster target, worked out before there is a spell
+    power, so it can't be part of `@spellPower`;
+  - `@beforeDoEffect` holds the spell slayers, so they always come before the talents in `@causeSpellEffect`, whatever
+    order the plugins were added in;
+  - `@beforeGetEffect` can't be part of `@spellEffect`: on a reflected spell that would run the caster's
+    `@causeSpellEffect` a second time.
+- The skill chain names its stages (`@skillSelect`, `@skillStart`, `@skillStroke`, `@skillSuccess`/`@skillFail`,
+  `@skillAbort`). The combat, spell and gathering chains run inside it.
+- One-stage triggers have no deny or after pair: `@death`, `@kill`, `@killCredit`, `@disruption`, `@hostileAction`,
+  `@npcRefuseItem`, `@gainExperience`, `@leaveSpawn`, `@pickingUp`, `@contextMenuSelect`.
 
 ## 6) How SE's triggers relate to Sphere's
 

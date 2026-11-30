@@ -148,7 +148,7 @@ namespace SteamEngine.CompiledScripts {
 			gate.SetTag(Q008.UnlockedTK, Globals.TimeInSeconds - Q008.UnlockSeconds - 1);
 			bool expires = !UseGate(gate, player);
 			Item key = (Item) ThingDef.GetByDefname("i_key_copper").Create(player.Backpack);
-			bool noKey = !UseGate(gate, player) && !((Door) gate).IsOpen; //#1558 - a key changes nothing, by click or macro
+			bool noKey = !UseGate(gate, player) && !((Door) gate).IsOpen; //a key changes nothing, by click or macro
 			key.Delete();
 			mustang.ControlMaster = player;
 			Q008.SetStage(player, 4);

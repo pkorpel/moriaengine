@@ -61,7 +61,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>Character.On_DenyStep (#1558): a living player stepping into a cage's fire.</summary>
+		/// <summary>From Character.On_DenyStep: a living player stepping into a cage's fire.</summary>
 		public static bool Refuses(Character ch, int x, int y, byte m) {
 			if ((blockers.Count == 0) || !MonsterSpecialAttacks.IsDragonFireVictim(ch)) {
 				return false;
