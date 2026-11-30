@@ -79,7 +79,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			NPCDef npcDef = (NPCDef) self.Def;
 			self.SetTag(nextWarcryTimeTK, Globals.TimeInSeconds + RollTunable(npcDef.WarcryCooldown, def.Cooldown) / 10);
-			self.Emote("lets out a terrible war cry!");
+			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).WarCry, self.Name));
 			self.Sound(WarcrySound);
 			int shocked = 0;
 			foreach (Character ch in CharsAround(self.GetMap(), self.X, self.Y, def.Range)) {

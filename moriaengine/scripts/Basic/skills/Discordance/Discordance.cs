@@ -210,7 +210,7 @@ namespace SteamEngine.CompiledScripts {
 
 		public void On_Assign() {
 			Character cont = (Character) this.Cont;
-			cont.Emote("looks weakened.");
+			cont.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).LooksWeakened, cont.Name));
 
 			int lowerConst = this.discordEffectPower / 4;
 			int hitsShare = Share(cont.Hits, cont.MaxHits), manaShare = Share(cont.Mana, cont.MaxMana), stamShare = Share(cont.Stam, cont.MaxStam);
@@ -257,7 +257,7 @@ namespace SteamEngine.CompiledScripts {
 			if (cont.Hits <= 0) {
 				return;
 			}
-			cont.Emote("seems to be at full strength.");
+			cont.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).FullStrengthAgain, cont.Name));
 			int hitsShare = Share(cont.Hits, cont.MaxHits), manaShare = Share(cont.Mana, cont.MaxMana), stamShare = Share(cont.Stam, cont.MaxStam);
 			cont.Dex += this.lowed_dex;
 			cont.Str += this.lowed_str;

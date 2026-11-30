@@ -14,7 +14,7 @@ on=@beforeswing //params: attacker, defender, attack, piercing, armorClass, dama
 		argv[5] = argv[5] * a_kick.EffectPower //reduce damage
 		argv[1].AbortSkill() //abort skill of the defender
 		//tell the defender?
-		this.Cont.Emote(LocManager.GetEntry("loc_kick", "Kicks", this.Cont.Language))
+		this.Cont.KickEmote(argv[1]) //#1608 - "{0} kicks {1}"
 	else
 		//seriously cancel the whole swing? 
 		//tell the attacker he failed?

@@ -92,6 +92,12 @@ namespace SteamEngine.Tests.Protocol {
 				Assert.True(plain.HasValue, "The plain emote never came.");
 				Assert.Equal(("*Emote Strazce zkousi emote*", Emote), (plain.Value.Text, plain.Value.Type));
 
+				//#1608 - a rewritten emote: a whole sentence with both names
+				Assert.Contains("active=True", this.Step(onlooker, "kick"));
+				var kick = Find(onlooker, "kicks", Wait);
+				Assert.True(kick.HasValue, "The kick emote never came.");
+				Assert.Equal("*Emote Strazce kicks " + TargetName + "*", kick.Value.Text);
+
 				//a berserk brain says nothing to anyone
 				Assert.Contains("berserk=True", this.Step(onlooker, "berserk"));
 				Assert.False(Find(onlooker, "Emote Duch", NotSeen).HasValue, "A blade spirit's attack showed to the onlooker.");

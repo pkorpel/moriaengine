@@ -281,7 +281,7 @@ namespace SteamEngine.CompiledScripts {
 			if (!(ThingDef.GetByDefname("i_potion_Lava") is ThingDef def)) {
 				return null;
 			}
-			self.Emote("throws lava bomb");
+			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).ThrowsLavaBomb, self.Name));
 			Potion bomb = (Potion) def.Create(self.X + Globals.dice.Next(-range, range + 1), self.Y + Globals.dice.Next(-range, range + 1), self.Z, self.M);
 			bomb.SetAttribute(ItemAttributes.attr_move_never, true);
 			BombPotionKind.Arm(bomb);

@@ -88,7 +88,7 @@ namespace SteamEngine.CompiledScripts {
 			self.SetTag(nextRegenerationTimeTK, now + RollTunable(npcDef.RegenerationInterval, def.Interval));
 			int healed = Math.Min((int) Math.Round(RollTunable(npcDef.RegenerationHp, def.Amount)), self.MaxHits - self.Hits);
 			self.Hits = (short) (self.Hits + healed);
-			self.Emote("is regenerating.");
+			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).IsRegenerating, self.Name));
 			return healed;
 		}
 	}

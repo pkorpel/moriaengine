@@ -354,7 +354,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			int divisor = (int) RollTunable((self.Def as NPCDef)?.RegenerationDivisor, def.HitsDivisor);
 			self.Hits = (short) System.Math.Min(self.MaxHits, self.Hits + (self.MaxHits / System.Math.Max(divisor, 1)));
-			self.Emote("regenerating");
+			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).IsRegenerating, self.Name));
 			self.SetTag(regenerationCountTK, heals + 1);
 			return true;
 		}

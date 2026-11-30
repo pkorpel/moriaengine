@@ -295,7 +295,6 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly TagKey upsetTillTK = TagKey.Acquire("_questNpcUpsetTill_");
 
 		private static readonly string[] upsetSays = { "Nech me byt..", "Promin, nechci ted s tebou mluvit.", "Prosim nech me byt!", "Nemluv na me!", "Jdi odeme pryc!", "Odejdi..." };
-		private static readonly string[] upsetEmotes = { "s tebou odmita mluvit", "te ignoruje", "je velmi zneklidnena a nekomunikuje" };
 
 		/// <summary>The quests' items and NPCs carry their behavior in their own triggers, which the converter can't port:
 		/// a quest's Init attaches its C# trigger groups to the converted defs with this.</summary>
@@ -347,12 +346,19 @@ namespace SteamEngine.CompiledScripts {
 			return (tag != null) && (Convert.ToDouble(tag, CultureInfo.InvariantCulture) > Globals.TimeAsSpan.TotalSeconds);
 		}
 
-		public static void ReactUpset(Character npc) {
+		/// <summary>An upset NPC's answer to `player`: a line, or an emote about the player.</summary>
+		public static void ReactUpset(Character npc, Character player) {
+			EmoteLoc emotes = Loc<EmoteLoc>.Get(Language.Default);
+			//#1608 - the one it refuses or ignores is the player: "you" to that one, the name to the onlookers
+			string[] upsetEmotes = { emotes.RefusesToTalkTo, emotes.IgnoringSomeone, emotes.UpsetAndSilent };
+			string[] upsetToPlayer = { emotes.RefusesToTalkToYou, emotes.IgnoringYou, emotes.UpsetAndSilent };
 			int roll = Globals.dice.Next(upsetSays.Length + upsetEmotes.Length);
 			if (roll < upsetSays.Length) {
 				npc.Say(upsetSays[roll]);
 			} else {
-				npc.Emote(upsetEmotes[roll - upsetSays.Length]);
+				int which = roll - upsetSays.Length;
+				npc.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, upsetEmotes[which], npc.Name, player.Name), null, player,
+					string.Format(System.Globalization.CultureInfo.InvariantCulture, upsetToPlayer[which], npc.Name));
 			}
 		}
 	}
