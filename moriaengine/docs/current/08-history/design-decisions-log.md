@@ -193,8 +193,9 @@ scripts at every boot. The upgrade was done in one PR at the maintainer's reques
 war cry`, `Elvira je jako uhranuta.`, `Pepa eats some bread`. `Thing.Emote` adds the stars around it (`Thing.Starred`; a
 text already between stars stays as it is). It never builds Sphere's `You see <name> <text>` / `You <text>` around a
 phrase. This holds for both `Emote(text)` (one text for everyone in range) and the multi-audience
-`Emote(others, self, target, forTarget, color, crowdLimit)` (one sentence per audience). A busy-place limit is a per-call
-number (`crowdLimit`), not a fixed rule.
+`Emote(others, self, target, forTarget, color, crowdLimit)` (one sentence per audience). `ClilocEmote` stays without
+added stars: the client shows a cliloc as its own localisation file words it. A busy-place limit is a per-call number
+(`crowdLimit`), not a fixed rule.
 
 **Why**: the maintainer's call (2026-11-30). Sphere 0.99z8's `CObjBase::Emote` glues `*You see <name> ` in front of a
 phrase, so Erebor's texts were written as fragments and read awkwardly ("*You see Ork is hiding*", "*You see Orc s skin
