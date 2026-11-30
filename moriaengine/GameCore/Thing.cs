@@ -1504,7 +1504,7 @@ namespace SteamEngine {
 			if (string.IsNullOrEmpty(text) || ((text.Length >= 2) && (text[0] == '*') && (text[text.Length - 1] == '*'))) {
 				return text;
 			}
-			return "*" + text + "*";
+			return $"*{text}*";
 		}
 
 		/**
