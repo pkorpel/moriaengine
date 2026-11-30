@@ -192,7 +192,8 @@ scripts at every boot. The upgrade was done in one PR at the maintainer's reques
 **Decision**: the caller writes the emote's whole sentence, the name included, in natural language: `Ork lets out a
 war cry`, `Elvira looks spellbound`, `Pepa is eating some bread`. `Thing.Emote` adds the stars around it (`Thing.Starred`; a
 text already between stars stays as it is). It never builds Sphere's `You see <name> <text>` / `You <text>` around a
-phrase. This holds for both `Emote(text)` (one text for everyone in range) and the multi-audience
+phrase. A text may still say "You see" when it is written that way on purpose: the attack emote keeps Sphere's
+`You see <attacker> attacking <target>` (the maintainer's choice). This holds for both `Emote(text)` (one text for everyone in range) and the multi-audience
 `Emote(others, self, target, forTarget, color, crowdLimit)` (one sentence per audience). `ClilocEmote` stays without
 added stars: the client shows a cliloc as its own localisation file words it. A busy-place limit is a per-call number
 (`crowdLimit`), not a fixed rule.
