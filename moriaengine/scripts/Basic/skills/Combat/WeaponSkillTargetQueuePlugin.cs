@@ -74,6 +74,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public void AddTarget(Character target) {
+			bool newEngagement = !this.targetQueue.Contains(target); //#1604 - Sphere's Memory_Fight_Start: not again for a target already fought
 			LinkedListNode<Character> node = this.targetQueue.First;
 			if (node != null) {
 				if (target != this.targetQueue.First.Value) {
@@ -90,6 +91,9 @@ namespace SteamEngine.CompiledScripts {
 				this.targetQueue.AddFirst(target);
 			}
 
+			if (newEngagement) {
+				AttackEmote.Send(this.Cont, target);
+			}
 			this.FightCurrentTarget();
 		}
 

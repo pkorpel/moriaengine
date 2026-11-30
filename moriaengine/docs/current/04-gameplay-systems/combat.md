@@ -292,11 +292,45 @@ its swords and axes are sharp and slashing, its fencing weapons sharp and stabbi
 `sqrt_int` is Erebor's own function and returns about 100 times the root. Speed 0 falls back
 to 50. A Mystic's mana counts as at least 2 here: at 0 Erebor would give a swing of over an hour. `NPCDef.WeaponDelay` isn't used.
 
+## The fight-start emote (#1604)
+
+Sphere 0.99z8 (`CCharFight.cpp` `Memory_Fight_Start`) shows who starts a fight. Researched in #1603. Erebor never changed
+it, and the texts are its English in both resx files.
+
+- **When:** a character starts fighting a **new** target. `WeaponSkillTargetQueuePlugin.AddTarget` calls `AttackEmote.Send`
+  only when the target wasn't in the attacker's queue already. So it fires once per engagement: the per-swing restarts and
+  switching among queued targets stay silent.
+- **Who counts as an attacker:** everything that reaches `AddTarget`: a player's attack, the NPC AI (pets and fighting back
+  included).
+- **Not for spells:** Sphere sends it only from `Fight_Attack`, not when casting.
+- **The onlookers:** every player whose client can see the attacker (`CanSeeForUpdate`: range and visibility) gets
+  `*You see <attacker> attacking <target>*`, a red (`0x22`) emote over the attacker. The target and the attacker don't
+  get it.
+- **The crowd limit:** the onlookers' line shows only while fewer than `CombatSettings.attackEmoteCrowd` (7, Sphere's
+  literal) connected characters, players and NPCs, stand in the attacker's 64×64 block of the map. That is Sphere's
+  sector, whose active characters Sphere counts ("too busy for this"). So in a busy town it mostly stays silent.
+- **The target:** a player who can see the attacker gets `*<attacker> is attacking you*`, a red label over the attacker,
+  however crowded.
+- **Berserk brains** (`NPCDef.BerserkBrain`, Sphere's `NPCBRAIN_BESERK`: blade spirits, the vortex and four more) send
+  neither.
+
+The sending is the engine's multi-audience emote, `Thing.Emote(others, self, target, forTarget[, color])`. It mirrors Sphere's
+`UpdateObjMessage`:
+- one text for every client that can see the thing, one for the thing itself, and a label for one target instead;
+- a null text sends that audience nothing;
+- it is sent to the clients alone, so unlike `Emote(string)` no speech trigger runs and no NPC hears it.
+
+The old `Emote(string)` stays as it was: every client in range, the same text.
+
+Tested in `Tests/Protocol/AttackEmoteTests.cs` (server side `scripts/Tests/AttackEmoteTests.cs`): both lines with their
+type and colour, no repeat, a player attacker, the crowd limit at its exact value and a blade spirit. The test client is
+7.0.15.1, and 3.0.6m isn't tried.
+
 ## Settings
 
 `CombatSettings` (`CombatSettings.cs:24`) is the GM-tunable category backing all the
 multipliers referenced above (`weapAttack`, `weapAttackPvP`, `armorClassP`/`armorClassM`,
-`swingDamagePvP`/`swingDamageM`, `attackStrModifier`, bare-hands fallback stats, and the mass
+`swingDamagePvP`/`swingDamageM`, `attackStrModifier`, `attackEmoteCrowd`, bare-hands fallback stats, and the mass
 per-weapon-model settings for WeaponType/Speed/Range/Material/etc - these back the
 `.settings` dialog's per-item-model editing grids, not simple scalar fields). See
 [the `.settings` dialog](../03-admin-tooling/info-and-settings-dialogs.md) for how a new field like this

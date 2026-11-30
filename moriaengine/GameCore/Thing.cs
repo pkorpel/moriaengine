@@ -1554,6 +1554,39 @@ namespace SteamEngine {
 		public void Emote(string arg) {
 			this.Emote(arg, 0x22);
 		}
+
+		/// <summary>#1604 - an emote that reads differently to each audience, as Sphere's UpdateObjMessage: every player whose
+		/// client can see this thing (CanSeeForUpdate, so range and visibility) gets `others`, this thing itself gets `self`,
+		/// and `target` gets `forTarget` as a label over this thing instead of `others`. A null text sends that audience
+		/// nothing. Sent to the clients alone, unlike Emote(string): no speech triggers, nobody hears it.</summary>
+		public void Emote(string others, string self, AbstractCharacter target, string forTarget) {
+			this.Emote(others, self, target, forTarget, 0x22);
+		}
+
+		/// <summary>#1604 - Emote(others, self, target, forTarget) in a given colour.</summary>
+		public void Emote(string others, string self, AbstractCharacter target, string forTarget, int color) {
+			this.ThrowIfDeleted();
+			Map map = this.GetMap();
+			foreach (AbstractCharacter viewer in map.GetPlayersInRange(this.point4d.x, this.point4d.y, Globals.MaxUpdateRange)) {
+				TcpConnection<GameState> conn = viewer.GameState?.Conn;
+				if (conn == null) {
+					continue;
+				}
+				if (viewer == this) {
+					if (self != null) {
+						PacketSequences.InternalSendMessage(conn, this, self, this.Name, SpeechType.Emote, ClientFont.Unified, color);
+					}
+				} else if (viewer.CanSeeForUpdate(this).Allow) {
+					if (viewer == target) {
+						if (forTarget != null) {
+							PacketSequences.InternalSendMessage(conn, this, forTarget, this.Name, SpeechType.Name, ClientFont.Unified, color);
+						}
+					} else if (others != null) {
+						PacketSequences.InternalSendMessage(conn, this, others, this.Name, SpeechType.Emote, ClientFont.Unified, color);
+					}
+				}
+			}
+		}
 		/**
 			Makes this thing send an emote to all clients in range.
 			
