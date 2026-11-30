@@ -770,6 +770,22 @@ namespace SteamEngine.Regions {
 			return new ThingsInArea<AbstractCharacter>(this, rectangle.MinX, rectangle.MinY, rectangle.MaxX, rectangle.MaxY, ThingWalk.Chars);
 		}
 
+		/// <summary>Sphere's sector size: its sectors are 64 tiles square (ours are 16, see sectorFactor).</summary>
+		public const int SphereSectorSize = 64;
+
+		/// <summary>#1604 - Sphere's sector complexity (CSector.GetCharComplexity): how many connected characters, players and
+		/// NPCs, stand in the 64x64 block of the map holding x,y. Sphere uses it to keep busy places quiet: no attack emote's
+		/// onlookers' line from 7, no alchemy grinding emote from 5, fewer spawns and a shorter NPC look.</summary>
+		public int GetCharComplexity(int x, int y) {
+			int minX = x - (x % SphereSectorSize), minY = y - (y % SphereSectorSize);
+			int count = 0;
+			foreach (AbstractCharacter unused in this.GetCharsInRectangle(
+					new ImmutableRectangle(minX, minY, minX + SphereSectorSize - 1, minY + SphereSectorSize - 1))) {
+				count++;
+			}
+			return count;
+		}
+
 		/// <summary>#1201 - as GetNPCsInRectangle, but only in sectors that exist: it makes none (a sector is made on first use
 		/// and never dropped, and one never made holds nothing).</summary>
 		public ThingsInArea<AbstractCharacter> GetNPCsInLoadedSectors(ImmutableRectangle rectangle) {

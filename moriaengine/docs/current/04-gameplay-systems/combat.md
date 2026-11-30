@@ -292,11 +292,63 @@ its swords and axes are sharp and slashing, its fencing weapons sharp and stabbi
 `sqrt_int` is Erebor's own function and returns about 100 times the root. Speed 0 falls back
 to 50. A Mystic's mana counts as at least 2 here: at 0 Erebor would give a swing of over an hour. `NPCDef.WeaponDelay` isn't used.
 
+## The fight-start emote (#1604)
+
+Sphere 0.99z8 (`CCharFight.cpp` `Memory_Fight_Start`) shows who starts a fight. Researched in #1603. Erebor never changed
+it, and the texts are its English in both resx files.
+
+- **When:** a character starts fighting a **new** target. `WeaponSkillTargetQueuePlugin.AddTarget` announces it
+  (`AnnounceFight`) only when the target wasn't in the attacker's queue already. The per-swing restarts and switching among queued targets
+  stay silent.
+- **The same fight picked up again stays silent too.** Sphere's fight memory outlives a lost sight; here a lost sight
+  deletes the queue (`WeaponSkillDef.On_Stroke`). So when the NPC AI hands the same target back (`lastEngagedTarget`), it
+  uses `WeaponSkillTargetQueuePlugin.ResumeTarget`, which sends no emote. Likewise `NPCAiTimer.Attack` on the target the NPC
+  already fights (`MaybeTurnOn`, boss scripts) sends nothing again; as Sphere's `Fight_Attack` on its running fight, it
+  only restarts a swing that has stopped. A **player** who loses sight and attacks again does get the emote again (Sphere
+  would stay silent): a known difference, since it needs a new attack by hand.
+- **Dead or invalid characters** on either side, and attacking oneself, send nothing (Sphere's `Fight_Attack` refuses them
+  first).
+- **Who counts as an attacker:** everything that reaches `AddTarget`: a player's attack, the NPC AI (pets and fighting back
+  included).
+- **Not for spells:** Sphere sends it only from `Fight_Attack`, not when casting. A caster NPC here hands its target to
+  `AddTarget` only on a tick it doesn't cast, so its emote can come a few seconds after it picks the target. In Sphere it
+  comes at once.
+- **The onlookers:** every player whose client can see the attacker (`CanSeeForUpdate`: range and visibility) gets
+  `*You see <attacker> attacking <target>*`, a red (`0x22`) emote over the attacker. The target and the attacker don't
+  get it.
+- **The crowd limit:** the onlookers' line shows only while fewer than `CombatSettings.attackEmoteCrowd` (7, Sphere's
+  literal) characters stand in the attacker's sector. That is `Map.GetCharComplexity`: connected players and NPCs in the
+  64×64 block of the map, as Sphere's sector complexity ("too busy for this"). So in a busy town it mostly stays silent.
+- **The target:** a player who can see the attacker gets `*<attacker> is attacking you*`, a red label over the attacker,
+  however crowded.
+- **Berserk brains** (`NPCDef.BerserkBrain`, Sphere's `NPCBRAIN_BESERK`: blade spirits, the vortex and four more) send
+  neither.
+
+The sending is the engine's multi-audience emote, `Thing.Emote(others, self, target, forTarget, color = 0x22, crowdLimit = 0)`.
+It mirrors Sphere's `UpdateObjMessage`:
+- one text for every client that can see the thing, one for the thing itself, and a label for one target instead;
+- a null text sends that audience nothing;
+- each text is shown between stars (`Thing.Starred`, the same as `Emote(text)`), so the strings are written without them
+  and as whole sentences (see the design-decisions log, "Emotes: natural sentences between stars");
+- it is sent to the clients alone, so unlike `Emote(string)` no speech trigger runs and no NPC hears it.
+
+`crowdLimit` is Sphere's way of keeping busy places quiet, and each caller passes its own number, as in Sphere. From that
+many characters in the thing's sector (`Map.GetCharComplexity`), the onlookers and the thing itself get nothing, while the
+target is still told. The attack emote passes `attackEmoteCrowd`. Alchemy's grinding emote passes 5 (`Alchemy.FewPeople`, Sphere's
+`Skill_Alchemy`), to everyone and the alchemist alike.
+
+The old `Emote(string)` stays as it was: every client in range, the same text.
+
+Tested in `Tests/Protocol/AttackEmoteTests.cs` (server side `scripts/Tests/AttackEmoteTests.cs`): both lines with their
+type, colour and attacker, no repeat, a player attacker, the NPC AI's attack order, silence after a lost sight and after a
+second order, the crowd limit at its exact value and a blade spirit. The test client is
+7.0.15.1, and 3.0.6m isn't tried.
+
 ## Settings
 
 `CombatSettings` (`CombatSettings.cs:24`) is the GM-tunable category backing all the
 multipliers referenced above (`weapAttack`, `weapAttackPvP`, `armorClassP`/`armorClassM`,
-`swingDamagePvP`/`swingDamageM`, `attackStrModifier`, bare-hands fallback stats, and the mass
+`swingDamagePvP`/`swingDamageM`, `attackStrModifier`, `attackEmoteCrowd`, bare-hands fallback stats, and the mass
 per-weapon-model settings for WeaponType/Speed/Range/Material/etc - these back the
 `.settings` dialog's per-item-model editing grids, not simple scalar fields). See
 [the `.settings` dialog](../03-admin-tooling/info-and-settings-dialogs.md) for how a new field like this

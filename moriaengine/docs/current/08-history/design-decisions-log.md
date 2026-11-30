@@ -186,3 +186,21 @@ the port began on 8 because that was the SDK installed (PR #1). One property mea
 one line, and the paths derived from it (`build.ps1`, `scripts/run-local.sh`, the protocol tests' fixture)
 follow. Without `global.json`, whatever SDK was newest on a machine built the solution, and also built the
 scripts at every boot. The upgrade was done in one PR at the maintainer's request.
+
+## Emotes: natural sentences between stars, no "You see" wrapper (#1604)
+
+**Decision**: the caller writes the emote's whole sentence, the name included, in natural language: `Ork lets out a
+war cry`, `Elvira je jako uhranuta.`, `Pepa eats some bread`. `Thing.Emote` adds the stars around it (`Thing.Starred`; a
+text already between stars stays as it is). It never builds Sphere's `You see <name> <text>` / `You <text>` around a
+phrase. A text may still say "You see" when it is written that way on purpose: the attack emote keeps Sphere's
+`You see <attacker> attacking <target>` (the maintainer's choice). This holds for both `Emote(text)` (one text for everyone in range) and the multi-audience
+`Emote(others, self, target, forTarget, color, crowdLimit)` (one sentence per audience). `ClilocEmote` stays without
+added stars: the client shows a cliloc as its own localisation file words it. A busy-place limit is a per-call number
+(`crowdLimit`), not a fixed rule.
+
+**Why**: the maintainer's call (2026-11-30). Sphere 0.99z8's `CObjBase::Emote` glues `*You see <name> ` in front of a
+phrase, so Erebor's texts were written as fragments and read awkwardly ("*You see Ork is hiding*", "*You see Orc s skin
+becomes harder.*"). Sphere's own attack emote already bypasses that wrapper with whole texts. Natural sentences read
+better and leave the wording to each text. Erebor's look is deliberately not mirrored here. The stars are what makes an
+emote look like one, so they come from the function, the same for every emote. Sphere's crowd checks are per call site
+with their own numbers (attack 7, alchemy 5), which the parameter mirrors.
