@@ -100,7 +100,8 @@ Full process: `docs/wiki/Process/Dev-Process.md` (branches, hooks, CI, tests, re
 - **Players mostly run the 3.0.6m client.** Design for it first. The test client (7.0.15.1) and TazUO
   prove nothing about it.
 - **Comments and docs describe the code as it is now** (#1613), never what was fixed or what used to
-  happen. The history goes in the commit, the PR and the issue. Details: `.claude/rules/engine-patterns.md`.
+  happen. The history goes in the commit, the PR and the issue. History pages are exempt
+  (`moriaengine/docs/current/08-history/`, `docs/history/`). Details: `.claude/rules/engine-patterns.md`.
 - **Zero build warnings.**
 - **Line endings vary per file** (some are CRLF), and some sources aren't UTF-8. Keep each file's existing
   endings and encoding. Search with `grep -a` / `--binary-files=text`.

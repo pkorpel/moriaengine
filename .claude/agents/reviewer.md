@@ -64,7 +64,7 @@ numbers, paths, commands) is checked against the code. Wrong → blocking; impre
 non-blocking with the evidence. Also flag a contradiction with another doc page or rule file, and a page
 that stopped being true because of the code in the same diff. A sentence the diff adds that tells history
 ("fixed", "used to", "no longer", "now also") instead of the current behaviour is blocking (#1613), except
-on history pages (`docs/current/08-history/`, the design decisions log, `docs/history/`).
+on history pages (`moriaengine/docs/current/08-history/`, `docs/history/`).
 
 Don't report style nits or taste.
 
