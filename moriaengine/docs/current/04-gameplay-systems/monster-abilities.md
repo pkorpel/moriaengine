@@ -160,7 +160,7 @@ They react to a landed blow, Erebor's `@aftergetswing`.
   count.
 
 **The abilities:**
-- `e_fire_dragon`: " se zhluboka nadychuje". The dragon stands still 1 s (a frozen state the AI keeps,
+- `e_fire_dragon`: "<dragon> is drawing a deep breath" (Erebor's " se zhluboka nadychuje"). The dragon stands still 1 s (a frozen state the AI keeps,
   `NPCAiTimer.Freeze`), then breathes Erebor's cone where it faces: 22 or 25 tiles. Tiles out of its line of sight are
   dropped.
 - `e_fire_dragon_bomb`: a cannonball onto its target and 29 tiles of fire there, with no line of sight needed. Fixed:
@@ -232,7 +232,7 @@ clicks, blood stages, the brain's stamp.
     (1 in 100), fire columns (1 in 20).
 - `e_serpentdruid`:
   - one swing in 10, three snakes of its own for 30 s;
-  - below half its hits, "hissing.", the serpent's look (`NPCDef.SerpentForm`, the archive's `tag.had`, through the
+  - below half its hits, "<druid> hisses", the serpent's look (`NPCDef.SerpentForm`, the archive's `tag.had`, through the
     converter), no more snakes, and gone 2000 s later.
 
   Changed from Erebor, the user's call: the look only, so the Arcidruid's serpent doesn't start regenerating.
@@ -247,7 +247,7 @@ clicks, blood stages, the brain's stamp.
 - `e_wormdrop`:
   - a new player in sight: three worms, and it attacks;
   - dying: six worms;
-  - Poison or Poison Field on it: "resist a poison attack", and the spell is cancelled;
+  - Poison or Poison Field on it: "<it> resists the poison", and the spell is cancelled;
   - any other spell on it: two worms.
 - `e_sumoner_strazce_spicich`:
   - a new player in sight: a necromancer may pass; a priest is attacked; anyone else brings a sand golem;
@@ -280,7 +280,7 @@ is deleted: no death, body, loot or experience. "Zarici brana" is a variable gat
 **OCS (Rascal, `c_ocs_boss`):**
 - `e_explosionlava`, when hit:
   - Chance 50 permille, at most once in 30 s, and the first one only 30 s after the first blow (Rascal's own: 350, 10 s);
-  - "throws lava bomb": a lit Lava Bomb on a random tile within 5 (Rascal: 6), fixed to the ground, which goes off as
+  - "<it> throws a lava bomb": a lit Lava Bomb on a random tile within 5 (Rascal: 6), fixed to the ground, which goes off as
     the potion does.
 
   Fixed from Erebor: the throw no longer sets the attacker's potion delay, and the spent bottle doesn't stay as litter.
@@ -351,9 +351,9 @@ Strachu's gates (once), OCS helpers rising, Arghelior's dragon, the undead by we
 
   Still invulnerable (before his name is spoken), each try gives "Pche! Pokud neznas me jmeno, tak me neporazis!" and
   200 more hits, up to 5000. Fixed from Erebor: hits taken off directly leave him at 1 at least; the blow does the killing.
-- `e_odinvis_krik` (the living helm): when hit, 1 in 12 "crying.", and a second later every hidden or invisible player
+- `e_odinvis_krik` (the living helm): when hit, 1 in 12 "<it> is crying", and a second later every hidden or invisible player
   in its 64x64 part of the map is found ("Byl jsi objeven!").
-- `e_ztracene_mesto_druid_medved`: Menivec's mechanism with a bear and a wolf, as "Druid", "changing!". A look only, as
+- `e_ztracene_mesto_druid_medved`: Menivec's mechanism with a bear and a wolf, as "Druid", "<druid> is changing shape". A look only, as
   Menivec. The shapeshifters' sparkle is now Erebor's `i_fx_sparkle` (0x375A); it was 0x373A.
 - `e_emotedmg` (the test titan, or anyone a GM gives it in .info): says each landed blow's damage and type, "-37: flags
   0402". Erebor's number was before armor, this is what the blow did; Erebor's `.emotedmg` toggle isn't ported.

@@ -8,14 +8,14 @@ namespace SteamEngine.CompiledScripts {
 	public class EmoteLoc : CompiledLocStringCollection<EmoteLoc> {
 		internal string BreathingHeavily = "{0} is breathing heavily";
 		internal string LooksSpellbound = "{0} looks spellbound";
-		internal string TearingHair = "{0} is tearing at her hair";
+		internal string ElviraTearingHair = "{0} is tearing at her hair";
 		internal string StaringBlankly = "{0} is staring blankly";
 		internal string NotResponding = "{0} is not responding";
 		internal string IgnoringSomeone = "{0} is ignoring {1}";
 		internal string IgnoringYou = "{0} is ignoring you";
-		internal string BesideHerself = "{0} is completely beside herself";
-		internal string RefusesToTalk = "{0} refuses to talk";
-		internal string IgnoringEveryone = "{0} is ignoring everyone";
+		internal string ElviraBesideHerself = "{0} is completely beside herself";
+		internal string RefusesToTalkTo = "{0} refuses to talk to {1}";
+		internal string RefusesToTalkToYou = "{0} refuses to talk to you";
 		internal string UpsetAndSilent = "{0} is very upset and won't talk";
 		internal string AttackingFuriously = "{0} is attacking furiously, no longer defending itself";
 		internal string LosingControl = "{0} is losing control";
@@ -31,15 +31,15 @@ namespace SteamEngine.CompiledScripts {
 		internal string BecomesCleverer = "{0} becomes more clever";
 		internal string BurstsIntoFlames = "{0} bursts into flames";
 		internal string IsHiding = "{0} is hiding";
-		internal string HasBeenInterrupted = "{0} has been interrupted";
+		internal string IsInterrupted = "{0} is interrupted";
 		internal string ThrowsLavaBomb = "{0} throws a lava bomb";
 		internal string ThrowsDispelBomb = "{0} throws a dispel bomb";
-		internal string DevouringPrey = "{0} is devouring its prey and growing stronger";
+		internal string DevoursPrey = "{0} devours its prey and grows stronger";
 		internal string WarCry = "{0} lets out a terrible war cry";
 		internal string Teleports = "{0} teleports";
 		internal string RebornInFire = "{0} is reborn in fire";
 		internal string IsCrying = "{0} is crying";
-		internal string IsHissing = "{0} is hissing";
+		internal string Hisses = "{0} hisses";
 		internal string ResistsPoison = "{0} resists the poison";
 		internal string StartGrinding = "{0} is grinding some {1} in the mortar";
 		internal string ContinueGrinding = "{0} adds {1} and keeps grinding";

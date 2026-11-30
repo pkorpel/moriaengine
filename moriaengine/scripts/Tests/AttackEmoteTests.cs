@@ -122,10 +122,14 @@ namespace SteamEngine.CompiledScripts {
 					break;
 				}
 				case "kick": {
-					//#1608 - a rewritten emote end to end: kick.scp's SteamFunction, loc_kick's sentence, the stars
+					//#1608 - a rewritten emote through its real path: kick.scp's p_kick on the NPC's next swing at the target, its
+					//KickEmote SteamFunction, loc_kick's sentence, Emote's stars
 					Character npc = spawned[spawned.Count - 1];
-					EmoteFunctions.KickEmote(npc, target);
-					line = "kicker=" + npc.Name;
+					ActivableAbilityDef kick = (ActivableAbilityDef) AbilityDef.GetByDefname("a_kick");
+					npc.ModifyAbilityPoints(kick, 20); //0.09 a point: a sure kick
+					npc.Stam = npc.MaxStam;
+					kick.Activate(npc);
+					line = "kicker=" + npc.Name + " active=" + kick.IsActive(npc);
 					break;
 				}
 				case "berserk": {

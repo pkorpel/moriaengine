@@ -321,7 +321,7 @@ namespace SteamEngine.CompiledScripts {
 
 		/// <summary>The serpent druid's change, for good: the serpent's look, no more summoning, gone in FormLifetime seconds.</summary>
 		internal static void TakeSerpentForm(NPC self, SerpentDruidAbilityDef def) {
-			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).IsHissing, self.Name));
+			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).Hisses, self.Name));
 			self.SetTag(serpentFormTK, 1);
 			string form = (self.Def as NPCDef)?.SerpentForm;
 			if (!string.IsNullOrEmpty(form) && (ThingDef.GetByDefname(form) is NPCDef serpent)) {

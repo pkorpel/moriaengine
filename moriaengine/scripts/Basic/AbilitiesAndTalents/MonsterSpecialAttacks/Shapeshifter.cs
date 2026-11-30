@@ -36,7 +36,7 @@ namespace SteamEngine.CompiledScripts {
 			set { this.morphName.CurrentValue = value; }
 		}
 
-		/// <summary>The emote at each change.</summary>
+		/// <summary>The emote at each change. #1608 - a whole sentence without stars (Thing.Emote adds them); {0} is the shapeshifter's name.</summary>
 		public string MorphEmote {
 			get { return (string) this.morphEmote.CurrentValue; }
 			set { this.morphEmote.CurrentValue = value; }
@@ -160,7 +160,7 @@ namespace SteamEngine.CompiledScripts {
 			self.SetTag(ownModelTK, self.Model);
 			self.SetTag(ownNameTK, self.Name);
 			EffectFactory.StationaryEffect(self, SparkleEffect, 6, 20);
-			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, def.MorphEmote, self.Name));
+			self.Emote((def.MorphEmote ?? "").Replace("{0}", self.Name)); //#1608 - a GM's text: no Format, so stray braces can't throw
 			self.Model = form.Model;
 			self.Name = def.MorphName;
 			self.AddTimer(shapeshiftTK, new ShapeshiftTimer()).DueInSeconds = def.FormSeconds;
@@ -174,7 +174,7 @@ namespace SteamEngine.CompiledScripts {
 				self.RemoveTag(ownModelTK);
 				self.RemoveTag(ownNameTK);
 				EffectFactory.StationaryEffect(self, SparkleEffect, 6, 20);
-				self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, def.MorphEmote, self.Name));
+				self.Emote((def.MorphEmote ?? "").Replace("{0}", self.Name)); //#1608 - a GM's text: no Format, so stray braces can't throw
 			}
 			if (rest) {
 				self.SetTag(nextShapeshiftTK, Globals.TimeInSeconds + def.RestSeconds);

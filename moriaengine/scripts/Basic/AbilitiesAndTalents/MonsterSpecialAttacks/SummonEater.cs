@@ -114,7 +114,7 @@ namespace SteamEngine.CompiledScripts {
 			eater.Hits = hits;
 			eater.Mana = mana;
 			eater.Stam = stam;
-			eater.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).DevouringPrey, eater.Name));
+			eater.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).DevoursPrey, eater.Name));
 		}
 
 		private static short AddCapped(int own, int added, int cap) {

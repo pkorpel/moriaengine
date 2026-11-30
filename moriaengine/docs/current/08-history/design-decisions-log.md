@@ -190,7 +190,7 @@ scripts at every boot. The upgrade was done in one PR at the maintainer's reques
 ## Emotes: natural sentences between stars, no "You see" wrapper (#1604)
 
 **Decision**: the caller writes the emote's whole sentence, the name included, in natural language: `Ork lets out a
-war cry`, `Elvira je jako uhranuta.`, `Pepa eats some bread`. `Thing.Emote` adds the stars around it (`Thing.Starred`; a
+war cry`, `Elvira looks spellbound`, `Pepa is eating some bread`. `Thing.Emote` adds the stars around it (`Thing.Starred`; a
 text already between stars stays as it is). It never builds Sphere's `You see <name> <text>` / `You <text>` around a
 phrase. This holds for both `Emote(text)` (one text for everyone in range) and the multi-audience
 `Emote(others, self, target, forTarget, color, crowdLimit)` (one sentence per audience). `ClilocEmote` stays without
@@ -203,3 +203,17 @@ becomes harder.*"). Sphere's own attack emote already bypasses that wrapper with
 better and leave the wording to each text. Erebor's look is deliberately not mirrored here. The stars are what makes an
 emote look like one, so they come from the function, the same for every emote. Sphere's crowd checks are per call site
 with their own numbers (attack 7, alchemy 5), which the parameter mirrors.
+
+## Emote texts: one collection, English for now, tense by kind (#1608)
+
+**Decision**: every emote's text is in `EmoteLoc` (`scripts/Basic/Emotes/EmoteLoc.cs`), a whole sentence with the doer as `{0}`
+(other names as `{1}`). Present continuous for what goes on (`{0} is hiding`, `{0} is eating some {1}`), simple present for
+an instant event (`{0} wakes up`, `{0} teleports`, `{0} throws a lava bomb`). `Hic!` stays as it was. Both resx files carry
+the English text for now; Czech is #1609. A message about one player is told apart where the code knows the player:
+that player gets "you" (`{0} is ignoring you`), the onlookers the name. A feeling in the second person ("You feel a strange
+pain") goes to the one who feels it alone.
+
+**Why**: the maintainer's calls (2026-11-30). The old texts were fragments for Sphere's wrapper, partly Czech and partly
+English, hard-coded in many files. One collection makes the later Czech pass one file. The tense rule follows how an
+onlooker sees it: something going on, or something that just happened.
+

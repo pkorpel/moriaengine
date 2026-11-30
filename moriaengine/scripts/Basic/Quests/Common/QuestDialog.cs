@@ -346,14 +346,19 @@ namespace SteamEngine.CompiledScripts {
 			return (tag != null) && (Convert.ToDouble(tag, CultureInfo.InvariantCulture) > Globals.TimeAsSpan.TotalSeconds);
 		}
 
-		public static void ReactUpset(Character npc) {
+		/// <summary>An upset NPC's answer to `player`: a line, or an emote about the player.</summary>
+		public static void ReactUpset(Character npc, Character player) {
 			EmoteLoc emotes = Loc<EmoteLoc>.Get(Language.Default);
-			string[] upsetEmotes = { emotes.RefusesToTalk, emotes.IgnoringEveryone, emotes.UpsetAndSilent };
+			//#1608 - the one it refuses or ignores is the player: "you" to that one, the name to the onlookers
+			string[] upsetEmotes = { emotes.RefusesToTalkTo, emotes.IgnoringSomeone, emotes.UpsetAndSilent };
+			string[] upsetToPlayer = { emotes.RefusesToTalkToYou, emotes.IgnoringYou, emotes.UpsetAndSilent };
 			int roll = Globals.dice.Next(upsetSays.Length + upsetEmotes.Length);
 			if (roll < upsetSays.Length) {
 				npc.Say(upsetSays[roll]);
 			} else {
-				npc.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, upsetEmotes[roll - upsetSays.Length], npc.Name));
+				int which = roll - upsetSays.Length;
+				npc.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, upsetEmotes[which], npc.Name, player.Name), null, player,
+					string.Format(System.Globalization.CultureInfo.InvariantCulture, upsetToPlayer[which], npc.Name));
 			}
 		}
 	}

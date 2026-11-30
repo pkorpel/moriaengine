@@ -2161,7 +2161,7 @@
   <data name="EmoteLoc_LooksSpellbound" xml:space="preserve">
     <value>{0} looks spellbound</value>
   </data>
-  <data name="EmoteLoc_TearingHair" xml:space="preserve">
+  <data name="EmoteLoc_ElviraTearingHair" xml:space="preserve">
     <value>{0} is tearing at her hair</value>
   </data>
   <data name="EmoteLoc_StaringBlankly" xml:space="preserve">
@@ -2176,14 +2176,14 @@
   <data name="EmoteLoc_IgnoringYou" xml:space="preserve">
     <value>{0} is ignoring you</value>
   </data>
-  <data name="EmoteLoc_BesideHerself" xml:space="preserve">
+  <data name="EmoteLoc_ElviraBesideHerself" xml:space="preserve">
     <value>{0} is completely beside herself</value>
   </data>
-  <data name="EmoteLoc_RefusesToTalk" xml:space="preserve">
-    <value>{0} refuses to talk</value>
+  <data name="EmoteLoc_RefusesToTalkTo" xml:space="preserve">
+    <value>{0} refuses to talk to {1}</value>
   </data>
-  <data name="EmoteLoc_IgnoringEveryone" xml:space="preserve">
-    <value>{0} is ignoring everyone</value>
+  <data name="EmoteLoc_RefusesToTalkToYou" xml:space="preserve">
+    <value>{0} refuses to talk to you</value>
   </data>
   <data name="EmoteLoc_UpsetAndSilent" xml:space="preserve">
     <value>{0} is very upset and won't talk</value>
@@ -2230,8 +2230,8 @@
   <data name="EmoteLoc_IsHiding" xml:space="preserve">
     <value>{0} is hiding</value>
   </data>
-  <data name="EmoteLoc_HasBeenInterrupted" xml:space="preserve">
-    <value>{0} has been interrupted</value>
+  <data name="EmoteLoc_IsInterrupted" xml:space="preserve">
+    <value>{0} is interrupted</value>
   </data>
   <data name="EmoteLoc_ThrowsLavaBomb" xml:space="preserve">
     <value>{0} throws a lava bomb</value>
@@ -2239,8 +2239,8 @@
   <data name="EmoteLoc_ThrowsDispelBomb" xml:space="preserve">
     <value>{0} throws a dispel bomb</value>
   </data>
-  <data name="EmoteLoc_DevouringPrey" xml:space="preserve">
-    <value>{0} is devouring its prey and growing stronger</value>
+  <data name="EmoteLoc_DevoursPrey" xml:space="preserve">
+    <value>{0} devours its prey and grows stronger</value>
   </data>
   <data name="EmoteLoc_WarCry" xml:space="preserve">
     <value>{0} lets out a terrible war cry</value>
@@ -2254,8 +2254,8 @@
   <data name="EmoteLoc_IsCrying" xml:space="preserve">
     <value>{0} is crying</value>
   </data>
-  <data name="EmoteLoc_IsHissing" xml:space="preserve">
-    <value>{0} is hissing</value>
+  <data name="EmoteLoc_Hisses" xml:space="preserve">
+    <value>{0} hisses</value>
   </data>
   <data name="EmoteLoc_ResistsPoison" xml:space="preserve">
     <value>{0} resists the poison</value>

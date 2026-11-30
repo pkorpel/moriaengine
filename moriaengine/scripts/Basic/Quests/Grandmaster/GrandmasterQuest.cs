@@ -144,7 +144,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private static void TalkUnlessUpset(NPC npc, Player player, QuestDialogDef dialog) {
 			if (QuestNpc.IsUpset(npc)) {
-				QuestNpc.ReactUpset(npc);
+				QuestNpc.ReactUpset(npc, player);
 			} else {
 				npc.Dialog(player, dialog, npc);
 			}
@@ -168,16 +168,20 @@ namespace SteamEngine.CompiledScripts {
 				return;
 			}
 			EmoteLoc emotes = Loc<EmoteLoc>.Get(Language.Default);
-			string[] spellboundEmotes = { emotes.LooksSpellbound, emotes.TearingHair, emotes.StaringBlankly, emotes.NotResponding, emotes.IgnoringSomeone, emotes.BesideHerself };
+			string[] spellboundEmotes = { emotes.LooksSpellbound, emotes.ElviraTearingHair, emotes.StaringBlankly, emotes.NotResponding, emotes.IgnoringSomeone, emotes.ElviraBesideHerself };
+			const int IgnoringEmote = 4;
 			int roll = Globals.dice.Next(spellbound.Length + spellboundEmotes.Length);
 			if (roll < spellbound.Length) {
 				elvira.Say(spellbound[roll]);
 			} else {
-				//#1608 - who she ignores is the player who spoke to her; the onlookers see that one by name
-				string emote = string.Format(System.Globalization.CultureInfo.InvariantCulture, spellboundEmotes[roll - spellbound.Length], elvira.Name, player.Name);
-				string toPlayer = (spellboundEmotes[roll - spellbound.Length] == emotes.IgnoringSomeone)
-					? string.Format(System.Globalization.CultureInfo.InvariantCulture, emotes.IgnoringYou, elvira.Name) : emote;
-				elvira.Emote(emote, null, player, toPlayer);
+				int which = roll - spellbound.Length;
+				string emote = string.Format(System.Globalization.CultureInfo.InvariantCulture, spellboundEmotes[which], elvira.Name, player.Name);
+				if (which == IgnoringEmote) {
+					//#1608 - whom she ignores is the player who spoke to her: "you" to that one, the name to the onlookers
+					elvira.Emote(emote, null, player, string.Format(System.Globalization.CultureInfo.InvariantCulture, emotes.IgnoringYou, elvira.Name));
+				} else {
+					elvira.Emote(emote);
+				}
 			}
 			if (stage > 0) {
 				player.SysMessage("Tohle musi byt Elvira. Je strasne podobna sve matce");

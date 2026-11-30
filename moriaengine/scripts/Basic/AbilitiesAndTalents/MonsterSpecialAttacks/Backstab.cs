@@ -161,7 +161,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			defender.RemoveTag(backstabHiddenAtTK);
 			defender.SetTag(backstabNextHideTK, Globals.TimeInSeconds + BackstabDef.InterruptDelay);
-			defender.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).HasBeenInterrupted, defender.Name));
+			defender.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).IsInterrupted, defender.Name));
 			return true;
 		}
 	}
