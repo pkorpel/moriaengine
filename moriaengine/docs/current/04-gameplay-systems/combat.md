@@ -297,8 +297,8 @@ to 50. A Mystic's mana counts as at least 2 here: at 0 Erebor would give a swing
 Sphere 0.99z8 (`CCharFight.cpp` `Memory_Fight_Start`) shows who starts a fight. Researched in #1603. Erebor never changed
 it, and the texts are its English in both resx files.
 
-- **When:** a character starts fighting a **new** target. `WeaponSkillTargetQueuePlugin.AddTarget` calls `AttackEmote.Send`
-  only when the target wasn't in the attacker's queue already. The per-swing restarts and switching among queued targets
+- **When:** a character starts fighting a **new** target. `WeaponSkillTargetQueuePlugin.AddTarget` announces it
+  (`AnnounceFight`) only when the target wasn't in the attacker's queue already. The per-swing restarts and switching among queued targets
   stay silent.
 - **The same fight picked up again stays silent too.** Sphere's fight memory outlives a lost sight; here a lost sight
   deletes the queue (`WeaponSkillDef.On_Stroke`). So when the NPC AI hands the same target back (`lastEngagedTarget`), it
@@ -317,18 +317,22 @@ it, and the texts are its English in both resx files.
   `*You see <attacker> attacking <target>*`, a red (`0x22`) emote over the attacker. The target and the attacker don't
   get it.
 - **The crowd limit:** the onlookers' line shows only while fewer than `CombatSettings.attackEmoteCrowd` (7, Sphere's
-  literal) connected characters, players and NPCs, stand in the attacker's 64×64 block of the map. That is Sphere's
-  sector, whose active characters Sphere counts ("too busy for this"). So in a busy town it mostly stays silent.
+  literal) characters stand in the attacker's sector. That is `Map.GetCharComplexity`: connected players and NPCs in the
+  64×64 block of the map, as Sphere's sector complexity ("too busy for this"). So in a busy town it mostly stays silent.
 - **The target:** a player who can see the attacker gets `*<attacker> is attacking you*`, a red label over the attacker,
   however crowded.
 - **Berserk brains** (`NPCDef.BerserkBrain`, Sphere's `NPCBRAIN_BESERK`: blade spirits, the vortex and four more) send
   neither.
 
-The sending is the engine's multi-audience emote, `Thing.Emote(others, self, target, forTarget[, color])`. It mirrors Sphere's
-`UpdateObjMessage`:
+The sending is the engine's multi-audience emote, `Thing.Emote(others, self, target, forTarget, color = 0x22, crowdLimit = 0)`.
+It mirrors Sphere's `UpdateObjMessage`:
 - one text for every client that can see the thing, one for the thing itself, and a label for one target instead;
 - a null text sends that audience nothing;
 - it is sent to the clients alone, so unlike `Emote(string)` no speech trigger runs and no NPC hears it.
+
+`crowdLimit` is Sphere's way of keeping busy places quiet, and each caller passes its own number, as in Sphere. From that
+many characters in the thing's sector (`Map.GetCharComplexity`), the onlookers and the thing itself get nothing, while the
+target is still told. The attack emote passes `attackEmoteCrowd`. Sphere's alchemy grinding emote would pass 5 (not ported).
 
 The old `Emote(string)` stays as it was: every client in range, the same text.
 

@@ -1559,15 +1559,21 @@ namespace SteamEngine {
 		/// client can see this thing (Map.GetConnectionsWhoCanSee: range and visibility) gets `others`, this thing itself gets
 		/// `self`, and `target` gets `forTarget` as a label over this thing instead of `others`. A null text sends that
 		/// audience nothing. One text per audience, whatever each viewer's language. Sent to the clients alone, unlike
-		/// Emote(string): no speech triggers, nobody hears it.</summary>
-		public void Emote(string others, string self, AbstractCharacter target, string forTarget) {
-			this.Emote(others, self, target, forTarget, 0x22);
-		}
-
-		/// <summary>#1604 - Emote(others, self, target, forTarget) in a given colour.</summary>
-		public void Emote(string others, string self, AbstractCharacter target, string forTarget, int color) {
+		/// Emote(string): no speech triggers, nobody hears it.
+		/// `crowdLimit` (0: none) keeps busy places quiet as Sphere does: from that many characters in this thing's
+		/// 64x64 sector (Map.GetCharComplexity), the onlookers and this thing get nothing; the target is still told.</summary>
+		public void Emote(string others, string self, AbstractCharacter target, string forTarget, int color = 0x22, int crowdLimit = 0) {
 			this.ThrowIfDeleted();
-			foreach (TcpConnection<GameState> conn in this.TopObj().GetMap().GetConnectionsWhoCanSee(this)) {
+			Thing top = this.TopObj();
+			Map map = top.GetMap();
+			if ((crowdLimit > 0) && (map.GetCharComplexity(top.X, top.Y) >= crowdLimit)) {
+				others = null;
+				self = null;
+			}
+			if ((others == null) && (self == null) && ((target == null) || (forTarget == null))) {
+				return; //nobody to tell
+			}
+			foreach (TcpConnection<GameState> conn in map.GetConnectionsWhoCanSee(this)) {
 				AbstractCharacter viewer = conn.State.Character;
 				if (viewer == this) {
 					if (self != null) {

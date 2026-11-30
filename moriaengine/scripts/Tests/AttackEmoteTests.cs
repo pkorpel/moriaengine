@@ -55,7 +55,7 @@ namespace SteamEngine.CompiledScripts {
 				case "npc": {
 					StopEarlierFights();
 					Character npc = Spawn(PlainDef, 1);
-					CombatSettings.instance.attackEmoteCrowd = AttackEmote.Crowd(npc) + 1; //quiet, whatever stands about the test spot
+					CombatSettings.instance.attackEmoteCrowd = npc.GetMap().GetCharComplexity(npc.X, npc.Y) + 1; //quiet, whatever stands about the test spot
 					WeaponSkillTargetQueuePlugin.AddTarget(npc, target);
 					line = "attacker=" + npc.Name + " uid=" + npc.Uid.ToString(CultureInfo.InvariantCulture);
 					break;
@@ -70,7 +70,7 @@ namespace SteamEngine.CompiledScripts {
 					StopEarlierFights();
 					Character npc = Spawn(PlainDef, -1);
 					npc.Name = "Emote Terc";
-					CombatSettings.instance.attackEmoteCrowd = AttackEmote.Crowd(target) + 1;
+					CombatSettings.instance.attackEmoteCrowd = target.GetMap().GetCharComplexity(target.X, target.Y) + 1;
 					WeaponSkillTargetQueuePlugin.AddTarget(target, npc);
 					line = "victim=" + npc.Name;
 					break;
@@ -80,9 +80,9 @@ namespace SteamEngine.CompiledScripts {
 					WeaponSkillTargetQueuePlugin.RemoveTarget(target, spawned[spawned.Count - 1]); //nor the player's own
 					Character npc = Spawn(PlainDef, 2);
 					npc.Name = "Emote Davovy";
-					CombatSettings.instance.attackEmoteCrowd = AttackEmote.Crowd(npc); //exactly the limit: Sphere shows it only below
+					CombatSettings.instance.attackEmoteCrowd = npc.GetMap().GetCharComplexity(npc.X, npc.Y); //exactly the limit: Sphere shows it only below
 					WeaponSkillTargetQueuePlugin.AddTarget(npc, target);
-					line = "attacker=" + npc.Name + " crowd=" + AttackEmote.Crowd(npc) + " limit=" + CombatSettings.instance.attackEmoteCrowd;
+					line = "attacker=" + npc.Name + " crowd=" + npc.GetMap().GetCharComplexity(npc.X, npc.Y) + " limit=" + CombatSettings.instance.attackEmoteCrowd;
 					break;
 				}
 				case "ai": {

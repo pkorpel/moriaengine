@@ -16,6 +16,7 @@
 */
 
 using System.Collections.Generic;
+using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Generators.Abstractions;
 
@@ -104,7 +105,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 
 			if (newEngagement) {
-				AttackEmote.Send(this.Cont, target);
+				AnnounceFight(this.Cont, target);
 			}
 			this.FightCurrentTarget();
 		}
@@ -234,6 +235,23 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
+		/// <summary>#1604 - Sphere 0.99z8's fight-start emote (CCharFight.cpp Memory_Fight_Start): the onlookers see "*You see A
+		/// attacking T*" unless the attacker's sector is busy, the target always sees "*A is attacking you*", both red over
+		/// the attacker.</summary>
+		private static void AnnounceFight(Character attacker, Character target) {
+			if (!attacker.IsAliveAndValid || !target.IsAliveAndValid || (attacker == target)) {
+				return; //Sphere's Fight_Attack refuses these before Memory_Fight_Start
+			}
+			if ((attacker.Def as NPCDef)?.BerserkBrain == true) {
+				return; //Sphere's NPCBRAIN_BESERK (blade spirits, vortexes) attacks everything without a word
+			}
+			string others = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+				Loc<AttackEmoteLoc>.Get(Language.Default).YouSeeAttacking, attacker.Name, target.Name);
+			string forTarget = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+				Loc<AttackEmoteLoc>.Get(target.Language).IsAttackingYou, attacker.Name);
+			attacker.Emote(others, null, target, forTarget, crowdLimit: CombatSettings.instance.attackEmoteCrowd);
+		}
+
 		private static PluginKey combatPluginPK = PluginKey.Acquire("_combatPlugin_");
 
 		[SteamFunction]
@@ -244,6 +262,11 @@ namespace SteamEngine.CompiledScripts {
 			}
 			return p;
 		}
+	}
+
+	public class AttackEmoteLoc : CompiledLocStringCollection<AttackEmoteLoc> {
+		internal string YouSeeAttacking = "*You see {0} attacking {1}*";
+		internal string IsAttackingYou = "*{0} is attacking you*";
 	}
 
 	[ViewableClass]
