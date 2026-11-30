@@ -236,7 +236,7 @@ thief's reflected blow comes before `@hit`, so it doesn't carry the class bonuse
 classes, so every profession plugin does it in `@getHit`, after the stance.
 The critical blow is shared by several classes and is still a plain call (the counter itself is the profession plugin's
 since #1438). The stun blow (`.omraceni`, warriors, priests and craftsmen, Erebor's `e_stunattack`) is the base profession
-plugin's since #1459: its readiness and window are its fields, and the blow lands in its `@afterSwing` (a landed blow), once the
+plugin's (#1459): its readiness and window are its fields, and the blow lands in its `@afterSwing` (a landed blow), once the
 damage is dealt. A profession
 change starts a fresh plugin: a stance and cooldowns don't carry over.
 

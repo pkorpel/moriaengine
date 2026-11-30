@@ -727,7 +727,7 @@ namespace SteamEngine {
 			if (this.Direction == dir) { //no dir change = step forward
 				Point4D oldPoint = new Point4D(this.point4d);
 
-				//the deny chain: the mover's @denyStep, its On_DenyStep (terrain, finds the destination), the regions
+				//the terrain (finds the destination), then the deny chain: the mover's @denyStep, its On_DenyStep, the regions
 				DenyStepArgs denyArgs = new DenyStepArgs(this, dir, running);
 				if (!this.Trigger_DenyStep(denyArgs).Allow) {
 					return false;
@@ -1551,7 +1551,7 @@ namespace SteamEngine {
 	}
 
 	/// <summary>@denyStep and the regions' @denyExit/@denyEnter: Argv is (DenyResult, mover, direction, running).
-	/// The mover's On_DenyStep sets Destination (the terrain check); the regions' denies see it.</summary>
+	/// Destination is set by the terrain check before the deny chain, so every handler sees it.</summary>
 	public class DenyStepArgs : DenyTriggerArgs {
 		private readonly AbstractCharacter mover;
 		private readonly Direction direction;
@@ -1591,7 +1591,8 @@ namespace SteamEngine {
 			}
 		}
 
-		/// <summary>Where the step lands, once the terrain check (AbstractCharacter.On_DenyStep) has found it; null before.</summary>
+		/// <summary>Where the step lands, found by the terrain check in AbstractCharacter.Trigger_DenyStep before the deny
+		/// chain.</summary>
 		public Point4D Destination {
 			get {
 				return this.destination;

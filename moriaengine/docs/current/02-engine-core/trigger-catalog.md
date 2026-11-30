@@ -138,7 +138,7 @@ when it cancels (`DenyResultMessages.Deny_NoMessage` when it sends its own messa
 
 | Step | Trigger key | Class | Category | Shape | Meaning | Example script usage |
 |---|---|---|---|---|---|---|
-| 1 | `@denyItemDClick` / `@denyCharDClick` (character-side, by target kind) | dclicking character | deny | cancellable | Character-side gate before target dclick logic; the reach test is `Character.On_DenyItemDClick`, skipped for `DenyClickArgs.SkipReachChecks` (Telekinesis) | Block use while frozen / restricted |
+| 1 | `@denyItemDClick` / `@denyCharDClick` (character-side, by target kind) | dclicking character | deny | cancellable | Character-side gate before target dclick logic; the reach test is `Character.On_DenyItemDClick`, skipped for `DenyClickArgs.SkipReachChecks` (Telekinesis, the potion macro) | Block use while frozen / restricted |
 | 2 | `@denyDClick` | clicked thing | deny | cancellable | Target object gate for dclick | Item/target denies activation |
 | 3 | `@itemDClick` or `@charDClick` | dclicking character | notification | regular | Character-side dclick handling by target kind (not cancellable, as in 2dbc90b) | Route use action by target type |
 | 4 | `@dClick` | clicked thing | implementation | cancellable (#509) | Target object executes/consumes use behavior; a cancel skips `On_DClick` | Open/equip/activate object behavior; a banker's def trigger group replacing `On_DClick` |

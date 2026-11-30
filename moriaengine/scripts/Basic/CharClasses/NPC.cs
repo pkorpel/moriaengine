@@ -2005,7 +2005,7 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly TriggerKey npcRefuseItemTK = TriggerKey.Acquire("npcRefuseItem");
 
 		/// <summary>#808 - Sphere's @NPCRefuseItem, an implementation trigger: this NPC turns down `item` from `giver`
-		/// (NpcItemGive). A handler that says its own line cancels (Erebor's guards: "you can't bribe me"); otherwise
+		/// (NPC.GiveItem). A handler that says its own line cancels (Erebor's guards: "you can't bribe me"); otherwise
 		/// On_NpcRefuseItem's default runs, the giver seeing "They don't appear to want the item". The item goes back to
 		/// the giver either way.</summary>
 		public void Trigger_NpcRefuseItem(Character giver, AbstractItem item) {

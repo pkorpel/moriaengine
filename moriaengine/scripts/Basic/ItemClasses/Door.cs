@@ -14,8 +14,9 @@ namespace SteamEngine.CompiledScripts {
 
 	/// <summary>#941 - Sphere's doors, as EreborNext's CItem.Use_Door: locking a door is only a change of its type. A door is
 	/// its def's model plus an offset, the lowest bit being open. A class of its own, asked like any other item on a
-	/// double click: a locked door wants its key in On_DenyDClick (so a quest's @denyDClick handler that allows and cancels
-	/// opens it without one), and swings in On_DClick. The client's OpenDoor macro is a double click too (Character).</summary>
+	/// double click: a locked door's type, t_door_locked, wants the key in its @denyDClick (so a quest's @denyDClick handler
+	/// that allows and cancels opens it without one), and it swings in On_DClick. The client's OpenDoor macro is a double
+	/// click too (Character.On_OpenDoorMacro).</summary>
 	[ViewableClass]
 	[ThingTemplate]
 	public partial class Door : Item {
@@ -35,8 +36,8 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>The doors the OpenDoor macro opens, as Sphere's: t_door and t_door_locked, whether standing open or
-		/// closed. A t_door_open is a doorway that never swings.</summary>
+		/// <summary>The doors the OpenDoor macro opens, as Sphere's macro: t_door and t_door_locked, whether standing open
+		/// or closed. Sphere's macro leaves t_door_open out, although a double click swings one.</summary>
 		public bool IsMacroDoor {
 			get {
 				TriggerGroup type = this.Type;

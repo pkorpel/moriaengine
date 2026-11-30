@@ -1009,7 +1009,8 @@ namespace SteamEngine {
 		}
 
 		/// <summary>skipReachChecks runs the whole deny chain and skips only the clicker's reach test
-		/// (DenyClickArgs.SkipReachChecks). Telekinesis uses it, as Sphere's Telekinesis uses the target without a touch test.</summary>
+		/// (DenyClickArgs.SkipReachChecks). Telekinesis uses it, as Sphere's Telekinesis uses the target without a touch test,
+		/// and so does the potion macro.</summary>
 		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member"), SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
 		public void Trigger_DClick(AbstractCharacter dclicker, bool skipReachChecks) {
 			this.ThrowIfDeleted();

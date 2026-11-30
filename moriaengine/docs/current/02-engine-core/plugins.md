@@ -220,8 +220,7 @@ Two examples moved onto this pattern (the original developer's feedback, 2026-11
   attempts it charges, and when, is in [skills-overview.md](../04-gameplay-systems/skills-overview.md) (Hunger).
 - **Hiding's step reveal** (#1478): `HiddenPlugin` (`p_hidden`) is on a character while it is hidden or
   invisible by magic; `Character.Trigger_VisibilityChange` adds and removes it. Its `@step` (after the move) runs
-  `HidingSkillDef.OnStep` (Stealth's roll, the reveal), which `Character.On_StepTaken` used to call for every step of
-  every character.
+  `HidingSkillDef.OnStep` (Stealth's roll, the reveal), so only a hidden or invisible character's steps run it.
 - **The labour camp's convict** (#1480): `ConvictPlugin` (`p_convict`) holds what six character tags held (Erebor's
   `tag.trestanec` and the tags beside it), from `Camp.Send` to `Camp.Release`. Its `@skillSuccess` is the convict's chop
   rule, which `LumberjackingSkillDef.On_Success` used to call (`Camp.AllowsChop`). The jail (account state, redirected in

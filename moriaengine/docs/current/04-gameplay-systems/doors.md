@@ -14,9 +14,10 @@ A door is its def's model plus an offset of 0 to 15, the lowest bit being open. 
 where that model stands. `.flip` turns a door by the same offset, see [flip.md](flip.md).
 
 - A double click swings it (`Door.On_DClick`).
-- The client's OpenDoor macro double clicks the nearest `t_door` or `t_door_locked` within 4 tiles, standing open or closed, as
-  Sphere's macro. A `t_door_open` is a doorway that never swings, so the macro skips it. The click is a normal double click, with
-  every check one has, the reach test included.
+- The client's OpenDoor macro double clicks the nearest `t_door` or `t_door_locked` within 4 tiles, standing open or closed.
+  Sphere's macro takes the same types and leaves `t_door_open` out, though a double click swings one. Sphere's takes the first
+  door its search finds and skips the touch test; here it is the nearest, and a normal double click with every check one has,
+  the reach test included (a player action keeps a player's limits).
 - An open door closes by itself after 60 seconds.
 - A closed door stops walking: its tile is impassable and `IgnoreDoors` is off for players. NPCs don't open doors yet.
 - A `t_door_locked` door on the ground wants a `t_key` with the same lock uid (Sphere's MORE1) in the clicker's pack, open or

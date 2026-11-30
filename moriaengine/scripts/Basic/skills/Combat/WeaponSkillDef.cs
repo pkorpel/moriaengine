@@ -189,7 +189,7 @@ namespace SteamEngine.CompiledScripts {
 				self.AbortSkill();
 				return TriggerResult.Cancel;
 			}
-			//no swing at one immune to hostile effects (a GM): the attack ends, as a Sphere NPC gives up on an
+			//no swing at one immune to hostile effects (a GM, from a lower plevel): the attack ends, as a Sphere NPC gives up on an
 			//invulnerable target, rather than being retried
 			if (target.IsImmuneToHostileEffects(self)) {
 				WeaponSkillTargetQueuePlugin.RemoveTarget(self, target);

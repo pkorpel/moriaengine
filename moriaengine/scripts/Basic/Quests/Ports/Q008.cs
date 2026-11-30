@@ -481,7 +481,7 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>#1274 - the corral gate, i_q008_vrata_1 (a locked door): a trigger group on the gate itself (setup adds it).
-	/// Its @denyDClick: the quest's rule decides, and an allowed hero's cancel skips the door's own key check (Door.On_DenyDClick).</summary>
+	/// Its @denyDClick: the quest's rule decides, and an allowed hero's cancel skips the locked door type's key check (t_door_locked.On_DenyDClick).</summary>
 	public partial class E_Q008Gate : CompiledTriggerGroup {
 		public TriggerResult On_DenyDClick(Item self, DenyClickArgs args) {
 			Player player = args.ClickingChar as Player;

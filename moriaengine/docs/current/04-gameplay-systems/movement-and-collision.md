@@ -13,7 +13,8 @@ A step is the terrain check, a deny chain, then the move, then notifications (th
 2. `@denyStep` on the mover (`DenyStepArgs`: direction, running, `CanMoveEverywhere`, the destination). Its handlers are the
    holds, plugins and trigger groups that refuse: paralysis, a cast under Standcast, a GM's `.freeze` (the `E_GmFreeze`
    trigger group), Sphere's flag_immobile `ImmobilePlugin`, a looter's hold `LootHoldPlugin`, a strangler vine's
-   `EntangledPlugin`/`VineHoldPlugin`. With several, the newest answers first and its line shows. They come before the
+   `EntangledPlugin`/`VineHoldPlugin`. With several, trigger groups answer before plugins, the newest plugin first, and the
+   first to refuse sends its line. They come before the
    push, so a held character never shoves anyone. They are asked for GMs too, but the hostile ones (paralysis, the vine)
    don't land on a GM: `Character.IsImmuneToHostileEffects` refuses them where they are applied. A GM's own `.freeze`
    and a GM looter (no loot hold) are not hostile effects; `.freeze` holds whoever a GM freezes, another GM included.

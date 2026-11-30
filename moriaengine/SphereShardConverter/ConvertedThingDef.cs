@@ -353,7 +353,7 @@ namespace SteamEngine.Converter {
 		//defname -> trigger names this engine's LScript support can actually run, verified
 		//simple enough case by case - see the long comment above. The #667 race-class stone,
 		//and (#808) the NPCs whose @NPCRefuseItem is a plain SAY("...") + return 1 - run by
-		//NpcItemGive when an item given to them is turned down. Not the 4 with a bareword
+		//NPC.GiveItem when an item given to them is turned down. Not the 4 with a bareword
 		//"SAY text !!!" body (questy/kvest0001NPC, kvest0002NPC, npc_minas_tirith) - LScript
 		//can't parse those; they get the generic refusal message.
 		private static readonly Dictionary<string, string[]> passthroughTriggers =

@@ -372,8 +372,7 @@ namespace SteamEngine.Tests.Protocol {
 			}
 		}
 
-		/// <summary>#486 - Character.On_Dispell used to be an empty no-op, so casting Dispel on
-		/// a buffed character removed nothing. Casts a real beneficial buff (s_bless) on self,
+		/// <summary>#486 - Dispel on a buffed character removes the buff. Casts a real beneficial buff (s_bless) on self,
 		/// confirms a dispellable plugin is really there, casts Dispel on self, confirms it's
 		/// gone.</summary>
 		[Fact]
@@ -403,8 +402,8 @@ namespace SteamEngine.Tests.Protocol {
 			}
 		}
 
-		/// <summary>#486 - a summoned creature (#485) is tagged specifically so Character.
-		/// On_Dispell's fix can remove the whole creature, not just a buff on it. Uses a longer-
+		/// <summary>#486 - Dispel on a summoned creature (#485, E_SummonedCreature) deletes the whole creature, not just a
+		/// buff on it. Uses a longer-
 		/// lived summon (TestCastSummonSpell's own 5s duration is enough margin) and dispels it
 		/// well before it would naturally despawn.</summary>
 		[Fact]

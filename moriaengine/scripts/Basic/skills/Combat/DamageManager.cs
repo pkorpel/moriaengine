@@ -293,7 +293,7 @@ namespace SteamEngine.CompiledScripts {
 				return; //#1107 - e_lagr_nodmg's @BeforeSwing (Sphere's name)
 			}
 			if (defender.IsImmuneToHostileEffects(attacker)) {
-				return; //no blow lands on a GM, so nothing it carries does
+				return; //no blow from a lower plevel lands on a GM, so nothing it carries does
 			}
 			HidingSkillDef.Reveal(attacker); //#962
 			WeaponSwingArgs swingArgs = GetWeaponSwingArgs(attacker, defender);

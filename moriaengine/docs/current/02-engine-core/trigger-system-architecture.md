@@ -319,9 +319,9 @@ default check after it are skipped, and the action goes ahead. Once the chain is
 Every deny chain works this way, the step's included, so a hold that refuses a step must set a refusing `Result`, not
 only cancel.
 
-Every participant in a deny chain looks for a reason to refuse, and so does the engine's default check. The default
-check comes last, so a handler can force-allow past it; otherwise the order of the participants doesn't change the
-outcome. In a pickup the default check is `CanReach`:
+Every participant in a deny chain looks for a reason to refuse, and so does the engine's default check. A force-allow
+skips only what comes after the handler, so the order decides what a handler can force past. In a pickup the default
+check, `CanReach`, comes last, so any handler can force-allow past it:
 
 ```csharp
 public DenyResult CanPickup(AbstractItem item) {
@@ -336,7 +336,9 @@ public DenyResult CanPickup(AbstractItem item) {
 ```
 
 `CanReach` (`GameCore/CanSeeImplementation.cs`) checks sight, distance, line of sight, and for an item in a container
-that the container is open. A ground drop's default is `CanReachCoordinates`. Which participants each chain asks, and in
+that the container is open. A ground drop's default is `CanReachCoordinates`. Not every chain has its default last: a
+double click's reach test is the clicker's `On_DenyItemDClick`, before the item's `@denyDClick`, so an item's handler
+can't force-allow past it, and a step's terrain check comes before the whole deny chain. Which participants each chain asks, and in
 what order, is in [trigger-catalog.md](trigger-catalog.md) (the pickup is 1.1, the double click 1.10).
 
 A test of a deny rule checks both sides from the same spot: refused for the character the rule refuses, allowed for

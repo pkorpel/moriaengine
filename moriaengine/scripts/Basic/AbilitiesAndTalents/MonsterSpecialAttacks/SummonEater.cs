@@ -23,8 +23,8 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>
 	/// Real-user-reported follow-up ("what are some other monster abilities we can
 	/// implement?") - e_summoneater. Unconditional in the real archive source (no chance tag
-	/// at all) - on a landed swing, if the target is a summoned creature (SummonSpellDef's own
-	/// IsSummonedCreature tag), it's deleted outright instead of taking normal damage. No
+	/// at all) - on a landed swing, if the target is a summoned creature (SummonSpellDef.
+	/// IsSummonedCreature), it's deleted outright instead of taking normal damage. No
 	/// NPCDef override, no converter work - nothing to recover.</summary>
 	[ViewableClass]
 	public class SummonEaterAbilityDef : PassiveAbilityDef {

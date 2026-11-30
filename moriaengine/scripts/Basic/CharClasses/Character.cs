@@ -3439,7 +3439,8 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>The client's OpenDoor macro: a double click on the nearest door within 4 tiles (Door.IsMacroDoor, open
-		/// ones too), with every check a double click has, its reach included.</summary>
+		/// ones too), with every check a double click has, its reach included. Sphere's macro takes the first door its search
+		/// finds and skips the touch test; here a player's macro keeps a player's limits.</summary>
 		public override void On_OpenDoorMacro() {
 			Door nearest = null;
 			int nearestDistance = int.MaxValue;
