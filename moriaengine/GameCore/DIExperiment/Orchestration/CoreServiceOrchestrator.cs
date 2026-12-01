@@ -4,18 +4,24 @@ using System.Linq;
 using System.Reflection;
 
 namespace SteamEngine.DIExperiment {
-	// Owns startup and shutdown on one host thread. The logger is initialized before any other settings.
+	// Owns startup, script loading and shutdown on one host thread. The logger is initialized before any other settings.
 	internal sealed class CoreServiceOrchestrator : IDisposable {
 		private readonly ServiceGraph graph;
+		private readonly object[] externals;
 		private readonly LoggerService loggerService;
 		private readonly ILogger logger;
 		private readonly Dictionary<Type, object> settings = new();
-		private readonly Dictionary<Type, ICoreService> built = new();
-		private readonly List<ICoreService> constructed = new();
+		private readonly Dictionary<Type, object> built = new();
+		private readonly List<object> constructed = new();
+		// The loaded script services in construction order, or null when no scripts are loaded.
+		private List<object> scripts;
 		private bool started;
+		private bool running;
 		private bool disposed;
 
-		internal static IEnumerable<Type> Discover(params Assembly[] assemblies) => ServiceGraph.Discover(assemblies);
+		internal static IReadOnlyList<Type> DiscoverCore(params Assembly[] assemblies) => ServiceGraph.DiscoverCore(assemblies);
+
+		internal static IReadOnlyList<Type> DiscoverScripts(params Assembly[] assemblies) => ServiceGraph.DiscoverScripts(assemblies);
 
 		/// <summary>
 		/// Records candidate services; a start initializes all of them or only those a requested root needs. An external logger is the
@@ -24,7 +30,7 @@ namespace SteamEngine.DIExperiment {
 		internal CoreServiceOrchestrator(IEnumerable<Type> candidates, params object[] externals) {
 			ArgumentNullException.ThrowIfNull(candidates);
 			ArgumentNullException.ThrowIfNull(externals);
-			externals = (object[]) externals.Clone();
+			this.externals = externals = (object[]) externals.Clone();
 			var sinks = externals.OfType<ILogger>().Take(2).ToList();
 			if (sinks.Count > 1) throw new ArgumentException($"At most one external {nameof(ILogger)} can be the log sink.", nameof(externals));
 			this.loggerService = new LoggerService(LoggerConfiguration.Emergency, sinks.SingleOrDefault());
@@ -74,41 +80,99 @@ namespace SteamEngine.DIExperiment {
 			// Phase 3: construct and Init services in dependency order, then construct the root.
 			string source = null;
 			try {
-				foreach (var service in plan.Services) {
-					source = $"{service.Type.Name}.constructor";
-					var instance = (ICoreService) Activate(service);
-					// Track the instance before Init so it is disposed even if Init fails.
-					constructed.Add(instance);
-					source = $"{service.Type.Name}.{nameof(ICoreService.Init)}";
-					logger.WriteDebug($"Initializing {service.Type.Name}");
-					using (logger.Indent()) {
-						instance.Init();
-					}
-					logger.WriteDebug($"{service.Type.Name} init completed");
-					built[service.Type] = instance;
-				}
-				source = $"{typeof(TRoot).Name}.constructor";
-				return new StartupResult<TRoot>.Running((TRoot) Activate(plan.Root));
+				var root = (TRoot) StartServices(plan, built, constructed, ref source);
+				running = true;
+				return new StartupResult<TRoot>.Running(root);
 			} catch (Exception ex) {
 				return Fail<TRoot>([Report(source, ex)]);
 			}
 		}
 
-		private object Activate(ServiceGraph.Plan plan) => plan.Constructor.Invoke(plan.Arguments.Select(Value).ToArray());
+		/// <summary>
+		/// Loads scripts on top of the running core: plans <typeparamref name="TRoot"/>'s closure among
+		/// <paramref name="candidates"/> (or, with <paramref name="allCandidates"/>, every candidate, as the runtime does),
+		/// constructs and initializes those script services in dependency order, then constructs the root. Script services
+		/// reuse running core services and the settings core startup loaded; the config store is not read. Only one set of
+		/// scripts is loaded at a time. A failed load disposes what it constructed and leaves core running.
+		/// </summary>
+		internal ScriptLoadResult<TRoot> LoadScripts<TRoot>(IEnumerable<Type> candidates, bool allCandidates) {
+			ArgumentNullException.ThrowIfNull(candidates);
+			ObjectDisposedException.ThrowIf(disposed, this);
+			if (!running) throw new InvalidOperationException("Scripts load only on top of running core services.");
+			if (scripts != null) {
+				return new ScriptLoadResult<TRoot>.Failed([Report("load",
+					new InvalidOperationException("Scripts are already loaded; unload them first."))]);
+			}
+
+			// Plan against the running core: its services and loaded settings are instances, not candidates.
+			ServiceGraph.ActivationPlan plan;
+			try {
+				plan = ServiceGraph.ForScripts(candidates, logger, externals, settings, constructed).PlanFor(typeof(TRoot), allCandidates);
+			} catch (Exception ex) {
+				return new ScriptLoadResult<TRoot>.Failed([Report("plan", ex)]);
+			}
+
+			var owned = new List<object>();
+			string source = null;
+			try {
+				var root = (TRoot) StartServices(plan, new Dictionary<Type, object>(), owned, ref source);
+				scripts = owned;
+				return new ScriptLoadResult<TRoot>.Loaded(root);
+			} catch (Exception ex) {
+				var error = Report(source, ex);
+				DisposeAll(owned);
+				return new ScriptLoadResult<TRoot>.Failed([error]);
+			}
+		}
+
+		/// <summary>Disposes every loaded script service in reverse order; core services keep running. Does nothing when no scripts are loaded.</summary>
+		internal void UnloadScripts() {
+			if (scripts == null) return;
+			var loaded = scripts;
+			scripts = null;
+			DisposeAll(loaded);
+		}
+
+		/// <summary>Constructs and initializes the planned services in order, then constructs the root.</summary>
+		/// <remarks>
+		/// Each instance is tracked in <paramref name="owned"/> before its Init, so it is disposed even if Init fails.
+		/// On an exception, <paramref name="source"/> names the failing step.
+		/// </remarks>
+		private object StartServices(ServiceGraph.ActivationPlan plan, Dictionary<Type, object> services,
+				List<object> owned, ref string source) {
+			foreach (var service in plan.Services) {
+				source = $"{service.Type.Name}.constructor";
+				var instance = Activate(service, services);
+				owned.Add(instance);
+				source = $"{service.Type.Name}.Init";
+				logger.WriteDebug($"Initializing {service.Type.Name}");
+				using (logger.Indent()) {
+					switch (instance) {
+						case ICoreService core: core.Init(); break;
+						case IScriptService script: script.Init(); break;
+					}
+				}
+				logger.WriteDebug($"{service.Type.Name} init completed");
+				services[service.Type] = instance;
+			}
+			source = $"{plan.Root.Type.Name}.constructor";
+			return Activate(plan.Root, services);
+		}
+
+		private object Activate(ServiceGraph.Plan plan, Dictionary<Type, object> services) =>
+			plan.Constructor.Invoke(plan.Arguments.Select(argument => Value(argument, services)).ToArray());
 
 		// Planning already chose every source, so a lookup here can't fail for a started closure.
-		private object Value(Dependency dependency) => dependency switch {
+		private object Value(Dependency dependency, Dictionary<Type, object> services) => dependency switch {
 			SettingsDependency s => settings[s.Type],
 			InstanceDependency i => i.Value,
-			ServiceDependency s => built[s.Type],
-			CollectionDependency c => Collection(c),
+			ServiceDependency s => services[s.Type],
+			CollectionDependency c => Collection(c, services),
 			_ => throw new InvalidOperationException($"Unknown dependency {dependency}."),
 		};
 
-		private Array Collection(CollectionDependency dependency) {
-			var items = (dependency.IncludesLogger ? [logger] : Enumerable.Empty<object>())
-				.Concat(dependency.Services.Select(type => built[type]))
-				.ToArray();
+		private static Array Collection(CollectionDependency dependency, Dictionary<Type, object> services) {
+			var items = dependency.Instances.Concat(dependency.Services.Select(type => services[type])).ToArray();
 			var array = Array.CreateInstance(dependency.ElementType, items.Length);
 			items.CopyTo(array, 0);
 			return array;
@@ -125,22 +189,31 @@ namespace SteamEngine.DIExperiment {
 			return new StartupResult<TRoot>.Failed(errors);
 		}
 
-		/// <summary>Disposes constructed services in reverse order, reporting failures before disposing the logger.</summary>
+		/// <summary>
+		/// Unloads the scripts, then disposes constructed core services in reverse order, reporting
+		/// failures before disposing the logger.
+		/// </summary>
 		public void Dispose() {
 			if (disposed) return;
 			disposed = true;
-			// Keep dependencies and the logger available while their consumers are being disposed.
-			for (int i = constructed.Count - 1; i >= 0; i--) {
-				try {
-					constructed[i].Dispose();
-				} catch (Exception ex) {
-					logger.WriteError($"{constructed[i].GetType().Name}.Dispose", ex);
-				}
-			}
-			constructed.Clear();
+			// Scripts depend on core, so they go first.
+			UnloadScripts();
+			DisposeAll(constructed);
 			built.Clear();
 			// The logger stays alive for all disposal diagnostics and closes last.
 			loggerService.Dispose();
+		}
+
+		// Reverse order keeps dependencies and the logger available while their consumers are being disposed.
+		private void DisposeAll(List<object> owned) {
+			for (int i = owned.Count - 1; i >= 0; i--) {
+				try {
+					(owned[i] as IDisposable)?.Dispose();
+				} catch (Exception ex) {
+					logger.WriteError($"{owned[i].GetType().Name}.Dispose", ex);
+				}
+			}
+			owned.Clear();
 		}
 	}
 

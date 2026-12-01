@@ -51,13 +51,13 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 				Assert.Single(plan.Services);
 			} else {
 				var dependencies = Assert.IsType<CollectionDependency>(Assert.Single(consumer.Arguments));
-				Assert.False(dependencies.IncludesLogger);
+				Assert.Empty(dependencies.Instances);
 				Assert.Equal(new[] { typeof(SecondBackend<int>), typeof(FirstBackend<int>) }, dependencies.Services);
 				Assert.Equal(dependencies.Services.Append(typeof(UsesBackends<int>)),
 					plan.Services.Select(service => service.Type));
 			}
 			var loggers = Assert.IsType<CollectionDependency>(plan.Root.Arguments[1]);
-			Assert.True(loggers.IncludesLogger);
+			Assert.Same(logger, Assert.Single(loggers.Instances));
 			Assert.Empty(loggers.Services);
 		}
 
@@ -137,33 +137,28 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 		private sealed class NeedsSettings<T> : ICoreService {
 			public NeedsSettings(SharedSettings settings, LoggerConfiguration loggerSettings) { }
 			public void Init() { }
-			public void Dispose() { }
 		}
 
 		private sealed class CycleA<T> : ICoreService {
 			public CycleA(CycleB<T> dependency) { }
 			public void Init() { }
-			public void Dispose() { }
 		}
 
 		private sealed class CycleB<T> : ICoreService {
 			public CycleB(CycleA<T> dependency) { }
 			public void Init() { }
-			public void Dispose() { }
 		}
 
 		private sealed class EnumerableCycle<T> : ICoreService, IBackend {
 			public EnumerableCycle(IEnumerable<IBackend> dependencies) { }
 			public bool Initialized => false;
 			public void Init() { }
-			public void Dispose() { }
 		}
 
 		private sealed class MultipleConstructors<T> : ICoreService {
 			public MultipleConstructors() { }
 			public MultipleConstructors(int value) { }
 			public void Init() { }
-			public void Dispose() { }
 		}
 	}
 
@@ -183,7 +178,6 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			internal T Dependency { get; }
 			public DependsOn(T dependency) => Dependency = dependency;
 			public void Init() { }
-			public void Dispose() { }
 		}
 
 		internal sealed class UsesBackends<T> : ICoreService {
@@ -197,21 +191,18 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			}
 
 			public void Init() { }
-			public void Dispose() { }
 		}
 
 		internal sealed class FirstBackend<T> : ICoreService, IBackend {
 			internal int InitCount { get; private set; }
 			public bool Initialized => InitCount > 0;
 			public void Init() => InitCount++;
-			public void Dispose() { }
 		}
 
 		internal sealed class SecondBackend<T> : ICoreService, IBackend {
 			internal int InitCount { get; private set; }
 			public bool Initialized => InitCount > 0;
 			public void Init() => InitCount++;
-			public void Dispose() { }
 		}
 	}
 }

@@ -12,7 +12,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 		// The trace records what the host actually did, including cleanup after exceptions.
 		internal sealed class StartupTrace {
 			internal List<string> Events { get; } = new();
-			internal Failure Failure { get; init; }
+			internal Failure Failure { get; set; }
 		}
 
 		internal sealed class TrackingStore(InMemoryConfigStore inner, StartupTrace trace) : IConfigStore {
@@ -46,7 +46,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			}
 		}
 
-		internal sealed class TrackedDependency<T> : ICoreService {
+		internal sealed class TrackedDependency<T> : ICoreService, IDisposable {
 			private readonly StartupTrace trace;
 			internal TrackedSettings Settings { get; }
 			internal bool Initialized { get; private set; }
@@ -67,7 +67,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			public void Dispose() => trace.Events.Add("dependency.dispose");
 		}
 
-		internal sealed class TrackedDependent<T> : ICoreService {
+		internal sealed class TrackedDependent<T> : ICoreService, IDisposable {
 			private readonly StartupTrace trace;
 			internal TrackedSettings Settings { get; }
 			internal ILogger Logger { get; }
@@ -109,19 +109,17 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 		internal sealed class Unrelated<T> : ICoreService {
 			public Unrelated(UnrelatedSettings settings, StartupTrace trace) => trace.Events.Add("unrelated.construct");
 			public void Init() { }
-			public void Dispose() { }
 		}
 
 		internal sealed class Downstream<T> : ICoreService {
 			public Downstream(TrackedDependent<T> dependency, StartupTrace trace) => trace.Events.Add("downstream.construct");
 			public void Init() { }
-			public void Dispose() { }
 		}
 
 		internal interface IFirstRole { }
 		internal interface ISecondRole { }
 
-		internal sealed class MultiRoleService<T> : ICoreService, IFirstRole, ISecondRole {
+		internal sealed class MultiRoleService<T> : ICoreService, IDisposable, IFirstRole, ISecondRole {
 			private readonly StartupTrace trace;
 			/// <summary>Records construction so both interface resolutions can be checked for duplicate activation.</summary>
 			public MultiRoleService(StartupTrace trace) {
@@ -142,6 +140,61 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 				Second = second;
 			}
 
+			public void Init() { }
+		}
+
+		// Script services; generic so assembly discovery never finds them.
+		internal sealed class ScriptHelper<T> : IScriptService, GraphTestServices.IBackend {
+			private readonly StartupTrace trace;
+			internal TrackedDependency<T> Core { get; }
+			public bool Initialized { get; private set; }
+
+			public ScriptHelper(TrackedDependency<T> core, StartupTrace trace) {
+				this.trace = trace;
+				Core = core;
+				trace.Events.Add("script.helper.construct");
+			}
+
+			public void Init() {
+				trace.Events.Add("script.helper.init");
+				Initialized = true;
+			}
+
+			public void Dispose() => trace.Events.Add("script.helper.dispose");
+		}
+
+		internal sealed class ScriptConsumer<T> : IScriptService {
+			private readonly StartupTrace trace;
+			internal ScriptHelper<T> Helper { get; }
+			internal TrackedDependency<T> Core { get; }
+			internal TrackedSettings Settings { get; }
+
+			/// <summary>Takes another script service, a running core service and core-loaded settings.</summary>
+			public ScriptConsumer(ScriptHelper<T> helper, TrackedDependency<T> core, TrackedSettings settings, StartupTrace trace) {
+				if (!helper.Initialized) throw new InvalidOperationException("Helper not initialized.");
+				this.trace = trace;
+				Helper = helper;
+				Core = core;
+				Settings = settings;
+				trace.Events.Add("script.consumer.construct");
+			}
+
+			/// <summary>Can fail after construction, when the loaded script services must still be disposed.</summary>
+			public void Init() {
+				trace.Events.Add("script.consumer.init");
+				if (trace.Failure == Failure.Init) throw new InvalidOperationException("script init failure");
+			}
+
+			public void Dispose() => trace.Events.Add("script.consumer.dispose");
+		}
+
+		internal sealed class ScriptNeedsSettings<T> : IScriptService {
+			public ScriptNeedsSettings(UnrelatedSettings settings) { }
+			public void Init() { }
+			public void Dispose() { }
+		}
+
+		internal sealed class DualMarker<T> : ICoreService, IScriptService {
 			public void Init() { }
 			public void Dispose() { }
 		}

@@ -9,23 +9,25 @@ Example settings classes and services, and a runtime-style demonstrator test, ar
 
 | Type | Job |
 |---|---|
-| `CoreServiceOrchestrator` | The host. It runs the startup phases once, owns the started services and disposes them. |
+| `CoreServiceOrchestrator` | The host. It runs the startup phases once, loads and unloads scripts, owns the started services and disposes them. |
 | `LoggerBootstrap` | Phase 0: reads the logger's settings and starts the logger. |
 | `ServiceGraph` | Phase 1: decides which services start, in what order, and where each constructor argument comes from. |
 | `SettingsLoader` | Phase 2: reads and validates the planned settings, then saves the configuration once. |
 | `IConfigStore` | Where settings come from: `SharpConfigStore` (INI) at runtime, `InMemoryConfigStore` in tests. |
-| `StartupResult<TRoot>` | The outcome: `Running(root)`, `DefaultsWritten` or `Failed(errors)`. |
+| `StartupResult<TRoot>` | The outcome of a start: `Running(root)`, `DefaultsWritten` or `Failed(errors)`. |
+| `ScriptLoadResult<TRoot>` | The outcome of a script load: `Loaded(root)` or `Failed(errors)`. |
 
 ## Inputs
 
 ```csharp
-var candidates = CoreServiceOrchestrator.Discover(typeof(LoggerService).Assembly);
+var candidates = CoreServiceOrchestrator.DiscoverCore(typeof(LoggerService).Assembly);
 using var host = new CoreServiceOrchestrator(candidates, externals);
 var result = host.Start<ServerRoot>(store, allCandidates: true);
 ```
 
-- **Candidates** are the service types that may be started. `Discover` scans the given assemblies for
-  concrete, non-generic `ICoreService` classes. A test passes an explicit list instead.
+- **Candidates** are the service types that may be started. `DiscoverCore` scans the given assemblies for
+  concrete, non-generic `ICoreService` classes and ignores script services in them. A test passes an
+  explicit list instead.
 - **Externals** are ready-made objects, typically test doubles. An external satisfies a dependency in place
   of a candidate: it is used as is, nothing behind it is planned, and the host never disposes it. An
   external `ILogger` is different: it becomes the output sink of the host's own `LoggerService`. More than
@@ -72,7 +74,8 @@ Planning throws, and startup returns `Failed` without reading any service settin
 - a dependency has no source, including an `IEnumerable<T>` that would be empty;
 - two externals or two candidates match a single dependency;
 - there is a dependency cycle, including one through a collection;
-- a type has more than one constructor, or the root is abstract or a service.
+- a type has more than one constructor, or the root is abstract or a service;
+- a core service or the root needs an `IScriptService` type: core outlives every script load.
 
 A single external is never added to a collection. To replace a whole collection, supply an external of the
 `IEnumerable<T>` type itself. `PlanFor<TRoot>(allCandidates)` on the host returns the planned service types,
@@ -95,7 +98,8 @@ class's property defaults.
 For each planned service in order, the host:
 
 1. constructs it with its settings, the logger, externals, collections and already-started services;
-2. records it as owned, before calling `Init`, so it gets disposed even if `Init` fails;
+2. records it as owned, before calling `Init`, so it is disposed even if `Init` fails (if it implements
+   `IDisposable`);
 3. calls `Init()`.
 
 Last, it constructs the root and returns `Running(root)`. Each service is constructed once: every consumer,
@@ -104,22 +108,69 @@ and every interface or collection it is reached through, gets the same instance.
 If a constructor or `Init` throws, the error is logged with its source (`Type.constructor` or `Type.Init`),
 everything constructed so far is disposed, and startup returns `Failed`.
 
+## Core and script services
+
+A core service (`ICoreService`) lives as long as the host. Disposing it is optional: the host disposes a
+core service only if it also implements `IDisposable`. A script service (`IScriptService`) lives until the
+scripts are unloaded and is always `IDisposable`, because unloading disposes it. A type that
+implements both markers is an error, in discovery and as a candidate.
+
+Discovery is staged. Core services are discovered and started first. The scripts assembly is compiled
+later, and `DiscoverScripts` then finds the concrete, non-generic `IScriptService` classes in the given
+assemblies, ignoring core services there. Script services may also live in a core assembly.
+
+## Loading and unloading scripts
+
+```csharp
+var scripts = CoreServiceOrchestrator.DiscoverScripts(scriptsAssembly);
+switch (host.LoadScripts<ScriptsRoot>(scripts, allCandidates: true)) {
+	case ScriptLoadResult<ScriptsRoot>.Loaded(var root): /* use root */ break;
+	case ScriptLoadResult<ScriptsRoot>.Failed(var errors): /* already logged; core keeps running */ break;
+}
+// On recompile:
+host.UnloadScripts();
+```
+
+`LoadScripts` works only after `Start` returned `Running`; before that, it throws. It plans the script
+root's closure (or, with `allCandidates`, every script candidate, as the runtime does) with the same rules
+as phase 1, except:
+
+- the candidates must be `IScriptService` types;
+- a running core service satisfies a dependency like a candidate does, and two matches among the running
+  core services and the script candidates are ambiguous. A collection holds the logger, then the matching
+  running core services, then the matching script services;
+- a settings parameter is allowed only for a settings type core startup already loaded, and gets that same
+  object. Scripts never read the store, so any other settings type is a planning error.
+
+Script services are then constructed and initialized as in phase 3, and the root is constructed. A failure
+in planning, a constructor or `Init` is logged, the script services constructed so far are disposed, and
+the load returns `Failed`; core keeps running and a later load can try again.
+
+Only one set of scripts is loaded at a time. A load while scripts are loaded returns `Failed` and leaves
+them alone. `UnloadScripts()` on the host is the only way to unload: it disposes every loaded script service
+in reverse order, with failures logged, not just what the root reaches. It does nothing when no scripts
+are loaded. The root is not owned, and must not be used after unloading.
+
+Unloading disposes services; it does not unload the assembly.
+
 ## Shutdown
 
-Disposing the host disposes the owned services in reverse construction order, so every consumer goes
+Disposing the host first unloads the scripts, then disposes the owned core services in
+reverse construction order, so every consumer goes
 before its dependencies. A service that throws from `Dispose` is logged and the rest are still disposed. The
 logger is disposed last, so it can report those failures. Externals and the root are not disposed. A host
 can be started only once; disposing it twice does nothing the second time.
 
 ## Errors: results versus exceptions
 
-Configuration problems come back as `StartupResult` values rather than exceptions. A `DefaultsWritten` stop
+Configuration problems come back as `StartupResult` and `ScriptLoadResult` values rather than exceptions. A `DefaultsWritten` stop
 is normal, validation reports several errors at once, and by the time a result comes back every error has
 been logged and everything started has been disposed. Each `StartupError` names its source.
 
-Calling the host wrongly throws instead: a second `Start`, using it after `Dispose`, or two external
-loggers. `PlanFor` on the host also throws, because it is a direct question about the plan; `Start` turns
-the same planning errors into `Failed`.
+A second `LoadScripts` while scripts are loaded is also a `Failed` result. Calling the host wrongly throws
+instead: a second `Start`, `LoadScripts` before `Start` returned `Running`, using it after `Dispose`, or two
+external loggers. `PlanFor` on the host also throws, because it is a direct question about the plan; `Start` and
+`LoadScripts` turn the same planning errors into `Failed`.
 
 ## Tests
 
@@ -128,8 +179,10 @@ the same planning errors into `Failed`.
   `MultiDataServiceTests`.
 - **`CoreServiceOrchestratorTests`** cover what only the host does: phase order, startup results,
   ownership, rollback on failure and disposal.
-- **`ServiceCompositionTests`** is the demonstrator, shaped like a future `Main`: real discovery, a real INI
-  in a temporary directory and `allCandidates: true`.
+- **`ScriptLoadingTests`** cover script loading: reuse of core services and settings, one load at a time,
+  idempotent unloading, cleanup of a failed load, disposal order, and the core/script planning boundaries.
+- **`ServiceCompositionTests`** is the demonstrator, shaped like a future `Main`: real staged discovery, a
+  real INI in a temporary directory, `allCandidates: true`, and scripts loaded on top of core.
 
 ## Migrated systems
 

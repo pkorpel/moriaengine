@@ -34,11 +34,23 @@ namespace SteamEngine.Tests.DIExperiment.Examples {
 			Run(store, [typeof(ExampleCatalog), typeof(ExampleConsumer), typeof(ExampleReport)], allCandidates: false, use);
 		}
 
-		/// <summary>Shows runtime-style composition: discovers services in its assemblies and starts all of them.</summary>
-		internal static void WithIni(string path, Action<StartupResult<ExampleRoot>> use) =>
-			Run(new SharpConfigStore(path),
-				CoreServiceOrchestrator.Discover(typeof(LoggerService).Assembly, typeof(ExampleConsumer).Assembly),
-				allCandidates: true, use);
+		/// <summary>
+		/// Shows runtime-style composition in stages: discovers and starts every core service, then discovers and loads
+		/// every discovered script service. <paramref name="use"/> gets both results while the host is still alive; the script
+		/// result is null when core did not start.
+		/// </summary>
+		internal static void WithIni(string path, Action<StartupResult<ExampleRoot>, ScriptLoadResult<ExampleScriptRoot>> use) {
+			using var host = new CoreServiceOrchestrator(
+				CoreServiceOrchestrator.DiscoverCore(typeof(LoggerService).Assembly, typeof(ExampleConsumer).Assembly));
+			var core = host.Start<ExampleRoot>(new SharpConfigStore(path), allCandidates: true);
+			// The scripts assembly is compiled only after core starts; the test assembly stands in for it here.
+			var scripts = core is StartupResult<ExampleRoot>.Running
+				? host.LoadScripts<ExampleScriptRoot>(CoreServiceOrchestrator.DiscoverScripts(typeof(ExampleScript).Assembly), allCandidates: true)
+				: null;
+			use(core, scripts);
+		}
+
+		internal sealed record ExampleScriptRoot(ExampleScript Script);
 	}
 
 	public sealed class ServiceCompositionTests {
@@ -51,16 +63,17 @@ namespace SteamEngine.Tests.DIExperiment.Examples {
 			// This represents an operator's configuration; the disabled catalog needs no UO files.
 			File.WriteAllText(path, $"[files]\nLogPath={logs}\nUseMultiItems=false\n"
 				+ "[example]\nEntryCount=5\nStartupMessage=Demonstrator started.\n");
-			var candidates = CoreServiceOrchestrator.Discover(
+			var candidates = CoreServiceOrchestrator.DiscoverCore(
 				typeof(LoggerService).Assembly, typeof(ExampleConsumer).Assembly);
 			Assert.Contains(typeof(MultiDataService), candidates);
 			Assert.DoesNotContain(typeof(DependsOn<>), candidates);
 
 			bool usedRoot = false;
-			ServiceCompositionExample.WithIni(path, result => {
-				var root = Assert.IsType<StartupResult<ServiceCompositionExample.ExampleRoot>.Running>(result).Root;
+			ServiceCompositionExample.WithIni(path, (core, scripts) => {
+				var root = Assert.IsType<StartupResult<ServiceCompositionExample.ExampleRoot>.Running>(core).Root;
 				Assert.NotNull(root.Consumer);
 				Assert.NotNull(root.Report);
+				Assert.NotNull(Assert.IsType<ScriptLoadResult<ServiceCompositionExample.ExampleScriptRoot>.Loaded>(scripts).Root.Script);
 				usedRoot = true;
 			});
 			Assert.True(usedRoot);
@@ -71,7 +84,8 @@ namespace SteamEngine.Tests.DIExperiment.Examples {
 			int catalog = log.IndexOf("Example catalog: 5 entries.", StringComparison.Ordinal);
 			int consumer = log.IndexOf("Demonstrator started. Catalog has 5 entries.", StringComparison.Ordinal);
 			int report = log.IndexOf("ExampleConsumer is ready; reporting 5 entries.", StringComparison.Ordinal);
-			Assert.True(catalog >= 0 && consumer > catalog && report > consumer, log);
+			int script = log.IndexOf("Example script sees 5 entries.", StringComparison.Ordinal);
+			Assert.True(catalog >= 0 && consumer > catalog && report > consumer && script > report, log);
 			IConfigStore reloaded = new SharpConfigStore(path);
 			Assert.True(reloaded.Load());
 			Assert.Equal(5, reloaded.Read<ExampleCatalogConfiguration>().EntryCount);

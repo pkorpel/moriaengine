@@ -2,8 +2,14 @@ using System;
 
 namespace SteamEngine.DIExperiment {
 	// A process-lifetime service. Its constructor takes its settings and dependencies and does no I/O;
-	// Init does the real work.
-	internal interface ICoreService : IDisposable {
+	// Init does the real work. The host disposes it only if it also implements IDisposable.
+	internal interface ICoreService {
+		void Init();
+	}
+
+	// A service of the loaded scripts, disposed when the scripts are unloaded. It may depend on core services,
+	// on core settings already loaded for them, and on other script services of the same load.
+	internal interface IScriptService : IDisposable {
 		void Init();
 	}
 

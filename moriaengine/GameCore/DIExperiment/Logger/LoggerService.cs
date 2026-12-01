@@ -4,7 +4,7 @@ using System.IO;
 using SteamEngine.Common;
 
 namespace SteamEngine.DIExperiment {
-	internal sealed class LoggerService(LoggerConfiguration settings, ILogger output = null) : ICoreService, ILogger {
+	internal sealed class LoggerService(LoggerConfiguration settings, ILogger output = null) : ICoreService, ILogger, IDisposable {
 		private readonly object gate = new();
 		private bool initialized;
 		private bool disposed;
