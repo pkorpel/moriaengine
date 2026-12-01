@@ -9,7 +9,7 @@ Example settings classes and services, and a runtime-style demonstrator test, ar
 
 | Type | Job |
 |---|---|
-| `CoreServiceOrchestrator` | The host. It runs the startup phases once, loads and unloads scripts, owns the started services and disposes them. |
+| `ServiceOrchestrator` | The host. It runs the startup phases once, loads and unloads scripts, owns the started services and disposes them. |
 | `LoggerBootstrap` | Phase 0: reads the logger's settings and starts the logger. |
 | `ServiceGraph` | Phase 1: decides which services start, in what order, and where each constructor argument comes from. |
 | `SettingsLoader` | Phase 2: reads and validates the planned settings, then saves the configuration once. |
@@ -20,8 +20,8 @@ Example settings classes and services, and a runtime-style demonstrator test, ar
 ## Inputs
 
 ```csharp
-var candidates = CoreServiceOrchestrator.DiscoverCore(typeof(LoggerService).Assembly);
-using var host = new CoreServiceOrchestrator(candidates, externals);
+var candidates = ServiceOrchestrator.DiscoverCore(typeof(LoggerService).Assembly);
+using var host = new ServiceOrchestrator(candidates, externals);
 var result = host.Start<ServerRoot>(store, allCandidates: true);
 ```
 
@@ -122,8 +122,8 @@ assemblies, ignoring core services there. Script services may also live in a cor
 ## Loading and unloading scripts
 
 ```csharp
-var scripts = CoreServiceOrchestrator.DiscoverScripts(scriptsAssembly);
-switch (host.LoadScripts<ScriptsRoot>(scripts, allCandidates: true)) {
+var scripts = ServiceOrchestrator.DiscoverScripts(scriptsAssembly);
+switch (host.LoadScripts<ScriptsRoot>(scripts, allCandidates: true, new ScriptAssemblies([scriptsAssembly]))) {
 	case ScriptLoadResult<ScriptsRoot>.Loaded(var root): /* use root */ break;
 	case ScriptLoadResult<ScriptsRoot>.Failed(var errors): /* already logged; core keeps running */ break;
 }
@@ -131,7 +131,9 @@ switch (host.LoadScripts<ScriptsRoot>(scripts, allCandidates: true)) {
 host.UnloadScripts();
 ```
 
-`LoadScripts` works only after `Start` returned `Running`; before that, it throws. It plans the script
+`LoadScripts` works only after `Start` returned `Running`; before that, it throws. Its trailing arguments are
+load externals: instances of this load only, such as the newly compiled assembly. They resolve like the
+host's externals and are not owned. It plans the script
 root's closure (or, with `allCandidates`, every script candidate, as the runtime does) with the same rules
 as phase 1, except:
 
@@ -176,8 +178,8 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 
 - **Components** are tested directly: `ServiceGraphTests` (planning rules), `SettingsLoaderTests`,
   `LoggerBootstrapTests`, `SharpConfigStoreTests` (file behaviour only), `LoggerServiceTests`,
-  `MultiDataServiceTests`.
-- **`CoreServiceOrchestratorTests`** cover what only the host does: phase order, startup results,
+  `MultiDataServiceTests`, `CompiledFunctionsServiceTests`, `LScriptFunctionsServiceTests`.
+- **`ServiceOrchestratorTests`** cover what only the host does: phase order, startup results,
   ownership, rollback on failure and disposal.
 - **`ScriptLoadingTests`** cover script loading: reuse of core services and settings, one load at a time,
   idempotent unloading, cleanup of a failed load, disposal order, and the core/script planning boundaries.

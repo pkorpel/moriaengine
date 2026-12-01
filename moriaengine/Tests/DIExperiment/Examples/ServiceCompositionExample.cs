@@ -18,7 +18,7 @@ namespace SteamEngine.Tests.DIExperiment.Examples {
 		/// </summary>
 		internal static void Run(IConfigStore store, IEnumerable<Type> candidates, bool allCandidates,
 				Action<StartupResult<ExampleRoot>> use) {
-			using var host = new CoreServiceOrchestrator(candidates);
+			using var host = new ServiceOrchestrator(candidates);
 			use(host.Start<ExampleRoot>(store, allCandidates));
 		}
 
@@ -40,12 +40,14 @@ namespace SteamEngine.Tests.DIExperiment.Examples {
 		/// result is null when core did not start.
 		/// </summary>
 		internal static void WithIni(string path, Action<StartupResult<ExampleRoot>, ScriptLoadResult<ExampleScriptRoot>> use) {
-			using var host = new CoreServiceOrchestrator(
-				CoreServiceOrchestrator.DiscoverCore(typeof(LoggerService).Assembly, typeof(ExampleConsumer).Assembly));
+			var coreAssemblies = new[] { typeof(LoggerService).Assembly, typeof(ExampleConsumer).Assembly };
+			using var host = new ServiceOrchestrator(ServiceOrchestrator.DiscoverCore(coreAssemblies),
+				new CoreAssemblies(coreAssemblies));
 			var core = host.Start<ExampleRoot>(new SharpConfigStore(path), allCandidates: true);
 			// The scripts assembly is compiled only after core starts; the test assembly stands in for it here.
 			var scripts = core is StartupResult<ExampleRoot>.Running
-				? host.LoadScripts<ExampleScriptRoot>(CoreServiceOrchestrator.DiscoverScripts(typeof(ExampleScript).Assembly), allCandidates: true)
+				? host.LoadScripts<ExampleScriptRoot>(ServiceOrchestrator.DiscoverScripts(typeof(ExampleScript).Assembly), allCandidates: true,
+					new ScriptAssemblies([typeof(ExampleScript).Assembly]))
 				: null;
 			use(core, scripts);
 		}
@@ -63,7 +65,7 @@ namespace SteamEngine.Tests.DIExperiment.Examples {
 			// This represents an operator's configuration; the disabled catalog needs no UO files.
 			File.WriteAllText(path, $"[files]\nLogPath={logs}\nUseMultiItems=false\n"
 				+ "[example]\nEntryCount=5\nStartupMessage=Demonstrator started.\n");
-			var candidates = CoreServiceOrchestrator.DiscoverCore(
+			var candidates = ServiceOrchestrator.DiscoverCore(
 				typeof(LoggerService).Assembly, typeof(ExampleConsumer).Assembly);
 			Assert.Contains(typeof(MultiDataService), candidates);
 			Assert.DoesNotContain(typeof(DependsOn<>), candidates);
