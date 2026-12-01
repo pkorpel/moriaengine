@@ -85,7 +85,7 @@ internal sealed class ExampleScript(ExampleCatalog catalog, ExampleCatalogConfig
 ```csharp
 // After core is running and the scripts assembly is compiled:
 var scripts = CoreServiceOrchestrator.DiscoverScripts(scriptsAssembly);
-if (host.LoadScripts<ScriptsRoot>(scripts, allCandidates: true) is ScriptLoadResult<ScriptsRoot>.Loaded(var root)) {
+if (host.LoadScripts<ScriptsRoot>(scripts, allCandidates: true, new ScriptAssemblies([scriptsAssembly])) is ScriptLoadResult<ScriptsRoot>.Loaded(var root)) {
 	// use root
 }
 // On recompile, unload every loaded script service, then load again.

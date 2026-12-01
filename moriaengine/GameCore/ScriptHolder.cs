@@ -59,10 +59,18 @@ namespace SteamEngine {
 			throw new SEException("This should not happen");
 		}
 
+		internal sealed class FunctionAlreadyExistsException(string name)
+			: ServerException("ScriptHolder '" + name + "' already exists; Cannot create a new one with the same name.");
+
 		protected internal void RegisterAsFunction() {
 			if (!functionsByName.TryAdd(this.name, this)) {
-				throw new ServerException("ScriptHolder '" + this.name + "' already exists; Cannot create a new one with the same name.");
+				throw new FunctionAlreadyExistsException(this.name);
 			}
+		}
+
+		/// <summary>Removes this exact holder from the functions; another holder registered under its name stays.</summary>
+		internal static void UnregisterFunction(ScriptHolder holder) {
+			functionsByName.TryRemove(new KeyValuePair<string, ScriptHolder>(holder.name, holder));
 		}
 
 		internal static void ForgetAllFunctions() {

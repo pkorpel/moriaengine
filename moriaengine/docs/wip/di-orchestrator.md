@@ -123,7 +123,7 @@ assemblies, ignoring core services there. Script services may also live in a cor
 
 ```csharp
 var scripts = CoreServiceOrchestrator.DiscoverScripts(scriptsAssembly);
-switch (host.LoadScripts<ScriptsRoot>(scripts, allCandidates: true)) {
+switch (host.LoadScripts<ScriptsRoot>(scripts, allCandidates: true, new ScriptAssemblies([scriptsAssembly]))) {
 	case ScriptLoadResult<ScriptsRoot>.Loaded(var root): /* use root */ break;
 	case ScriptLoadResult<ScriptsRoot>.Failed(var errors): /* already logged; core keeps running */ break;
 }
@@ -131,7 +131,9 @@ switch (host.LoadScripts<ScriptsRoot>(scripts, allCandidates: true)) {
 host.UnloadScripts();
 ```
 
-`LoadScripts` works only after `Start` returned `Running`; before that, it throws. It plans the script
+`LoadScripts` works only after `Start` returned `Running`; before that, it throws. Its trailing arguments are
+load externals: instances of this load only, such as the newly compiled assembly. They resolve like the
+host's externals and are not owned. It plans the script
 root's closure (or, with `allCandidates`, every script candidate, as the runtime does) with the same rules
 as phase 1, except:
 
@@ -176,7 +178,7 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 
 - **Components** are tested directly: `ServiceGraphTests` (planning rules), `SettingsLoaderTests`,
   `LoggerBootstrapTests`, `SharpConfigStoreTests` (file behaviour only), `LoggerServiceTests`,
-  `MultiDataServiceTests`.
+  `MultiDataServiceTests`, `CompiledFunctionsServiceTests`, `LScriptFunctionsServiceTests`.
 - **`CoreServiceOrchestratorTests`** cover what only the host does: phase order, startup results,
   ownership, rollback on failure and disposal.
 - **`ScriptLoadingTests`** cover script loading: reuse of core services and settings, one load at a time,

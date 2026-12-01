@@ -94,9 +94,13 @@ namespace SteamEngine.DIExperiment {
 		/// constructs and initializes those script services in dependency order, then constructs the root. Script services
 		/// reuse running core services and the settings core startup loaded; the config store is not read. Only one set of
 		/// scripts is loaded at a time. A failed load disposes what it constructed and leaves core running.
+		/// <paramref name="loadExternals"/> are instances of this load only, such as the newly compiled script assemblies;
+		/// they resolve like the host's externals and are not owned.
 		/// </summary>
-		internal ScriptLoadResult<TRoot> LoadScripts<TRoot>(IEnumerable<Type> candidates, bool allCandidates) {
+		internal ScriptLoadResult<TRoot> LoadScripts<TRoot>(IEnumerable<Type> candidates, bool allCandidates,
+				params object[] loadExternals) {
 			ArgumentNullException.ThrowIfNull(candidates);
+			ArgumentNullException.ThrowIfNull(loadExternals);
 			ObjectDisposedException.ThrowIf(disposed, this);
 			if (!running) throw new InvalidOperationException("Scripts load only on top of running core services.");
 			if (scripts != null) {
@@ -107,7 +111,7 @@ namespace SteamEngine.DIExperiment {
 			// Plan against the running core: its services and loaded settings are instances, not candidates.
 			ServiceGraph.ActivationPlan plan;
 			try {
-				plan = ServiceGraph.ForScripts(candidates, logger, externals, settings, constructed).PlanFor(typeof(TRoot), allCandidates);
+				plan = ServiceGraph.ForScripts(candidates, logger, [.. externals, .. loadExternals], settings, constructed).PlanFor(typeof(TRoot), allCandidates);
 			} catch (Exception ex) {
 				return new ScriptLoadResult<TRoot>.Failed([Report("plan", ex)]);
 			}
