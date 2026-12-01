@@ -18,4 +18,15 @@ namespace SteamEngine.DIExperiment {
 		/// <summary>Startup stopped; everything started so far has been disposed.</summary>
 		internal sealed record Failed(IReadOnlyList<StartupError> Errors) : StartupResult<TRoot>;
 	}
+
+	/// <summary>The outcome of loading scripts on top of running core services.</summary>
+	internal abstract record ScriptLoadResult<TRoot> {
+		private ScriptLoadResult() { }
+
+		/// <summary>Every script service is initialized and the root is constructed.</summary>
+		internal sealed record Loaded(TRoot Root) : ScriptLoadResult<TRoot>;
+
+		/// <summary>The load stopped; its script services have been disposed and core keeps running.</summary>
+		internal sealed record Failed(IReadOnlyList<StartupError> Errors) : ScriptLoadResult<TRoot>;
+	}
 }

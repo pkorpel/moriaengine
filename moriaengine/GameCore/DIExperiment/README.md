@@ -13,6 +13,9 @@ static singletons wired up by hand. Production startup does not use it yet.
   dependencies, then initialized.
 - **Dispose in reverse.** Shutdown, or a failed startup, disposes what was started, consumers before their
   dependencies.
+- **Scripts load on top of core.** Script services (`IScriptService`) are discovered after core starts and
+  loaded on top of it, reusing core services and settings. One set is loaded at a time; a new load needs
+  `UnloadScripts()` first, which unloads all of it. Core never depends on scripts.
 
 How the orchestrator does this is in [`docs/wip/di-orchestrator.md`](../../docs/wip/di-orchestrator.md).
 
@@ -44,13 +47,11 @@ internal sealed class ExampleCatalog(ExampleCatalogConfiguration settings, ILogg
 	internal int EntryCount => settings.EntryCount;
 
 	public void Init() => log.WriteLine($"Example catalog: {EntryCount} entries.");
-
-	public void Dispose() { }
 }
 ```
 
 `ILogger` is satisfied by `LoggerService`, which implements it. Another service can depend on
-`ExampleCatalog` the same way.
+`ExampleCatalog` the same way. A core service that holds resources also implements `IDisposable`.
 
 ## Starting it
 
@@ -62,12 +63,33 @@ internal sealed record ServerRoot(ExampleCatalog Catalog);
 
 ```csharp
 var store = new SharpConfigStore("steamengine.ini");
-using var host = new CoreServiceOrchestrator(CoreServiceOrchestrator.Discover(typeof(LoggerService).Assembly));
+using var host = new CoreServiceOrchestrator(CoreServiceOrchestrator.DiscoverCore(typeof(LoggerService).Assembly));
 switch (host.Start<ServerRoot>(store, allCandidates: true)) {
 	case StartupResult<ServerRoot>.Running(var root): /* use root.Catalog */ break;
 	case StartupResult<ServerRoot>.DefaultsWritten: /* review the generated INI */ break;
 	case StartupResult<ServerRoot>.Failed(var errors): /* already logged; each has a source */ break;
 }
+```
+
+## Loading scripts
+
+```csharp
+// A script service reuses a running core service and settings core already loaded.
+internal sealed class ExampleScript(ExampleCatalog catalog, ExampleCatalogConfiguration settings, ILogger log) : IScriptService {
+	public void Init() => log.WriteLine($"Example script sees {catalog.EntryCount} entries.");
+
+	public void Dispose() => log.WriteLine($"Example script unloaded ({settings.EntryCount} entries).");
+}
+```
+
+```csharp
+// After core is running and the scripts assembly is compiled:
+var scripts = CoreServiceOrchestrator.DiscoverScripts(scriptsAssembly);
+if (host.LoadScripts<ScriptsRoot>(scripts, allCandidates: true) is ScriptLoadResult<ScriptsRoot>.Loaded(var root)) {
+	// use root
+}
+// On recompile, unload every loaded script service, then load again.
+host.UnloadScripts();
 ```
 
 More examples, and a demonstrator test that starts them from a real INI, are in `Tests/DIExperiment/Examples/`.

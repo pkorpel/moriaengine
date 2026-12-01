@@ -9,7 +9,8 @@ namespace SteamEngine.DIExperiment {
 	internal sealed record SettingsDependency(Type Type) : Dependency;
 	internal sealed record InstanceDependency(object Value) : Dependency;
 	internal sealed record ServiceDependency(Type Type) : Dependency;
-	internal sealed record CollectionDependency(Type ElementType, bool IncludesLogger, IReadOnlyList<Type> Services) : Dependency;
+	// Instances are already running (the logger, and core services for a script consumer); services start in this plan.
+	internal sealed record CollectionDependency(Type ElementType, IReadOnlyList<object> Instances, IReadOnlyList<Type> Services) : Dependency;
 
 	// Candidates are only what may be started; a requested root decides what actually is.
 	internal sealed class ServiceGraph {
@@ -24,25 +25,67 @@ namespace SteamEngine.DIExperiment {
 				.Distinct();
 		}
 
+		private readonly Type marker;
 		private readonly ILogger logger;
 		private readonly object[] externals;
 		private readonly List<Type> candidates;
+		// Script graphs only: the settings core startup loaded, and its running services, in start order.
+		private readonly IReadOnlyDictionary<Type, object> coreSettings;
+		private readonly IReadOnlyList<object> coreServices;
 
-		/// <summary>Finds concrete services in the explicitly supplied assemblies.</summary>
-		internal static IEnumerable<Type> Discover(params Assembly[] assemblies) => assemblies
-			.SelectMany(a => a.GetTypes())
-			.Where(t => t.IsClass && !t.IsAbstract && !t.ContainsGenericParameters && typeof(ICoreService).IsAssignableFrom(t))
-			.OrderBy(t => t.FullName, StringComparer.Ordinal);
+		/// <summary>Finds concrete core services in the supplied assemblies; script services there are left for script discovery.</summary>
+		internal static IReadOnlyList<Type> DiscoverCore(params Assembly[] assemblies) => Discover(typeof(ICoreService), assemblies);
 
-		/// <summary>Records the candidate services; nothing is planned until a root is requested.</summary>
-		internal ServiceGraph(IEnumerable<Type> candidates, ILogger logger, object[] externals) {
+		/// <summary>Finds concrete script services in the supplied assemblies; core services there are ignored.</summary>
+		internal static IReadOnlyList<Type> DiscoverScripts(params Assembly[] assemblies) => Discover(typeof(IScriptService), assemblies);
+
+		private static IReadOnlyList<Type> Discover(Type marker, Assembly[] assemblies) {
+			ArgumentNullException.ThrowIfNull(assemblies);
+			return assemblies
+				.SelectMany(a => a.GetTypes())
+				.Where(t => t.IsClass && !t.IsAbstract && !t.ContainsGenericParameters && marker.IsAssignableFrom(t))
+				.Select(CheckSingleMarker)
+				.OrderBy(t => t.FullName, StringComparer.Ordinal)
+				.ToList();
+		}
+
+		/// <summary>Records the candidate core services; nothing is planned until a root is requested.</summary>
+		internal ServiceGraph(IEnumerable<Type> candidates, ILogger logger, object[] externals)
+			: this(typeof(ICoreService), candidates, logger, externals, null, []) {
+		}
+
+		/// <summary>
+		/// Records the candidate script services of one script load. Core services and the settings core startup loaded
+		/// are reused as running instances; no new settings are read for scripts.
+		/// </summary>
+		internal static ServiceGraph ForScripts(IEnumerable<Type> candidates, ILogger logger, object[] externals,
+				IReadOnlyDictionary<Type, object> coreSettings, IReadOnlyList<object> coreServices) {
+			ArgumentNullException.ThrowIfNull(coreSettings);
+			ArgumentNullException.ThrowIfNull(coreServices);
+			return new ServiceGraph(typeof(IScriptService), candidates, logger, externals, coreSettings, coreServices);
+		}
+
+		private ServiceGraph(Type marker, IEnumerable<Type> candidates, ILogger logger, object[] externals,
+				IReadOnlyDictionary<Type, object> coreSettings, IReadOnlyList<object> coreServices) {
+			ArgumentNullException.ThrowIfNull(candidates);
+			this.marker = marker;
 			this.logger = logger;
 			this.externals = externals;
+			this.coreSettings = coreSettings;
+			this.coreServices = coreServices;
 			// Discovery may include LoggerService, but it is always owned and started by phase zero.
 			this.candidates = candidates.Distinct().Where(t => t != typeof(LoggerService)).ToList();
 			foreach (var type in this.candidates) {
-				if (!typeof(ICoreService).IsAssignableFrom(type)) throw new ArgumentException($"{type} is not an {nameof(ICoreService)}.");
+				if (!marker.IsAssignableFrom(type)) throw new ArgumentException($"{type} is not an {marker.Name}.");
+				CheckSingleMarker(type);
 			}
+		}
+
+		private static Type CheckSingleMarker(Type type) {
+			if (typeof(ICoreService).IsAssignableFrom(type) && typeof(IScriptService).IsAssignableFrom(type)) {
+				throw new ArgumentException($"{type} can't be both an {nameof(ICoreService)} and an {nameof(IScriptService)}.");
+			}
+			return type;
 		}
 
 		/// <summary>
@@ -54,7 +97,9 @@ namespace SteamEngine.DIExperiment {
 			ArgumentNullException.ThrowIfNull(root);
 			if (!root.IsClass || root.IsAbstract) throw new ArgumentException($"{root} must be a concrete class.");
 			// A root receives services; making it one would leave nothing to own and dispose it.
-			if (typeof(ICoreService).IsAssignableFrom(root)) throw new ArgumentException($"{root} is a service, not a root.");
+			if (typeof(ICoreService).IsAssignableFrom(root) || typeof(IScriptService).IsAssignableFrom(root)) {
+				throw new ArgumentException($"{root} is a service, not a root.");
+			}
 
 			var ordered = new List<Plan>();
 			// A false entry marks an active DFS branch, so revisiting it identifies a cycle.
@@ -82,14 +127,27 @@ namespace SteamEngine.DIExperiment {
 		}
 
 		/// <summary>
-		/// Chooses one parameter's source, in order: settings, the logger, an external, a collection, a candidate.
-		/// Externals stop traversal. A collection holds the logger when it matches, then every matching candidate;
-		/// individual externals are never added to it, but an external that is itself the collection replaces it.
+		/// Chooses one parameter's source, in order: settings, the logger, an external, a collection, a running core
+		/// service or a candidate. Externals stop traversal. A collection holds the logger when it matches, then every
+		/// matching running core service, then every matching candidate; individual externals are never added to it,
+		/// but an external that is itself the collection replaces it.
 		/// </summary>
 		private Dependency Choose(Type consumer, ParameterInfo parameter, Action<Type> visit) {
 			var type = parameter.ParameterType;
-			if (typeof(ICoreSettings).IsAssignableFrom(type)) return new SettingsDependency(type);
+			if (typeof(ICoreSettings).IsAssignableFrom(type)) {
+				// Scripts reuse what core startup loaded; reading new settings would need the config store again.
+				if (coreSettings != null && !coreSettings.ContainsKey(type)) {
+					throw new InvalidOperationException(
+						$"{consumer} needs {type} ({parameter.Name}), which the core services did not load; scripts can only reuse core settings.");
+				}
+				return new SettingsDependency(type);
+			}
 			if (type.IsInstanceOfType(logger)) return new InstanceDependency(logger);
+			// Core outlives every script load, so it can never hold a script service.
+			if (marker == typeof(ICoreService) && typeof(IScriptService).IsAssignableFrom(type)) {
+				throw new InvalidOperationException(
+					$"{consumer} needs script service {type} ({parameter.Name}); core never depends on script services.");
+			}
 
 			var external = Single(externals.Where(type.IsInstanceOfType), consumer, parameter, "externals");
 			if (external != null) return new InstanceDependency(external);
@@ -98,19 +156,28 @@ namespace SteamEngine.DIExperiment {
 				// Every matching service must start before the consumer. An empty collection is almost certainly
 				// a missing candidate, so it fails startup early.
 				var services = FindServices(elementType).ToList();
-				bool includesLogger = elementType.IsInstanceOfType(logger);
-				if (services.Count == 0 && !includesLogger) {
+				var instances = new[] { logger }.Concat(coreServices).Where(elementType.IsInstanceOfType).ToList();
+				if (services.Count == 0 && instances.Count == 0) {
 					throw new InvalidOperationException(
 						$"{consumer} needs {type} ({parameter.Name}), but no service implements {elementType}.");
 				}
 				services.ForEach(visit);
-				return new CollectionDependency(elementType, includesLogger, services);
+				return new CollectionDependency(elementType, instances, services);
 			}
 
-			var service = Single(FindServices(type), consumer, parameter, "services")
-				?? throw new InvalidOperationException($"{consumer} needs {type} ({parameter.Name}), which no service implements.");
-			visit(service);
-			return new ServiceDependency(service);
+			// A running core service and a candidate are equally ambiguous for a script consumer.
+			var running = coreServices.Where(type.IsInstanceOfType).Take(2).ToList();
+			var candidate = FindServices(type).Take(2).ToList();
+			if (running.Count + candidate.Count > 1) {
+				throw new InvalidOperationException(
+					$"{consumer} needs {type} ({parameter.Name}), which more than one of the services implement.");
+			}
+			if (running.Count == 1) return new InstanceDependency(running[0]);
+			if (candidate.Count == 0) {
+				throw new InvalidOperationException($"{consumer} needs {type} ({parameter.Name}), which no service implements.");
+			}
+			visit(candidate[0]);
+			return new ServiceDependency(candidate[0]);
 		}
 
 		private static T Single<T>(IEnumerable<T> matches, Type consumer, ParameterInfo parameter, string kind) where T : class {

@@ -23,14 +23,10 @@ namespace SteamEngine.Tests.DIExperiment.Examples {
 		internal int EntryCount => settings.EntryCount;
 
 		public void Init() => log.WriteLine($"Example catalog: {EntryCount} entries.");
-
-		public void Dispose() { }
 	}
 
 	internal sealed class ExampleConsumer(ExampleConfiguration settings, ExampleCatalog catalog, ILogger log) : ICoreService {
 		public void Init() => log.WriteLine($"{settings.StartupMessage} Catalog has {catalog.EntryCount} entries.");
-
-		public void Dispose() { }
 	}
 
 	[IniSection("example-report")]
@@ -48,7 +44,12 @@ namespace SteamEngine.Tests.DIExperiment.Examples {
 				log.WriteLine($"{consumer.GetType().Name} is ready; reporting {catalog.EntryCount} entries.");
 			}
 		}
+	}
 
-		public void Dispose() { }
+	// A script service: discovered from the scripts assembly after core started, reusing a core service and core settings.
+	internal sealed class ExampleScript(ExampleCatalog catalog, ExampleCatalogConfiguration settings, ILogger log) : IScriptService {
+		public void Init() => log.WriteLine($"Example script sees {catalog.EntryCount} entries.");
+
+		public void Dispose() => log.WriteLine($"Example script unloaded ({settings.EntryCount} entries).");
 	}
 }
