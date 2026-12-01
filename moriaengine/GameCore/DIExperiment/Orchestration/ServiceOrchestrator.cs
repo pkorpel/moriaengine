@@ -5,7 +5,7 @@ using System.Reflection;
 
 namespace SteamEngine.DIExperiment {
 	// Owns startup, script loading and shutdown on one host thread. The logger is initialized before any other settings.
-	internal sealed class CoreServiceOrchestrator : IDisposable {
+	internal sealed class ServiceOrchestrator : IDisposable {
 		private readonly ServiceGraph graph;
 		private readonly object[] externals;
 		private readonly LoggerService loggerService;
@@ -27,7 +27,7 @@ namespace SteamEngine.DIExperiment {
 		/// Records candidate services; a start initializes all of them or only those a requested root needs. An external logger is the
 		/// phase-zero logger's output sink; other externals take precedence over candidates and are not owned.
 		/// </summary>
-		internal CoreServiceOrchestrator(IEnumerable<Type> candidates, params object[] externals) {
+		internal ServiceOrchestrator(IEnumerable<Type> candidates, params object[] externals) {
 			ArgumentNullException.ThrowIfNull(candidates);
 			ArgumentNullException.ThrowIfNull(externals);
 			this.externals = externals = (object[]) externals.Clone();

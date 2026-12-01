@@ -63,7 +63,7 @@ namespace SteamEngine.Tests.DIExperiment.Scripting {
 		[Fact]
 		public void DuplicateNameIsLoggedAndKeepsTheEarlierFunction() {
 			var logger = new RecordingLogger();
-			using var host = new CoreServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry)],
+			using var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly]), logger);
 			var registry = Start(host);
 			var earlier = new SpikeFunction();
@@ -97,11 +97,11 @@ namespace SteamEngine.Tests.DIExperiment.Scripting {
 			}
 		}
 
-		private static CoreServiceOrchestrator Host(params System.Reflection.Assembly[] extraCore) =>
+		private static ServiceOrchestrator Host(params System.Reflection.Assembly[] extraCore) =>
 			new([typeof(CoreClassManager), typeof(FunctionRegistry)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly, .. extraCore]), new RecordingLogger());
 
-		private static FunctionRegistry Start(CoreServiceOrchestrator host) {
+		private static FunctionRegistry Start(ServiceOrchestrator host) {
 			var store = new InMemoryConfigStore();
 			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });
 			var result = host.Start<Root<FunctionRegistry>>(store, allCandidates: true);

@@ -12,7 +12,7 @@ namespace SteamEngine.Tests.DIExperiment.Scripting {
 	[Collection(EngineCollection.Name)]
 	public sealed class LScriptFunctionsServiceTests {
 		private const string Name = "di_spike_lscript";
-		private static readonly Type[] Scripts = [typeof(ScriptFileLoader), typeof(LScriptFunctionsService)];
+		private static readonly Type[] Scripts = [typeof(DraftScriptFileLoader), typeof(LScriptFunctionsService)];
 
 		/// <summary>
 		/// A loaded function is found by name; a resync of its file recompiles the same holder; unloading the scripts
@@ -67,11 +67,11 @@ namespace SteamEngine.Tests.DIExperiment.Scripting {
 		[Fact]
 		public void TwoHandlersOfOneSectionTypeFailTheLoad() {
 			using var host = Host(out _, out _);
-			var result = host.LoadScripts<Root<ScriptFileLoader>>([typeof(ScriptFileLoader), typeof(LScriptFunctionsService), typeof(SecondFunctionHandler)],
+			var result = host.LoadScripts<Root<DraftScriptFileLoader>>([typeof(DraftScriptFileLoader), typeof(LScriptFunctionsService), typeof(SecondFunctionHandler)],
 				allCandidates: false);
 
-			var error = Assert.Single(Assert.IsType<ScriptLoadResult<Root<ScriptFileLoader>>.Failed>(result).Errors);
-			Assert.Equal("ScriptFileLoader.constructor", error.Source);
+			var error = Assert.Single(Assert.IsType<ScriptLoadResult<Root<DraftScriptFileLoader>>.Failed>(result).Errors);
+			Assert.Equal("DraftScriptFileLoader.constructor", error.Source);
 			Assert.Contains("two handlers", error.Exception.Message);
 		}
 
@@ -85,9 +85,9 @@ namespace SteamEngine.Tests.DIExperiment.Scripting {
 			public void Dispose() { }
 		}
 
-		private static CoreServiceOrchestrator Host(out FunctionRegistry registry, out RecordingLogger logger) {
+		private static ServiceOrchestrator Host(out FunctionRegistry registry, out RecordingLogger logger) {
 			logger = new RecordingLogger();
-			var host = new CoreServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry)],
+			var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly]), logger);
 			var store = new InMemoryConfigStore();
 			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });
@@ -96,9 +96,9 @@ namespace SteamEngine.Tests.DIExperiment.Scripting {
 			return host;
 		}
 
-		private static ScriptFileLoader Load(CoreServiceOrchestrator host) =>
-			Assert.IsType<ScriptLoadResult<Root<ScriptFileLoader>>.Loaded>(
-				host.LoadScripts<Root<ScriptFileLoader>>(Scripts, allCandidates: false)).Root.Service;
+		private static DraftScriptFileLoader Load(ServiceOrchestrator host) =>
+			Assert.IsType<ScriptLoadResult<Root<DraftScriptFileLoader>>.Loaded>(
+				host.LoadScripts<Root<DraftScriptFileLoader>>(Scripts, allCandidates: false)).Root.Service;
 
 		private static PropsSection[] Parse(string file, string text) {
 			using var reader = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(text)));

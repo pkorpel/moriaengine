@@ -9,10 +9,10 @@ using static SteamEngine.Tests.DIExperiment.Orchestration.GraphTestServices;
 using static SteamEngine.Tests.DIExperiment.Orchestration.OrchestratorTestServices;
 
 namespace SteamEngine.Tests.DIExperiment.Orchestration {
-	public sealed class CoreServiceOrchestratorTests {
+	public sealed class ServiceOrchestratorTests {
 		private readonly ITestOutputHelper output;
 
-		public CoreServiceOrchestratorTests(ITestOutputHelper output) {
+		public ServiceOrchestratorTests(ITestOutputHelper output) {
 			this.output = output;
 		}
 
@@ -29,7 +29,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			innerStore.WriteDefaults(new UnrelatedSettings(trace));
 			var store = new TrackingStore(innerStore, trace);
 			// The requested type order is deliberately backwards: the dependency must start first.
-			using var host = new CoreServiceOrchestrator(
+			using var host = new ServiceOrchestrator(
 				[typeof(Unrelated<int>), typeof(TrackedDependent<int>), typeof(TrackedDependency<int>)],
 				trace, sink);
 			// Service settings must be read with the phase-zero logger already initialized.
@@ -86,7 +86,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 		public void ConstructorOrInitFailureStopsStartupAndDisposesConstructedServices(bool inConstructor) {
 			var trace = new StartupTrace { Failure = inConstructor ? Failure.Constructor : Failure.Init };
 			var sink = new RecordingLogger();
-			using var host = new CoreServiceOrchestrator(
+			using var host = new ServiceOrchestrator(
 				[typeof(Downstream<int>), typeof(TrackedDependent<int>), typeof(TrackedDependency<int>)], trace, sink);
 
 			var error = Assert.Single(Failed(host.Start<Root<Downstream<int>>>(ConfiguredStore(trace), allCandidates: false)));
@@ -170,7 +170,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			var trace = new StartupTrace();
 			var sink = new RecordingLogger();
 			// Two candidates implement the single dependency, and nothing chooses between them.
-			using var host = new CoreServiceOrchestrator(
+			using var host = new ServiceOrchestrator(
 				[typeof(DependsOn<IBackend>), typeof(FirstBackend<int>), typeof(SecondBackend<int>)], sink);
 
 			var error = Assert.Single(Failed(host.Start<Root<DependsOn<IBackend>>>(new TrackingStore(LoggerOnlyStore(), trace), allCandidates: false)));
@@ -187,7 +187,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			var sink = new RecordingLogger();
 			var external = new ExternalBackend();
 			// The two service types would otherwise be an ambiguous single dependency.
-			using var host = new CoreServiceOrchestrator(
+			using var host = new ServiceOrchestrator(
 				[typeof(DependsOn<IBackend>), typeof(FirstBackend<int>), typeof(SecondBackend<int>)], external, sink);
 
 			Assert.Same(external, Running(host.Start<Root<DependsOn<IBackend>>>(LoggerOnlyStore(), allCandidates: false)).Service.Dependency);
@@ -202,7 +202,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 			var trace = new StartupTrace();
 			var sink = new RecordingLogger();
 			// Put the consumer first to prove every collection element is initialized before its constructor.
-			using var host = new CoreServiceOrchestrator(
+			using var host = new ServiceOrchestrator(
 				[typeof(UsesBackends<int>), typeof(FirstBackend<int>), typeof(SecondBackend<int>),
 					typeof(UsesBothRoles<int>), typeof(MultiRoleService<int>)], trace, sink);
 
@@ -231,7 +231,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 		/// <summary>Only one external logger can be the phase-zero sink.</summary>
 		[Fact]
 		public void RejectsTwoExternalLoggers() {
-			Assert.Throws<ArgumentException>(() => new CoreServiceOrchestrator([], new RecordingLogger(), new RecordingLogger()));
+			Assert.Throws<ArgumentException>(() => new ServiceOrchestrator([], new RecordingLogger(), new RecordingLogger()));
 		}
 
 		private static TRoot Running<TRoot>(StartupResult<TRoot> result) =>
@@ -240,7 +240,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 		private static IReadOnlyList<StartupError> Failed<TRoot>(StartupResult<TRoot> result) =>
 			Assert.IsType<StartupResult<TRoot>.Failed>(result).Errors;
 
-		private static CoreServiceOrchestrator CreateHost(StartupTrace trace, RecordingLogger sink) =>
+		private static ServiceOrchestrator CreateHost(StartupTrace trace, RecordingLogger sink) =>
 			new([typeof(TrackedDependent<int>), typeof(TrackedDependency<int>)], trace, sink);
 
 		private static InMemoryConfigStore LoggerOnlyStore() {

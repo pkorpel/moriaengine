@@ -63,7 +63,7 @@ internal sealed record ServerRoot(ExampleCatalog Catalog);
 
 ```csharp
 var store = new SharpConfigStore("steamengine.ini");
-using var host = new CoreServiceOrchestrator(CoreServiceOrchestrator.DiscoverCore(typeof(LoggerService).Assembly));
+using var host = new ServiceOrchestrator(ServiceOrchestrator.DiscoverCore(typeof(LoggerService).Assembly));
 switch (host.Start<ServerRoot>(store, allCandidates: true)) {
 	case StartupResult<ServerRoot>.Running(var root): /* use root.Catalog */ break;
 	case StartupResult<ServerRoot>.DefaultsWritten: /* review the generated INI */ break;
@@ -84,7 +84,7 @@ internal sealed class ExampleScript(ExampleCatalog catalog, ExampleCatalogConfig
 
 ```csharp
 // After core is running and the scripts assembly is compiled:
-var scripts = CoreServiceOrchestrator.DiscoverScripts(scriptsAssembly);
+var scripts = ServiceOrchestrator.DiscoverScripts(scriptsAssembly);
 if (host.LoadScripts<ScriptsRoot>(scripts, allCandidates: true, new ScriptAssemblies([scriptsAssembly])) is ScriptLoadResult<ScriptsRoot>.Loaded(var root)) {
 	// use root
 }

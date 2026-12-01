@@ -34,13 +34,13 @@ namespace SteamEngine.DIExperiment {
 	/// Loads the script files of one script load and dispatches their sections to the <see cref="IScriptSectionHandler"/>
 	/// services. Skeleton: the dispatch is in place, reading the files is not.
 	/// </summary>
-	internal sealed class ScriptFileLoader : IScriptService {
+	internal sealed class DraftScriptFileLoader : IScriptService {
 		private readonly Dictionary<string, IScriptSectionHandler> handlersByType = new(StringComparer.OrdinalIgnoreCase);
 		private readonly IReadOnlyList<IScriptSectionHandler> handlers;
 		private readonly ILogger log;
 
 		/// <summary>Maps each section type to its handler; two handlers of one type are a composition error.</summary>
-		public ScriptFileLoader(IEnumerable<IScriptSectionHandler> handlers, ILogger log) {
+		public DraftScriptFileLoader(IEnumerable<IScriptSectionHandler> handlers, ILogger log) {
 			this.handlers = [.. handlers];
 			this.log = log;
 			foreach (var handler in this.handlers) {

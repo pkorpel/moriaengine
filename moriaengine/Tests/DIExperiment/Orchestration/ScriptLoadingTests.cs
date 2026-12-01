@@ -18,7 +18,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 		[Fact]
 		public void ScriptsReuseCoreAndUnloadBeforeIt() {
 			var trace = new StartupTrace();
-			using var host = new CoreServiceOrchestrator([typeof(TrackedDependency<int>), typeof(FirstBackend<int>)], trace, new RecordingLogger());
+			using var host = new ServiceOrchestrator([typeof(TrackedDependency<int>), typeof(FirstBackend<int>)], trace, new RecordingLogger());
 			var core = Running(host.Start<Root<TrackedDependency<int>, FirstBackend<int>>>(ConfiguredStore(trace), allCandidates: false));
 			trace.Events.Clear();
 
@@ -49,7 +49,7 @@ namespace SteamEngine.Tests.DIExperiment.Orchestration {
 		[Fact]
 		public void FailedLoadCleansUpAndAllowsRetry() {
 			var trace = new StartupTrace();
-			using var host = new CoreServiceOrchestrator([typeof(TrackedDependency<int>)], trace, new RecordingLogger());
+			using var host = new ServiceOrchestrator([typeof(TrackedDependency<int>)], trace, new RecordingLogger());
 			Assert.Throws<InvalidOperationException>(() => host.LoadScripts<Root<ScriptConsumer<int>>>(Scripts, allCandidates: false));
 			Running(host.Start<Root<TrackedDependency<int>>>(ConfiguredStore(trace), allCandidates: false));
 			trace.Events.Clear();
