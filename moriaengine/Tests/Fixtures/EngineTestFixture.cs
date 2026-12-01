@@ -15,6 +15,8 @@ namespace SteamEngine.Tests.Fixtures {
 	/// (see GameCore/Main.cs) and belongs to a separate, slower full-boot test tier.
 	/// </summary>
 	public sealed class EngineTestFixture : IDisposable {
+		private readonly string originalDirectory = Environment.CurrentDirectory;
+
 		public string TempDir { get; }
 
 		public EngineTestFixture() {
@@ -36,6 +38,7 @@ namespace SteamEngine.Tests.Fixtures {
 		}
 
 		public void Dispose() {
+			Environment.CurrentDirectory = this.originalDirectory;
 			try {
 				Directory.Delete(this.TempDir, true);
 			} catch (IOException) {
