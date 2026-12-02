@@ -265,7 +265,7 @@ comes first; an event that finds no room logs nothing. What an event removes whe
 neither is the residents' friendship a fire or a fever gives. Items are logged by def, without a name.
 
 The lines go through the static `Logger.WriteInfo`, as the other GM audit lines do (`.sethome`, `.presun`, kick). The DI
-logger prototype (`GameCore/DIExperiment`, #1577) is internal to GameCore and forwards to the same call.
+logger prototype (`GameCore/Orchestration`, #1577) is internal to GameCore and forwards to the same call.
 
 ## Not done here
 

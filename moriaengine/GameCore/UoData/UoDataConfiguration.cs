@@ -1,0 +1,38 @@
+using System.ComponentModel;
+using SteamEngine.Common;
+using SteamEngine.Orchestration;
+
+namespace SteamEngine.UoData {
+	[IniSection("files")]
+	public sealed record UoDataConfiguration : ICoreSettings {
+		[Description("Path to the mul files")]
+		public string MulPath { get; init; } = "../uo-files";
+
+		[Description("Whether to use multi items...")]
+		public bool UseMultiItems { get; init; } = true;
+
+		[Description("If this is true/on/1, SteamEngine writes general information gathered from MUL files into the docs folder.")]
+		public bool WriteMulDocsFiles { get; init; }
+
+		[Description("Path to the docs (Used when writing out some information from MUL files, like map tile info)")]
+		public string DocsPath { get; init; } = "./docs/";
+
+		/// <summary>Captures the legacy INI values used by the UO data catalogs.</summary>
+		public static UoDataConfiguration FromGlobals() => new() {
+			MulPath = Globals.MulPath,
+			UseMultiItems = Globals.UseMultiItems,
+			WriteMulDocsFiles = Globals.WriteMulDocsFiles,
+			DocsPath = Globals.DocsPath
+		};
+
+		/// <summary>Checks the shared paths; each catalog checks its input files when loading.</summary>
+		public void Validate() {
+			if (string.IsNullOrWhiteSpace(MulPath)) {
+				throw new SEException("The MulPath setting cannot be empty.");
+			}
+			if (WriteMulDocsFiles && string.IsNullOrWhiteSpace(DocsPath)) {
+				throw new SEException("The DocsPath setting cannot be empty when WriteMulDocsFiles is enabled.");
+			}
+		}
+	}
+}

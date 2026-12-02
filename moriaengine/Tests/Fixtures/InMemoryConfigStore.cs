@@ -1,6 +1,6 @@
 using System;
 using System.Collections.Generic;
-using SteamEngine.DIExperiment;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.Tests.Fixtures {
 	internal sealed class InMemoryConfigStore : IConfigStore {

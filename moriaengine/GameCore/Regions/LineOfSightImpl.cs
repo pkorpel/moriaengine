@@ -20,6 +20,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine.Regions {
 	public partial class Map {
@@ -170,7 +172,7 @@ namespace SteamEngine.Regions {
 
 			int landZ = this.GetTileZ(x, y);
 			int landId = this.GetTileId(x, y);
-			if (TileData.HasFlag(TileData.GetTileFlags(landId), TileFlag.Impassable) && (z <= landZ)) {
+			if (TileData.HasFlag(Service<TileDataCatalog>.I.GetTileFlags(landId), TileFlag.Impassable) && (z <= landZ)) {
 				return true;
 			}
 
@@ -247,7 +249,7 @@ namespace SteamEngine.Regions {
 
 			int landZ = this.GetTileZ(x, y);
 			int landId = this.GetTileId(x, y);
-			if (TileData.HasFlag(TileData.GetTileFlags(landId), TileFlag.Impassable) && (landZ > zLow) && (landZ < zHigh)) {
+			if (TileData.HasFlag(Service<TileDataCatalog>.I.GetTileFlags(landId), TileFlag.Impassable) && (landZ > zLow) && (landZ < zHigh)) {
 				return true;
 			}
 

@@ -1,9 +1,9 @@
-# DI experiment: how the orchestrator works
+# Service orchestration: how the orchestrator works
 
-A draft. It describes the prototype in [`GameCore/DIExperiment/`](../../GameCore/DIExperiment/README.md),
+A draft. It describes the prototype in [`GameCore/Orchestration/`](../../GameCore/Orchestration/README.md),
 which production startup doesn't use yet. The broad ideas are in that README; this page covers the details.
 Example settings classes and services, and a runtime-style demonstrator test, are in
-[`Tests/DIExperiment/Examples/`](../../Tests/DIExperiment/Examples/).
+[`Tests/Orchestration/Examples/`](../../Tests/Orchestration/Examples/).
 
 ## Parts
 
@@ -178,7 +178,7 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 
 - **Components** are tested directly: `ServiceGraphTests` (planning rules), `SettingsLoaderTests`,
   `LoggerBootstrapTests`, `SharpConfigStoreTests` (file behaviour only), `LoggerServiceTests`,
-  `MultiDataServiceTests`, `CompiledFunctionsServiceTests`, `LScriptFunctionsServiceTests`.
+  `TileDataCatalogTests`, `MultiDataCatalogTests`, `CompiledFunctionsServiceTests`, `LScriptFunctionsServiceTests`.
 - **`ServiceOrchestratorTests`** cover what only the host does: phase order, startup results,
   ownership, rollback on failure and disposal.
 - **`ScriptLoadingTests`** cover script loading: reuse of core services and settings, one load at a time,
@@ -188,6 +188,17 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 
 ## Migrated systems
 
-`UoData/MultiDataService` is the first real system: a service with typed settings and an injected logger
-that calls `MultiData.Init` and `MultiData.Clear`. `MultiData` still loads and holds the data, and the rest
-of the engine keeps using `MultiData.GetByModel`.
+[`TileDataCatalog`](../../GameCore/UoData/TileDataCatalog.cs) owns land flags and item display records;
+[`MultiDataCatalog`](../../GameCore/UoData/MultiDataCatalog.cs) owns multi descriptions. Both take
+the same `UoDataConfiguration` and an injected logger. The shared configuration validates the paths;
+each catalog checks for its own files in `Init`. `Init` publishes each catalog only after loading and
+optional report writing succeed; `Dispose` removes its registration and releases the data.
+Production `Main` captures the configuration from `Globals` and passes it to both `LegacyInit` calls.
+The orchestrator instead reads the settings once and injects them into the catalogs it owns.
+
+Transitional callers use `Service<T>.Instance` or `.I` for instance lookups. Terrain flag queries call
+`Service<TileDataCatalog>.I.GetTileFlags` directly; `ItemDispidInfo` retains its compatibility API.
+An unpopulated locator or a second active
+registration throws `SEBugException` (a fatal composition error).
+Only the registered owner can remove its entry. New service consumers should use constructor injection
+instead of the locator.
