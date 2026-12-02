@@ -43,6 +43,19 @@
   r_default_rock, r_doly), `RainChance`/`ColdChance` (no weather system yet) and `Group`
   ("Doly", "Mesta Gondor", ...). `FLAGS` is read in Sphere's hex form (`00812`).
 
+## Map and statics data
+
+[`MapDataCatalog`](../../../GameCore/UoData/MapDataCatalog.cs) owns the read-only sector cache and the
+memory-mapped `map`, `staidx` and `statics` files. `Main` starts the catalog with the other UO data
+catalogs and disposes it at shutdown, closing the mappings. Initialization does not open facet files:
+the first sector lookup opens its facet's files, and subsequent lookups reuse the files and cached data.
+Planes on the same facet share those sectors.
+
+`Map` and its sectors keep the world objects and region indexes. Their existing lookup methods obtain
+static sector data through `Service<MapDataCatalog>`; world clearing and script reload do not rebuild the
+catalog. Sector lookups run under the game's global lock. A file-loading failure logs a critical error
+and disables map use through `Globals.useMap`.
+
 ## Sphere's sector complexity (#1604)
 
 Our map sectors are 16×16 (`Map.sectorFactor = 4`), but Sphere's are 64×64 (`Map.SphereSectorSize`). Sphere counts how

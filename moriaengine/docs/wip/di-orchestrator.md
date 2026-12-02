@@ -176,9 +176,8 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 
 ## Tests
 
-- **Components** are tested directly: `ServiceGraphTests` (planning rules), `SettingsLoaderTests`,
-  `LoggerBootstrapTests`, `SharpConfigStoreTests` (file behaviour only), `LoggerServiceTests`,
-  `TileDataCatalogTests`, `MultiDataCatalogTests`, `CharDataCatalogTests`, `CompiledFunctionsServiceTests`, `LScriptFunctionsServiceTests`.
+- **Components** are tested directly, for example in `ServiceGraphTests` (planning rules),
+  `SettingsLoaderTests` (settings validation), and `MapDataCatalogTests` (lazy sector loading).
 - **`ServiceOrchestratorTests`** cover what only the host does: phase order, startup results,
   ownership, rollback on failure and disposal.
 - **`ScriptLoadingTests`** cover script loading: reuse of core services and settings, one load at a time,
@@ -188,12 +187,17 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 
 ## Migrated systems
 
-[`TileDataCatalog`](../../GameCore/UoData/TileDataCatalog.cs) owns land flags and item display records;
-[`MultiDataCatalog`](../../GameCore/UoData/MultiDataCatalog.cs) owns multi descriptions;
-[`CharDataCatalog`](../../GameCore/UoData/CharDataCatalog.cs) owns the Bodyconv.def body models. All take
-the same `UoDataConfiguration` and an injected logger. The shared configuration validates the paths;
-each catalog checks for its own files in `Init`. `Init` publishes each catalog only after loading and
-optional report writing succeed; `Dispose` removes its registration and releases the data.
+| Catalog | Owns |
+|---|---|
+| [`TileDataCatalog`](../../GameCore/UoData/TileDataCatalog.cs) | Land flags and item display records |
+| [`MultiDataCatalog`](../../GameCore/UoData/MultiDataCatalog.cs) | Multi descriptions |
+| [`CharDataCatalog`](../../GameCore/UoData/CharDataCatalog.cs) | Body models from `Bodyconv.def` |
+| [`MapDataCatalog`](../../GameCore/UoData/MapDataCatalog.cs) | Cached facet sectors and mapped map/statics files |
+
+Catalogs own their loading lifecycle. The tile, multi and body-model catalogs load their files in `Init`
+and publish themselves only after loading and optional report writing succeed. The map catalog publishes
+itself in `Init` and opens files on first sector access. `Dispose` removes each catalog's registration and
+releases its data and file mappings.
 Production `Main` captures the configuration from `Globals` and passes it to each `LegacyInit` call.
 The orchestrator instead reads the settings once and injects them into the catalogs it owns.
 

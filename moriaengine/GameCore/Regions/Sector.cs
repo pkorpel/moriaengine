@@ -21,6 +21,8 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine.Regions {
 	public partial class Map {
@@ -247,7 +249,7 @@ namespace SteamEngine.Regions {
 			#region Static stuff
 			private void LoadStatics() {
 				if (this.staticSector == null) {
-					this.staticSector = StaticSector.GetStaticSector(this.sx, this.sy, this.m);
+					this.staticSector = Service<MapDataCatalog>.I.GetStaticSector(this.sx, this.sy, this.m);
 				}
 			}
 
