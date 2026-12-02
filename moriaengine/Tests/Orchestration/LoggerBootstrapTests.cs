@@ -59,7 +59,7 @@ namespace SteamEngine.Tests.Orchestration {
 			// The validation probe can succeed, but opening the dated log file must fail, even across midnight.
 			for (int offset = -1; offset <= 1; offset++) {
 				string name = string.Format(CultureInfo.InvariantCulture,
-					"SteamEngine.Orchestration.{0:yyyy-MM-dd}.log", today.AddDays(offset));
+					"SteamEngine.DIExperiment.{0:yyyy-MM-dd}.log", today.AddDays(offset));
 				Directory.CreateDirectory(Path.Combine(folder.Path, name));
 			}
 			var store = new InMemoryConfigStore();

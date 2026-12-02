@@ -7,25 +7,20 @@ using SteamEngine.Orchestration;
 namespace SteamEngine.UoData {
 	/// <summary>Owns the read-only multi-model descriptions loaded from multi.idx and multi.mul.</summary>
 	public sealed class MultiDataCatalog : ICoreService, IDisposable {
-		private readonly MultiDataCatalogConfiguration settings;
+		private readonly UoDataConfiguration settings;
 		private readonly ILogger log;
 		private readonly Dictionary<int, MultiData> multiItems = new();
 		private bool initialized;
 		private bool disposed;
 
-		internal MultiDataCatalog(MultiDataCatalogConfiguration settings, ILogger log) {
+		internal MultiDataCatalog(UoDataConfiguration settings, ILogger log) {
 			this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
 			this.log = log ?? throw new ArgumentNullException(nameof(log));
 		}
 
 		/// <summary>Starts the catalog with the legacy configuration and returns it to the caller that owns shutdown.</summary>
-		internal static MultiDataCatalog LegacyInit() {
-			var catalog = new MultiDataCatalog(new MultiDataCatalogConfiguration {
-				MulPath = Globals.MulPath,
-				UseMultiItems = Globals.UseMultiItems,
-				WriteMulDocsFiles = Globals.WriteMulDocsFiles,
-				DocsPath = Globals.DocsPath
-			}, LoggerService.CreateLegacyFacade());
+		internal static MultiDataCatalog LegacyInit(UoDataConfiguration settings) {
+			var catalog = new MultiDataCatalog(settings, LoggerService.CreateLegacyFacade());
 			catalog.Init();
 			return catalog;
 		}

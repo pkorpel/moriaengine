@@ -2,7 +2,7 @@
 
 Starts the engine's core systems as small, self-contained services instead of static singletons wired up
 by hand. Production startup does not run the orchestrator yet: a migrated service is started by its static
-`LegacyInit()` from `Main`, and legacy callers reach it through `Service<T>`.
+`LegacyInit` from `Main`, and legacy callers reach it through `Service<T>`.
 
 ## Ideas
 
@@ -99,7 +99,7 @@ host.UnloadScripts();
 var data = Service<MultiDataCatalog>.I.GetByModel(model);
 ```
 
-A service registers itself in `Service<T>` at the end of `Init()` and unregisters in `Dispose()`. Reading
+The tile and multi catalogs register in `Service<T>` after loading and unregister in `Dispose()`. Reading
 `Service<T>.Instance` (or `.I`) while nothing is registered throws `SEBugException`: it is a composition
 bug. `Service<T>` is transitional; code built inside the orchestrator takes its dependencies through its
 constructor instead.

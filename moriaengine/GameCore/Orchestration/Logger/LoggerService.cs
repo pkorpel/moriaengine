@@ -46,7 +46,7 @@ namespace SteamEngine.Orchestration {
 					// The experimental filename cannot collide with the legacy CoreLogger in the same process.
 					string directory = Directory.CreateDirectory(Settings.LogPath).FullName;
 					FilePath = Path.Combine(directory, string.Format(CultureInfo.InvariantCulture,
-						"SteamEngine.Orchestration.{0:yyyy-MM-dd}.log", DateTime.Today));
+						"SteamEngine.DIExperiment.{0:yyyy-MM-dd}.log", DateTime.Today));
 					logFile = File.AppendText(FilePath);
 				}
 				initialized = true;

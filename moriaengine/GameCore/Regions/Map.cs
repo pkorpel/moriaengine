@@ -24,6 +24,8 @@ using SteamEngine.Common;
 using SteamEngine.Communication.TCP;
 using SteamEngine.CompiledScripts;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine.Regions {
 
@@ -858,7 +860,7 @@ namespace SteamEngine.Regions {
 
 		public static MapTileType GetMapTileType(int id) {
 			MapTileType type = MapTileType.Other;
-			if ((TileData.GetTileFlags(id) & TileFlag.Wet) == TileFlag.Wet) {
+			if ((Service<TileDataCatalog>.I.GetTileFlags(id) & TileFlag.Wet) == TileFlag.Wet) {
 				type = MapTileType.Water;
 			} else if (t_dirt.IsTypeOfMapTile(id)) {
 				type = MapTileType.Dirt;
@@ -877,7 +879,7 @@ namespace SteamEngine.Regions {
 		*/
 		public bool IsMapTileWater(int x, int y) {
 			int id = this.GetTileId(x, y);
-			return (TileData.GetTileFlags(id) & TileFlag.Wet) == TileFlag.Wet;
+			return (Service<TileDataCatalog>.I.GetTileFlags(id) & TileFlag.Wet) == TileFlag.Wet;
 		}
 		/**
 			Returns true if the map tile at the specified specified coordinates is dirt.

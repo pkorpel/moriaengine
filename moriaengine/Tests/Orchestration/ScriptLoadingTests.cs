@@ -40,6 +40,7 @@ namespace SteamEngine.Tests.Orchestration {
 
 			var second = Loaded(host.LoadScripts<Root<ScriptConsumer<int>>>(Scripts, allCandidates: false));
 			Assert.NotSame(first.First, second.Service);
+			Assert.Same(core.First, second.Service.Core);
 			trace.Events.Clear();
 			host.Dispose();
 			Assert.Equal(new[] { "script.consumer.dispose", "script.helper.dispose", "dependency.dispose" }, trace.Events);

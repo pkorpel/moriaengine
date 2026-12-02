@@ -17,13 +17,14 @@ namespace SteamEngine.Tests.UoData {
 			this.output = output;
 		}
 
-		/// <summary>Validation identifies both files needed to load enabled multi data.</summary>
+		/// <summary>Starting the multi catalog identifies both files needed to load enabled multi data.</summary>
 		[Fact]
-		public void MissingMultiFilesFailValidationWithTheirPaths() {
+		public void MissingMultiFilesFailInitializationWithTheirPaths() {
 			using var folder = new TempDirectory();
-			var settings = new MultiDataCatalogConfiguration { MulPath = folder.Path };
+			using var catalog = new MultiDataCatalog(
+				new UoDataConfiguration { MulPath = folder.Path }, new RecordingLogger());
 
-			var error = Assert.Throws<SEException>(settings.Validate);
+			var error = Assert.Throws<SEException>(catalog.Init);
 			Assert.Contains(Path.Combine(folder.Path, "multi.idx"), error.Message);
 			Assert.Contains(Path.Combine(folder.Path, "multi.mul"), error.Message);
 		}
@@ -31,9 +32,8 @@ namespace SteamEngine.Tests.UoData {
 		/// <summary>The catalog reads real multi data and rejects use after disposal.</summary>
 		[Fact]
 		public void LoadsRealMultiDataAndClearsItOnDispose() {
-			string root = FindRepositoryRoot();
-			string mulPath = Path.Combine(root, "uo-files");
-			var settings = new MultiDataCatalogConfiguration { MulPath = mulPath };
+			string mulPath = ClientDataFiles.FindMulPath();
+			var settings = new UoDataConfiguration { MulPath = mulPath };
 			var logger = new RecordingLogger();
 			using var service = new MultiDataCatalog(settings, logger);
 
@@ -51,13 +51,14 @@ namespace SteamEngine.Tests.UoData {
 			Assert.NotNull(loaded.Data);
 			Assert.True(loaded.Data.Count > 0);
 			int model = loaded.Model;
-			Assert.Same(loaded.Data, service.GetByModel(model));
+			Assert.Same(loaded.Data, Service<MultiDataCatalog>.I.GetByModel(model));
 
 			Assert.Contains(logger.Entries, entry =>
 				entry.Message?.ToString().StartsWith("Num of multiItem slots: ", StringComparison.Ordinal) == true);
 
 			service.Dispose();
 			Assert.Throws<ObjectDisposedException>(() => service.GetByModel(model));
+			Assert.Throws<SEBugException>(() => Service<MultiDataCatalog>.I.GetByModel(model));
 		}
 
 		/// <summary>A truncated multi file fails loading rather than returning partial data.</summary>
@@ -71,18 +72,9 @@ namespace SteamEngine.Tests.UoData {
 			}
 			File.WriteAllBytes(Path.Combine(folder.Path, "multi.mul"), Array.Empty<byte>());
 			using var catalog = new MultiDataCatalog(
-				new MultiDataCatalogConfiguration { MulPath = folder.Path }, new RecordingLogger());
+				new UoDataConfiguration { MulPath = folder.Path }, new RecordingLogger());
 
 			Assert.Throws<EndOfStreamException>(catalog.Init);
-		}
-
-		private static string FindRepositoryRoot() {
-			for (var directory = new DirectoryInfo(AppContext.BaseDirectory); directory != null; directory = directory.Parent) {
-				if (File.Exists(Path.Combine(directory.FullName, "uo-files", "multi.idx"))) {
-					return directory.FullName;
-				}
-			}
-			throw new DirectoryNotFoundException("Could not locate the repository's uo-files directory.");
 		}
 
 		private void Print(RecordingLogger logger) {

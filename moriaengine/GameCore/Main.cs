@@ -47,6 +47,7 @@ namespace SteamEngine {
 		internal static readonly object globalLock = new object();
 
 		private static readonly CancellationTokenSource exitTokenSource = new CancellationTokenSource();
+		private static TileDataCatalog tileDataCatalog;
 		private static MultiDataCatalog multiDataCatalog;
 
 		public static CancellationToken ExitToken {
@@ -177,9 +178,10 @@ namespace SteamEngine {
 
 				//if (!Globals.fastStartUp) {
 				using (StopWatch.StartAndDisplay("Loading .idx and .mul files from " + LogStr.File(Globals.MulPath) + "...")) {
-					TileData.Init();
+					var uoDataSettings = UoDataConfiguration.FromGlobals();
+					tileDataCatalog = TileDataCatalog.LegacyInit(uoDataSettings);
 					SoundMul.Init();
-					multiDataCatalog = MultiDataCatalog.LegacyInit();
+					multiDataCatalog = MultiDataCatalog.LegacyInit(uoDataSettings);
 				}
 				ScriptLoader.Load();
 
@@ -464,10 +466,15 @@ namespace SteamEngine {
 				Logger.WriteDebug("triggering @shutdown");
 				Globals.Instance.TryTrigger(TriggerKey.shutdown, new ScriptArgs(true));
 			}
-			Timer.Clear();
-			RunLevelManager.SetDead();
-			multiDataCatalog?.Dispose();
-			multiDataCatalog = null;
+			// Finish any active game callback and invalidate queued timers before releasing client data.
+			lock (globalLock) {
+				Timer.Clear();
+				RunLevelManager.SetDead();
+				multiDataCatalog?.Dispose();
+				multiDataCatalog = null;
+				tileDataCatalog?.Dispose();
+				tileDataCatalog = null;
+			}
 		}
 	}
 }

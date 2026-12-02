@@ -2,10 +2,11 @@
 
 This page maps GameCore's systems onto the DI orchestrator and plans the order in which they move. It is a
 plan. How the orchestrator itself works is in [di-orchestrator.md](di-orchestrator.md). Production startup
-doesn't use the orchestrator yet, and `UoData/MultiDataCatalog` is the only migrated system. The umbrella
-issue is #1594.
+doesn't use the orchestrator yet. The migrated systems are `UoData/TileDataCatalog` and
+`UoData/MultiDataCatalog`. The umbrella issue is #1594.
 
-The catalog and lifecycle traces below describe GameCore at `3f080d7c`. Paths are relative to `moriaengine/`;
+The catalog and lifecycle traces use GameCore at `3f080d7c` as a baseline. The UO client-data row
+describes the current catalog ownership. Paths are relative to `moriaengine/`;
 starting references are the [architecture overview](../current/01-overview/architecture-overview.md),
 [scripting pipeline](../current/02-engine-core/scripting-pipeline.md), and
 [persistence notes](../current/02-engine-core/persistence-and-saving.md).
@@ -19,7 +20,7 @@ Read the owner column as **contains the live state**, not merely **calls into it
 | **1. Host, execution gate and game clock** - [`MainClass`](../../GameCore/Main.cs), [`RunLevelManager`](../../GameCore/RunLevel.cs), `Globals.PauseServerTime` | `MainClass` owns the process lock and exit token; run-level flags and the pausable game clock are static. Boot, save, reload and shutdown change them. `Globals.Src` is ambient execution context, not a process configuration setting. | Packet handling, timers and commands need serialized access, a clock or a run-state check, not the whole host. Keep process cancellation distinct from stopping one world. |
 | **2. Boot configuration and diagnostics** - [`Globals.LoadIni`](../../GameCore/Globals.cs), `CoreLogger.Init`, prototype [`GameConfiguration`](../../GameCore/Configuration/GameConfiguration.cs) | INI values, derived values such as `SquaredReachRange`, and the world tag holder currently meet in `Globals`. `instance = new Globals()` reads the INI; `Globals.Init()` is empty. `ClearAll()` constructs another `Globals` and reads it again. `perfCountersApplied` guards a process setting against being reapplied. | Boot and individual consumers need typed, local options. Persistence needs the *world's* global tags. File logging needs log options, not a world. Separate these before changing when settings take effect. |
 | **3. Section-file reader** - [`PropsFileParser.Load`](../../GameCore/PropsFileParser.cs), `PropsSection`, `TriggerSection`, `PropsLine` | Line number, current section and current trigger belong to one lazy enumeration over the caller's stream. No persistent registry or `Init`. Sections are mutable: consumers pop lines. | `ScriptLoader.LoadFile`/`ReloadSections`, `WorldSaver.InvokeLoad`, and the offline converter supply their own `StartsAsScript` policy. Expose parsing, not interpretation or save loading. Preserve line numbers, duplicate properties, trigger text and diagnostics. This is **not** the INI reader. |
-| **4. UO client data** - [`TileData.Init`](../../GameCore/TileData.cs), `ItemDispidInfo` in `DispidInfo.cs`, [`MultiDataCatalog.LegacyInit`](../../GameCore/UoData/MultiDataCatalog.cs), `SoundMul`, `CharData`, `Regions/StaticSector.cs` | Boot fills land flags and item display records; `MultiDataCatalog` owns multi descriptions per instance. These are not rebuilt by `MainClass.LoadAll`. Static sector data and facet readers are cached on demand. `SoundMul.Init` optionally writes a report; it isn't a live sound registry. | Def finalization, movement, LOS and map placement need read-only lookups. `TileData.GenerateMissingDefs` and `CharData.GenerateMissingDefs` need **both** client data and loaded script defs: keep generation a later operation, not a reader constructor. The converter also calls `TileData.Init`. |
+| **4. UO client data** - [`TileDataCatalog`](../../GameCore/UoData/TileDataCatalog.cs), [`MultiDataCatalog`](../../GameCore/UoData/MultiDataCatalog.cs), `SoundMul`, `CharData`, `Regions/StaticSector.cs` | `TileDataCatalog` owns the land flags and item display records; `MultiDataCatalog` owns multi descriptions. `Main` starts and disposes both; `MainClass.LoadAll` does not rebuild them. Static sector data and facet readers are cached on demand. `SoundMul.Init` optionally writes a report; it isn't a live sound registry. | Def finalization, movement, LOS and map placement need read-only lookups. `TileData.GenerateMissingDefs` and `CharData.GenerateMissingDefs` need **both** client data and loaded script defs, so they run later. The converter starts its own tile catalog and uses the `ItemDispidInfo` compatibility lookup. |
 | **5. Scripts and content** - [`CompilerInvoker`](../../GameCore/CompiledScripts/CompilerInvoker.cs), [`ClassManager`](../../GameCore/CompiledScripts/ClassManager.cs), [`ScriptLoader`](../../GameCore/ScriptLoader.cs) | Owns logically one generation: assembly/file tracker, type and factory tables, functions (`ScriptHolder`), named content (`AbstractScript`), thing model and plugin type indexes, constants, skills, trigger groups, gump defs and localization contributions. Bootstraps, generated classes and file sections populate different indexes; `ForgetAll` fans out to their individual cleanup methods. | Commands, entities, packets and persistence need narrow capabilities: e.g. find a function, construct a saved type, resolve a def, run a trigger. `PluginDef` is content; a plugin attached to a `PluginHolder` is live state. A dialog definition is content; an open gump belongs to a connection. LScript parsing/evaluation is an implementation used by several of these, not another top-level lifetime. |
 | **6. World objects and global state** - [`Thing`](../../GameCore/Thing.cs), `UIDArray`, `TagHolder`, `PluginHolder`, `Globals.Instance` | `Thing.things` owns the UID index. Normal creation registers the object; loading restores saved identities. Instances own their def reference, containment, tags and plugins. Global tags also persist. `Thing.ClearAll()` invalidates UIDs and clears the index; `MainClass.ClearWorld()` replaces the global holder and clears view/command caches. | Save coordinators, commands, maps and packets need UID lookup/enumeration; creation needs defs. Sectors and connections reference things; neither should own the UID table. Keep input/source context and last-created references out of a future process singleton. |
 | **7. Accounts and character ownership** - [`AbstractAccount`](../../GameCore/AbstractAccount.cs), `AccountSaveCoordinator` | A case-insensitive static name table is filled by account construction during login or load and emptied by `ClearAll`. Accounts own character slots; a live account and its `GameState` can point at each other. Account creation during login invokes the script function `f_createGameAccount`. | Login needs authenticate/create; save needs enumeration and `$name` resolution; character selection needs slot lookup. The account store is **world**, not socket or process, lifetime. |
@@ -57,7 +58,7 @@ service; the planner rejects it. The catalog's systems split like this:
 
 | Group | Lifetime | Candidates |
 |---|---|---|
-| UO data | core | `TileData` with `ItemDispidInfo` (one service: they share the item array), `CharData` body defs, map and statics readers. Multi data is done. `SoundMul` writes a report and holds nothing, so it is a startup step, not a service. |
+| UO data | core | `TileDataCatalog` and `MultiDataCatalog`; candidates are `CharData` body defs, map and statics readers. `SoundMul` writes a report and holds nothing, so it is a startup step, not a service. |
 | Host and process | core | The run level and `globalLock` (the execution gate), the game clock, the timer worker (scheduling, not timer entries), the aux pipe link, the game listener (transport only). |
 | Script compiling | core | `CompilerInvoker`: produces the assembly that `DiscoverScripts` scans. |
 | Registries | core lookup, script contents | Functions, defs, constants, trigger groups, skills, codecs, deep-copy implementors, loc strings: today's `ForgetAll` list. See [Registries](#registries-lessons-from-the-steam-function-spike). |
@@ -72,10 +73,12 @@ those steps explicit. Don't start threads in constructors, and don't do I/O in t
 
 Each step is its own issue and PR. A migrated system owns its data and exposes instance lookups.
 While callers are not constructor-injected, they use `Service<T>.Instance` (or `.I`); the service
-publishes itself after successful `Init` and removes itself in `Dispose`. A static `LegacyInit` on
-the service supplies `Globals` settings until `Main` uses the orchestrator.
+publishes itself after successful `Init` and removes itself in `Dispose`. `Main` reads
+`UoDataConfiguration` from `Globals` once and passes it to both catalogs' `LegacyInit` methods until
+it uses the orchestrator.
 
-1. **The other UO data registries**, one per PR: tiledata with dispid, then chardata, then the map readers.
+1. **The UO data registries**: the tile/dispid and multi catalogs are services; the next candidates are
+   chardata and then the map readers.
    `TileData.GenerateMissingDefs` and `CharData.GenerateMissingDefs` need loaded defs, so they stay later
    steps, not part of a reader's `Init`.
 2. **The orchestrator in `Main`.** `Init` starts the orchestrator where it now calls the migrated systems'

@@ -18,6 +18,8 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine {
 	public interface IMovementSettings {
@@ -101,7 +103,7 @@ namespace SteamEngine.Regions {
 			int lowZ = 0, avgZ = 0, topZ = 0;
 
 			this.GetAverageZ(x, y, ref lowZ, ref avgZ, ref topZ);
-			TileFlag landFlags = TileData.GetTileFlags(tileId & 0x3FFF);
+			TileFlag landFlags = Service<TileDataCatalog>.I.GetTileFlags(tileId & 0x3FFF);
 
 			if (((landFlags & TileFlag.Impassable) != 0) && (avgZ > z) && ((z + height) > lowZ)) {
 				return false;
@@ -402,7 +404,7 @@ namespace SteamEngine.Regions {
 
 			int landTile = this.GetTileId(x, y);
 			int landZ = 0, landCenter = 0, landTop = 0;
-			TileFlag tileFlags = TileData.GetTileFlags(landTile);
+			TileFlag tileFlags = Service<TileDataCatalog>.I.GetTileFlags(landTile);
 
 			bool canSwim = settings.CanSwim;
 			bool canFly = settings.CanFly;
@@ -583,7 +585,7 @@ namespace SteamEngine.Regions {
 
 			int landTile = this.GetTileId(xCheck, yCheck);
 			int landZ = 0, landCenter = 0, landTop = 0;
-			TileFlag tileFlags = TileData.GetTileFlags(landTile);
+			TileFlag tileFlags = Service<TileDataCatalog>.I.GetTileFlags(landTile);
 
 			bool canSwim = settings.CanSwim;
 			bool canFly = settings.CanFly;

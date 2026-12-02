@@ -15,13 +15,12 @@
 	Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
-using System.Collections.Generic;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine {
 	public class ItemDispidInfo {
-		private static List<ItemDispidInfo> array = new List<ItemDispidInfo>();
-
 		private readonly int id;
 
 		private readonly TileFlag flags;
@@ -136,7 +135,9 @@ namespace SteamEngine {
 			}
 		}
 
-		internal ItemDispidInfo(TileFlag flags, byte weight, byte quality, int unknown, byte minItemsToDisplayThisArt, byte quantity, int animID, byte unknown2, byte hue, int unknown3, byte height, string name) {
+		/// <summary>Creates the metadata for one item-model slot in the tiledata file.</summary>
+		internal ItemDispidInfo(int id, TileFlag flags, byte weight, byte quality, int unknown, byte minItemsToDisplayThisArt, byte quantity, int animID, byte unknown2, byte hue, int unknown3, byte height, string name) {
+			this.id = id;
 			this.flags = flags;
 			this.weight = weight;
 			this.quality = quality;
@@ -158,8 +159,6 @@ namespace SteamEngine {
 			this.singularName = string.Intern(this.singularName);
 			this.pluralName = string.Intern(this.pluralName);
 
-			this.id = array.Count;
-			array.Add(this);
 			this.isEmpty = ((flags == 0 || flags == TileFlag.Unknown2) && (weight == 1 || weight == 0 || weight == 255) &&
 						quality == 0 && unknown == 0 && minItemsToDisplayThisArt == 0 && quantity == 0 && animID == 0 &&
 						unknown2 == 0 && hue == 0 && unknown3 == 0 && name.Length == 0);
@@ -182,19 +181,9 @@ namespace SteamEngine {
 			throw new SEException("ItemDispidInfo cannot return a hash code.");
 		}
 
-		public static int Count {
-			get {
-				return array.Count;
-			}
-		}
+		public static int Count => Service<TileDataCatalog>.I.ItemCount;
 
-		public static ItemDispidInfo GetByModel(int num)
-		{
-			if (num >= 0 && num < array.Count) {
-				return array[num];
-			}
-			return null;
-		}
+		public static ItemDispidInfo GetByModel(int num) => Service<TileDataCatalog>.I.GetItemInfo(num);
 
 		internal static bool ParseName(string name, out string singular, out string plural) {
 			int percentPos = name.IndexOf("%");

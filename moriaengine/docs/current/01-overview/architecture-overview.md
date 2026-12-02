@@ -96,17 +96,3 @@ All generated code comes from Roslyn source generators that run inside step 2's 
 Once script compilation succeeds, GameCore loads the actual game world
 (regions, accounts, saved items/characters from the most recent `saves/<date>/<time>/`
 snapshot) and starts listening for connections.
-
-## Multi-model data
-
-`GameCore/UoData/MultiDataCatalog` owns the descriptions read from `multi.idx` and `multi.mul`.
-Each populated index slot maps to model `slot + 0x4000`; only components with positive flags are
-retained. A [`MultiData`](../../GameCore/UoData/MultiData.cs) is one model's component list,
-used by item defs and map placement. A `MultiItem` is the live game item, not the description.
-
-Production `Main` owns and disposes the catalog returned by `MultiDataCatalog.LegacyInit`,
-which reads settings from `Globals`. The DI prototype can instead construct it
-with typed settings and an injected logger. Successful `Init` publishes it through
-`Service<MultiDataCatalog>.Instance` (alias `.I`); `Dispose` removes that instance.
-An absent or duplicate registration throws `SEBugException`, a fatal composition error.
-Transitional callers use the locator; new service consumers should use constructor injection.

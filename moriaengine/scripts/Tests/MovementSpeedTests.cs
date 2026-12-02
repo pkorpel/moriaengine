@@ -17,7 +17,9 @@
 
 using System;
 using System.Globalization;
+using SteamEngine.Orchestration;
 using SteamEngine.Regions;
+using SteamEngine.UoData;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -51,7 +53,7 @@ namespace SteamEngine.CompiledScripts {
 							continue;
 						}
 						int tileId = map.GetTileId(x, y);
-						if (TileData.HasFlag(TileData.GetTileFlags(tileId), TileFlag.Impassable)) {
+						if (TileData.HasFlag(Service<TileDataCatalog>.I.GetTileFlags(tileId), TileFlag.Impassable)) {
 							continue;
 						}
 						bool anyStaticNearby = false;

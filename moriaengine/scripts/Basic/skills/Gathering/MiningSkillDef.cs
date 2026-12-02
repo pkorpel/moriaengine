@@ -17,6 +17,8 @@
 
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -110,7 +112,7 @@ namespace SteamEngine.CompiledScripts {
 				return true;
 			}
 			int landTile = self.GetMap().GetTileId(targetted.X, targetted.Y);
-			return TileData.HasFlag(TileData.GetTileFlags(landTile), TileFlag.Impassable);
+			return TileData.HasFlag(Service<TileDataCatalog>.I.GetTileFlags(landTile), TileFlag.Impassable);
 		}
 
 		protected override void On_Success(SkillSequenceArgs skillSeqArgs) {

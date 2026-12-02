@@ -178,7 +178,7 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 
 - **Components** are tested directly: `ServiceGraphTests` (planning rules), `SettingsLoaderTests`,
   `LoggerBootstrapTests`, `SharpConfigStoreTests` (file behaviour only), `LoggerServiceTests`,
-  `MultiDataCatalogTests`, `CompiledFunctionsServiceTests`, `LScriptFunctionsServiceTests`.
+  `TileDataCatalogTests`, `MultiDataCatalogTests`, `CompiledFunctionsServiceTests`, `LScriptFunctionsServiceTests`.
 - **`ServiceOrchestratorTests`** cover what only the host does: phase order, startup results,
   ownership, rollback on failure and disposal.
 - **`ScriptLoadingTests`** cover script loading: reuse of core services and settings, one load at a time,
@@ -188,14 +188,17 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 
 ## Migrated systems
 
-[`UoData/MultiDataCatalog`](../../GameCore/UoData/MultiDataCatalog.cs) owns the multi descriptions,
-the file reader, typed settings and an injected logger. `Init` publishes the catalog through
-`Service<MultiDataCatalog>` only after loading and optional report writing succeed; `Dispose` removes
-its registration and releases its descriptions. Production `Main` owns the catalog returned by
-`LegacyInit`, which supplies the current `Globals` configuration. The orchestrator instead constructs
-and owns it like any other core service.
+[`TileDataCatalog`](../../GameCore/UoData/TileDataCatalog.cs) owns land flags and item display records;
+[`MultiDataCatalog`](../../GameCore/UoData/MultiDataCatalog.cs) owns multi descriptions. Both take
+the same `UoDataConfiguration` and an injected logger. The shared configuration validates the paths;
+each catalog checks for its own files in `Init`. `Init` publishes each catalog only after loading and
+optional report writing succeed; `Dispose` removes its registration and releases the data.
+Production `Main` captures the configuration from `Globals` and passes it to both `LegacyInit` calls.
+The orchestrator instead reads the settings once and injects them into the catalogs it owns.
 
-Transitional callers use `Service<MultiDataCatalog>.Instance` or `.I` for instance lookups. An unpopulated
-locator or a second active registration throws `SEBugException` (a fatal composition error).
+Transitional callers use `Service<T>.Instance` or `.I` for instance lookups. Terrain flag queries call
+`Service<TileDataCatalog>.I.GetTileFlags` directly; `ItemDispidInfo` retains its compatibility API.
+An unpopulated locator or a second active
+registration throws `SEBugException` (a fatal composition error).
 Only the registered owner can remove its entry. New service consumers should use constructor injection
 instead of the locator.

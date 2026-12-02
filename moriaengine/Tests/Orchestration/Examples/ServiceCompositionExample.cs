@@ -63,8 +63,8 @@ namespace SteamEngine.Tests.Orchestration.Examples {
 			using var folder = new TempDirectory();
 			string path = Path.Combine(folder.Path, "steamengine.ini");
 			string logs = Path.Combine(folder.Path, "logs");
-			// This represents an operator's configuration; the disabled catalog needs no UO files.
-			File.WriteAllText(path, $"[files]\nLogPath={logs}\nUseMultiItems=false\n"
+			// Tile data is required; this INI disables the optional multi catalog.
+			File.WriteAllText(path, $"[files]\nLogPath={logs}\nMulPath={ClientDataFiles.FindMulPath()}\nUseMultiItems=false\n"
 				+ "[example]\nEntryCount=5\nStartupMessage=Demonstrator started.\n");
 			var candidates = ServiceOrchestrator.DiscoverCore(
 				typeof(LoggerService).Assembly, typeof(ExampleConsumer).Assembly);
@@ -81,9 +81,10 @@ namespace SteamEngine.Tests.Orchestration.Examples {
 			});
 			Assert.True(usedRoot);
 
-			// The owned log proves services really initialized, including the catalog outside the root's closure.
+			// The owned log proves services really initialized, including the catalogs outside the root's closure.
 			string log = File.ReadAllText(Assert.Single(Directory.GetFiles(logs)));
 			Assert.Contains("Ignoring multi.mul", log);
+			Assert.Contains("Finished loading tiledata.mul", log);
 			int catalog = log.IndexOf("Example catalog: 5 entries.", StringComparison.Ordinal);
 			int consumer = log.IndexOf("Demonstrator started. Catalog has 5 entries.", StringComparison.Ordinal);
 			int report = log.IndexOf("ExampleConsumer is ready; reporting 5 entries.", StringComparison.Ordinal);
