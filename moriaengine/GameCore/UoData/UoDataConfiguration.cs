@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using SteamEngine.Common;
 using SteamEngine.Orchestration;
 
@@ -23,6 +24,12 @@ namespace SteamEngine.UoData {
 		[Description("Path to the docs (Used when writing out some information from MUL files, like map tile info)")]
 		public string DocsPath { get; init; } = "./docs/";
 
+		[Description("Whether to generate missing scripts based on tiledata.")]
+		public bool GenerateMissingDefs { get; init; }
+
+		[Description("Path to the scripts folder")]
+		public string ScriptsPath { get; init; } = Path.GetFullPath("./scripts/");
+
 		/// <summary>Captures the legacy INI values used by the UO data catalogs.</summary>
 		public static UoDataConfiguration FromGlobals() => new() {
 			MulPath = Globals.MulPath,
@@ -30,7 +37,9 @@ namespace SteamEngine.UoData {
 			UseMultiItems = Globals.UseMultiItems,
 			WriteMulDocsFiles = Globals.WriteMulDocsFiles,
 			ReadBodyDefs = Globals.ReadBodyDefs,
-			DocsPath = Globals.DocsPath
+			DocsPath = Globals.DocsPath,
+			GenerateMissingDefs = Globals.GenerateMissingDefs,
+			ScriptsPath = Globals.ScriptsPath
 		};
 
 		/// <summary>Checks the shared paths; each catalog checks its input files when loading.</summary>

@@ -63,7 +63,7 @@ namespace SteamEngine.UoData {
 				return;
 			}
 
-			string chardefsPath = Tools.CombineMultiplePaths(Globals.ScriptsPath, "defaults", "chardefs");
+			string chardefsPath = Tools.CombineMultiplePaths(settings.ScriptsPath, "defaults", "chardefs");
 			Tools.EnsureDirectory(chardefsPath, true);
 			Console.WriteLine("Checking " + LogStr.File("Bodyconv.def") + " to find character models for which we lack chardefs.");
 			int numWritten = 0;

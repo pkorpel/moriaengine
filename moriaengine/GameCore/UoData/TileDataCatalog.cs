@@ -78,15 +78,15 @@ namespace SteamEngine.UoData {
 		/// <summary>Writes optional stub item defs for catalog entries without a loaded script def.</summary>
 		public void GenerateMissingDefs() {
 			EnsureInitialized();
-			if (Globals.GenerateMissingDefs) {
-				string itemdefsPath = Tools.CombineMultiplePaths(Globals.ScriptsPath, "defaults", "itemdefs");
+			if (settings.GenerateMissingDefs) {
+				string itemdefsPath = Tools.CombineMultiplePaths(settings.ScriptsPath, "defaults", "itemdefs");
 				Tools.EnsureDirectory(itemdefsPath, true);
 
 				StreamWriter scr = File.AppendText(Path.Combine(itemdefsPath, "newItemDefsFromMuls.def"));
 				StreamWriter nonexistant = null;
 				string filepath = null;
 				if (settings.WriteMulDocsFiles) {
-					filepath = Globals.GetMulDocPathFor("Free (unused) itemID numbers.txt");
+					filepath = GetMulDocPathFor("Free (unused) itemID numbers.txt");
 					nonexistant = File.CreateText(filepath);
 				}
 				int numWritten = 0;
@@ -191,7 +191,7 @@ namespace SteamEngine.UoData {
 
 		/// <summary>Writes item display metadata and flag groupings from this catalog.</summary>
 		private void DumpInfoFromTileData() {
-			string tiledataDocPath = Globals.GetMulDocPathFor("tiledata");
+			string tiledataDocPath = GetMulDocPathFor("tiledata");
 			Tools.EnsureDirectory(tiledataDocPath, true);
 
 			StreamWriter scr = new StreamWriter(Path.Combine(tiledataDocPath, "item dispids.txt"));
@@ -248,6 +248,12 @@ namespace SteamEngine.UoData {
 				sw[flagNum].Close();
 			}
 			scr.Close();
+		}
+
+		private string GetMulDocPathFor(string filename) {
+			string directory = Path.Combine(settings.DocsPath, "defaults");
+			Tools.EnsureDirectory(directory, true);
+			return Path.Combine(directory, filename);
 		}
 
 		private void EnsureInitialized() {
