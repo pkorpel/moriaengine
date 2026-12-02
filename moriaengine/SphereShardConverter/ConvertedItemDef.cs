@@ -22,6 +22,8 @@ using System.Text;
 using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine.Converter {
 	public class ConvertedItemDef : ConvertedThingDef {
@@ -851,7 +853,7 @@ namespace SteamEngine.Converter {
 
 			if (this.isEquippable && !this.layerSet && !this.neverWorn) {
 				int model = this.Model;
-				ItemDispidInfo info = ItemDispidInfo.GetByModel(model);
+				ItemDispidInfo info = Service<TileDataCatalog>.I.GetItemInfo(model);
 				if (info != null) {
 					this.layer = info.Quality.ToString();
 					this.Set("layer", this.layer, "Set by Converter");
