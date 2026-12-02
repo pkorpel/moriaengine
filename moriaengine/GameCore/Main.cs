@@ -27,6 +27,7 @@ using SteamEngine.LScript;
 using SteamEngine.Networking;
 using SteamEngine.Persistence;
 using SteamEngine.Regions;
+using SteamEngine.UoData;
 using Timer = SteamEngine.Timers.Timer;
 
 namespace SteamEngine {
@@ -46,6 +47,7 @@ namespace SteamEngine {
 		internal static readonly object globalLock = new object();
 
 		private static readonly CancellationTokenSource exitTokenSource = new CancellationTokenSource();
+		private static MultiDataCatalog multiDataCatalog;
 
 		public static CancellationToken ExitToken {
 			get { return exitTokenSource.Token; }
@@ -177,7 +179,7 @@ namespace SteamEngine {
 				using (StopWatch.StartAndDisplay("Loading .idx and .mul files from " + LogStr.File(Globals.MulPath) + "...")) {
 					TileData.Init();
 					SoundMul.Init();
-					MultiData.Init();
+					multiDataCatalog = MultiDataCatalog.LegacyInit();
 				}
 				ScriptLoader.Load();
 
@@ -464,6 +466,8 @@ namespace SteamEngine {
 			}
 			Timer.Clear();
 			RunLevelManager.SetDead();
+			multiDataCatalog?.Dispose();
+			multiDataCatalog = null;
 		}
 	}
 }

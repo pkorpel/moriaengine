@@ -1,10 +1,11 @@
 using System.ComponentModel;
 using System.IO;
 using SteamEngine.Common;
+using SteamEngine.DIExperiment;
 
-namespace SteamEngine.DIExperiment {
+namespace SteamEngine.UoData {
 	[IniSection("files")]
-	internal sealed record MultiDataConfiguration : ICoreSettings {
+	internal sealed record MultiDataCatalogConfiguration : ICoreSettings {
 		[Description("Path to the mul files")]
 		public string MulPath { get; init; } = "../uo-files";
 

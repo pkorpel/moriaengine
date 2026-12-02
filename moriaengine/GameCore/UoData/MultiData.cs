@@ -19,8 +19,6 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
-using System.IO;
-using SteamEngine.DIExperiment;
 using SteamEngine.Common;
 using SteamEngine.Regions;
 
@@ -145,18 +143,10 @@ namespace SteamEngine {
 	}
 
 	public class MultiData {
-		static Dictionary<int, MultiData> multiItems = new Dictionary<int, MultiData>();
-
 		private readonly List<MultiComponentDescription> parts;
 
-		public MultiData(int numI) {
-			this.parts = new List<MultiComponentDescription>(numI);
-		}
-
-		public static MultiData GetByModel(int id) {
-			MultiData retVal;
-			multiItems.TryGetValue(id, out retVal);
-			return retVal;
+		internal MultiData(List<MultiComponentDescription> parts) {
+			this.parts = parts;
 		}
 
 		internal MultiItemComponent[] Create(ushort x, ushort y, sbyte z, Map map) {
@@ -175,86 +165,6 @@ namespace SteamEngine {
 		}
 
 		public int Count => this.parts.Count;
-
-		public static void Init() =>
-			Init(Globals.MulPath, Globals.UseMultiItems, Globals.WriteMulDocsFiles, Globals.DocsPath, LoggerService.CreateLegacyFacade());
-
-		/// <summary>Loads the catalog from multi.mul and multi.idx. Missing files and read failures throw.</summary>
-		internal static void Init(string mulPath, bool useMultiItems, bool writeMulDocsFiles, string docsPath, ILogger logger) {
-			// Clear old data even when the new configuration disables multis.
-			multiItems.Clear();
-			if (!useMultiItems) {
-				logger.WriteWarning("Ignoring multi.mul");
-				return;
-			}
-			logger.WriteLine("Loading " + LogStr.File("Multi.mul") + " - multi items info.");
-
-			string mulFileP = Path.Combine(mulPath, "multi.mul");
-			string idxFileP = Path.Combine(mulPath, "multi.idx");
-			if (!File.Exists(mulFileP) || !File.Exists(idxFileP)) {
-				throw new SEException($"Unable to locate '{idxFileP}' or '{mulFileP}'.");
-			}
-
-			int slots = 0, items = 0;
-			using (BinaryReader idxbr = new BinaryReader(File.OpenRead(idxFileP)))
-			using (BinaryReader mulbr = new BinaryReader(File.OpenRead(mulFileP))) {
-				Stream idx = idxbr.BaseStream;
-				// Each 12-byte index record identifies a model slot and its component data.
-				for (; idx.Position < idx.Length; slots++) {
-					int pos = idxbr.ReadInt32();
-					int length = idxbr.ReadInt32();
-					idxbr.ReadInt32(); //extra
-					if (pos == -1) {
-						continue;
-					}
-
-					mulbr.BaseStream.Seek(pos, SeekOrigin.Begin);
-					MultiData listOfItems = new MultiData(length / 12);
-					for (int i = 0; i < length / 12; i++) {
-						ushort id = mulbr.ReadUInt16();
-						short offsetX = mulbr.ReadInt16();
-						short offsetY = mulbr.ReadInt16();
-						short offsetZ = mulbr.ReadInt16();
-						int flags = mulbr.ReadInt32();
-
-						//s nulou jsou "stiny" ocekavanych dynamickych itemu, jako treba dveri.
-						if (flags > 0) {
-							listOfItems.parts.Add(new MultiComponentDescription(id, offsetX, offsetY, offsetZ, flags));
-						}
-					}
-					multiItems[slots + 16384] = listOfItems;
-					items++;
-				}
-			}
-			logger.WriteDebug("Num of multiItem slots: " + slots);
-			logger.WriteDebug("Num of multiItems: " + items);
-			logger.WriteDebug("Finished loading multi.mul");
-
-			// Generate the optional documentation only after the catalog has been read successfully.
-			if (writeMulDocsFiles) {
-				WriteDocs(docsPath);
-			}
-		}
-
-		internal static void Clear() => multiItems.Clear();
-
-		private static void WriteDocs(string docsPath) {
-			string docsDirectory = Path.Combine(docsPath, "defaults");
-			Directory.CreateDirectory(docsDirectory);
-			using StreamWriter docsw = File.CreateText(Path.Combine(docsDirectory, "MultiItems.txt"));
-			foreach (KeyValuePair<int, MultiData> entry in multiItems) {
-				docsw.WriteLine("Item: " + entry.Key + "\t Num parts: " + entry.Value.parts.Count);
-				foreach (MultiComponentDescription p in entry.Value.parts) {
-					docsw.WriteLine("\t ItemId: " + p.ItemId);
-					docsw.WriteLine("\t Offset X: " + p.OffsetX);
-					docsw.WriteLine("\t Offset Y: " + p.OffsetY);
-					docsw.WriteLine("\t Offset Z: " + p.OffsetZ);
-					//docsw.WriteLine("\t Visible: "+p.flags);
-					docsw.WriteLine();
-				}
-				docsw.WriteLine();
-			}
-		}
 	}
 
 	//for storing of MultiItemComponents in sectors

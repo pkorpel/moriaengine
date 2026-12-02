@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using SteamEngine.DIExperiment;
 using SteamEngine.Tests.Fixtures;
+using SteamEngine.UoData;
 using Xunit;
-using static SteamEngine.Tests.DIExperiment.Orchestration.GraphTestServices;
+using static SteamEngine.Tests.DIExperiment.GraphTestServices;
 
 namespace SteamEngine.Tests.DIExperiment.Examples {
 	// Illustrative composition for a future Main, exercised by the runtime-style test below.
@@ -67,7 +68,7 @@ namespace SteamEngine.Tests.DIExperiment.Examples {
 				+ "[example]\nEntryCount=5\nStartupMessage=Demonstrator started.\n");
 			var candidates = ServiceOrchestrator.DiscoverCore(
 				typeof(LoggerService).Assembly, typeof(ExampleConsumer).Assembly);
-			Assert.Contains(typeof(MultiDataService), candidates);
+			Assert.Contains(typeof(MultiDataCatalog), candidates);
 			Assert.DoesNotContain(typeof(DependsOn<>), candidates);
 
 			bool usedRoot = false;

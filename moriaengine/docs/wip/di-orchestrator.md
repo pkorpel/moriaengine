@@ -178,7 +178,7 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 
 - **Components** are tested directly: `ServiceGraphTests` (planning rules), `SettingsLoaderTests`,
   `LoggerBootstrapTests`, `SharpConfigStoreTests` (file behaviour only), `LoggerServiceTests`,
-  `MultiDataServiceTests`, `CompiledFunctionsServiceTests`, `LScriptFunctionsServiceTests`.
+  `MultiDataCatalogTests`, `CompiledFunctionsServiceTests`, `LScriptFunctionsServiceTests`.
 - **`ServiceOrchestratorTests`** cover what only the host does: phase order, startup results,
   ownership, rollback on failure and disposal.
 - **`ScriptLoadingTests`** cover script loading: reuse of core services and settings, one load at a time,
@@ -188,6 +188,14 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 
 ## Migrated systems
 
-`UoData/MultiDataService` is the first real system: a service with typed settings and an injected logger
-that calls `MultiData.Init` and `MultiData.Clear`. `MultiData` still loads and holds the data, and the rest
-of the engine keeps using `MultiData.GetByModel`.
+[`UoData/MultiDataCatalog`](../../GameCore/UoData/MultiDataCatalog.cs) owns the multi descriptions,
+the file reader, typed settings and an injected logger. `Init` publishes the catalog through
+`Service<MultiDataCatalog>` only after loading and optional report writing succeed; `Dispose` removes
+its registration and releases its descriptions. Production `Main` owns the catalog returned by
+`LegacyInit`, which supplies the current `Globals` configuration. The orchestrator instead constructs
+and owns it like any other core service.
+
+Transitional callers use `Service<MultiDataCatalog>.Instance` or `.I` for instance lookups. An unpopulated
+locator or a second active registration throws `SEBugException` (a fatal composition error).
+Only the registered owner can remove its entry. New service consumers should use constructor injection
+instead of the locator.

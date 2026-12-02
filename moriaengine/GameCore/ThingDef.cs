@@ -23,6 +23,7 @@ using System.Globalization;
 using System.Reflection;
 using SteamEngine.Common;
 using SteamEngine.Regions;
+using SteamEngine.UoData;
 
 //using SteamEngine.PScript;
 
@@ -522,7 +523,7 @@ namespace SteamEngine {
 						}
 
 						try {
-							idef.multiData = MultiData.GetByModel(idef.Model);
+							idef.multiData = Service<MultiDataCatalog>.I.GetByModel(idef.Model);
 						} catch (FatalException) {
 							throw;
 						} catch (Exception e) {

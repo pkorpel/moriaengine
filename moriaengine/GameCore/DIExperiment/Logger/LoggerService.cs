@@ -28,7 +28,7 @@ namespace SteamEngine.DIExperiment {
 		internal string FilePath { get; private set; }
 
 		/// <summary>
-		/// Creates an initialized, file-less facade for legacy static code such as MultiData.Init().
+		/// Creates an initialized, file-less facade for services started through legacy entry points.
 		/// It forwards to the static logger and owns no resources.
 		/// </summary>
 		internal static LoggerService CreateLegacyFacade() {
