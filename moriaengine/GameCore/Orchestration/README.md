@@ -99,7 +99,7 @@ host.UnloadScripts();
 var data = Service<MultiDataCatalog>.I.GetByModel(model);
 ```
 
-The tile and multi catalogs register in `Service<T>` after loading and unregister in `Dispose()`. Reading
+The UO data catalogs register in `Service<T>` after loading and unregister in `Dispose()`. Reading
 `Service<T>.Instance` (or `.I`) while nothing is registered throws `SEBugException`: it is a composition
 bug. `Service<T>` is transitional; code built inside the orchestrator takes its dependencies through its
 constructor instead.

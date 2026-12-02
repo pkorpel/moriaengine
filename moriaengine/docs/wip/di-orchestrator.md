@@ -178,7 +178,7 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 
 - **Components** are tested directly: `ServiceGraphTests` (planning rules), `SettingsLoaderTests`,
   `LoggerBootstrapTests`, `SharpConfigStoreTests` (file behaviour only), `LoggerServiceTests`,
-  `TileDataCatalogTests`, `MultiDataCatalogTests`, `CompiledFunctionsServiceTests`, `LScriptFunctionsServiceTests`.
+  `TileDataCatalogTests`, `MultiDataCatalogTests`, `CharDataCatalogTests`, `CompiledFunctionsServiceTests`, `LScriptFunctionsServiceTests`.
 - **`ServiceOrchestratorTests`** cover what only the host does: phase order, startup results,
   ownership, rollback on failure and disposal.
 - **`ScriptLoadingTests`** cover script loading: reuse of core services and settings, one load at a time,
@@ -189,16 +189,16 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
 ## Migrated systems
 
 [`TileDataCatalog`](../../GameCore/UoData/TileDataCatalog.cs) owns land flags and item display records;
-[`MultiDataCatalog`](../../GameCore/UoData/MultiDataCatalog.cs) owns multi descriptions. Both take
+[`MultiDataCatalog`](../../GameCore/UoData/MultiDataCatalog.cs) owns multi descriptions;
+[`CharDataCatalog`](../../GameCore/UoData/CharDataCatalog.cs) owns the Bodyconv.def body models. All take
 the same `UoDataConfiguration` and an injected logger. The shared configuration validates the paths;
 each catalog checks for its own files in `Init`. `Init` publishes each catalog only after loading and
 optional report writing succeed; `Dispose` removes its registration and releases the data.
-Production `Main` captures the configuration from `Globals` and passes it to both `LegacyInit` calls.
+Production `Main` captures the configuration from `Globals` and passes it to each `LegacyInit` call.
 The orchestrator instead reads the settings once and injects them into the catalogs it owns.
 
-Transitional callers use `Service<T>.Instance` or `.I` for instance lookups. Terrain flag queries call
-`Service<TileDataCatalog>.I.GetTileFlags` directly; `ItemDispidInfo` retains its compatibility API.
-An unpopulated locator or a second active
+Transitional callers use `Service<T>.Instance` or `.I` for instance lookups, for example
+`Service<TileDataCatalog>.I.GetTileFlags`. An unpopulated locator or a second active
 registration throws `SEBugException` (a fatal composition error).
 Only the registered owner can remove its entry. New service consumers should use constructor injection
 instead of the locator.
