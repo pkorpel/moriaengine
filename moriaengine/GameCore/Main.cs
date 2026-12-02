@@ -49,6 +49,7 @@ namespace SteamEngine {
 		private static readonly CancellationTokenSource exitTokenSource = new CancellationTokenSource();
 		private static TileDataCatalog tileDataCatalog;
 		private static MultiDataCatalog multiDataCatalog;
+		private static CharDataCatalog charDataCatalog;
 
 		public static CancellationToken ExitToken {
 			get { return exitTokenSource.Token; }
@@ -182,6 +183,7 @@ namespace SteamEngine {
 					tileDataCatalog = TileDataCatalog.LegacyInit(uoDataSettings);
 					SoundMul.Init();
 					multiDataCatalog = MultiDataCatalog.LegacyInit(uoDataSettings);
+					charDataCatalog = CharDataCatalog.LegacyInit(uoDataSettings);
 				}
 				ScriptLoader.Load();
 
@@ -470,6 +472,8 @@ namespace SteamEngine {
 			lock (globalLock) {
 				Timer.Clear();
 				RunLevelManager.SetDead();
+				charDataCatalog?.Dispose();
+				charDataCatalog = null;
 				multiDataCatalog?.Dispose();
 				multiDataCatalog = null;
 				tileDataCatalog?.Dispose();

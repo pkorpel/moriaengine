@@ -204,12 +204,7 @@ namespace SteamEngine {
 
 		private static bool readBodyDefs;
 		public static bool ReadBodyDefs {
-			get {
-				return readBodyDefs;
-			}
-			internal set {
-				readBodyDefs = value;
-			}
+			get { return readBodyDefs; }
 		}
 
 		private static bool sendTileDataSpam;

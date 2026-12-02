@@ -14,6 +14,9 @@ namespace SteamEngine.UoData {
 		[Description("If this is true/on/1, SteamEngine writes general information gathered from MUL files into the docs folder.")]
 		public bool WriteMulDocsFiles { get; init; }
 
+		[Description("Whether to read Bodyconv.def (a client file) in order to determine what character models lack defs (and then to write new ones for them to 'scripts/defaults/chardefs/newCharDefsFromMuls.def').")]
+		public bool ReadBodyDefs { get; init; } = true;
+
 		[Description("Path to the docs (Used when writing out some information from MUL files, like map tile info)")]
 		public string DocsPath { get; init; } = "./docs/";
 
@@ -22,6 +25,7 @@ namespace SteamEngine.UoData {
 			MulPath = Globals.MulPath,
 			UseMultiItems = Globals.UseMultiItems,
 			WriteMulDocsFiles = Globals.WriteMulDocsFiles,
+			ReadBodyDefs = Globals.ReadBodyDefs,
 			DocsPath = Globals.DocsPath
 		};
 
