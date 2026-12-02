@@ -20,13 +20,13 @@ namespace SteamEngine.Tests.UoData {
 
 			// Check one terrain tile and one item from the shipped file.
 			Assert.Equal(TileFlag.Impassable | TileFlag.Wet, catalog.GetTileFlags(water));
-			Assert.Equal(catalog.GetTileFlags(water), Service<TileDataCatalog>.I.GetTileFlags(water));
+			Assert.Equal(catalog.GetTileFlags(water), Service<ITileDataCatalog>.I.GetTileFlags(water));
 			var coin = catalog.GetItemInfo(gold);
 			Assert.NotNull(coin);
 			Assert.Equal(gold, coin.Id);
 			Assert.Equal("gold coin", coin.SingularName);
 			Assert.True(TileData.HasFlag(coin.Flags, TileFlag.Stackable));
-			Assert.Same(coin, Service<TileDataCatalog>.I.GetItemInfo(gold));
+			Assert.Same(coin, Service<ITileDataCatalog>.I.GetItemInfo(gold));
 			int itemCount = catalog.ItemCount;
 			Assert.Null(catalog.GetItemInfo(-1));
 			Assert.Null(catalog.GetItemInfo(itemCount));
@@ -34,11 +34,11 @@ namespace SteamEngine.Tests.UoData {
 			// Shutdown releases the old catalog so another host can load the same model slots.
 			catalog.Dispose();
 			Assert.Throws<ObjectDisposedException>(() => catalog.GetItemInfo(gold));
-			Assert.Throws<SEBugException>(() => Service<TileDataCatalog>.I.GetTileFlags(water));
+			Assert.Throws<SEBugException>(() => Service<ITileDataCatalog>.I.GetTileFlags(water));
 			using var replacement = new TileDataCatalog(settings, logger);
 			replacement.Init();
 			Assert.Equal(itemCount, replacement.ItemCount);
-			Assert.NotSame(coin, Service<TileDataCatalog>.I.GetItemInfo(gold));
+			Assert.NotSame(coin, Service<ITileDataCatalog>.I.GetItemInfo(gold));
 		}
 
 		[Fact]
@@ -64,7 +64,7 @@ namespace SteamEngine.Tests.UoData {
 				new UoDataConfiguration { MulPath = folder.Path }, new RecordingLogger());
 
 			Assert.Throws<EndOfStreamException>(catalog.Init);
-			Assert.Throws<SEBugException>(() => Service<TileDataCatalog>.I.GetTileFlags(0xa8));
+			Assert.Throws<SEBugException>(() => Service<ITileDataCatalog>.I.GetTileFlags(0xa8));
 		}
 	}
 }

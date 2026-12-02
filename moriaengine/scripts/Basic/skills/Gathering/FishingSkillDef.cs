@@ -95,7 +95,7 @@ namespace SteamEngine.CompiledScripts {
 				return false;
 			}
 			int landTile = self.GetMap().GetTileId(targetted.X, targetted.Y);
-			return TileData.HasFlag(Service<TileDataCatalog>.I.GetTileFlags(landTile), TileFlag.Wet);
+			return TileData.HasFlag(Service<ITileDataCatalog>.I.GetTileFlags(landTile), TileFlag.Wet);
 		}
 
 		protected override void On_Success(SkillSequenceArgs skillSeqArgs) {

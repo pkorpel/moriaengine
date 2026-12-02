@@ -96,7 +96,7 @@ host.UnloadScripts();
 ## Reaching a service from legacy code
 
 ```csharp
-var data = Service<MultiDataCatalog>.I.GetByModel(model);
+var data = Service<IMultiDataCatalog>.I.GetByModel(model);
 ```
 
 The UO data catalogs register in `Service<T>` after loading and unregister in `Dispose()`. Reading

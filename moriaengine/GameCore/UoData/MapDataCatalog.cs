@@ -23,34 +23,64 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.IO.MemoryMappedFiles;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
+using SteamEngine.Regions;
 
-namespace SteamEngine.Regions {
+namespace SteamEngine.UoData {
+	internal interface IMapDataCatalog {
+		StaticSector GetStaticSector(int sx, int sy, int m);
+	}
 
-	internal class StaticSector {
-		[SuppressMessage("Microsoft.Performance", "CA1814:PreferJaggedArraysOverMultidimensional", MessageId = "Member")]
-		private ushort[,] tileMatrix;
-		[SuppressMessage("Microsoft.Performance", "CA1814:PreferJaggedArraysOverMultidimensional", MessageId = "Member")]
-		private sbyte[,] zMatrix;
-		internal StaticItem[] statics;
-
-		private static List<StaticSector[,]> staticMaps = new List<StaticSector[,]>(1);
+	/// <summary>Owns the lazily loaded facet sectors and their memory-mapped client files.</summary>
+	internal sealed class MapDataCatalog : IMapDataCatalog, ICoreService, IDisposable {
+		private readonly UoDataConfiguration settings;
+		private readonly ILogger log;
+		private bool initialized;
+		private bool disposed;
+		private readonly List<StaticSector[,]> staticMaps = new List<StaticSector[,]>(1);
 		//by facet: map0.mul is entry 0, map2.mul entry 2
 
-		//Map.sectorWidth>>3 is the number of MUL sectors per SE sector. (Map.sectorFactor-3 would NOT be.)
-		private static StaticSector emptySector = new StaticSector(new ushort[0, 0], new sbyte[0, 0], new StaticItem[0]);
+		private readonly StaticSector emptySector = new StaticSector(
+			new ushort[Map.sectorWidth, Map.sectorWidth], new sbyte[Map.sectorWidth, Map.sectorWidth], new StaticItem[0]);
 
-		private StaticSector(ushort[,] tile, sbyte[,] z, StaticItem[] statics) {
-			this.tileMatrix = tile;
-			this.zMatrix = z;
-			this.statics = statics;
+		internal MapDataCatalog(UoDataConfiguration settings, ILogger log) {
+			this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
+			this.log = log ?? throw new ArgumentNullException(nameof(log));
 		}
 
-		//internal static StaticSector GetStaticSectorFromRealCoords(int x, int y, int m) {
-		//    return GetStaticSector((x >> Map.sectorFactor), (y >> Map.sectorFactor), m);
-		//}
+		/// <summary>Starts the catalog without opening files and returns it to the caller that owns shutdown.</summary>
+		internal static MapDataCatalog LegacyInit(UoDataConfiguration settings) {
+			var catalog = new MapDataCatalog(settings, LoggerService.CreateLegacyFacade());
+			catalog.Init();
+			return catalog;
+		}
 
+		/// <summary>Publishes the catalog; files and sectors are loaded only when requested.</summary>
+		public void Init() {
+			ObjectDisposedException.ThrowIf(disposed, this);
+			if (initialized) throw new SEBugException("MapDataCatalog has already been initialized.");
+			initialized = true;
+			Service<IMapDataCatalog>.Register(this);
+		}
+
+		/// <summary>Unpublishes the catalog, releases cached sectors and closes its mapped files.</summary>
+		public void Dispose() {
+			Service<IMapDataCatalog>.Unregister(this);
+			disposed = true;
+			staticMaps.Clear();
+			lock (facetMulsLock) {
+				foreach (var muls in facetMuls) {
+					muls?.Dispose();
+				}
+				facetMuls.Clear();
+			}
+		}
+
+		/// <summary>Returns the shared facet sector, loading it on first access under the game's global lock.</summary>
 		[SuppressMessage("Microsoft.Performance", "CA1814:PreferJaggedArraysOverMultidimensional", MessageId = "Body"), SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
-		internal static StaticSector GetStaticSector(int sx, int sy, int m) {
+		public StaticSector GetStaticSector(int sx, int sy, int m) {
+			ObjectDisposedException.ThrowIf(disposed, this);
+			if (!initialized) throw new SEBugException("MapDataCatalog has not been initialized.");
 			int facet = Map.GetMap(m).Facet;
 
 			bool exists = (staticMaps.Count > facet);
@@ -68,20 +98,17 @@ namespace SteamEngine.Regions {
 				staticMaps[facet] = staticMap;
 			}
 
-			//Console.WriteLine("Getting StaticSector "+sx+","+sy);
-
 			StaticSector sector = staticMap[sx, sy];
 			if (sector == null) {
-				if (Globals.useMap) {
+				if (settings.UseMap) {
 					try {
-						Logger.WriteDebug("Loading map sector " + sx + "," + sy);
+						log.WriteDebug("Loading map sector " + sx + "," + sy);
 
 						int numMulSectors = Map.sectorWidth >> 3;
 
-						//Console.WriteLine("Map.sectorWidth="+Map.sectorWidth+" and numMulSectors="+numMulSectors);
 						ushort mulsx = (ushort) ((sx << Map.sectorFactor) >> 3);
 						ushort mulsy = (ushort) ((sy << Map.sectorFactor) >> 3);
-						Logger.WriteDebug("Load sector sx,sy=" + sx + "," + sy + " mulsx,mulsy=" + mulsx + "," + mulsy);
+						log.WriteDebug("Load sector sx,sy=" + sx + "," + sy + " mulsx,mulsy=" + mulsx + "," + mulsy);
 						uint[,] versions;
 						StaticItem[] statics = LoadStaticsSector(mulsx, mulsy, (ushort) (sx << Map.sectorFactor),
 							(ushort) (sy << Map.sectorFactor), numMulSectors, facet, out versions);
@@ -91,8 +118,8 @@ namespace SteamEngine.Regions {
 						LoadMapSector(mulsx, mulsy, numMulSectors, facet, out tile, out z);
 						sector = new StaticSector(tile, z, statics);
 					} catch (Exception e) {
-						Logger.WriteCritical("Exception while loading map sector " + sx + "," + sy, e + ". Disabling map use.");
-						Globals.useMap = false;
+						log.WriteCritical("Exception while loading map sector " + sx + "," + sy + ": " + e + ". This sector will be empty.");
+						sector = emptySector;
 					}
 					staticMap[sx, sy] = sector;
 				}
@@ -103,16 +130,17 @@ namespace SteamEngine.Regions {
 			return sector;
 		}
 
-		/// <summary>#1217 - one .mul file, memory-mapped once and kept for the life of the process: no file open or seek when a
+		/// <summary>One .mul file, memory-mapped once and kept until catalog disposal: no file open or seek when a
 		/// sector loads. Reads copy by position, so they keep no state; that makes the file reads thread-safe, not sector loading
 		/// itself (GetStaticSector's caches are unguarded: every caller holds the global lock).
 		/// While the server runs, Windows won't let the mapped files be deleted or replaced (a git checkout changing them fails),
 		/// and on Linux a file rewritten in place (not replaced by rename) can kill the process when a page past its new end is read.</summary>
-		private sealed class MappedMul {
+		private sealed class MappedMul : IDisposable {
 			private readonly MemoryMappedViewAccessor view; //null for an empty file
 			private readonly long length; //the file's: the view's capacity is rounded up to a page
 			private readonly string name;
 
+			/// <summary>Maps a nonempty file for positional reads; an empty file has no view.</summary>
 			internal MappedMul(string path) {
 				this.name = Path.GetFileName(path);
 				this.length = new FileInfo(path).Length;
@@ -137,40 +165,55 @@ namespace SteamEngine.Regions {
 					this.view.ReadArray(pos, buffer, 0, count);
 				}
 			}
+
+			public void Dispose() => this.view?.Dispose();
 		}
 
 		/// <summary>A facet's map, staidx and statics files.</summary>
-		private sealed class FacetMuls {
+		private sealed class FacetMuls : IDisposable {
 			internal readonly MappedMul map, staidx, statics;
 
-			internal FacetMuls(MappedMul map, MappedMul staidx, MappedMul statics) {
-				this.map = map;
-				this.staidx = staidx;
-				this.statics = statics;
+			/// <summary>Opens the three mappings, releasing earlier ones if a later open fails.</summary>
+			internal FacetMuls(string mapPath, string staidxPath, string staticsPath) {
+				try {
+					this.map = new MappedMul(mapPath);
+					this.staidx = new MappedMul(staidxPath);
+					this.statics = new MappedMul(staticsPath);
+				} catch {
+					Dispose();
+					throw;
+				}
+			}
+
+			/// <summary>Closes all mappings owned by this facet.</summary>
+			public void Dispose() {
+				this.statics?.Dispose();
+				this.staidx?.Dispose();
+				this.map?.Dispose();
 			}
 		}
 
-		private static readonly List<FacetMuls> facetMuls = new List<FacetMuls>(1); //by facet, as staticMaps
-		private static readonly object facetMulsLock = new object();
+		private readonly List<FacetMuls> facetMuls = new List<FacetMuls>(1); //by facet, as staticMaps
+		private readonly object facetMulsLock = new object();
 
-		/// <summary>Opens the facet's files the first time; a missing one throws, with the messages loading always had.</summary>
-		private static FacetMuls GetFacetMuls(int facet) {
+		/// <summary>Opens the facet's files on first access; a missing file throws.</summary>
+		private FacetMuls GetFacetMuls(int facet) {
 			lock (facetMulsLock) {
 				while (facetMuls.Count <= facet) {
 					facetMuls.Add(null);
 				}
 				FacetMuls muls = facetMuls[facet];
 				if (muls == null) {
-					string mapPath = Path.Combine(Globals.MulPath, "map" + facet + ".mul");
-					string staidxPath = Path.Combine(Globals.MulPath, "staidx" + facet + ".mul");
-					string staticsPath = Path.Combine(Globals.MulPath, "statics" + facet + ".mul");
+					string mapPath = Path.Combine(settings.MulPath, "map" + facet + ".mul");
+					string staidxPath = Path.Combine(settings.MulPath, "staidx" + facet + ".mul");
+					string staticsPath = Path.Combine(settings.MulPath, "statics" + facet + ".mul");
 					if (!File.Exists(staidxPath) || !File.Exists(staticsPath)) {
-						throw new SEException("Unable to locate statics" + facet + ".mul or staidx" + facet + ".mul. Using map disabled.");
+						throw new SEException("Unable to locate statics" + facet + ".mul or staidx" + facet + ".mul. The affected sector cannot be loaded.");
 					}
 					if (!File.Exists(mapPath)) {
 						throw new SEException("Unable to locate map file.");
 					}
-					muls = new FacetMuls(new MappedMul(mapPath), new MappedMul(staidxPath), new MappedMul(staticsPath));
+					muls = new FacetMuls(mapPath, staidxPath, staticsPath);
 					facetMuls[facet] = muls;
 				}
 				return muls;
@@ -183,7 +226,7 @@ namespace SteamEngine.Regions {
 		private const int StaticBytes = 7; //id (2), x (1), y (1), z (1), colour (2)
 
 		[SuppressMessage("Microsoft.Performance", "CA1814:PreferJaggedArraysOverMultidimensional", MessageId = "Body")]
-		private static void LoadMapSector(int sx, int sy, int numMulSectors, int facet, out ushort[,] tile, out sbyte[,] z) {
+		private void LoadMapSector(int sx, int sy, int numMulSectors, int facet, out ushort[,] tile, out sbyte[,] z) {
 			MappedMul map = GetFacetMuls(facet).map;
 			int numTiles = numMulSectors << 3;
 			tile = new ushort[numTiles, numTiles];
@@ -214,7 +257,7 @@ namespace SteamEngine.Regions {
 		}
 
 		[SuppressMessage("Microsoft.Performance", "CA1814:PreferJaggedArraysOverMultidimensional", MessageId = "Body")]
-		private static StaticItem[] LoadStaticsSector(int mulsX, int mulsY, int sx, int sy, int numMulSectors, int facet, out uint[,] versions) {
+		private StaticItem[] LoadStaticsSector(int mulsX, int mulsY, int sx, int sy, int numMulSectors, int facet, out uint[,] versions) {
 			versions = new uint[numMulSectors, numMulSectors];
 			FacetMuls muls = GetFacetMuls(facet);
 			List<StaticItem> statics = new List<StaticItem>();
@@ -269,6 +312,20 @@ namespace SteamEngine.Regions {
 			return statics.ToArray();
 		}
 
+	}
+
+	internal class StaticSector {
+		private ushort[,] tileMatrix;
+		private sbyte[,] zMatrix;
+		internal StaticItem[] statics;
+
+		internal StaticSector(ushort[,] tile, sbyte[,] z, StaticItem[] statics) {
+			this.tileMatrix = tile;
+			this.zMatrix = z;
+			this.statics = statics;
+		}
+
+		/// <summary>Checks for a static model at the supplied map coordinates.</summary>
 		internal bool HasStaticId(int x, int y, int staticId) {
 			for (int a = 0; a < this.statics.Length; a++) {
 				if (this.statics[a] != null) {
@@ -283,6 +340,7 @@ namespace SteamEngine.Regions {
 			return false;
 		}
 
+		/// <summary>Finds the static at the supplied coordinates, elevation and model.</summary>
 		internal StaticItem GetStatic(int x, int y, int z, int tileID) {
 			foreach (StaticItem stat in this.statics) {
 				//Logger.WriteDebug("Compare static ("+stat.X+","+stat.Y+","+stat.Z+","+stat.M+":"+stat.id+" ("+stat.Name+")) to ("+x+","+y+","+z+":"+tileID+")");
@@ -314,20 +372,16 @@ namespace SteamEngine.Regions {
 		//    rmsy = diffbasey >> 3;
 		//}
 
+		/// <summary>Reads a sector-relative land tile, or zero when the sector has no map data.</summary>
 		internal int GetTileId(int relX, int relY)
 		{
-			if (Globals.useMap) {
-				return this.tileMatrix[relX, relY];
-			}
-			return 0;
+			return this.tileMatrix[relX, relY];
 		}
 
+		/// <summary>Reads a sector-relative land elevation, or zero when the sector has no map data.</summary>
 		internal int GetTileZ(int relX, int relY)
 		{
-			if (Globals.useMap) {
-				return this.zMatrix[relX, relY];
-			}
-			return 0;
+			return this.zMatrix[relX, relY];
 		}
 
 		//static ArrayList numStaticsPerSector = new ArrayList();

@@ -25,11 +25,11 @@ namespace SteamEngine.Tests.UoData {
 			catalog.Init();
 
 			Assert.Equal(new[] { 400, 1001 }, catalog.BodyModels);
-			Assert.Same(catalog, Service<CharDataCatalog>.I);
+			Assert.Same(catalog, Service<ICharDataCatalog>.I);
 
 			catalog.Dispose();
 			Assert.Throws<ObjectDisposedException>(() => catalog.BodyModels);
-			Assert.Throws<SEBugException>(() => Service<CharDataCatalog>.I);
+			Assert.Throws<SEBugException>(() => Service<ICharDataCatalog>.I);
 		}
 
 		/// <summary>A missing Bodyconv.def is reported and leaves the catalog empty, so no chardefs are generated.</summary>

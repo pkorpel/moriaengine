@@ -46,7 +46,7 @@ namespace SteamEngine.UoData {
 			if (landFlags != null) throw new SEBugException("TileDataCatalog has already been initialized.");
 
 			(landFlags, items) = Load();
-			Service<TileDataCatalog>.Register(this);
+			Service<ITileDataCatalog>.Register(this);
 		}
 
 		public int ItemCount {
@@ -69,7 +69,7 @@ namespace SteamEngine.UoData {
 
 		/// <summary>Unpublishes the catalog and releases its tiles without disposing the injected logger.</summary>
 		public void Dispose() {
-			Service<TileDataCatalog>.Unregister(this);
+			Service<ITileDataCatalog>.Unregister(this);
 			disposed = true;
 			landFlags = null;
 			items = null;

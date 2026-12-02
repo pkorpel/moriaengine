@@ -168,7 +168,7 @@ namespace SteamEngine {
 			get { return defaultUnicodeMessageColor; }
 		}
 
-		internal static bool useMap;
+		private static bool useMap;
 		public static bool UseMap {
 			get {
 				return useMap;

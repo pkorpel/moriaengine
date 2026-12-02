@@ -41,7 +41,7 @@ namespace SteamEngine.UoData {
 			if (bodyModels != null) throw new SEBugException("CharDataCatalog has already been initialized.");
 
 			bodyModels = Load();
-			Service<CharDataCatalog>.Register(this);
+			Service<ICharDataCatalog>.Register(this);
 		}
 
 		/// <summary>Each body model of Bodyconv.def once, in file order.</summary>
@@ -89,7 +89,7 @@ namespace SteamEngine.UoData {
 
 		/// <summary>Unpublishes the catalog without disposing the injected logger.</summary>
 		public void Dispose() {
-			Service<CharDataCatalog>.Unregister(this);
+			Service<ICharDataCatalog>.Unregister(this);
 			disposed = true;
 			bodyModels = null;
 		}

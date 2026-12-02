@@ -50,6 +50,7 @@ namespace SteamEngine {
 		private static TileDataCatalog tileDataCatalog;
 		private static MultiDataCatalog multiDataCatalog;
 		private static CharDataCatalog charDataCatalog;
+		private static MapDataCatalog mapDataCatalog;
 
 		public static CancellationToken ExitToken {
 			get { return exitTokenSource.Token; }
@@ -184,6 +185,7 @@ namespace SteamEngine {
 					SoundMul.Init();
 					multiDataCatalog = MultiDataCatalog.LegacyInit(uoDataSettings);
 					charDataCatalog = CharDataCatalog.LegacyInit(uoDataSettings);
+					mapDataCatalog = MapDataCatalog.LegacyInit(uoDataSettings);
 				}
 				ScriptLoader.Load();
 
@@ -472,6 +474,8 @@ namespace SteamEngine {
 			lock (globalLock) {
 				Timer.Clear();
 				RunLevelManager.SetDead();
+				mapDataCatalog?.Dispose();
+				mapDataCatalog = null;
 				charDataCatalog?.Dispose();
 				charDataCatalog = null;
 				multiDataCatalog?.Dispose();

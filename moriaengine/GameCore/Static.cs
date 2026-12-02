@@ -29,7 +29,7 @@ namespace SteamEngine {
 		private byte facet;
 
 		internal AbstractInternalItem(int id, int facet) {
-			this.dispidInfo = Service<TileDataCatalog>.I.GetItemInfo(id);
+			this.dispidInfo = Service<ITileDataCatalog>.I.GetItemInfo(id);
 			if (this.dispidInfo == null) {
 				throw new SEException("No ItemDispidInfo for id 0x" + id.ToString("x", CultureInfo.InvariantCulture) + ". Something's wrong.");
 			}
