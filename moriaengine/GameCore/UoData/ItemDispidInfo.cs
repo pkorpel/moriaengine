@@ -181,10 +181,6 @@ namespace SteamEngine {
 			throw new SEException("ItemDispidInfo cannot return a hash code.");
 		}
 
-		public static int Count => Service<TileDataCatalog>.I.ItemCount;
-
-		public static ItemDispidInfo GetByModel(int num) => Service<TileDataCatalog>.I.GetItemInfo(num);
-
 		internal static bool ParseName(string name, out string singular, out string plural) {
 			int percentPos = name.IndexOf("%");
 			if (percentPos == -1) {

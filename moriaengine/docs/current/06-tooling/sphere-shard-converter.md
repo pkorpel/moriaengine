@@ -17,7 +17,7 @@ output file - it strips Sphere's own `sphere_`/`sphere_d_` filename prefixes
 header before dumping each contained `ConvertedDef`.
 
 The converter starts and disposes its own [`TileDataCatalog`](../../../GameCore/UoData/TileDataCatalog.cs).
-`ConvertedItemDef` uses `ItemDispidInfo.GetByModel` to read item display metadata from that catalog.
+`ConvertedItemDef` reads item display metadata from that catalog.
 
 The actual per-block conversion logic is split by content kind: `ConvertedItemDef`,
 `ConvertedCharDef`, `ConvertedThingDef` (the shared base for both), `ConvertedTemplateDef`,

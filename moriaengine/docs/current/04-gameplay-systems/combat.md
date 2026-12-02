@@ -169,7 +169,7 @@ only terrain and pre-baked map statics, explicitly skipping real dynamically-pla
 no longer true, `i_wall_stone` is real content used elsewhere). Movement already correctly
 blocked on a placed wall (`MapCalculations.IsOk`'s own `items` loop) - only sight through
 one was broken. Fixed by extending `IsLosBlockedAt` to also check real ground items along
-the LOS ray, mirroring the exact `ItemDispidInfo.GetByModel(item.Model).Flags`/
+the LOS ray, mirroring the exact `GetItemInfo(item.Model).Flags`/
 `TileFlag.Impassable` pattern the movement check already used. This affects every caller
 of `CanInteractWith`/`CanSeeLOS`, not just spellcasting - any LOS-gated interaction now
 correctly respects a real placed wall.

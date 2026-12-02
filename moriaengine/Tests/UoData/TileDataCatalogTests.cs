@@ -7,7 +7,7 @@ using Xunit;
 
 namespace SteamEngine.Tests.UoData {
 	public sealed class TileDataCatalogTests {
-		/// <summary>Reads both tables through the catalog and legacy APIs, then starts a fresh catalog after disposal.</summary>
+		/// <summary>Reads both tables through the catalog and its locator, then starts a fresh catalog after disposal.</summary>
 		[Fact]
 		public void LoadsShippedTileDataAndReplacesItAfterDisposal() {
 			const int water = 0xa8;
@@ -26,10 +26,10 @@ namespace SteamEngine.Tests.UoData {
 			Assert.Equal(gold, coin.Id);
 			Assert.Equal("gold coin", coin.SingularName);
 			Assert.True(TileData.HasFlag(coin.Flags, TileFlag.Stackable));
-			Assert.Same(coin, ItemDispidInfo.GetByModel(gold));
-			int itemCount = ItemDispidInfo.Count;
-			Assert.Null(ItemDispidInfo.GetByModel(-1));
-			Assert.Null(ItemDispidInfo.GetByModel(itemCount));
+			Assert.Same(coin, Service<TileDataCatalog>.I.GetItemInfo(gold));
+			int itemCount = catalog.ItemCount;
+			Assert.Null(catalog.GetItemInfo(-1));
+			Assert.Null(catalog.GetItemInfo(itemCount));
 
 			// Shutdown releases the old catalog so another host can load the same model slots.
 			catalog.Dispose();
@@ -37,8 +37,8 @@ namespace SteamEngine.Tests.UoData {
 			Assert.Throws<SEBugException>(() => Service<TileDataCatalog>.I.GetTileFlags(water));
 			using var replacement = new TileDataCatalog(settings, logger);
 			replacement.Init();
-			Assert.Equal(itemCount, ItemDispidInfo.Count);
-			Assert.NotSame(coin, ItemDispidInfo.GetByModel(gold));
+			Assert.Equal(itemCount, replacement.ItemCount);
+			Assert.NotSame(coin, Service<TileDataCatalog>.I.GetItemInfo(gold));
 		}
 
 		[Fact]
