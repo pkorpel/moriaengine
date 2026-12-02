@@ -6,8 +6,15 @@ using SteamEngine.Common;
 using SteamEngine.Orchestration;
 
 namespace SteamEngine.UoData {
+	public interface ITileDataCatalog {
+		int ItemCount { get; }
+		TileFlag GetTileFlags(int id);
+		ItemDispidInfo GetItemInfo(int model);
+		void GenerateMissingDefs();
+	}
+
 	/// <summary>Owns the land flags and item display records read from tiledata.mul.</summary>
-	public sealed class TileDataCatalog : ICoreService, IDisposable {
+	public sealed class TileDataCatalog : ITileDataCatalog, ICoreService, IDisposable {
 		private const string TileDataFileName = "tiledata.mul";
 		private const int TilesPerBlock = 32;
 		private const int BlockHeaderLength = 4;
@@ -66,6 +73,181 @@ namespace SteamEngine.UoData {
 			disposed = true;
 			landFlags = null;
 			items = null;
+		}
+
+		/// <summary>Writes optional stub item defs for catalog entries without a loaded script def.</summary>
+		public void GenerateMissingDefs() {
+			EnsureInitialized();
+			if (Globals.GenerateMissingDefs) {
+				string itemdefsPath = Tools.CombineMultiplePaths(Globals.ScriptsPath, "defaults", "itemdefs");
+				Tools.EnsureDirectory(itemdefsPath, true);
+
+				StreamWriter scr = File.AppendText(Path.Combine(itemdefsPath, "newItemDefsFromMuls.def"));
+				StreamWriter nonexistant = null;
+				string filepath = null;
+				if (settings.WriteMulDocsFiles) {
+					filepath = Globals.GetMulDocPathFor("Free (unused) itemID numbers.txt");
+					nonexistant = File.CreateText(filepath);
+				}
+				int numWritten = 0;
+				int numNonexistant = 0;
+				int lastItemNum = 0;
+				ItemDispidInfo lastItem = null;
+				for (int a = 0; a < items.Count; a++) {
+					AbstractItemDef def = ThingDef.FindItemDef(a);
+					if (def == null) {
+						ItemDispidInfo idi = items[a];
+						if (idi.IsEmpty) {
+							numNonexistant++;
+							if (settings.WriteMulDocsFiles) {
+								nonexistant.WriteLine("0x" + a.ToString("x", CultureInfo.InvariantCulture));
+							}
+						} else {
+							if (numWritten == 0) {
+								scr.WriteLine("\n\n\n//-------------- Written " + DateTime.Now + " --------------//\n");
+							}
+							numWritten++;
+							if (lastItem == null || !lastItem.Equals(idi)) {
+								lastItem = idi;
+								lastItemNum = a;
+								string name = "Unnamed";
+								if (idi.SingularName.Length > 0) {
+									name = idi.SingularName;
+								}
+								//defname, category, subsection, description
+								scr.WriteLine("");
+								string type = "ItemDef";
+								if (TileData.HasFlag(idi.Flags, TileFlag.Wearable)) {
+									type = "EquippableDef";
+								}
+								if (TileData.HasFlag(idi.Flags, TileFlag.Container)) {
+									type = "ContainerDef";
+								}
+								scr.WriteLine("[" + type + " 0x" + a.ToString("x", CultureInfo.InvariantCulture) + "]");
+								scr.WriteLine("Model=0x" + a.ToString("x", CultureInfo.InvariantCulture));
+								scr.WriteLine("Name=\"" + name + "\"");
+								if (TileData.HasFlag(idi.Flags, TileFlag.Wearable)) {
+									scr.WriteLine("Layer=" + idi.Quality);
+								} else {
+									scr.WriteLine("//Quality=" + idi.Quality);
+								}
+								if (TileData.HasFlag(idi.Flags, TileFlag.Container)) {
+									scr.WriteLine("//MaxContents=" + idi.Height);
+								} else {
+									scr.WriteLine("//Height=" + idi.Height);
+								}
+								scr.WriteLine("//Weight=" + idi.Weight);
+								scr.WriteLine("//Unknown=" + idi.Unknown1);
+								scr.WriteLine("//Min Items to display this art=" + idi.MinItemsToDisplayThisArt);
+								scr.WriteLine("//AnimID=0x" + idi.AnimId.ToString("x", CultureInfo.InvariantCulture));
+								scr.WriteLine("//Quantity (Wpn/armor type)=" + idi.Quantity);
+								scr.WriteLine("//Unknown2=" + idi.Unknown2);
+								scr.WriteLine("//Hue=" + idi.Hue);
+								scr.WriteLine("//Unknown3=" + idi.Unknown3);
+								//if (idi.weight==255) {
+								//    scr.WriteLine("Flag=attr_move_never");
+								//}
+								//if (TileData.HasFlag(idi.flags,TileFlag.noshoot)) {
+								//    scr.WriteLine("Flag=attr_block");
+								//}
+								//if (TileData.HasFlag(idi.flags,TileFlag.window) || (TileData.HasFlag(idi.flags,TileFlag.impassable) && !TileData.HasFlag(idi.flags,TileFlag.noshoot))) {
+								//    scr.WriteLine("Flag=attr_cover");
+								//}
+								if (TileData.HasFlag(idi.Flags, TileFlag.Stackable)) {
+									scr.WriteLine("Stackable=1");
+								}
+								scr.WriteLine("//Tiledata flags = " + idi.Flags);
+							} else {
+								string type = "ItemDef";
+								if (TileData.HasFlag(idi.Flags, TileFlag.Wearable)) {
+									type = "EquippableDef";
+								}
+								if (TileData.HasFlag(idi.Flags, TileFlag.Container)) {
+									type = "ContainerDef";
+								}
+								scr.WriteLine("[" + type + " 0x" + a.ToString("x", CultureInfo.InvariantCulture) + "]");
+								scr.WriteLine("Model=0x" + a.ToString("x", CultureInfo.InvariantCulture));
+								scr.WriteLine("DupeItem=0x" + lastItemNum.ToString("x", CultureInfo.InvariantCulture));
+							}
+
+						}
+					}
+				}
+				scr.Close();
+				if (settings.WriteMulDocsFiles) {
+					nonexistant.Close();
+				}
+				if (numWritten > 0) {
+					Console.WriteLine("Wrote " + numWritten + " basic itemdefs (for which there were no itemdefs in the scripts), to " + itemdefsPath + "/fromTileData.def.");
+				}
+				if (settings.WriteMulDocsFiles && (numNonexistant > 0)) {
+					Console.WriteLine("Tiledata.mul appears to contain " + numNonexistant + " free slots. These have been recorded in " + filepath + ".");
+				}
+				if (settings.WriteMulDocsFiles) {
+					DumpInfoFromTileData();
+				}
+			}
+		}
+
+		/// <summary>Writes item display metadata and flag groupings from this catalog.</summary>
+		private void DumpInfoFromTileData() {
+			string tiledataDocPath = Globals.GetMulDocPathFor("tiledata");
+			Tools.EnsureDirectory(tiledataDocPath, true);
+
+			StreamWriter scr = new StreamWriter(Path.Combine(tiledataDocPath, "item dispids.txt"));
+
+			StreamWriter[] sw = new StreamWriter[32];
+			for (int flagNum = 0; flagNum < 32; flagNum++) {
+				string flagName = Enum.GetName(typeof(TileFlag), flagNum);
+				sw[flagNum] = File.CreateText(Path.Combine(tiledataDocPath, flagName + ".txt"));
+				sw[flagNum].WriteLine("//This lists all items with the " + flagName + " flag (0x" + TileData.GetFlagFromFlagNum(flagNum).ToString("x") + ")");
+			}
+			scr.WriteLine("//This is not a script.");
+			for (int a = 0; a < items.Count; a++) {
+				ItemDispidInfo idi = items[a];
+				scr.WriteLine("");
+				scr.WriteLine("[Dispid 0x" + a.ToString("x", CultureInfo.InvariantCulture) + "]");
+				string name = "Unnamed";
+				if (idi.SingularName.Length > 0) {
+					name = idi.SingularName;
+				}
+				scr.WriteLine("Name=" + name);
+				if (TileData.HasFlag(idi.Flags, TileFlag.Wearable)) {
+					scr.WriteLine("Layer=" + idi.Quality);
+				} else {
+					scr.WriteLine("Quality=" + idi.Quality);
+				}
+				if (TileData.HasFlag(idi.Flags, TileFlag.Container)) {
+					scr.WriteLine("Height, or Size (Determines the max # of items that can be held in it?)=" + idi.Height);
+				} else {
+					scr.WriteLine("Height=" + idi.Height);
+				}
+				scr.WriteLine("Weight=" + idi.Weight);
+				if (idi.Weight == 255) {
+					scr.WriteLine("\t(Too heavy to move)");
+				}
+				scr.WriteLine("Unknown=" + idi.Unknown1);
+				scr.WriteLine("Min Items to display this art (Probably used by the client with stackables)=" + idi.MinItemsToDisplayThisArt);
+				scr.WriteLine("AnimID=0x" + idi.AnimId.ToString("x", CultureInfo.InvariantCulture));
+				scr.WriteLine("Quantity (Wpn/armor type)=" + idi.Quantity);
+				scr.WriteLine("Unknown2=" + idi.Unknown2);
+				scr.WriteLine("Hue=" + idi.Hue);
+				scr.WriteLine("Unknown3=" + idi.Unknown3);
+				scr.WriteLine("Tiledata flags = " + idi.Flags);
+
+				for (int flagNum = 0; flagNum < 32; flagNum++) {
+					if (TileData.HasFlagNum(idi.Flags, flagNum)) {
+						sw[flagNum].WriteLine("0x" + a.ToString("x", CultureInfo.InvariantCulture) + ") " + name);
+
+					}
+				}
+
+
+			}
+			for (int flagNum = 0; flagNum < 32; flagNum++) {
+				sw[flagNum].Close();
+			}
+			scr.Close();
 		}
 
 		private void EnsureInitialized() {

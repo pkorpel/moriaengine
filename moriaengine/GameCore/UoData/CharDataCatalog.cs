@@ -1,12 +1,18 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using SteamEngine.Common;
 using SteamEngine.Orchestration;
 
 namespace SteamEngine.UoData {
+	public interface ICharDataCatalog {
+		IReadOnlyList<int> BodyModels { get; }
+		void GenerateMissingDefs();
+	}
+
 	/// <summary>Owns the character body models listed in Bodyconv.def.</summary>
-	public sealed class CharDataCatalog : ICoreService, IDisposable {
+	public sealed class CharDataCatalog : ICharDataCatalog, ICoreService, IDisposable {
 		private const string BodyconvFileName = "Bodyconv.def";
 
 		private readonly UoDataConfiguration settings;
@@ -44,6 +50,40 @@ namespace SteamEngine.UoData {
 				ObjectDisposedException.ThrowIf(disposed, this);
 				if (bodyModels == null) throw new SEBugException("CharDataCatalog has not been initialized.");
 				return bodyModels;
+			}
+		}
+
+		/// <summary>
+		/// Writes a basic chardef for each body model that has no chardef in the scripts. It runs apart from
+		/// <see cref="Init"/> because it needs the loaded script defs.
+		/// </summary>
+		public void GenerateMissingDefs() {
+			var models = BodyModels;
+			if (models.Count == 0) {
+				return;
+			}
+
+			string chardefsPath = Tools.CombineMultiplePaths(Globals.ScriptsPath, "defaults", "chardefs");
+			Tools.EnsureDirectory(chardefsPath, true);
+			Console.WriteLine("Checking " + LogStr.File("Bodyconv.def") + " to find character models for which we lack chardefs.");
+			int numWritten = 0;
+			using (StreamWriter scr = File.AppendText(Path.Combine(chardefsPath, "newCharDefsFromMuls.def"))) {
+				foreach (int model in models) {
+					if (ThingDef.FindCharDef(model) != null) {
+						continue;
+					}
+					if (numWritten == 0) {
+						scr.WriteLine("\n\n\n//-------------- Written " + DateTime.Now + " --------------//\n");
+					}
+					numWritten++;
+					scr.WriteLine("");
+					scr.WriteLine("[Character 0x" + model.ToString("x", CultureInfo.InvariantCulture) + "]");
+					scr.WriteLine("model=0x" + model.ToString("x", CultureInfo.InvariantCulture));
+					scr.WriteLine("name=Unknown");
+				}
+			}
+			if (numWritten > 0) {
+				Console.WriteLine("Wrote " + numWritten + " basic chardefs (for which there were no chardefs in the scripts), to " + Path.Combine(chardefsPath, "newCharDefsFromMuls.def") + ".");
 			}
 		}
 

@@ -5,8 +5,12 @@ using SteamEngine.Common;
 using SteamEngine.Orchestration;
 
 namespace SteamEngine.UoData {
+	public interface IMultiDataCatalog {
+		MultiData GetByModel(int model);
+	}
+
 	/// <summary>Owns the read-only multi-model descriptions loaded from multi.idx and multi.mul.</summary>
-	public sealed class MultiDataCatalog : ICoreService, IDisposable {
+	public sealed class MultiDataCatalog : IMultiDataCatalog, ICoreService, IDisposable {
 		private readonly UoDataConfiguration settings;
 		private readonly ILogger log;
 		private readonly Dictionary<int, MultiData> multiItems = new();

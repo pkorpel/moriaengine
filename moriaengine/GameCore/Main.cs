@@ -187,8 +187,8 @@ namespace SteamEngine {
 				}
 				ScriptLoader.Load();
 
-				TileData.GenerateMissingDefs();
-				CharData.GenerateMissingDefs();
+				tileDataCatalog.GenerateMissingDefs();
+				charDataCatalog.GenerateMissingDefs();
 				WorldSaver.Load();
 				ClassManager.CheckCodeMadeDefs(); //#1163, #1369 - after the world, so it can't be what made them exist in time
 				//}
