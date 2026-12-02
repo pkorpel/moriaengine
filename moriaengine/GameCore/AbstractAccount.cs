@@ -71,7 +71,7 @@ namespace SteamEngine {
 		}
 
 		protected AbstractAccount(string name) {
-			Commands.AuthorizeCommandThrow(Globals.Src, "CreateGameAccount");
+			Commands.AuthorizeCommandThrow(Globals.Src, "f_createGameAccount");
 
 			//if (String.Equals("eof", name, StringComparison.OrdinalIgnoreCase)) {
 			//    Globals.SrcWriteLine("EOF is an illegal account name");
@@ -281,24 +281,15 @@ namespace SteamEngine {
 			return null;
 		}
 
-		private static ScriptHolder createGameAccountFunction;
-		public static ScriptHolder CreateGameAccountFunction {
-			get {
-				if (createGameAccountFunction == null) {
-					createGameAccountFunction = ScriptHolder.GetFunction("CreateGameAccount");
-					if (createGameAccountFunction == null) {
-						throw new SEException("CreateGameAccount function not declared! It needs to have 1 string parameter - the acc name, and return a GameAccount instance");
-					}
-				}
-				return createGameAccountFunction;
-			}
-		}
+		public static ScriptHolder CreateGameAccountFunction =>
+			ScriptHolder.GetFunction("f_createGameAccount")
+			?? throw new SEException("f_createGameAccount function not declared! It needs to have 1 string parameter - the acc name, and return an AbstractAccount instance");
 
 		private static AbstractAccount CreateAccount(string username, string password) {
 			AbstractAccount acc = CreateGameAccountFunction.TryRun(null, username) as AbstractAccount;
 			Console.WriteLine("Creating new account {0}", username);
 			if (acc == null) {
-				throw new SEException("CreateGameAccount function failed to create a new account!");
+				throw new SEException("f_createGameAccount function failed to create a new account!");
 			}
 			acc.Password(password);
 			return acc;

@@ -285,7 +285,7 @@ namespace SteamEngine.CompiledScripts {
 			this.commands["UnBlockAccount"] = PLEVEL_ADMIN;//only admin can unblock account
 
 			this.commands["ScriptedAccount"] = PLEVEL_ADMIN;//ScriptedAccount constructor - not supposed to be used at all
-			this.commands["CreateGameAccount"] = PLEVEL_ADMIN;//only admin can create accounts
+			this.commands["f_createGameAccount"] = PLEVEL_ADMIN;//only admin can create accounts
 		}
 
 		public int on_Command(Globals globals, ISrc commandSrc, string cmd) {
