@@ -40,7 +40,8 @@ namespace SteamEngine.UoData {
 		private readonly List<StaticSector[,]> staticMaps = new List<StaticSector[,]>(1);
 		//by facet: map0.mul is entry 0, map2.mul entry 2
 
-		private readonly StaticSector emptySector = new StaticSector(new ushort[0, 0], new sbyte[0, 0], new StaticItem[0]);
+		private readonly StaticSector emptySector = new StaticSector(
+			new ushort[Map.sectorWidth, Map.sectorWidth], new sbyte[Map.sectorWidth, Map.sectorWidth], new StaticItem[0]);
 
 		internal MapDataCatalog(UoDataConfiguration settings, ILogger log) {
 			this.settings = settings ?? throw new ArgumentNullException(nameof(settings));
@@ -99,7 +100,7 @@ namespace SteamEngine.UoData {
 
 			StaticSector sector = staticMap[sx, sy];
 			if (sector == null) {
-				if (Globals.useMap) {
+				if (settings.UseMap) {
 					try {
 						log.WriteDebug("Loading map sector " + sx + "," + sy);
 
@@ -117,8 +118,8 @@ namespace SteamEngine.UoData {
 						LoadMapSector(mulsx, mulsy, numMulSectors, facet, out tile, out z);
 						sector = new StaticSector(tile, z, statics);
 					} catch (Exception e) {
-						log.WriteCritical("Exception while loading map sector " + sx + "," + sy + ": " + e + ". Disabling map use.");
-						Globals.useMap = false;
+						log.WriteCritical("Exception while loading map sector " + sx + "," + sy + ": " + e + ". This sector will be empty.");
+						sector = emptySector;
 					}
 					staticMap[sx, sy] = sector;
 				}
@@ -207,7 +208,7 @@ namespace SteamEngine.UoData {
 					string staidxPath = Path.Combine(settings.MulPath, "staidx" + facet + ".mul");
 					string staticsPath = Path.Combine(settings.MulPath, "statics" + facet + ".mul");
 					if (!File.Exists(staidxPath) || !File.Exists(staticsPath)) {
-						throw new SEException("Unable to locate statics" + facet + ".mul or staidx" + facet + ".mul. Using map disabled.");
+						throw new SEException("Unable to locate statics" + facet + ".mul or staidx" + facet + ".mul. The affected sector cannot be loaded.");
 					}
 					if (!File.Exists(mapPath)) {
 						throw new SEException("Unable to locate map file.");
@@ -371,22 +372,16 @@ namespace SteamEngine.UoData {
 		//    rmsy = diffbasey >> 3;
 		//}
 
-		/// <summary>Reads a sector-relative land tile, or zero when map use is disabled.</summary>
+		/// <summary>Reads a sector-relative land tile, or zero when the sector has no map data.</summary>
 		internal int GetTileId(int relX, int relY)
 		{
-			if (Globals.useMap) {
-				return this.tileMatrix[relX, relY];
-			}
-			return 0;
+			return this.tileMatrix[relX, relY];
 		}
 
-		/// <summary>Reads a sector-relative land elevation, or zero when map use is disabled.</summary>
+		/// <summary>Reads a sector-relative land elevation, or zero when the sector has no map data.</summary>
 		internal int GetTileZ(int relX, int relY)
 		{
-			if (Globals.useMap) {
-				return this.zMatrix[relX, relY];
-			}
-			return 0;
+			return this.zMatrix[relX, relY];
 		}
 
 		//static ArrayList numStaticsPerSector = new ArrayList();

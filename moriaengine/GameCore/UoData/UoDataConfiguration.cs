@@ -8,6 +8,9 @@ namespace SteamEngine.UoData {
 		[Description("Path to the mul files")]
 		public string MulPath { get; init; } = "../uo-files";
 
+		[Description("Whether to load map and statics files and use them.")]
+		public bool UseMap { get; init; } = true;
+
 		[Description("Whether to use multi items...")]
 		public bool UseMultiItems { get; init; } = true;
 
@@ -23,6 +26,7 @@ namespace SteamEngine.UoData {
 		/// <summary>Captures the legacy INI values used by the UO data catalogs.</summary>
 		public static UoDataConfiguration FromGlobals() => new() {
 			MulPath = Globals.MulPath,
+			UseMap = Globals.UseMap,
 			UseMultiItems = Globals.UseMultiItems,
 			WriteMulDocsFiles = Globals.WriteMulDocsFiles,
 			ReadBodyDefs = Globals.ReadBodyDefs,
