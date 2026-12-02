@@ -308,7 +308,7 @@ namespace SteamEngine {
 			get {
 				int model = this.Model;
 				if ((this.dispidInfo == null) || (this.dispidInfo.Id != model)) {
-					this.dispidInfo = Service<TileDataCatalog>.I.GetItemInfo(model);
+					this.dispidInfo = Service<ITileDataCatalog>.I.GetItemInfo(model);
 				}
 				return this.dispidInfo;
 			}

@@ -53,7 +53,7 @@ namespace SteamEngine.CompiledScripts {
 							continue;
 						}
 						int tileId = map.GetTileId(x, y);
-						if (TileData.HasFlag(Service<TileDataCatalog>.I.GetTileFlags(tileId), TileFlag.Impassable)) {
+						if (TileData.HasFlag(Service<ITileDataCatalog>.I.GetTileFlags(tileId), TileFlag.Impassable)) {
 							continue;
 						}
 						bool anyStaticNearby = false;

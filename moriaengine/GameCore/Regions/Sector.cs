@@ -249,7 +249,7 @@ namespace SteamEngine.Regions {
 			#region Static stuff
 			private void LoadStatics() {
 				if (this.staticSector == null) {
-					this.staticSector = Service<MapDataCatalog>.I.GetStaticSector(this.sx, this.sy, this.m);
+					this.staticSector = Service<IMapDataCatalog>.I.GetStaticSector(this.sx, this.sy, this.m);
 				}
 			}
 

@@ -30,7 +30,7 @@ namespace SteamEngine.Tests.UoData {
 				Assert.True(Globals.UseMap);
 				Assert.Equal(0xa8, sector.GetTileId(15, 15));
 				Assert.Equal(-5, sector.GetTileZ(15, 15));
-				Assert.Same(sector, Service<MapDataCatalog>.I.GetStaticSector(0, 0, 1));
+				Assert.Same(sector, Service<IMapDataCatalog>.I.GetStaticSector(0, 0, 1));
 				var otherFacet = catalog.GetStaticSector(0, 0, 2);
 				Assert.NotSame(sector, otherFacet);
 				Assert.Equal(0xa9, otherFacet.GetTileId(15, 15));
@@ -49,7 +49,7 @@ namespace SteamEngine.Tests.UoData {
 
 				catalog.Dispose();
 				Assert.Throws<ObjectDisposedException>(() => catalog.GetStaticSector(0, 0, 0));
-				Assert.Throws<SEBugException>(() => Service<MapDataCatalog>.I);
+				Assert.Throws<SEBugException>(() => Service<IMapDataCatalog>.I);
 				using var replacement = new MapDataCatalog(settings, new RecordingLogger());
 				replacement.Init();
 				Assert.NotSame(sector, replacement.GetStaticSector(0, 0, 0));

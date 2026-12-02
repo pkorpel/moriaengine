@@ -52,7 +52,7 @@ the first sector lookup opens its facet's files, and subsequent lookups reuse th
 Planes on the same facet share those sectors.
 
 `Map` and its sectors keep the world objects and region indexes. Their existing lookup methods obtain
-static sector data through `Service<MapDataCatalog>`; world clearing and script reload do not rebuild the
+static sector data through `Service<IMapDataCatalog>`; world clearing and script reload do not rebuild the
 catalog. Sector lookups run under the game's global lock. A file-loading failure logs a critical error
 and disables map use through `Globals.useMap`.
 

@@ -103,7 +103,7 @@ namespace SteamEngine.Regions {
 			int lowZ = 0, avgZ = 0, topZ = 0;
 
 			this.GetAverageZ(x, y, ref lowZ, ref avgZ, ref topZ);
-			TileFlag landFlags = Service<TileDataCatalog>.I.GetTileFlags(tileId & 0x3FFF);
+			TileFlag landFlags = Service<ITileDataCatalog>.I.GetTileFlags(tileId & 0x3FFF);
 
 			if (((landFlags & TileFlag.Impassable) != 0) && (avgZ > z) && ((z + height) > lowZ)) {
 				return false;
@@ -136,7 +136,7 @@ namespace SteamEngine.Regions {
 				int itemZ = item.Z;
 				int itemModel = item.Model;
 				if ((itemModel < 0x4000) && (itemX == x) && (itemY == y)) {
-					ItemDispidInfo dispidInfo = Service<TileDataCatalog>.I.GetItemInfo(itemModel);
+					ItemDispidInfo dispidInfo = Service<ITileDataCatalog>.I.GetItemInfo(itemModel);
 					TileFlag staticFlag = dispidInfo.Flags;
 					surface = (staticFlag & TileFlag.Surface) == TileFlag.Surface;
 					impassable = (staticFlag & TileFlag.Impassable) == TileFlag.Impassable;
@@ -235,7 +235,7 @@ namespace SteamEngine.Regions {
 						}
 
 						int model = item.Model;
-						ItemDispidInfo idi = Service<TileDataCatalog>.I.GetItemInfo(model);
+						ItemDispidInfo idi = Service<ITileDataCatalog>.I.GetItemInfo(model);
 						if ((idi.Flags & reqFlags) == 0)
 							continue;
 						int itemX = item.X;
@@ -267,7 +267,7 @@ namespace SteamEngine.Regions {
 						}
 
 						int model = item.Model;
-						ItemDispidInfo idi = Service<TileDataCatalog>.I.GetItemInfo(model);
+						ItemDispidInfo idi = Service<ITileDataCatalog>.I.GetItemInfo(model);
 						if ((idi.Flags & reqFlags) == 0) {
 							continue;
 						}
@@ -288,7 +288,7 @@ namespace SteamEngine.Regions {
 						}
 
 						int model = item.Model;
-						ItemDispidInfo idi = Service<TileDataCatalog>.I.GetItemInfo(model);
+						ItemDispidInfo idi = Service<ITileDataCatalog>.I.GetItemInfo(model);
 						if ((idi.Flags & reqFlags) == 0) {
 							continue;
 						}
@@ -307,7 +307,7 @@ namespace SteamEngine.Regions {
 						}
 
 						int model = item.Model;
-						ItemDispidInfo idi = Service<TileDataCatalog>.I.GetItemInfo(model);
+						ItemDispidInfo idi = Service<ITileDataCatalog>.I.GetItemInfo(model);
 						if ((idi.Flags & reqFlags) == 0) {
 							continue;
 						}
@@ -370,7 +370,7 @@ namespace SteamEngine.Regions {
 				AbstractItem item = items[i];
 
 				int model = item.Model;
-				ItemDispidInfo idi = Service<TileDataCatalog>.I.GetItemInfo(model);
+				ItemDispidInfo idi = Service<ITileDataCatalog>.I.GetItemInfo(model);
 				TileFlag flags = idi.Flags;
 
 				if ((flags & TileFlag.ImpassableSurface) != 0) {// Impassable || Surface
@@ -404,7 +404,7 @@ namespace SteamEngine.Regions {
 
 			int landTile = this.GetTileId(x, y);
 			int landZ = 0, landCenter = 0, landTop = 0;
-			TileFlag tileFlags = Service<TileDataCatalog>.I.GetTileFlags(landTile);
+			TileFlag tileFlags = Service<ITileDataCatalog>.I.GetTileFlags(landTile);
 
 			bool canSwim = settings.CanSwim;
 			bool canFly = settings.CanFly;
@@ -501,7 +501,7 @@ namespace SteamEngine.Regions {
 
 			for (int i = 0; i < items.Count; ++i) {
 				AbstractItem item = items[i];
-				ItemDispidInfo idi = Service<TileDataCatalog>.I.GetItemInfo(item.Model);
+				ItemDispidInfo idi = Service<ITileDataCatalog>.I.GetItemInfo(item.Model);
 				TileFlag flags = idi.Flags;
 
 				bool itemIsWater = ((flags & TileFlag.Wet) == TileFlag.Wet);
@@ -585,7 +585,7 @@ namespace SteamEngine.Regions {
 
 			int landTile = this.GetTileId(xCheck, yCheck);
 			int landZ = 0, landCenter = 0, landTop = 0;
-			TileFlag tileFlags = Service<TileDataCatalog>.I.GetTileFlags(landTile);
+			TileFlag tileFlags = Service<ITileDataCatalog>.I.GetTileFlags(landTile);
 
 			bool canSwim = settings.CanSwim;
 			bool canFly = settings.CanFly;
@@ -660,7 +660,7 @@ namespace SteamEngine.Regions {
 			for (int i = 0; i < itemList.Count; ++i) {
 				AbstractItem item = itemList[i];
 
-				ItemDispidInfo idi = Service<TileDataCatalog>.I.GetItemInfo(item.Model);
+				ItemDispidInfo idi = Service<ITileDataCatalog>.I.GetItemInfo(item.Model);
 
 				bool itemIsWater = ((idi.Flags & TileFlag.Wet) == TileFlag.Wet);
 				bool itemIsLava = t_lava.IsTypeOfMapTile(idi.Id);
@@ -780,7 +780,7 @@ namespace SteamEngine.Regions {
 				}
 			}
 			foreach (AbstractItem item in this.GetItemsInRange(x, y, 0)) {
-				ItemDispidInfo idi = Service<TileDataCatalog>.I.GetItemInfo(item.Model);
+				ItemDispidInfo idi = Service<ITileDataCatalog>.I.GetItemInfo(item.Model);
 				int top = item.Z + idi.CalcHeight;
 				if ((idi.Flags & TileFlag.Surface) != 0) {
 					lowest = Math.Min(lowest, top);

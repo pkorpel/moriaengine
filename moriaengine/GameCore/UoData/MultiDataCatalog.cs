@@ -43,7 +43,7 @@ namespace SteamEngine.UoData {
 				log.WriteWarning("Ignoring multi.mul");
 			}
 			initialized = true;
-			Service<MultiDataCatalog>.Register(this);
+			Service<IMultiDataCatalog>.Register(this);
 		}
 
 		/// <summary>Looks up a model in this catalog; a model without multi data returns null.</summary>
@@ -56,7 +56,7 @@ namespace SteamEngine.UoData {
 
 		/// <summary>Unpublishes this catalog and releases its descriptions without disposing the injected logger.</summary>
 		public void Dispose() {
-			Service<MultiDataCatalog>.Unregister(this);
+			Service<IMultiDataCatalog>.Unregister(this);
 			disposed = true;
 			multiItems.Clear();
 		}

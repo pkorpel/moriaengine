@@ -853,7 +853,7 @@ namespace SteamEngine.Converter {
 
 			if (this.isEquippable && !this.layerSet && !this.neverWorn) {
 				int model = this.Model;
-				ItemDispidInfo info = Service<TileDataCatalog>.I.GetItemInfo(model);
+				ItemDispidInfo info = Service<ITileDataCatalog>.I.GetItemInfo(model);
 				if (info != null) {
 					this.layer = info.Quality.ToString();
 					this.Set("layer", this.layer, "Set by Converter");

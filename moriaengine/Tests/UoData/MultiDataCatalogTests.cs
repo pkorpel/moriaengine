@@ -51,14 +51,14 @@ namespace SteamEngine.Tests.UoData {
 			Assert.NotNull(loaded.Data);
 			Assert.True(loaded.Data.Count > 0);
 			int model = loaded.Model;
-			Assert.Same(loaded.Data, Service<MultiDataCatalog>.I.GetByModel(model));
+			Assert.Same(loaded.Data, Service<IMultiDataCatalog>.I.GetByModel(model));
 
 			Assert.Contains(logger.Entries, entry =>
 				entry.Message?.ToString().StartsWith("Num of multiItem slots: ", StringComparison.Ordinal) == true);
 
 			service.Dispose();
 			Assert.Throws<ObjectDisposedException>(() => service.GetByModel(model));
-			Assert.Throws<SEBugException>(() => Service<MultiDataCatalog>.I.GetByModel(model));
+			Assert.Throws<SEBugException>(() => Service<IMultiDataCatalog>.I.GetByModel(model));
 		}
 
 		/// <summary>A truncated multi file fails loading rather than returning partial data.</summary>

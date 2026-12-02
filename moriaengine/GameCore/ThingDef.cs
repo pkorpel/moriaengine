@@ -524,7 +524,7 @@ namespace SteamEngine {
 						}
 
 						try {
-							idef.multiData = Service<MultiDataCatalog>.I.GetByModel(idef.Model);
+							idef.multiData = Service<IMultiDataCatalog>.I.GetByModel(idef.Model);
 						} catch (FatalException) {
 							throw;
 						} catch (Exception e) {

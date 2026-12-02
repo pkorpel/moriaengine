@@ -112,7 +112,7 @@ namespace SteamEngine.CompiledScripts {
 				return true;
 			}
 			int landTile = self.GetMap().GetTileId(targetted.X, targetted.Y);
-			return TileData.HasFlag(Service<TileDataCatalog>.I.GetTileFlags(landTile), TileFlag.Impassable);
+			return TileData.HasFlag(Service<ITileDataCatalog>.I.GetTileFlags(landTile), TileFlag.Impassable);
 		}
 
 		protected override void On_Success(SkillSequenceArgs skillSeqArgs) {

@@ -59,12 +59,12 @@ namespace SteamEngine.UoData {
 			ObjectDisposedException.ThrowIf(disposed, this);
 			if (initialized) throw new SEBugException("MapDataCatalog has already been initialized.");
 			initialized = true;
-			Service<MapDataCatalog>.Register(this);
+			Service<IMapDataCatalog>.Register(this);
 		}
 
 		/// <summary>Unpublishes the catalog, releases cached sectors and closes its mapped files.</summary>
 		public void Dispose() {
-			Service<MapDataCatalog>.Unregister(this);
+			Service<IMapDataCatalog>.Unregister(this);
 			disposed = true;
 			staticMaps.Clear();
 			lock (facetMulsLock) {

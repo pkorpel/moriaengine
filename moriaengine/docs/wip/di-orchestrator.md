@@ -202,7 +202,7 @@ Production `Main` captures the configuration from `Globals` and passes it to eac
 The orchestrator instead reads the settings once and injects them into the catalogs it owns.
 
 Transitional callers use `Service<T>.Instance` or `.I` for instance lookups, for example
-`Service<TileDataCatalog>.I.GetTileFlags`. An unpopulated locator or a second active
+`Service<ITileDataCatalog>.I.GetTileFlags`. An unpopulated locator or a second active
 registration throws `SEBugException` (a fatal composition error).
 Only the registered owner can remove its entry. New service consumers should use constructor injection
 instead of the locator.
