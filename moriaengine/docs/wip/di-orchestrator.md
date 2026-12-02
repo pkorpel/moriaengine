@@ -10,7 +10,7 @@ Example settings classes and services, and a runtime-style demonstrator test, ar
 | Type | Job |
 |---|---|
 | `ServiceOrchestrator` | The host. It runs the startup phases once, loads and unloads scripts, owns the started services and disposes them. |
-| `LoggerBootstrap` | Phase 0: reads the logger's settings and starts the logger. |
+| `LoggerBootstrap` | Phase 0: reads the logger's settings and starts the logger service. |
 | `ServiceGraph` | Phase 1: decides which services start, in what order, and where each constructor argument comes from. |
 | `SettingsLoader` | Phase 2: reads and validates the planned settings, then saves the configuration once. |
 | `IConfigStore` | Where settings come from: `SharpConfigStore` (INI) at runtime, `InMemoryConfigStore` in tests. |
@@ -41,16 +41,17 @@ var result = host.Start<ServerRoot>(store, allCandidates: true);
 
 ## Phase 0: the logger
 
-`LoggerService` is always there and is never planned as a candidate. It is constructed with emergency
-settings (console only, no file) before anything is read. `LoggerBootstrap` then:
+The static `Logger` installs itself on first use and writes to the console. `LoggerService` is
+always available to the orchestrator and is never planned as a candidate. `LoggerBootstrap`:
 
 1. loads the store, noting whether a configuration already existed;
 2. reads and validates `LoggerConfiguration`;
-3. starts the logger with those settings, or with the emergency settings if any of the above failed or the
-   configured logger can't start (for example, an unwritable log directory).
+3. initializes the logger service and, when settings are valid and file logging is enabled, opens
+   `CoreLogger`'s dated log file.
 
-A failure here is logged through the running logger and startup returns `Failed`. From here on, everything
-reports through the logger.
+A settings or file-startup failure is reported through the static logger's console output and startup returns
+`Failed`; no separate emergency configuration or retry path is used. From here on, everything reports through
+the logger. Disposing the service stops file logging without changing console output.
 
 ## Phase 1: planning
 

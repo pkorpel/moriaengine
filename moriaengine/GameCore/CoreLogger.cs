@@ -16,40 +16,30 @@
 */
 
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using SteamEngine.Common;
 
 namespace SteamEngine {
+	/// <summary>
+	/// Selects the game server's dated log file when <see cref="Orchestration.LoggerService"/> starts file logging.
+	/// </summary>
 	public class CoreLogger : Logger {
-		[SuppressMessage("Microsoft.Performance", "CA1823:AvoidUnusedPrivateFields")]
-		private static CoreLogger initInstance;
+		private readonly string logPath;
 
-		internal static void Init() {
-			if (!(initInstance is CoreLogger)) {
-				try {
-					initInstance = new CoreLogger();
-				} catch (Exception globalexp) {
-					WriteFatal(globalexp);
-					MainClass.CommandExit();
-				}
+		private CoreLogger(string logPath) => this.logPath = logPath;
 
-				if (Globals.LogToFiles) {
-					OpenFile();
-				}
-			}
-		}
+		/// <summary>
+		/// Starts writing to the dated game log in <paramref name="directory"/>, until
+		/// <see cref="Logger.StopLoggingToFile"/>; returns the file's path.
+		/// </summary>
+		internal static string StartLoggingToFile(string directory) =>
+			OpenFile(new CoreLogger(Path.GetFullPath(directory)));
 
 		protected override string GetFilepath() {
-			//DateTime.Now.GetDateTimeFormats()[4]
-			DateTime dtnow = DateTime.Now;
 			string filename = string.Format(CultureInfo.InvariantCulture,
-				"SteamEngine.GameServer.{0}-{1}-{2}.log",
-				dtnow.Year.ToString("0000", CultureInfo.InvariantCulture),
-				dtnow.Month.ToString("00", CultureInfo.InvariantCulture),
-				dtnow.Day.ToString("00", CultureInfo.InvariantCulture));
-			return Path.Combine(Globals.LogPath, filename);
+				"SteamEngine.GameServer.{0:yyyy-MM-dd}.log", DateTime.Now);
+			return Path.Combine(logPath, filename);
 		}
 	}
 }
