@@ -117,7 +117,7 @@ namespace SteamEngine.CompiledScripts {
 			return retList;
 		}
 
-		[SteamFunction]
+		[SteamFunction("f_createGameAccount")]
 		public static ScriptedAccount CreateGameAccount(object ignored, ScriptArgs sa) {
 			string name = string.Concat(sa.Argv[0]);
 			ScriptedAccount acc = new ScriptedAccount(name);

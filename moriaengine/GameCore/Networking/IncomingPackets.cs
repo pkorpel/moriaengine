@@ -1007,18 +1007,9 @@ namespace SteamEngine.Networking {
 			state.LoginCharacter(charSlot);
 		}
 
-		private static ScriptHolder f_createPlayerCharacter;
-		public static ScriptHolder CreatePlayerCharacterFunction {
-			get {
-				if (f_createPlayerCharacter == null) {
-					f_createPlayerCharacter = ScriptHolder.GetFunction("f_createPlayerCharacter");
-					if (f_createPlayerCharacter == null) {
-						throw new SEException("f_createPlayerCharacter function not declared! It needs to have 1 parameter of type CreateCharArguments, and return an AbstractCharacter instance");
-					}
-				}
-				return f_createPlayerCharacter;
-			}
-		}
+		public static ScriptHolder CreatePlayerCharacterFunction =>
+			ScriptHolder.GetFunction("f_createPlayerCharacter")
+			?? throw new SEException("f_createPlayerCharacter function not declared! It needs to have 1 parameter of type CreateCharArguments, and return an AbstractCharacter instance");
 
 		[SuppressMessage("Microsoft.Design", "CA1034:NestedTypesShouldNotBeVisible")]
 		public class CreateCharArguments {
@@ -1553,15 +1544,11 @@ namespace SteamEngine.Networking {
 			return ReadPacketResult.Success;
 		}
 
-		private static ScriptHolder help;
-		
 		protected override void Handle(TcpConnection<GameState> conn, GameState state) {
+			var help = ScriptHolder.GetFunction("f_PlayerHelp");
 			if (help == null) {
-				help = ScriptHolder.GetFunction("help");
-				if (help == null) {
-					state.WriteLine("Sorry, there isn't a help menu yet.");
-					return;
-				}
+				state.WriteLine("Sorry, there isn't a help menu yet.");
+				return;
 			}
 			help.TryRun(state.CharacterNotNull);
 		}
