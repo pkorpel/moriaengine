@@ -1,7 +1,11 @@
 using System;
 using System.Collections.Generic;
+using System.IO;
 using System.Text.RegularExpressions;
 using System.Threading;
+using System.Threading.Tasks;
+using SteamEngine.Common;
+using SteamEngine.Tests.Fixtures;
 using Xunit;
 
 namespace SteamEngine.Tests.Protocol {
@@ -11,6 +15,32 @@ namespace SteamEngine.Tests.Protocol {
 		private const string Account = "bootlogtest";
 		private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
 		private static readonly Regex ProblemRE = new Regex(@"\b(ERROR|WARNING|CRITICAL|FATAL):");
+
+		/// <summary>A GameCore started without an INI writes defaults and exits before script compilation.</summary>
+		[Fact]
+		public async Task FirstBootWritesDefaultsAndExitsBeforeCompiling() {
+			using var folder = new TempDirectory();
+			Directory.CreateDirectory(Path.Combine(folder.Path, "scripts"));
+			using var game = GameServerPairFixture.StartIsolatedGameCore(folder.Path);
+			var stdout = game.StandardOutput.ReadToEndAsync();
+			var stderr = game.StandardError.ReadToEndAsync();
+			try {
+				using var timeout = new CancellationTokenSource(Wait);
+				await game.WaitForExitAsync(timeout.Token);
+			} finally {
+				GameServerPairFixture.TryKill(game);
+			}
+
+			string output = await stdout + await stderr;
+			Assert.True(game.ExitCode == 0, output);
+			Assert.Contains("has written a default 'steamengine.ini'", output);
+			Assert.DoesNotContain("Compiling scripts...", output);
+			Assert.DoesNotContain("Init done.", output);
+			Assert.DoesNotMatch(ProblemRE, output);
+			var ini = new IniFile(Path.Combine(folder.Path, "steamengine.ini"));
+			Assert.True(ini.FileExists);
+			Assert.False(ini.GetSection("files").GetValue<bool>("generateMissingDefs"));
+		}
 
 		[Fact]
 		public void BootsWithoutAProblemAndLosesNothing() {

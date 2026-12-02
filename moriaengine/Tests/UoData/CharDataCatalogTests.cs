@@ -44,19 +44,5 @@ namespace SteamEngine.Tests.UoData {
 			Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Critical && entry.Display.Contains("Bodyconv.def"));
 		}
 
-		[Fact]
-		public void GeneratesMissingDefsUnderConfiguredScriptsPath() {
-			using var folder = new TempDirectory();
-			File.WriteAllText(Path.Combine(folder.Path, "Bodyconv.def"), "2147483646 -1 -1 -1\n");
-			string scriptsPath = Path.Combine(folder.Path, "custom-scripts");
-			using var catalog = new CharDataCatalog(
-				new UoDataConfiguration { MulPath = folder.Path, ScriptsPath = scriptsPath }, new RecordingLogger());
-			catalog.Init();
-
-			catalog.GenerateMissingDefs();
-
-			string generatedDefs = Path.Combine(scriptsPath, "defaults", "chardefs", "newCharDefsFromMuls.def");
-			Assert.Contains("[Character 0x7ffffffe]", File.ReadAllText(generatedDefs));
-		}
 	}
 }

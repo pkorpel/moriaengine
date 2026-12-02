@@ -79,7 +79,7 @@ namespace SteamEngine.UoData {
 		public void GenerateMissingDefs() {
 			EnsureInitialized();
 			if (settings.GenerateMissingDefs) {
-				string itemdefsPath = Tools.CombineMultiplePaths(settings.ScriptsPath, "defaults", "itemdefs");
+				string itemdefsPath = Tools.CombineMultiplePaths(Globals.ScriptsPath, "defaults", "itemdefs");
 				Tools.EnsureDirectory(itemdefsPath, true);
 
 				StreamWriter scr = File.AppendText(Path.Combine(itemdefsPath, "newItemDefsFromMuls.def"));
@@ -263,6 +263,7 @@ namespace SteamEngine.UoData {
 
 		/// <summary>Reads the fixed land section followed by the item blocks in the classic MUL layout.</summary>
 		private (TileFlag[] LandFlags, List<ItemDispidInfo> Items) Load() {
+			Tools.EnsureDirectory(settings.MulPath, true);
 			string path = Path.Combine(settings.MulPath, TileDataFileName);
 			log.WriteDebug("Loading " + LogStr.File(TileDataFileName) + " - terrain tile info.");
 			using var reader = new BinaryReader(File.OpenRead(path));

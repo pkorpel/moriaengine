@@ -15,12 +15,7 @@ namespace SteamEngine.Orchestration {
 		private bool fileExists;
 		private bool changed;
 
-		// The file stays in the legacy IniFile format, which the AuxiliaryServer still reads: strings are written
-		// unquoted, and numbers and flags parse as IniFile parsed them.
-		static SharpConfigStore() {
-			Configuration.OutputRawStringValues = true;
-			LegacyValueConverters.Register();
-		}
+		static SharpConfigStore() => LegacyIniCompatibility.ConfigureSharpConfig();
 
 		internal SharpConfigStore(string path) {
 			this.path = path;
@@ -37,7 +32,7 @@ namespace SteamEngine.Orchestration {
 				fileExists = File.Exists(fullPath);
 				changed = !fileExists;
 				if (fileExists) {
-					configuration = Configuration.LoadFromFile(fullPath);
+					configuration = LegacyIniCompatibility.Load(fullPath);
 					return true;
 				}
 

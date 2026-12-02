@@ -942,7 +942,7 @@ prototype commit there and its `AuxiliaryServer/Commands.cs` workaround didn't c
   - **Off by default:** `perfCounters` in steamengine.ini's `[diagnostics]`. While off, a call site only reads a flag.
     While on, each holder costs three `Stopwatch.GetTimestamp` calls and two short locks of the counters' own, one of
     them around a dictionary update.
-  - **The ini value applies at boot only:** the settings are read once per process, so a script recompile leaves what
+  - **The ini value applies at boot only:** a script recompile doesn't reread settings and leaves what
     a GM set. A boot adds the `[diagnostics]` section to an older steamengine.ini with the default (off). After a
     recompile a timer type can show twice (old and
     new scripts) until `.perfreset`.

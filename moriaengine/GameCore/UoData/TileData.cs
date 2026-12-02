@@ -90,5 +90,8 @@ namespace SteamEngine {
 		public static bool IsIgnoredId(int id) {
 			return (id == 2 || id == 0x1DB || (id >= 0x1AE && id <= 0x1B5));
 		}
+
+		/// <summary>Starts a process-lifetime catalog for callers using the legacy startup API.</summary>
+		public static void Init() => TileDataCatalog.LegacyInit(UoDataConfiguration.FromGlobals());
 	}
 }

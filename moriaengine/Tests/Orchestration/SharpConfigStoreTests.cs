@@ -139,6 +139,50 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.True(store.Read<FilesConfiguration>().writeMulDocsFiles);
 		}
 
+		/// <summary>Both readers agree on legacy values before and after the store adds missing settings.</summary>
+		[Fact]
+		public void RoundTripsLegacyCommentsAndLiteralStrings() {
+			using var folder = new TempDirectory();
+			string path = Path.Combine(folder.Path, "steamengine.ini");
+			const string name = "\"Moria; Test\"";
+			File.WriteAllText(path, "// operator settings\n[login] // login settings\nmaxConnections 123 // cap\n" +
+				"[setup]\nname=" + name + " // shard\n[files]\nlogPath=logs;archive\n");
+			var store = Loaded(path);
+			Assert.Equal(123, store.Read<LoginConfiguration>().maxConnections);
+			Assert.Equal(name, store.Read<SetupConfiguration>().name);
+			Assert.Equal("logs;archive", store.Read<LoggerConfiguration>().LogPath);
+			store.Save();
+
+			var reloaded = Loaded(path);
+			var legacy = new IniFile(path);
+			Assert.Equal(123, reloaded.Read<LoginConfiguration>().maxConnections);
+			Assert.Equal(123, legacy.GetSection("login").GetValue<int>("maxConnections"));
+			Assert.Equal(name, reloaded.Read<SetupConfiguration>().name);
+			Assert.Equal(name, legacy.GetSection("setup").GetValue<string>("name"));
+			Assert.Equal("logs;archive", reloaded.Read<LoggerConfiguration>().LogPath);
+			Assert.Equal("logs;archive", legacy.GetSection("files").GetValue<string>("logPath"));
+			var saved = Configuration.LoadFromFile(path);
+			Assert.Equal("operator settings", saved["login"].PreComment);
+			Assert.Equal("cap", saved["login"]["maxConnections"].Comment);
+			Assert.True(saved["files"]["LogToFiles"].BoolValue);
+		}
+
+		/// <summary>Staging defaults doesn't rewrite text inside unrelated multiline settings.</summary>
+		[Fact]
+		public void PreservesMultilineValuesWhenAddingDefaults() {
+			using var folder = new TempDirectory();
+			string path = Path.Combine(folder.Path, "steamengine.ini");
+			string notes = string.Join(Environment.NewLine, "[[", "  First line // literal", "Second line", "]]");
+			File.WriteAllText(path, "[unrelated]\nnotes=" + notes + "\n");
+
+			var store = Loaded(path);
+			store.Read<FilesConfiguration>();
+			store.Save();
+
+			var saved = Configuration.LoadFromFile(path);
+			Assert.Equal(notes, saved["unrelated"]["notes"].RawValue);
+		}
+
 		/// <summary>An out-of-range legacy hex number is reported as an invalid setting.</summary>
 		[Fact]
 		public void OutOfRangeHexValueIsReported() {

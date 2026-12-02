@@ -94,9 +94,12 @@ class's property defaults.
   returns `DefaultsWritten` and no service is constructed. If the configuration existed and only gained new
   sections, startup continues.
 
-The store is the only writer of `steamengine.ini`. It writes strings unquoted and reads quotes literally, as
-the legacy `IniFile` reader in the AuxiliaryServer does. The settings are read once per process: a recompile
-doesn't read them again.
+The store is the only writer of `steamengine.ini`. `LegacyIniCompatibility` handles the old file
+format: it keeps literal quotes and semicolons in values without adding quotes, as the `IniFile`
+reader in AuxiliaryServer does, accepts legacy numeric and Boolean values, and normalizes
+whitespace-separated assignments and `//` comments to `=` and `#` respectively. `Globals` can read
+the file early; a script recompile doesn't reread it or apply new settings. A new INI uses `../uo-files`
+as its `mulPath` default; existing values are preserved.
 
 ## Phase 3: activation
 

@@ -92,6 +92,11 @@ namespace SteamEngine {
 			get { return defaultLanguage; }
 		}
 
+		public static string LogPath => logPath;
+		private static string logPath;
+
+		public static bool LogToFiles => Configuration.Files.logToFiles;
+
 		private static string savePath;
 		public static string SavePath {
 			get { return savePath; }
@@ -476,6 +481,7 @@ namespace SteamEngine {
 			allowUnencryptedClients = setup.allowUnencryptedClients;
 
 			FilesConfiguration files = config.Files;
+			logPath = Path.GetFullPath(files.logPath);
 			savePath = Path.GetFullPath(files.savePath);
 			docsPath = Path.GetFullPath(files.docsPath);
 			useMap = files.useMap;

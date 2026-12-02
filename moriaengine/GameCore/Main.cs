@@ -60,7 +60,21 @@ namespace SteamEngine {
 			typeof(MapDataCatalog),
 		];
 
-		private sealed record CoreRoot(ITileDataCatalog TileData, ICharDataCatalog CharData);
+		internal sealed record CoreRoot(ITileDataCatalog TileData, ICharDataCatalog CharData);
+
+		/// <summary>Starts the production core services using the shard's INI and first-run defaults.</summary>
+		internal static StartupResult<CoreRoot> StartCoreServices(string iniPath) {
+			coreServices = new ServiceOrchestrator(coreServiceCandidates);
+			var store = new SharpConfigStore(iniPath);
+			return coreServices.Start<CoreRoot>(store, allCandidates: true);
+		}
+
+		/// <summary>Releases the process-lifetime services and their compatibility registrations.</summary>
+		internal static void StopCoreServices() {
+			coreServices?.Dispose();
+			coreServices = null;
+			coreRoot = null;
+		}
 
 		public static CancellationToken ExitToken {
 			get { return exitTokenSource.Token; }
@@ -176,18 +190,18 @@ namespace SteamEngine {
 				// The core services: the logger and settings, then the client data. The first boot writes steamengine.ini
 				// and exits.
 				using (StopWatch.StartAndDisplay("Loading settings and the .idx and .mul files...")) {
-					coreServices = new ServiceOrchestrator(coreServiceCandidates);
-					switch (coreServices.Start<CoreRoot>(new SharpConfigStore("steamengine.ini"), allCandidates: true)) {
+					switch (StartCoreServices("steamengine.ini")) {
 						case StartupResult<CoreRoot>.Running running:
 							coreRoot = running.Root;
 							break;
 						case StartupResult<CoreRoot>.DefaultsWritten:
 							Logger.StaticWriteLine("SteamEngine has written a default 'steamengine.ini' for you. Please take a look at it, change whatever you want, and then run SteamEngine again to get started.");
+							CommandExit();
 							return false;
 						default:
+							CommandExit();
 							return false;
 					}
-					SoundMul.Init();
 				}
 
 				// After the logger has started, so the banner reaches the log file too.
@@ -195,9 +209,10 @@ namespace SteamEngine {
 				Console.WriteLine("https://github.com/pkorpel/moriaengine/");
 				Console.WriteLine($"Running under {Environment.OSVersion}, Framework version: {Environment.Version}.");
 
-				if (!CompilerInvoker.CompileScripts(true)) {
+				if (ExitToken.IsCancellationRequested || !CompilerInvoker.CompileScripts(true)) {
 					return false;
 				}
+				SoundMul.Init();
 				ScriptLoader.Load();
 
 				coreRoot.TileData.GenerateMissingDefs();
@@ -485,9 +500,7 @@ namespace SteamEngine {
 			lock (globalLock) {
 				Timer.Clear();
 				RunLevelManager.SetDead();
-				coreServices?.Dispose();
-				coreServices = null;
-				coreRoot = null;
+				StopCoreServices();
 			}
 		}
 	}
