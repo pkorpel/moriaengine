@@ -3,7 +3,7 @@ using System.IO;
 using System.Linq;
 using SteamEngine;
 using SteamEngine.Common;
-using SteamEngine.DIExperiment;
+using SteamEngine.Orchestration;
 using SteamEngine.Tests.Fixtures;
 using SteamEngine.UoData;
 using Xunit;

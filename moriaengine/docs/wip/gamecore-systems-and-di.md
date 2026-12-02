@@ -95,7 +95,7 @@ the service supplies `Globals` settings until `Main` uses the orchestrator.
 
 ## Registries: lessons from the steam function spike
 
-The steam function spike (#1623, prototype in `GameCore/DIExperiment/Scripting`) runs compiled and LScript
+The steam function spike (#1623, prototype in `GameCore/Orchestration/Scripting`) runs compiled and LScript
 functions as services. Its patterns should carry over to the other registries (defs, trigger groups):
 
 - **The lookup is a core service; the scripts fill it.** Core reads the registry and can't depend on a script

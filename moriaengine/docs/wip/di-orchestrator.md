@@ -1,9 +1,9 @@
-# DI experiment: how the orchestrator works
+# Service orchestration: how the orchestrator works
 
-A draft. It describes the prototype in [`GameCore/DIExperiment/`](../../GameCore/DIExperiment/README.md),
+A draft. It describes the prototype in [`GameCore/Orchestration/`](../../GameCore/Orchestration/README.md),
 which production startup doesn't use yet. The broad ideas are in that README; this page covers the details.
 Example settings classes and services, and a runtime-style demonstrator test, are in
-[`Tests/DIExperiment/Examples/`](../../Tests/DIExperiment/Examples/).
+[`Tests/Orchestration/Examples/`](../../Tests/Orchestration/Examples/).
 
 ## Parts
 
