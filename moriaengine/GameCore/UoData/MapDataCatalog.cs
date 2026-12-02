@@ -48,13 +48,6 @@ namespace SteamEngine.UoData {
 			this.log = log ?? throw new ArgumentNullException(nameof(log));
 		}
 
-		/// <summary>Starts the catalog without opening files and returns it to the caller that owns shutdown.</summary>
-		internal static MapDataCatalog LegacyInit(UoDataConfiguration settings) {
-			var catalog = new MapDataCatalog(settings, LoggerService.CreateLegacyFacade());
-			catalog.Init();
-			return catalog;
-		}
-
 		/// <summary>Publishes the catalog; files and sectors are loaded only when requested.</summary>
 		public void Init() {
 			ObjectDisposedException.ThrowIf(disposed, this);

@@ -1,10 +1,12 @@
 using System.ComponentModel;
+using System.IO;
 using SteamEngine.Common;
 
 namespace SteamEngine.Orchestration {
-	// Reference models for the current INI, not registrations for services or their complete settings.
+	// The steamengine.ini sections Globals still serves. GlobalsConfiguration receives them; their defaults are the
+	// ones the first boot writes.
 	[IniSection("setup")]
-	internal sealed class SetupConfiguration {
+	internal sealed class SetupConfiguration : ICoreSettings {
 		[Description("The name of your shard")]
 		public string name { get; init; } = "Unnamed SteamEngine Shard";
 
@@ -16,10 +18,12 @@ namespace SteamEngine.Orchestration {
 
 		[Description("Allow clients with no encryption to connect. There's no problem with that, except for lower security.")]
 		public bool allowUnencryptedClients { get; init; } = true;
+
+		public void Validate() { }
 	}
 
 	[IniSection("files")]
-	internal sealed class FilesConfiguration {
+	internal sealed class FilesConfiguration : ICoreSettings {
 		[Description("Path to the log files")]
 		public string logPath { get; init; } = "./logs/";
 
@@ -55,10 +59,18 @@ namespace SteamEngine.Orchestration {
 
 		[Description("Path to the mul files")]
 		public string mulPath { get; init; } = "../uo-files";
+
+		/// <summary>Checks that every path is given; an empty one can't be resolved.</summary>
+		public void Validate() {
+			foreach (var (name, path) in new[] { (nameof(logPath), logPath), (nameof(savePath), savePath),
+					(nameof(docsPath), docsPath), (nameof(mulPath), mulPath) }) {
+				if (string.IsNullOrWhiteSpace(path)) throw new InvalidDataException($"{name} is required.");
+			}
+		}
 	}
 
 	[IniSection("login")]
-	internal sealed class LoginConfiguration {
+	internal sealed class LoginConfiguration : ICoreSettings {
 		[Description("The cap on # of connections. Affects the percentage-full number sent to UO client.")]
 		public int maxConnections { get; init; } = 100;
 
@@ -67,16 +79,20 @@ namespace SteamEngine.Orchestration {
 
 		[Description("Block the OSI 3D client from connecting. Said client is not supported, since it tends to do things in a stupid manner.")]
 		public bool blockOSI3DClient { get; init; } = true;
+
+		public void Validate() { }
 	}
 
 	[IniSection("ports")]
-	internal sealed class PortsConfiguration {
+	internal sealed class PortsConfiguration : ICoreSettings {
 		[Description("The port to listen on for client connections")]
 		public ushort game { get; init; } = 2595;
+
+		public void Validate() { }
 	}
 
 	[IniSection("text")]
-	internal sealed class TextConfiguration {
+	internal sealed class TextConfiguration : ICoreSettings {
 		[Description("The command prefix. You can make it 'Computer, ' if you really want.")]
 		public string commandPrefix { get; init; } = ".";
 
@@ -91,10 +107,12 @@ namespace SteamEngine.Orchestration {
 
 		[Description("The color to use for unicode messages with no specified color (or a specified color of 0, which is not really valid for unicode messages).")]
 		public ushort defaultUnicodeMessageColor { get; init; } = 0x0394;
+
+		public void Validate() { }
 	}
 
 	[IniSection("ranges")]
-	internal sealed class RangesConfiguration {
+	internal sealed class RangesConfiguration : ICoreSettings {
 		[Description("The distance (in spaces) a character can reach.")]
 		public ushort reachRange { get; init; } = 5;
 
@@ -109,10 +127,12 @@ namespace SteamEngine.Orchestration {
 
 		[Description("The maximum distance from which a yell can be heard.")]
 		public int yellDistance { get; init; } = 20;
+
+		public void Validate() { }
 	}
 
 	[IniSection("plevels")]
-	internal sealed class PlevelsConfiguration {
+	internal sealed class PlevelsConfiguration : ICoreSettings {
 		[Description("Maximal plevel - the highest possible plevel (the owner's plevel)")]
 		public byte maximalPlevel { get; init; } = 7;
 
@@ -121,10 +141,12 @@ namespace SteamEngine.Orchestration {
 
 		[Description("With this (or higher) plevel, the client's commands are parsed and executed as LScript statements. Otherwise, much simpler parser is used, for speed and security.")]
 		public int plevelForLscriptCommands { get; init; } = 2;
+
+		public void Validate() { }
 	}
 
 	[IniSection("scripts")]
-	internal sealed class ScriptsConfiguration {
+	internal sealed class ScriptsConfiguration : ICoreSettings {
 		[Description("If this is false, Constants and fields of scripted defs (ThingDef,Skilldef, etc.) will be resolved from the text on demand (and probably at the first save). Otherwise, everything is resolved on the start. Leave this to false on your development server, but set it to true for a live shard, because it's more secure.")]
 		public bool resolveEverythingAtStart { get; init; } = false;
 
@@ -136,25 +158,31 @@ namespace SteamEngine.Orchestration {
 
 		[Description("If this is off, dividing/comparing 2 numbers in Lscript is treated as if they were 2 integers (rounds before the computing if needed), effectively making the scripting engine it backward compatible to old spheres. Otherwise, the precision of the .NET Double type is used in scripts.")]
 		public bool scriptFloats { get; init; } = true;
+
+		public void Validate() { }
 	}
 
 	[IniSection("features")]
-	internal sealed class FeaturesConfiguration {
+	internal sealed class FeaturesConfiguration : ICoreSettings {
 		[Description("If this is on, AOS tooltips (onmouseover little windows instead of onclick texts) are enabled. Applies for clients > 3.0.8o")]
 		public bool useAosToolTips { get; init; } = true;
 
 		[Description("NPCs sleep where no player is near: the world is cut into areas of 64x64 tiles, and an area is awake while a player is in it or in a neighbouring one, and for this many seconds after the last of them left. A sleeping NPC doesn't think at all until its area wakes. 0 turns sleeping off.")]
 		public double npcAreaAwakeSeconds { get; init; } = 300.0;
+
+		public void Validate() { }
 	}
 
 	[IniSection("diagnostics")]
-	internal sealed class DiagnosticsConfiguration {
+	internal sealed class DiagnosticsConfiguration : ICoreSettings {
 		[Description("Whether to count from the start where the game's time goes: time spent holding the global lock, by what held it, and time spent waiting for it. An admin's .perfon/.perfoff switch it while running, .perf shows the counts. Costs a little while on, nothing while off.")]
 		public bool perfCounters { get; init; } = false;
+
+		public void Validate() { }
 	}
 
 	[IniSection("temporary")]
-	internal sealed class TemporaryConfiguration {
+	internal sealed class TemporaryConfiguration : ICoreSettings {
 		[Description("If set to true, some time consuming steps in the server init phase will be skipped (like loading of defs and scripts), for faster testing of other functions. In this mode, the server will be of course not usable for game serving.")]
 		public bool fastStartUp { get; init; } = false;
 
@@ -169,5 +197,7 @@ namespace SteamEngine.Orchestration {
 
 		[Description("Regions.Map info messages")]
 		public bool mapTracingOn { get; init; } = false;
+
+		public void Validate() { }
 	}
 }

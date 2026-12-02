@@ -84,6 +84,7 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.Equal("Path to the log files", ini["files"]["LogPath"].PreComment);
 			Assert.Equal("Whether to log console output to a file", ini["files"]["LogToFiles"].PreComment);
 			Assert.Equal("Path to the mul files", ini["files"]["mulPath"].PreComment);
+			Assert.Equal("../uo-files", new IniFile(path).GetSection("files").GetValue<string>("mulPath"));
 			var reloaded = Loaded(path);
 			Assert.Equal(new LoggerConfiguration(), reloaded.Read<LoggerConfiguration>());
 			Assert.Equal(new MulSettings(), reloaded.Read<MulSettings>());
@@ -124,6 +125,29 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.Equal("custom/path", store.Read<MulSettings>().mulPath);
 			store.Save();
 			Assert.Equal(original, File.ReadAllText(path));
+		}
+
+		/// <summary>Legacy hex numbers and on/off flags retain their native INI parsing.</summary>
+		[Fact]
+		public void ReadsLegacyNumericAndBooleanValues() {
+			using var folder = new TempDirectory();
+			string path = Path.Combine(folder.Path, "steamengine.ini");
+			File.WriteAllText(path, "[text]\nserverMessageColor=0x21\n[files]\nwriteMulDocsFiles=on\n");
+			var store = Loaded(path);
+
+			Assert.Equal((ushort) 0x21, store.Read<TextConfiguration>().serverMessageColor);
+			Assert.True(store.Read<FilesConfiguration>().writeMulDocsFiles);
+		}
+
+		/// <summary>An out-of-range legacy hex number is reported as an invalid setting.</summary>
+		[Fact]
+		public void OutOfRangeHexValueIsReported() {
+			using var folder = new TempDirectory();
+			string path = Path.Combine(folder.Path, "steamengine.ini");
+			File.WriteAllText(path, "[plevels]\nmaximalPlevel=0x100\n");
+			var store = Loaded(path);
+
+			Assert.Throws<SEException>(() => store.Read<PlevelsConfiguration>());
 		}
 
 		/// <summary>Replacing an existing INI preserves its Unix file permissions.</summary>
