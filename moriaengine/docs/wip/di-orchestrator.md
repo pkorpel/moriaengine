@@ -21,13 +21,18 @@ Example settings classes and services, and a runtime-style demonstrator test, ar
 
 ```csharp
 var candidates = ServiceOrchestrator.DiscoverCore(typeof(LoggerService).Assembly);
-using var host = new ServiceOrchestrator(candidates, externals);
+var settings = ServiceOrchestrator.DiscoverSettings(typeof(LoggerService).Assembly);
+using var host = new ServiceOrchestrator(candidates, settingsCandidates: settings, externals);
 var result = host.Start<ServerRoot>(store, allCandidates: true);
 ```
 
 - **Candidates** are the service types that may be started. `DiscoverCore` scans the given assemblies for
   concrete, non-generic `ICoreService` classes and ignores script services in them. A test passes an
   explicit list instead.
+- **Settings candidates** are the settings types a full start loads even when no service needs them.
+  `DiscoverSettings` scans the given assemblies for concrete, non-generic `ICoreSettings` classes. Anything
+  else in the list is an `ArgumentException`. The argument should be named: an unnamed type array binds to
+  the externals of the constructor without settings candidates.
 - **Externals** are ready-made objects, typically test doubles. An external satisfies a dependency in place
   of a candidate: it is used as is, nothing behind it is planned, and the host never disposes it. An
   external `ILogger` is different: it becomes the output sink of the host's own `LoggerService`. More than
@@ -35,9 +40,9 @@ var result = host.Start<ServerRoot>(store, allCandidates: true);
 - **The root** (`TRoot`) is a plain class or record whose constructor names what the caller needs. It must
   not itself be a service, and the host doesn't own it.
 - **`allCandidates`** has no default. `Main` and the runtime-style demonstrator pass `true` and start every
-  candidate, in the listed order where dependencies allow. A test passes
-  `false` and starts only what the root needs, directly or indirectly; other candidates are never inspected,
-  so a broken one doesn't affect the test.
+  candidate, in the listed order where dependencies allow, and load every settings candidate. A test passes
+  `false` and starts only what the root needs, directly or indirectly; other candidates and the settings
+  candidates are never inspected, so a broken one doesn't affect the test.
 
 ## Phase 0: the logger
 
@@ -83,7 +88,8 @@ so a test can check what a root would start.
 
 ## Phase 2: settings
 
-`SettingsLoader` reads the settings in the plan and calls `Validate()` on each. If the plan requests
+`SettingsLoader` reads the settings in the plan, and with `allCandidates` every settings candidate after them,
+and calls `Validate()` on each. If the plan requests
 `LoggerConfiguration`, it reuses the instance from phase 0. Its log path is validated only when file
 logging is enabled. Other settings validate paths only when their features use those paths; reading an
 unavailable resolved path throws. Validation continues after an error so all invalid settings in this
@@ -105,8 +111,9 @@ INI uses `../uo-files` as its `mulPath` default; existing values are preserved.
 Settings types belong to consumers, not to sections: the log, UO data, item drop, and world save
 settings all contribute distinct keys to `[files]`. After loading and validating settings, the
 orchestrator publishes them through `Conf<T>` before constructing services and removes them after
-disposing those services. `ProcessSettingsBootstrap` makes every process setting part of the core
-activation plan and seeds the NPC activity and performance counters. Account auto-creation can change
+disposing those services. `Main` passes every settings type in GameCore as a settings candidate, so static
+callers can read any of them through `Conf<T>`. The transitional `ProcessSettingsBootstrap` service seeds
+the NPC activity and performance counters from their settings. Account auto-creation can change
 in memory without modifying the INI. Clearing the world doesn't reapply the activity and performance
 settings.
 

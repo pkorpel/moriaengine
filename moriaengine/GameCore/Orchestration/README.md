@@ -9,7 +9,8 @@ way to consume a service or its settings; transitional static callers use `Servi
 - **Services are discovered, not registered.** Every concrete `ICoreService` in the scanned assemblies is a
   service. Its single constructor says what it needs: its settings and the other services it depends on.
 - **Configure before starting.** Settings for the selected services are read and validated first, and all errors
-  are reported together. Missing keys get their defaults, and the INI is written only when everything is valid.
+  are reported together. A full start also loads every discovered settings type, whether or not a service
+  needs it. Missing keys get their defaults, and the INI is written only when everything is valid.
 - **Start in dependency order.** Each service is constructed with its settings and its already-started
   dependencies, then initialized.
 - **Dispose in reverse.** Shutdown, or a failed startup, disposes what was started, consumers before their
@@ -64,7 +65,9 @@ internal sealed record ServerRoot(ExampleCatalog Catalog);
 
 ```csharp
 var store = new SharpConfigStore("steamengine.ini");
-using var host = new ServiceOrchestrator(ServiceOrchestrator.DiscoverCore(typeof(LoggerService).Assembly));
+var assembly = typeof(LoggerService).Assembly;
+using var host = new ServiceOrchestrator(ServiceOrchestrator.DiscoverCore(assembly),
+	settingsCandidates: ServiceOrchestrator.DiscoverSettings(assembly));
 switch (host.Start<ServerRoot>(store, allCandidates: true)) {
 	case StartupResult<ServerRoot>.Running(var root): /* use root.Catalog */ break;
 	case StartupResult<ServerRoot>.DefaultsWritten: /* review the generated INI */ break;

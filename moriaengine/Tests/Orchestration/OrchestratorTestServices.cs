@@ -108,6 +108,11 @@ namespace SteamEngine.Tests.Orchestration {
 			public void Validate() => trace.Events.Add("unrelated.validate");
 		}
 
+		// A settings candidate no service needs; only a start with all candidates loads it.
+		internal sealed class StandaloneSettings(StartupTrace trace) : ICoreSettings {
+			public void Validate() => trace.Events.Add("standalone.validate");
+		}
+
 		// A candidate outside the requested closure: neither it nor its settings may be touched.
 		internal sealed class Unrelated<T> : ICoreService {
 			public Unrelated(UnrelatedSettings settings, StartupTrace trace) => trace.Events.Add("unrelated.construct");
