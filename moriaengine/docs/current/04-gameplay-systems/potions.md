@@ -9,8 +9,8 @@ one line there.
 ## Drinking
 
 A double click, or a macro like `.potionheal`, which takes the strongest one carried. The macro is a double click (Erebor's
-`findid(...).dclick`) with only the reach test skipped, so a closed backpack doesn't stop it. #1653 makes a character's own
-backpack count as open, and then the macro takes the full reach test. Like any item use it ends the drinker's current
+`findid(...).dclick`) with only the reach test skipped, so a closed backpack doesn't stop it. Once #1653 makes a character's
+own backpack count as open, the macro is to take the full reach test. Like any item use it ends the drinker's current
 skill (a cast; Sphere's item use does that for macro clicks too). It also ends the drinker's own paralysis, as every
 item use does here: #1619.
 

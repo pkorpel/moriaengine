@@ -116,9 +116,7 @@ plevel). A step the terrain refuses goes no further. Then:
 | 6 | `@newPosition`, then the items' `@itemStep`/`@step` | character, items underfoot | notification | regular | The character is on the new tile | Traps, teleport pads |
 | 7 | `@step` (direction, running, point left) | character | notification | regular | A step was taken (not a teleport); also for GMs | Step-based effects, stamina drain |
 
-Steps 1-4 are a deny chain (architecture section 10). A refusing `Result` stops the step. A cancel that leaves `Result`
-allowing lets the step through and skips the steps after it, the regions included. A hold must set a refusing `Result`
-when it cancels (`DenyResultMessages.Deny_NoMessage` when it sends its own message).
+Steps 1-4 are a deny chain (architecture section 10).
 
 ## 1.8 Chain: Item stack merge
 

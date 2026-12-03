@@ -253,9 +253,10 @@ cancellable `@X`). The convention is in `trigger-system-architecture.md` section
   - GM immunity compares plevels: a GM of the same or a higher plevel can affect another GM;
   - `.freeze` is a trigger group (`E_GmFreeze`), and a summoned creature carries `E_SummonedCreature`, whose `@dispell`
     deletes it, so a plain character's dispel does nothing.
-  - the rest of the review went to issues: secure trade after it starts (#1652), house locks and the doorstep (#1654),
-    a step deny on the destination's items for the dragon's cage (#1655), when the notifications fire (#1656, the
-    `@pickingUp` timing and the ship's region check), `t_door_open` (#1657), flags through counters (#1658).
+- **janslav's second round (2026-12-02)** changed no code; his answers became issues: secure trade after it starts
+  (#1652), the own backpack counting as open (#1653), house locks and the doorstep (#1654), a step deny on the
+  destination's items for the dragon's cage (#1655), when the notifications fire (#1656, the `@pickingUp` timing and the
+  ship's region check), `t_door_open` (#1657), flags through counters (#1658).
 
 **Why**: the triggers added after the original engine had been placed ad hoc, often without a `Trigger_X`/`On_X`, with
 deny names but no deny shape, and with duplicates. janslav reviews core and wanted one convention, proven on the core
