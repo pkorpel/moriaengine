@@ -242,17 +242,20 @@ cancellable `@X`). The convention is in `trigger-system-architecture.md` section
 - **`SkipReachChecks`:** Telekinesis, the OpenDoor macro and the potion macro run the whole dclick deny chain with only
   the reach test skipped (janslav asked for a name that says what it does).
 - **janslav's review (2026-11-30) changed these:**
-  - allowing and cancelling is force-allow in every deny chain, the step's included: the holds set a refusing `Result`
-    instead of a bare cancel ("we're not switching allow to deny, fix the scripts");
+  - allowing and cancelling is force-allow in every deny chain: the holds set a refusing `Result` instead of a bare
+    cancel ("we're not switching allow to deny, fix the scripts");
   - the terrain check works out the destination in `Trigger_DenyStep` for everyone before the deny chain, as in the
     original engine, so every handler sees the destination and nobody walks off the map;
   - the OpenDoor macro is a normal double click with the reach test (a normal player action keeps normal
     constraints); Telekinesis keeps `SkipReachChecks`, as Sphere's spell has no touch test. The potion macro keeps it
-    until janslav answers whether a closed backpack should stop it (Sphere's touch test doesn't need an opened pack);
+    until a character's own backpack counts as open (#1653; Sphere's touch test doesn't need an opened pack);
   - a locked door's key check is the `t_door_locked` type's `@denyDClick`; lock uids and keys moved off `Item` to `Locks`;
   - GM immunity compares plevels: a GM of the same or a higher plevel can affect another GM;
   - `.freeze` is a trigger group (`E_GmFreeze`), and a summoned creature carries `E_SummonedCreature`, whose `@dispell`
     deletes it, so a plain character's dispel does nothing.
+  - the rest of the review went to issues: secure trade after it starts (#1652), house locks and the doorstep (#1654),
+    a step deny on the destination's items for the dragon's cage (#1655), when the notifications fire (#1656, the
+    `@pickingUp` timing and the ship's region check), `t_door_open` (#1657), flags through counters (#1658).
 
 **Why**: the triggers added after the original engine had been placed ad hoc, often without a `Trigger_X`/`On_X`, with
 deny names but no deny shape, and with duplicates. janslav reviews core and wanted one convention, proven on the core

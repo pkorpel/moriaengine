@@ -316,8 +316,6 @@ is told: `DenyResult_StringSysMessage` (a string), `DenyResult_ClilocSysMessage`
 A handler **denies** by setting `args.Result` to a refusing `DenyResult`, and usually cancels too, which stops the
 chain. A handler that **cancels and leaves `args.Result` allowing** force-allows (section 4): the participants and the
 default check after it are skipped, and the action goes ahead. Once the chain is over, the caller acts on `args.Result`.
-Every deny chain works this way, the step's included, so a hold that refuses a step must set a refusing `Result`, not
-only cancel.
 
 Every participant in a deny chain looks for a reason to refuse, and so does the engine's default check. A force-allow
 skips only what comes after the handler, so the order decides what a handler can force past. In a pickup the default
