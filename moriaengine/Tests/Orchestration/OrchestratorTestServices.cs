@@ -53,6 +53,9 @@ namespace SteamEngine.Tests.Orchestration {
 
 			/// <summary>Records construction and retains the settings for identity assertions.</summary>
 			public TrackedDependency(TrackedSettings settings, StartupTrace trace) {
+				if (!ReferenceEquals(settings, Conf<TrackedSettings>.Instance)) {
+					throw new InvalidOperationException("The settings locator must be populated before service construction.");
+				}
 				this.trace = trace;
 				Settings = settings;
 				trace.Events.Add("dependency.construct");

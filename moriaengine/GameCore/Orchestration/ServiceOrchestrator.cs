@@ -13,6 +13,7 @@ namespace SteamEngine.Orchestration {
 		private readonly Dictionary<Type, object> settings = new();
 		private readonly Dictionary<Type, object> built = new();
 		private readonly List<object> constructed = new();
+		private readonly List<KeyValuePair<Type, object>> registeredSettings = new();
 		// The loaded script services in construction order, or null when no scripts are loaded.
 		private List<object> scripts;
 		private bool started;
@@ -75,6 +76,15 @@ namespace SteamEngine.Orchestration {
 			if (!existingConfiguration) {
 				Dispose();
 				return new StartupResult<TRoot>.DefaultsWritten();
+			}
+
+			try {
+				foreach (var pair in settings) {
+					ConfigurationRegistry.Register(pair.Key, pair.Value);
+					registeredSettings.Add(pair);
+				}
+			} catch (Exception ex) {
+				return Fail<TRoot>([Report("settings registration", ex)]);
 			}
 
 			// Phase 3: construct and Init services in dependency order, then construct the root.
@@ -204,6 +214,10 @@ namespace SteamEngine.Orchestration {
 			UnloadScripts();
 			DisposeAll(constructed);
 			built.Clear();
+			foreach (var (type, value) in registeredSettings) {
+				ConfigurationRegistry.Unregister(type, value);
+			}
+			registeredSettings.Clear();
 			// The logger stays alive for all disposal diagnostics and closes last.
 			loggerService.Dispose();
 		}

@@ -8,6 +8,7 @@ using static SteamEngine.Tests.Orchestration.GraphTestServices;
 using static SteamEngine.Tests.Orchestration.OrchestratorTestServices;
 
 namespace SteamEngine.Tests.Orchestration {
+	[Collection(EngineCollection.Name)]
 	public sealed class ScriptLoadingTests {
 		private static readonly Type[] Scripts = [typeof(ScriptConsumer<int>), typeof(ScriptHelper<int>)];
 

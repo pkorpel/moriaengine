@@ -1,8 +1,8 @@
 # Core service orchestration
 
 Starts the engine's core systems as small, self-contained services instead of static singletons wired up
-by hand. `Main` starts the core services through the orchestrator, and legacy callers reach them through
-`Service<T>`.
+by hand. `Main` starts the core services through the orchestrator. Constructor injection is the normal
+way to consume a service or its settings; transitional static callers use `Service<T>` and `Conf<T>`.
 
 ## Ideas
 
