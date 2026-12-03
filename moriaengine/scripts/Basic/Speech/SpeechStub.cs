@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.Text;
 using System.Text.RegularExpressions;
@@ -104,7 +105,7 @@ namespace SteamEngine.CompiledScripts {
 			string pattern = this.FindMatchingPattern(speechArgs.Speech);
 			if (pattern != null) {
 				string hint = "[unported speech " + this.Defname + " on " + listener.Name + ": " + pattern + "]";
-				foreach (AbstractCharacter ch in listener.GetMap().GetPlayersInRange(listener.X, listener.Y, Globals.SpeechDistance)) {
+				foreach (AbstractCharacter ch in listener.GetMap().GetPlayersInRange(listener.X, listener.Y, Conf<SpeechRangeConfiguration>.I.speechDistance)) {
 					Character player = ch as Character;
 					if (player != null && player.IsGM) {
 						player.SysMessage(hint);

@@ -88,6 +88,10 @@ INI, it writes the defaults and GameCore exits without compiling scripts or load
 Otherwise, the orchestrator validates the settings and starts the catalogs. Core services stay
 running across script reloads and are disposed at shutdown.
 
+Typed settings are grouped by their consumers, independently of their INI sections. `Globals`
+forwards its compatibility getters to the process settings. Clearing the world or recompiling
+scripts does not reread the INI or reset live overrides of process settings.
+
 `GameCore/CompiledScripts/CompilerInvoker.cs`'s `CompileScripts` method:
 
 1. Initializes the core classes on the first compilation (`ClassManager.InitClasses`).

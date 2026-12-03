@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections;
 using SteamEngine.Common;
 using SteamEngine.Regions;
@@ -144,7 +145,7 @@ namespace SteamEngine.LScript {
 			TestSnippet(double.PositiveInfinity, "TestMethod_OneParam(56/0)", "division by zero");
 
 
-			TestSnippet(Globals.Port, "return Globals.port", "dotted expression");
+			TestSnippet(Globals.MaximalPlevel, "return Globals.maximalplevel", "dotted expression");
 			Sanity.IfTrueThrow(!Equals(LScriptMain.TryRunSnippet(testObj, "return Tools.ObjToString(System.Collections.ArrayList())"), "[]"),
 				"dotted expression: method and constructor witn no params"); //this could outcome false if someone changed the ObjToString method...
 			Sanity.IfTrueThrow(!Equals(LScriptMain.TryRunSnippet(testObj, "return Tools.ObjToString(System.Collections.ArrayList(0))"), "[]"),

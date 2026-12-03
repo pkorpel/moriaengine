@@ -43,7 +43,7 @@ namespace SteamEngine.Orchestration {
 				if (initialized) throw new InvalidOperationException("Logger has already been initialized.");
 				initialized = true;
 				if (Settings?.LogToFiles == true) {
-					FilePath = CoreLogger.StartLoggingToFile(Settings.LogPath);
+					FilePath = CoreLogger.StartLoggingToFile(Settings.ResolvedLogPath);
 					ownsLogFile = true;
 				}
 			}

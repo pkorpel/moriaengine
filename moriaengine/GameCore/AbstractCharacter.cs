@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -1027,7 +1028,7 @@ namespace SteamEngine {
 			packet.Prepare(this, canEquip);
 			viewerConn.SendSinglePacket(packet);
 
-			if (Globals.UseAosToolTips && viewerState.Version.AosToolTips) {
+			if (Conf<ClientFeaturesConfiguration>.I.useAosToolTips && viewerState.Version.AosToolTips) {
 				Language language = viewerState.Language;
 				foreach (AbstractItem equipped in this.VisibleEquip) {
 					AosToolTips toolTips = equipped.GetAosToolTips(language);

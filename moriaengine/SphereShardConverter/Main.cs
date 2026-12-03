@@ -82,7 +82,7 @@ namespace SteamEngine.Converter {
 			//Directory.SetCurrentDirectory("SphereShardConverter");
 			ConverterLogger.Init();
 
-			using var tileDataCatalog = TileDataCatalog.LegacyInit(UoDataConfiguration.FromGlobals());
+			using var tileDataCatalog = TileDataCatalog.LegacyInit(UoDataConfiguration.ReadFromIni("steamengine.ini"));
 
 			try {
 				CreateFolders();

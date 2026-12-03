@@ -15,7 +15,7 @@ namespace SteamEngine.Orchestration {
 
 	// A service's typed settings: a public parameterless constructor and defaults on their properties.
 	// Validate checks the values alone, without any service.
-	internal interface ICoreSettings {
+	public interface ICoreSettings {
 		void Validate();
 	}
 

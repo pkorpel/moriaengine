@@ -53,7 +53,7 @@ namespace SteamEngine {
 		// Temporary production allowlist while some core services are experimental.
 		// Once all core services are ready, discover them instead of listing them here.
 		private static readonly Type[] coreServiceCandidates = [
-			typeof(GlobalsConfiguration),
+			typeof(ProcessSettingsBootstrap),
 			typeof(TileDataCatalog),
 			typeof(MultiDataCatalog),
 			typeof(CharDataCatalog),
@@ -64,7 +64,9 @@ namespace SteamEngine {
 
 		/// <summary>Starts the production core services using the shard's INI and first-run defaults.</summary>
 		internal static StartupResult<CoreRoot> StartCoreServices(string iniPath) {
-			coreServices = new ServiceOrchestrator(coreServiceCandidates);
+			// Every settings type in GameCore is loaded and published, including those only static callers read.
+			coreServices = new ServiceOrchestrator(coreServiceCandidates,
+				settingsCandidates: ServiceOrchestrator.DiscoverSettings(typeof(MainClass).Assembly));
 			var store = new SharpConfigStore(iniPath);
 			return coreServices.Start<CoreRoot>(store, allCandidates: true);
 		}

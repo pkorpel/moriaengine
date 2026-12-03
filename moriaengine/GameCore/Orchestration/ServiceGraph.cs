@@ -39,6 +39,22 @@ namespace SteamEngine.Orchestration {
 		/// <summary>Finds concrete script services in the supplied assemblies; core services there are ignored.</summary>
 		internal static IReadOnlyList<Type> DiscoverScripts(params Assembly[] assemblies) => Discover(typeof(IScriptService), assemblies);
 
+		/// <summary>Finds concrete settings types in the supplied assemblies.</summary>
+		internal static IReadOnlyList<Type> DiscoverSettings(params Assembly[] assemblies) => Discover(typeof(ICoreSettings), assemblies);
+
+		/// <summary>Checks that every settings candidate is a concrete, non-generic <see cref="ICoreSettings"/> class.</summary>
+		internal static IReadOnlyList<Type> CheckSettingsCandidates(IEnumerable<Type> candidates) {
+			ArgumentNullException.ThrowIfNull(candidates);
+			var list = candidates.Distinct().ToList();
+			foreach (var type in list) {
+				if (type == null || !type.IsClass || type.IsAbstract || type.ContainsGenericParameters
+						|| !typeof(ICoreSettings).IsAssignableFrom(type)) {
+					throw new ArgumentException($"{type} is not a concrete {nameof(ICoreSettings)} class.", nameof(candidates));
+				}
+			}
+			return list;
+		}
+
 		private static IReadOnlyList<Type> Discover(Type marker, Assembly[] assemblies) {
 			ArgumentNullException.ThrowIfNull(assemblies);
 			return assemblies

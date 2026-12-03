@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System.IO;
 using SteamEngine.Common;
 using SteamEngine.Orchestration;
 
@@ -26,16 +27,19 @@ namespace SteamEngine.UoData {
 		[Description("Whether to generate missing scripts based on tiledata.")]
 		public bool GenerateMissingDefs { get; init; }
 
-		/// <summary>Captures the legacy INI values used by the UO data catalogs.</summary>
-		public static UoDataConfiguration FromGlobals() => new() {
-			MulPath = Globals.MulPath,
-			UseMap = Globals.UseMap,
-			UseMultiItems = Globals.UseMultiItems,
-			WriteMulDocsFiles = Globals.WriteMulDocsFiles,
-			ReadBodyDefs = Globals.ReadBodyDefs,
-			DocsPath = Globals.DocsPath,
-			GenerateMissingDefs = Globals.GenerateMissingDefs
-		};
+		/// <summary>Returns the absolute documentation destination when MUL reports are enabled.</summary>
+		internal string ResolvedDocsPath => WriteMulDocsFiles
+			? Path.GetFullPath(DocsPath)
+			: throw new SEException("The docs path is unavailable when MUL reports are disabled.");
+
+		/// <summary>Reads and validates UO data settings for standalone tools without writing missing defaults.</summary>
+		public static UoDataConfiguration ReadFromIni(string path) {
+			var store = new SharpConfigStore(path);
+			store.Load();
+			var settings = (UoDataConfiguration) store.Read(typeof(UoDataConfiguration));
+			settings.Validate();
+			return settings;
+		}
 
 		/// <summary>Checks the shared paths; each catalog checks its input files when loading.</summary>
 		public void Validate() {

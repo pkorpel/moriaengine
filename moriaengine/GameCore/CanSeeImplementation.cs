@@ -16,6 +16,7 @@
 */
 
 using System.Diagnostics.CodeAnalysis;
+using SteamEngine.Orchestration;
 using SteamEngine.Common;
 using SteamEngine.Networking;
 using SteamEngine.Regions;
@@ -284,7 +285,7 @@ namespace SteamEngine {
 			}
 
 			int dist = Point2D.GetSimpleDistance(fromCoordinates, target);
-			return dist <= Globals.ReachRange;
+			return dist <= Conf<ReachConfiguration>.I.reachRange;
 		}
 
 		public virtual DenyResult CanPutItemsInContainer(AbstractItem targetContainer) {

@@ -2,7 +2,9 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
+using SteamEngine.CompiledScripts;
 using SteamEngine.Generators.ThingAndPluginClasses;
+using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
 using Xunit;
 
@@ -225,15 +227,17 @@ public partial class RuneLanternDef : ItemDef {
 	}
 }
 
-// Thing construction reads Globals, whose settings are initialized once per process.
-// Saving a Thing also needs the engine's simple savers (position, timespan...), which a boot registers.
+// Thing construction reads ScriptLoadingConfiguration through Conf<T>. Saving a Thing also needs
+// the engine's simple savers (position, timespan...), which a boot registers.
 public sealed class EngineGlobalsFixture : System.IDisposable {
 	private readonly string tempDir = Path.Combine(Path.GetTempPath(), "steamengine-generator-tests-" + System.Guid.NewGuid());
 	private readonly string originalDirectory = System.Environment.CurrentDirectory;
+	private readonly ScriptLoadingConfiguration scriptLoading = new();
 
 	public EngineGlobalsFixture() {
 		Directory.CreateDirectory(this.tempDir);
 		System.Environment.CurrentDirectory = this.tempDir;
+		ConfigurationRegistry.Register(typeof(ScriptLoadingConfiguration), this.scriptLoading);
 		foreach (var assembly in new[] { typeof(Thing).Assembly, typeof(SteamEngine.CompiledScripts.Item).Assembly }) {
 			foreach (var type in assembly.GetTypes().Where(t => !t.IsAbstract && typeof(ISimpleSaveImplementor).IsAssignableFrom(t) && t.GetConstructor(System.Type.EmptyTypes) != null)) {
 				ObjectSaver.RegisterSimpleImplementor((ISimpleSaveImplementor)System.Activator.CreateInstance(type)!);
@@ -242,6 +246,7 @@ public sealed class EngineGlobalsFixture : System.IDisposable {
 	}
 
 	public void Dispose() {
+		ConfigurationRegistry.Unregister(typeof(ScriptLoadingConfiguration), this.scriptLoading);
 		System.Environment.CurrentDirectory = this.originalDirectory;
 		Directory.Delete(this.tempDir, true);
 	}

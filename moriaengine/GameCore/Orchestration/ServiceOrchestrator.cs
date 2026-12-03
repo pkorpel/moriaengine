@@ -8,11 +8,13 @@ namespace SteamEngine.Orchestration {
 	internal sealed class ServiceOrchestrator : IDisposable {
 		private readonly ServiceGraph graph;
 		private readonly object[] externals;
+		private readonly IReadOnlyList<Type> settingsCandidates;
 		private readonly LoggerService loggerService;
 		private readonly ILogger logger;
 		private readonly Dictionary<Type, object> settings = new();
 		private readonly Dictionary<Type, object> built = new();
 		private readonly List<object> constructed = new();
+		private readonly List<KeyValuePair<Type, object>> registeredSettings = new();
 		// The loaded script services in construction order, or null when no scripts are loaded.
 		private List<object> scripts;
 		private bool started;
@@ -23,13 +25,25 @@ namespace SteamEngine.Orchestration {
 
 		internal static IReadOnlyList<Type> DiscoverScripts(params Assembly[] assemblies) => ServiceGraph.DiscoverScripts(assemblies);
 
+		internal static IReadOnlyList<Type> DiscoverSettings(params Assembly[] assemblies) => ServiceGraph.DiscoverSettings(assemblies);
+
 		/// <summary>
 		/// Records candidate services; a start initializes all of them or only those a requested root needs. An external logger is the
 		/// phase-zero logger's output sink; other externals take precedence over candidates and are not owned.
 		/// </summary>
-		internal ServiceOrchestrator(IEnumerable<Type> candidates, params object[] externals) {
+		internal ServiceOrchestrator(IEnumerable<Type> candidates, params object[] externals)
+			: this(candidates, Type.EmptyTypes, externals) {
+		}
+
+		/// <summary>
+		/// Records candidate services and settings. A start with all candidates also loads, validates and publishes every
+		/// settings candidate, whether or not a service needs it; a start for one root ignores them. Callers name the
+		/// <paramref name="settingsCandidates"/> argument: an unnamed type array binds to the other overload's externals.
+		/// </summary>
+		internal ServiceOrchestrator(IEnumerable<Type> candidates, IEnumerable<Type> settingsCandidates, params object[] externals) {
 			ArgumentNullException.ThrowIfNull(candidates);
 			ArgumentNullException.ThrowIfNull(externals);
+			this.settingsCandidates = ServiceGraph.CheckSettingsCandidates(settingsCandidates);
 			this.externals = externals = (object[]) externals.Clone();
 			var sinks = externals.OfType<ILogger>().Take(2).ToList();
 			if (sinks.Count > 1) throw new ArgumentException($"At most one external {nameof(ILogger)} can be the log sink.", nameof(externals));
@@ -44,7 +58,7 @@ namespace SteamEngine.Orchestration {
 
 		/// <summary>
 		/// Starts the logger, plans <typeparamref name="TRoot"/>'s closure (or, with <paramref name="allCandidates"/>,
-		/// every candidate, as the runtime does), reads and validates only the planned settings, then constructs and
+		/// every candidate and settings candidate, as the runtime does), reads and validates those settings, then constructs and
 		/// initializes the planned services in dependency order and finally constructs the root.
 		/// Failures are logged and returned, and constructed services are disposed before returning.
 		/// The root itself is not owned or disposed by the host.
@@ -68,13 +82,26 @@ namespace SteamEngine.Orchestration {
 				return Fail<TRoot>([Report("plan", ex)]);
 			}
 
-			// Phase 2: only the closure's settings, read and validated with the real logger running, then saved.
-			var errors = SettingsLoader.Load(store, plan.SettingsTypes, settings, logger);
+			// Phase 2: the closure's settings, plus every settings candidate for a full start, read and validated with the
+			// real logger running, then saved. Logger settings were already loaded in phase 0.
+			var settingsTypes = allCandidates
+				? plan.SettingsTypes.Concat(settingsCandidates).Where(type => type != typeof(LoggerConfiguration)).Distinct()
+				: plan.SettingsTypes;
+			var errors = SettingsLoader.Load(store, settingsTypes, settings, logger);
 			if (errors.Count > 0) return Fail<TRoot>(errors);
 			// A newly generated configuration is reviewed before the next boot.
 			if (!existingConfiguration) {
 				Dispose();
 				return new StartupResult<TRoot>.DefaultsWritten();
+			}
+
+			try {
+				foreach (var pair in settings) {
+					ConfigurationRegistry.Register(pair.Key, pair.Value);
+					registeredSettings.Add(pair);
+				}
+			} catch (Exception ex) {
+				return Fail<TRoot>([Report("settings registration", ex)]);
 			}
 
 			// Phase 3: construct and Init services in dependency order, then construct the root.
@@ -204,6 +231,10 @@ namespace SteamEngine.Orchestration {
 			UnloadScripts();
 			DisposeAll(constructed);
 			built.Clear();
+			foreach (var (type, value) in registeredSettings) {
+				ConfigurationRegistry.Unregister(type, value);
+			}
+			registeredSettings.Clear();
 			// The logger stays alive for all disposal diagnostics and closes last.
 			loggerService.Dispose();
 		}

@@ -22,6 +22,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		public override object Run(object self, ScriptArgs sa) => "ran";
 	}
 
+	[Collection(EngineCollection.Name)]
 	public sealed class CompiledFunctionsServiceTests {
 		private static readonly Type[] Scripts = [typeof(ScriptsClassManager), typeof(CompiledFunctionsService)];
 

@@ -9,6 +9,7 @@ using static SteamEngine.Tests.Orchestration.GraphTestServices;
 using static SteamEngine.Tests.Orchestration.OrchestratorTestServices;
 
 namespace SteamEngine.Tests.Orchestration {
+	[Collection(EngineCollection.Name)]
 	public sealed class ServiceOrchestratorTests {
 		private readonly ITestOutputHelper output;
 
@@ -18,6 +19,7 @@ namespace SteamEngine.Tests.Orchestration {
 
 		/// <summary>
 		/// Starts the chosen scope after configuration, shares settings and the logger, and disposes in reverse order.
+		/// A start with all candidates also loads settings no service needs; a start for one root ignores them.
 		/// </summary>
 		[Theory]
 		[InlineData(false)]
@@ -27,11 +29,13 @@ namespace SteamEngine.Tests.Orchestration {
 			var sink = new RecordingLogger();
 			var innerStore = ConfiguredStore(trace);
 			innerStore.WriteDefaults(new UnrelatedSettings(trace));
+			innerStore.WriteDefaults(new StandaloneSettings(trace));
 			var store = new TrackingStore(innerStore, trace);
 			// The requested type order is deliberately backwards: the dependency must start first.
 			using var host = new ServiceOrchestrator(
 				[typeof(Unrelated<int>), typeof(TrackedDependent<int>), typeof(TrackedDependency<int>)],
-				trace, sink);
+				settingsCandidates: [typeof(StandaloneSettings), typeof(LoggerConfiguration)], trace, sink);
+			Assert.Throws<SEBugException>(() => Conf<TrackedSettings>.I);
 			// Service settings must be read with the phase-zero logger already initialized.
 			store.BeforeRead = type => {
 				if (type == typeof(TrackedSettings)) {
@@ -42,14 +46,24 @@ namespace SteamEngine.Tests.Orchestration {
 			var root = Running(host.Start<Root<TrackedDependent<int>, ILogger>>(store, allCandidates));
 			var dependent = root.First;
 			Assert.Same(innerStore.Read(typeof(TrackedSettings)), dependent.Settings);
+			Assert.Same(dependent.Settings, Conf<TrackedSettings>.Instance);
+			Assert.Same(innerStore.Read(typeof(LoggerConfiguration)), Conf<LoggerConfiguration>.I);
 			Assert.Same(root.Second, dependent.Logger);
 			Assert.Contains(sink.Entries, e => e.Message?.ToString() == "Dependent initialized." && e.Indentation == "\t");
 			var expected = new List<string> { "store.load", "store.read LoggerConfiguration" };
 			if (allCandidates) expected.AddRange(["store.read UnrelatedSettings", "unrelated.validate"]);
-			expected.AddRange(["store.read TrackedSettings", "settings.validate", "store.save"]);
+			expected.AddRange(["store.read TrackedSettings", "settings.validate"]);
+			// Logger settings stay with phase 0, even when they are also a settings candidate.
+			if (allCandidates) expected.AddRange(["store.read StandaloneSettings", "standalone.validate"]);
+			expected.Add("store.save");
 			if (allCandidates) expected.Add("unrelated.construct");
 			expected.AddRange(["dependency.construct", "dependency.init", "dependent.construct", "dependent.init"]);
 			Assert.Equal(expected, trace.Events);
+			if (allCandidates) {
+				Assert.Same(innerStore.Read(typeof(StandaloneSettings)), Conf<StandaloneSettings>.I);
+			} else {
+				Assert.Throws<SEBugException>(() => Conf<StandaloneSettings>.I);
+			}
 
 			// A second start is refused, and repeated disposal must not dispose anything twice.
 			Assert.Throws<InvalidOperationException>(() => host.Start<Root<TrackedDependent<int>>>(store, allCandidates: false));
@@ -57,6 +71,9 @@ namespace SteamEngine.Tests.Orchestration {
 			host.Dispose();
 			host.Dispose();
 			Assert.Equal(new[] { "dependent.dispose", "dependency.dispose" }, trace.Events);
+			Assert.Throws<SEBugException>(() => Conf<TrackedSettings>.I);
+			Assert.Throws<SEBugException>(() => Conf<StandaloneSettings>.I);
+			Assert.Throws<SEBugException>(() => Conf<LoggerConfiguration>.I);
 			Print(sink);
 		}
 
@@ -99,7 +116,28 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.Equal(inConstructor ? "TrackedDependent`1.constructor" : "TrackedDependent`1.Init", error.Source);
 			Assert.Equal(inConstructor ? "constructor failure" : "init failure", error.Exception.Message);
 			Assert.Contains(sink.Entries, e => e.Kind == LogKind.Error && e.Display.Contains(error.Exception.Message));
+			Assert.Throws<SEBugException>(() => Conf<TrackedSettings>.I);
 			Print(sink);
+		}
+
+		/// <summary>A rejected second owner cannot remove settings registered by the running host.</summary>
+		[Fact]
+		public void ConfRegistrationRejectsAnotherHostWithoutUnregisteringTheOwner() {
+			var trace = new StartupTrace();
+			using var first = CreateHost(trace, new RecordingLogger());
+			var store = ConfiguredStore(trace);
+			var settings = (TrackedSettings) store.Read(typeof(TrackedSettings));
+			Running(first.Start<Root<TrackedSettings>>(store, allCandidates: false));
+			Assert.Same(settings, Conf<TrackedSettings>.Instance);
+
+			using var second = CreateHost(new StartupTrace(), new RecordingLogger());
+			var result = second.Start<Root<TrackedSettings>>(ConfiguredStore(new StartupTrace()), allCandidates: false);
+			var error = Assert.Single(Failed(result));
+			Assert.Equal("settings registration", error.Source);
+			Assert.Same(settings, Conf<TrackedSettings>.I);
+
+			second.Dispose();
+			Assert.Same(settings, Conf<TrackedSettings>.Instance);
 		}
 
 		/// <summary>Shutdown must continue through dependencies after logging a consumer's disposal failure.</summary>
@@ -137,6 +175,8 @@ namespace SteamEngine.Tests.Orchestration {
 
 			var error = Assert.Single(Failed(host.Start<Root<TrackedDependent<int>>>(
 				new TrackingStore(store, trace), allCandidates: false)));
+			Assert.Throws<SEBugException>(() => Conf<TrackedSettings>.I);
+			Assert.Throws<SEBugException>(() => Conf<LoggerConfiguration>.I);
 			Assert.Equal(duringSave ? "IConfigStore.Save" : nameof(TrackedSettings), error.Source);
 			var expected = new List<string> { "store.load", "store.read LoggerConfiguration",
 				"store.read TrackedSettings", "settings.validate" };
@@ -232,6 +272,14 @@ namespace SteamEngine.Tests.Orchestration {
 		[Fact]
 		public void RejectsTwoExternalLoggers() {
 			Assert.Throws<ArgumentException>(() => new ServiceOrchestrator([], new RecordingLogger(), new RecordingLogger()));
+		}
+
+		/// <summary>A settings candidate must be a concrete, non-generic settings class.</summary>
+		[Theory]
+		[InlineData(typeof(TrackedDependency<int>))]
+		[InlineData(typeof(ICoreSettings))]
+		public void RejectsAnInvalidSettingsCandidate(Type candidate) {
+			Assert.Throws<ArgumentException>(() => new ServiceOrchestrator([], settingsCandidates: [candidate]));
 		}
 
 		private static TRoot Running<TRoot>(StartupResult<TRoot> result) =>

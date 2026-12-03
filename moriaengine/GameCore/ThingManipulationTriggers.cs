@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
 using SteamEngine.Communication.TCP;
@@ -1330,7 +1331,7 @@ namespace SteamEngine {
 
 			if (retVal.Allow) {
 				//#938 - Sphere's ItemDrop. The next model always, a door doesn't turn by its door rules here
-				if ((Globals.FlipDroppedItems || item.TypeDef.IsFlippable) && item.IsMovableType && !item.IsStackable) {
+				if ((Conf<ItemDropConfiguration>.I.flipDroppedItems || item.TypeDef.IsFlippable) && item.IsMovableType && !item.IsStackable) {
 					item.FlipToNextModel();
 				}
 				item.MakeLimbo();

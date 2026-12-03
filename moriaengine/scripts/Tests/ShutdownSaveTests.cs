@@ -55,22 +55,33 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("SHUTDOWN_SAVE: failed save " + folder + " setAside=" + setAside + " |");
 		}
 
-		/// <summary>Points this server's save folder under a regular file, so no save folder can be made and every save from now on
-		/// fails. Only for the one boot: the next one reads steamengine.ini again.</summary>
+		/// <summary>Redirects subsequent saves below a temporary file so their folders cannot be created.</summary>
 		[SteamFunction]
-		public static void TestShutdownBreakSaves(Character self) {
-			string file = Path.GetTempFileName(); //a file, not a folder: nothing can be made below it
-			typeof(Globals).GetField("savePath", BindingFlags.NonPublic | BindingFlags.Static).SetValue(null, Path.Combine(file, "save"));
-			Console.WriteLine("SHUTDOWN_SAVE: saves broken file=" + file + " |");
+		public static void TestShutdownBreakSaveFolder(Character self) {
+			var world = Globals.Instance;
+			var breaker = SingletonScript<E_ShutdownSaveBreaker_Global>.Instance;
+			// Trigger groups run newest first, so redirect the path before BackupsManager uses it.
+			world.RemoveTriggerGroup(breaker);
+			world.AddTriggerGroup(breaker);
+			string file = Path.GetTempFileName();
+			breaker.BlockedSaveRoot = Path.Combine(file, "saves");
+			Console.WriteLine("SHUTDOWN_SAVE: blocked save root under " + file + " |");
 		}
 	}
 
-	/// <summary>Breaks the next save's writes for TestShutdownBreakSaveWrites. As the save opens its first file, a folder is
+	/// <summary>Redirects saves to a blocked folder or breaks the next save's writes. As the latter opens its first file, a folder is
 	/// made where each file is to go (both the .sav BackupsManager writes and WorldSaver's own .sav.tmp), so each File.Create
 	/// fails, whichever of this and BackupsManager runs first.</summary>
 	public partial class E_ShutdownSaveBreaker_Global : CompiledTriggerGroup {
 		internal static bool breakWrites;
 		internal static string brokenFolder;
+		internal string BlockedSaveRoot { get; set; }
+
+		public void On_BeforeSave(Globals ignored, ScriptArgs sa) {
+			if (this.BlockedSaveRoot != null) {
+				sa.Argv[0] = this.BlockedSaveRoot;
+			}
+		}
 
 		public void On_OpenSaveStream(Globals ignored, ScriptArgs sa) {
 			if (breakWrites) {

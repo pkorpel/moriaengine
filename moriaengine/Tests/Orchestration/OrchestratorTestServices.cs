@@ -53,6 +53,9 @@ namespace SteamEngine.Tests.Orchestration {
 
 			/// <summary>Records construction and retains the settings for identity assertions.</summary>
 			public TrackedDependency(TrackedSettings settings, StartupTrace trace) {
+				if (!ReferenceEquals(settings, Conf<TrackedSettings>.Instance)) {
+					throw new InvalidOperationException("The settings locator must be populated before service construction.");
+				}
 				this.trace = trace;
 				Settings = settings;
 				trace.Events.Add("dependency.construct");
@@ -103,6 +106,11 @@ namespace SteamEngine.Tests.Orchestration {
 
 		internal sealed class UnrelatedSettings(StartupTrace trace) : ICoreSettings {
 			public void Validate() => trace.Events.Add("unrelated.validate");
+		}
+
+		// A settings candidate no service needs; only a start with all candidates loads it.
+		internal sealed class StandaloneSettings(StartupTrace trace) : ICoreSettings {
+			public void Validate() => trace.Events.Add("standalone.validate");
 		}
 
 		// A candidate outside the requested closure: neither it nor its settings may be touched.

@@ -12,7 +12,7 @@ Example settings classes and services, and a runtime-style demonstrator test, ar
 | `ServiceOrchestrator` | The host. It runs the startup phases once, loads and unloads scripts, owns the started services and disposes them. |
 | `LoggerBootstrap` | Phase 0: reads the logger's settings and starts the logger service. |
 | `ServiceGraph` | Phase 1: decides which services start, in what order, and where each constructor argument comes from. |
-| `SettingsLoader` | Phase 2: reads and validates the planned settings, then saves the configuration once. |
+| `SettingsLoader` | Phase 2: reads or reuses the planned settings, validates them, then calls the store's `Save()` once. |
 | `IConfigStore` | Where settings come from: `SharpConfigStore` (INI) at runtime, `InMemoryConfigStore` in tests. |
 | `StartupResult<TRoot>` | The outcome of a start: `Running(root)`, `DefaultsWritten` or `Failed(errors)`. |
 | `ScriptLoadResult<TRoot>` | The outcome of a script load: `Loaded(root)` or `Failed(errors)`. |
@@ -21,13 +21,18 @@ Example settings classes and services, and a runtime-style demonstrator test, ar
 
 ```csharp
 var candidates = ServiceOrchestrator.DiscoverCore(typeof(LoggerService).Assembly);
-using var host = new ServiceOrchestrator(candidates, externals);
+var settings = ServiceOrchestrator.DiscoverSettings(typeof(LoggerService).Assembly);
+using var host = new ServiceOrchestrator(candidates, settingsCandidates: settings, externals);
 var result = host.Start<ServerRoot>(store, allCandidates: true);
 ```
 
 - **Candidates** are the service types that may be started. `DiscoverCore` scans the given assemblies for
   concrete, non-generic `ICoreService` classes and ignores script services in them. A test passes an
   explicit list instead.
+- **Settings candidates** are the settings types a full start loads even when no service needs them.
+  `DiscoverSettings` scans the given assemblies for concrete, non-generic `ICoreSettings` classes. Anything
+  else in the list is an `ArgumentException`. The argument should be named: an unnamed type array binds to
+  the externals of the constructor without settings candidates.
 - **Externals** are ready-made objects, typically test doubles. An external satisfies a dependency in place
   of a candidate: it is used as is, nothing behind it is planned, and the host never disposes it. An
   external `ILogger` is different: it becomes the output sink of the host's own `LoggerService`. More than
@@ -35,9 +40,9 @@ var result = host.Start<ServerRoot>(store, allCandidates: true);
 - **The root** (`TRoot`) is a plain class or record whose constructor names what the caller needs. It must
   not itself be a service, and the host doesn't own it.
 - **`allCandidates`** has no default. `Main` and the runtime-style demonstrator pass `true` and start every
-  candidate, in the listed order where dependencies allow. A test passes
-  `false` and starts only what the root needs, directly or indirectly; other candidates are never inspected,
-  so a broken one doesn't affect the test.
+  candidate, in the listed order where dependencies allow, and load every settings candidate. A test passes
+  `false` and starts only what the root needs, directly or indirectly; other candidates and the settings
+  candidates are never inspected, so a broken one doesn't affect the test.
 
 ## Phase 0: the logger
 
@@ -45,9 +50,8 @@ The static `Logger` installs itself on first use and writes to the console. `Log
 always available to the orchestrator and is never planned as a candidate. `LoggerBootstrap`:
 
 1. loads the store, noting whether a configuration already existed;
-2. reads and validates `LoggerConfiguration`;
-3. initializes the logger service and, when settings are valid and file logging is enabled, opens
-   `CoreLogger`'s dated log file.
+2. reads `LoggerConfiguration` and, if file logging is enabled, checks that the log destination is writable;
+3. initializes the logger service, opening `CoreLogger`'s dated log file if enabled.
 
 A settings or file-startup failure is reported through the static logger's console output and startup returns
 `Failed`; no separate emergency configuration or retry path is used. From here on, everything reports through
@@ -64,7 +68,7 @@ constructor parameter is resolved by the first rule that matches:
 
 | Parameter | Source |
 |---|---|
-| an `ICoreSettings` type | its settings object, read in phase 2 and shared by every consumer |
+| an `ICoreSettings` type | its settings object, shared by every consumer; logger settings are read in phase 0, the rest in phase 2 |
 | any type the logger implements | the logger |
 | a type one external matches | that external |
 | `IEnumerable<T>` | the logger if it is a `T`, then every candidate that is a `T` |
@@ -84,12 +88,15 @@ so a test can check what a root would start.
 
 ## Phase 2: settings
 
-`SettingsLoader` reads every settings type in the plan from the store and calls `Validate()` on each. It
-keeps going after an error, so all bad sections are reported in one pass. Missing keys are staged with the
-class's property defaults.
+`SettingsLoader` reads the settings in the plan, and with `allCandidates` every settings candidate after them,
+and calls `Validate()` on each. If the plan requests
+`LoggerConfiguration`, it reuses the instance from phase 0. Its log path is validated only when file
+logging is enabled. Other settings validate paths only when their features use those paths; reading an
+unavailable resolved path throws. Validation continues after an error so all invalid settings in this
+phase are reported together. Missing keys are staged with the class's property defaults.
 
 - Any error: nothing is saved, and startup returns `Failed` with every error.
-- No errors: the store is saved once. A failed save is also `Failed`.
+- No errors: `Save()` is called once; the INI store writes only if changes are staged. A failed save is also `Failed`.
 - If there was no configuration before this start, the newly written defaults are for review: startup
   returns `DefaultsWritten` and no service is constructed. If the configuration existed and only gained new
   sections, startup continues.
@@ -97,9 +104,23 @@ class's property defaults.
 The store is the only writer of `steamengine.ini`. `LegacyIniCompatibility` handles the old file
 format: it keeps literal quotes and semicolons in values without adding quotes, as the `IniFile`
 reader in AuxiliaryServer does, accepts legacy numeric and Boolean values, and normalizes
-whitespace-separated assignments and `//` comments to `=` and `#` respectively. `Globals` can read
-the file early; a script recompile doesn't reread it or apply new settings. A new INI uses `../uo-files`
-as its `mulPath` default; existing values are preserved.
+whitespace-separated assignments and `//` comments to `=` and `#` respectively. Core settings are
+loaded at process startup; recompiling scripts doesn't reread the file or apply new settings. A new
+INI uses `../uo-files` as its `mulPath` default; existing values are preserved.
+
+Settings types belong to consumers, not to sections: the log, UO data, item drop, and world save
+settings all contribute distinct keys to `[files]`. After loading and validating settings, the
+orchestrator publishes them through `Conf<T>` before constructing services and removes them after
+disposing those services. `Main` passes every settings type in GameCore as a settings candidate, so static
+callers can read any of them through `Conf<T>`. The transitional `ProcessSettingsBootstrap` service seeds
+the NPC activity and performance counters from their settings. Account auto-creation can change
+in memory without modifying the INI. Clearing the world doesn't reapply the activity and performance
+settings.
+
+`Globals` keeps facade properties for the server name, privilege levels, autosave interval, and
+account auto-creation because scripts and GM-facing code use them. It does not read the INI directly;
+other static or legacy callers use `Conf<T>`, while new service consumers should use constructor
+injection.
 
 ## Phase 3: activation
 
@@ -207,9 +228,8 @@ Catalogs own their loading lifecycle. The tile, multi and body-model catalogs lo
 and publish themselves only after loading and optional report writing succeed. The map catalog publishes
 itself in `Init` and opens files on first sector access. `Dispose` removes each catalog's registration and
 releases its data and file mappings.
-`Main` starts them through the orchestrator after `GlobalsConfiguration` applies the `steamengine.ini`
-sections `Globals` serves. Until then, `Globals` reads the file without writing it, or uses defaults when
-there is none.
+`Main` starts them through the orchestrator after the settings have been loaded and published through
+`Conf<T>`. The script- and GM-facing `Globals` properties delegate to their corresponding settings.
 
 Transitional callers use `Service<T>.Instance` or `.I` for instance lookups, for example
 `Service<ITileDataCatalog>.I.GetTileFlags`. An unpopulated locator or a second active

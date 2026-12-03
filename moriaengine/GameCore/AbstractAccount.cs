@@ -17,6 +17,7 @@
 
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
@@ -158,7 +159,7 @@ namespace SteamEngine {
 				case "password":
 					string str = ConvertTools.LoadSimpleQuotedString(valueString);
 
-					if (Globals.HashPasswords) {
+					if (Conf<AccountPasswordConfiguration>.I.hashPasswords) {
 						this.passwordHash = Tools.HashPassword(str);
 						this.password = null;
 					} else {
@@ -169,7 +170,7 @@ namespace SteamEngine {
 				case "passwordHash":
 					Match m = ConvertTools.stringRE.Match(valueString);
 					if (m.Success) {
-						if (Globals.HashPasswords) {
+						if (Conf<AccountPasswordConfiguration>.I.hashPasswords) {
 							if (this.passwordHash == null) {	//Allows admins to set password=xxx without erasing passwordHash, and the password=xxx will override the passwordHash.
 								this.passwordHash = DecodeEncodedHash(m.Groups["value"].Value);
 							}
@@ -254,7 +255,7 @@ namespace SteamEngine {
 
 		public void Password(string pass) {
 			Commands.AuthorizeCommandThrow(Globals.Src, "SetAccountPassword");
-			if (Globals.HashPasswords) {
+			if (Conf<AccountPasswordConfiguration>.I.hashPasswords) {
 				this.passwordHash = Tools.HashPassword(pass);
 				this.password = null;
 			} else {
@@ -581,7 +582,7 @@ namespace SteamEngine {
 			if (this.passwordHash != null)
 			{
 				if (TestHash(this.passwordHash, Tools.HashPassword(pass))) {
-					if (!Globals.HashPasswords) {
+					if (!Conf<AccountPasswordConfiguration>.I.hashPasswords) {
 						//record the password string and get rid of the hash now that we know what the password is again
 						this.password = pass;
 						this.passwordHash = null;
@@ -591,7 +592,7 @@ namespace SteamEngine {
 				return false;
 			}
 			//We should only get here if we're not using hashed passwords, but let's check anyways.
-			if (!Globals.HashPasswords) {
+			if (!Conf<AccountPasswordConfiguration>.I.hashPasswords) {
 				if (this.password != null)
 				{
 					if (this.password == pass) {

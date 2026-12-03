@@ -92,6 +92,6 @@ namespace SteamEngine {
 		}
 
 		/// <summary>Starts a process-lifetime catalog for callers using the legacy startup API.</summary>
-		public static void Init() => TileDataCatalog.LegacyInit(UoDataConfiguration.FromGlobals());
+		public static void Init() => TileDataCatalog.LegacyInit(Conf<UoDataConfiguration>.I);
 	}
 }

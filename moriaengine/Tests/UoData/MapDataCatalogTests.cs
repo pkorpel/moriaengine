@@ -24,7 +24,6 @@ namespace SteamEngine.Tests.UoData {
 			WriteFacet(folder.Path, 0, 0xa8, -5);
 			WriteFacet(folder.Path, 2, 0xa9, 12);
 			var sector = catalog.GetStaticSector(0, 0, 0);
-			Assert.True(Globals.UseMap);
 			Assert.Equal(0xa8, sector.GetTileId(15, 15));
 			Assert.Equal(-5, sector.GetTileZ(15, 15));
 			Assert.Same(sector, Service<IMapDataCatalog>.I.GetStaticSector(0, 0, 1));
@@ -66,7 +65,6 @@ namespace SteamEngine.Tests.UoData {
 
 			var sector = catalog.GetStaticSector(0, 0, 0);
 			Assert.Same(sector, catalog.GetStaticSector(0, 0, 0));
-			Assert.True(Globals.UseMap);
 			Assert.Empty(sector.statics);
 			Assert.Equal(0, sector.GetTileId(0, 0));
 			Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Critical
@@ -106,7 +104,6 @@ namespace SteamEngine.Tests.UoData {
 
 			var sector = catalog.GetStaticSector(0, 0, 0);
 			Assert.Same(sector, catalog.GetStaticSector(0, 0, 0));
-			Assert.True(Globals.UseMap);
 			Assert.Empty(sector.statics);
 			Assert.Equal(0, sector.GetTileZ(0, 0));
 			Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Critical

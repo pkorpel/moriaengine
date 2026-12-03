@@ -1,4 +1,5 @@
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
@@ -361,7 +362,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		/// <summary>
 		/// Sends TalkRequestInPacket (0x03) - plain ASCII speech, interpreted server-side as a
-		/// "." command if it starts with Globals.CommandPrefix (the default), same as any
+		/// "." command if it starts with Conf<CommandConfiguration>.I.commandPrefix (the default), same as any
 		/// player typing in their chat bar. Requires a character to already be selected/created
 		/// (state.CharacterNotNull), i.e. call after SendCreateCharacter.
 		/// </summary>
@@ -493,7 +494,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		/// <summary>Sends SingleClickInPacket (0x09) - id(1) + uid(4). The real client packet
 		/// behind the floating overhead name text (Thing.On_Click/Character.On_Click, or
-		/// On_AosClick depending on Globals.UseAosToolTips/the negotiated client version -
+		/// On_AosClick depending on Conf<ClientFeaturesConfiguration>.I.useAosToolTips/the negotiated client version -
 		/// ReadNameMessageHue below handles either).</summary>
 		public void SendSingleClick(uint uid) {
 			byte[] packet = new byte[5];
@@ -505,7 +506,7 @@ namespace SteamEngine.Tests.Protocol {
 		/// <summary>Reads whichever of UnicodeSpeechOutPacket (0xAE, the plain On_Click name
 		/// path) or ClilocMessageOutPacket (0xC1, the AOS-tooltip-client On_AosClick path)
 		/// actually arrives in response to a single click - which one the server sends depends
-		/// on Globals.UseAosToolTips and the client version this harness negotiated at login,
+		/// on Conf<ClientFeaturesConfiguration>.I.useAosToolTips and the client version this harness negotiated at login,
 		/// not something a test controls directly. Both packets share the identical field
 		/// layout up to the color field (flaggedUid(4)/model(2)/type(1)/color(2)) and both carry
 		/// the same 2-byte dynamic-length prefix ahead of that in this harness's stored payload

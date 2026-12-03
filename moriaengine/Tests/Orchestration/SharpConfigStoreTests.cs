@@ -3,8 +3,11 @@ using System.ComponentModel;
 using System.IO;
 using SharpConfig;
 using SteamEngine.Common;
+using SteamEngine.Networking;
 using SteamEngine.Orchestration;
+using SteamEngine.Persistence;
 using SteamEngine.Tests.Fixtures;
+using SteamEngine.UoData;
 using Xunit;
 
 namespace SteamEngine.Tests.Orchestration {
@@ -127,6 +130,20 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.Equal(original, File.ReadAllText(path));
 		}
 
+		/// <summary>Standalone UO-data loading reads existing values without writing defaults.</summary>
+		[Fact]
+		public void StandaloneUoDataReadDoesNotPersistMissingDefaults() {
+			using var folder = new TempDirectory();
+			string path = Path.Combine(folder.Path, "steamengine.ini");
+			const string original = "[files]\nmulPath=custom/path\nwriteMulDocsFiles=off\ndocsPath=\n";
+			File.WriteAllText(path, original);
+
+			var settings = UoDataConfiguration.ReadFromIni(path);
+
+			Assert.Equal("custom/path", settings.MulPath);
+			Assert.Equal(original, File.ReadAllText(path));
+		}
+
 		/// <summary>Legacy hex numbers and on/off flags retain their native INI parsing.</summary>
 		[Fact]
 		public void ReadsLegacyNumericAndBooleanValues() {
@@ -135,8 +152,8 @@ namespace SteamEngine.Tests.Orchestration {
 			File.WriteAllText(path, "[text]\nserverMessageColor=0x21\n[files]\nwriteMulDocsFiles=on\n");
 			var store = Loaded(path);
 
-			Assert.Equal((ushort) 0x21, store.Read<TextConfiguration>().serverMessageColor);
-			Assert.True(store.Read<FilesConfiguration>().writeMulDocsFiles);
+			Assert.Equal((ushort) 0x21, store.Read<ClientTextConfiguration>().serverMessageColor);
+			Assert.True(store.Read<UoDataConfiguration>().WriteMulDocsFiles);
 		}
 
 		/// <summary>Both readers agree on legacy values before and after the store adds missing settings.</summary>
@@ -148,16 +165,16 @@ namespace SteamEngine.Tests.Orchestration {
 			File.WriteAllText(path, "// operator settings\n[login] // login settings\nmaxConnections 123 // cap\n" +
 				"[setup]\nname=" + name + " // shard\n[files]\nlogPath=logs;archive\n");
 			var store = Loaded(path);
-			Assert.Equal(123, store.Read<LoginConfiguration>().maxConnections);
-			Assert.Equal(name, store.Read<SetupConfiguration>().name);
+			Assert.Equal(123, store.Read<GameLoginConfiguration>().maxConnections);
+			Assert.Equal(name, store.Read<ShardConfiguration>().name);
 			Assert.Equal("logs;archive", store.Read<LoggerConfiguration>().LogPath);
 			store.Save();
 
 			var reloaded = Loaded(path);
 			var legacy = new IniFile(path);
-			Assert.Equal(123, reloaded.Read<LoginConfiguration>().maxConnections);
+			Assert.Equal(123, reloaded.Read<GameLoginConfiguration>().maxConnections);
 			Assert.Equal(123, legacy.GetSection("login").GetValue<int>("maxConnections"));
-			Assert.Equal(name, reloaded.Read<SetupConfiguration>().name);
+			Assert.Equal(name, reloaded.Read<ShardConfiguration>().name);
 			Assert.Equal(name, legacy.GetSection("setup").GetValue<string>("name"));
 			Assert.Equal("logs;archive", reloaded.Read<LoggerConfiguration>().LogPath);
 			Assert.Equal("logs;archive", legacy.GetSection("files").GetValue<string>("logPath"));
@@ -176,7 +193,7 @@ namespace SteamEngine.Tests.Orchestration {
 			File.WriteAllText(path, "[unrelated]\nnotes=" + notes + "\n");
 
 			var store = Loaded(path);
-			store.Read<FilesConfiguration>();
+			store.Read<WorldSaveConfiguration>();
 			store.Save();
 
 			var saved = Configuration.LoadFromFile(path);
@@ -191,7 +208,7 @@ namespace SteamEngine.Tests.Orchestration {
 			File.WriteAllText(path, "[plevels]\nmaximalPlevel=0x100\n");
 			var store = Loaded(path);
 
-			Assert.Throws<SEException>(() => store.Read<PlevelsConfiguration>());
+			Assert.Throws<SEException>(() => store.Read<PrivilegeConfiguration>());
 		}
 
 		/// <summary>Replacing an existing INI preserves its Unix file permissions.</summary>
@@ -244,16 +261,6 @@ namespace SteamEngine.Tests.Orchestration {
 			store.Save();
 			Assert.Equal(new MulSettings(), Loaded(path).Read<MulSettings>());
 			Assert.Single(Directory.EnumerateFileSystemEntries(folder.Path));
-		}
-
-		/// <summary>The reference section models use the same native mapping and described defaults.</summary>
-		[Fact]
-		public void ReferenceSectionsCanStillProduceTheDocumentedIni() {
-			using var folder = new TempDirectory();
-			string path = Path.Combine(folder.Path, "steamengine.ini");
-			var store = Loaded(path);
-			Assert.Equal("Unnamed SteamEngine Shard", store.Read<SetupConfiguration>().name);
-			Assert.Equal(60, store.Read<FilesConfiguration>().autosaveMinutes);
 		}
 	}
 }

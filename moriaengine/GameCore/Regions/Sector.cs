@@ -360,7 +360,7 @@ namespace SteamEngine.Regions {
 					if (a.region.HierarchyIndex > b.region.HierarchyIndex) {
 						return 1;
 					}
-					if (Globals.FastStartUp) {
+					if (Conf<BootConfiguration>.I.fastStartUp) {
 						return 0;
 					}
 					ImmutableRectangle intersectA = ImmutableRectangle.GetIntersection(this.sectorRectangle, a);
