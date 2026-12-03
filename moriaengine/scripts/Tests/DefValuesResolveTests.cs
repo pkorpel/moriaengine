@@ -10,8 +10,8 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>#1587 - checks that every constant and def field whose script text holds braces ({min, max} ranges,
 	/// {a, 1, b, 2} weighted picks) resolves, every NPCDef creates an NPC, and every TemplateDef and NPC loot line makes
 	/// its items. Values resolve lazily, so a value LScript can't parse fails only when something first reads it, e.g. a
-	/// monster summoning that NPC. The walk resolves each value as Constant.ResolveAll and AbstractDef.ResolveAll do
-	/// (resolveEverythingAtStart), one by one, so that it can tell a brace value from one of the values without braces that
+	/// monster summoning that NPC. The walk reads each value, which resolves it through the same code as
+	/// Constant.ResolveAll and AbstractDef.ResolveAll (resolveEverythingAtStart), one by one, so that it can tell a brace value from one of the values without braces that
 	/// don't resolve yet (#1589). TestResolveAllDefValues writes the brace and creation failures to the given file, one
 	/// per line, and every other value that doesn't resolve to the same path + ".other", then prints the counts.</summary>
 	public static class DefValuesResolveTests {
@@ -77,7 +77,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 
 			//a template's ITEM lines and an NPC's loot lines are code, not fields: each runs many times, so a weighted list's
-			//picks come up (a list of 11 misses one in 50 runs about 1 time in 120)
+			//picks come up (in 50 runs, a list of 11 never picks a given entry about 1 time in 120)
 			Item bag = (Item) ThingDef.GetByDefname("i_backpack").Create(self.X, self.Y, self.Z, self.M);
 			foreach (TemplateDef template in templates) {
 				try {

@@ -151,8 +151,8 @@ undotted `10` as 10 stones; `nastaveni_armorweight` values are tenths.
 
 **Brace lists.** Sphere's brace lists, `{...}`, are random picks: a range of two entries or a weighted list of
 pairs. LScript reads some of Sphere's forms differently, or can't read them, so `ConvertedTemplateDef` rewrites them
-in every value it converts: constants, template item lists (`ITEM`, `ITEMNEWBIE`, `BUY`, `SELL`), `Color` and the
-`model` taken from `ID=`. Quoted text and comments are left as they are. NPC `Equip` lines aren't LScript:
+in every value it converts: constants, template item lists (`ITEM`, `ITEMNEWBIE`, `BUY`, `SELL`), NPC `Loot` lines,
+`Color` and the `model` taken from `ID=`. Quoted text and comments are left as they are. NPC `Equip` lines aren't LScript:
 `NPC.LoadScriptLine` reads Sphere's weighted pick itself (`Equip = {i_bardiche 1 i_halberd 1}`, spaces or commas,
 weights optional) and rolls one item per spawn (`StartingEquipmentEntry.PickDefname`).
 
@@ -183,7 +183,7 @@ range only of numbers. Whether a list names item defs is known only once every i
 |---|---|---|
 | `ITEM = {i_rock_plain i_rock_plain_x}` | `ITEM = {i_rock_plain, 1, i_0x1364, 1, i_0x1365, 1, i_0x1366, 1, i_rock_2, 1, i_rock_3, 1, i_0x1369, 1, i_0x136a, 1, i_0x136b, 1, i_rock_7, 1, i_rock_plain_x, 1}` | Sphere's range of item ids, 0x1363 to 0x136d: every item def whose archive header number lies between the two, each with weight 1 |
 | `random_belts { i_sash 1 }` | `random_belts i_sash` | see below |
-| `color_mount_lord {0772 0774}` | `color_mount_lord {0772, 0774}` | a range of numbers stays a range |
+| `color_mount_lord={0772 0774}` | `color_mount_lord={0772, 0774}` | a range of numbers stays a range |
 
 A two-entry list of anything else, such as two constants (which can be numbers), stays as it is.
 
@@ -217,7 +217,7 @@ text, escaped:
 
 **The guard test.** `DefValuesResolveTests` reads every constant and def field, creates every NPCDef, and runs every
 TemplateDef and every NPC loot line 50 times (about 80 seconds). A weighted pick shows a broken entry only when it
-picks that entry, so one run would miss most of them: with 50 runs, a list of 11 entries still misses one of them
+picks that entry, so one run would miss most of them. In 50 runs, a list of 11 entries never picks a given entry
 about 1 time in 120. The test fails on:
 - a constant, def field or loot line with braces that doesn't resolve;
 - an NPC, template or loot line that can't be made and isn't listed in

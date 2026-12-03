@@ -219,8 +219,8 @@ lists, and keep only the first saur hat range.
   person"). The converter writes Erebor's `br <br>` and `CENTER <CENTER>` as escaped text, `br "\<br\>"`.
 - The converter writes every brace list in one form. janslav suggested `{defA x, defB y}`, but LScript reads
   `name value` as an assignment (#763), so the form is commas between all entries: `{defA, x, defB, y}`.
-- Whether random def values should exist at all is open on #1590 (janslav prefers setting NPCs up another way, as
-  Sphere's `@Create` did); the rest of #1591's docs on random values wait for that.
+- Whether random def values should exist at all is open on #1590 (janslav suggests looking at other ways to set NPCs
+  up, such as Sphere's `@Create`); the rest of #1591's docs on random values wait for that.
 
 ## Trigger convention and rework (#1558)
 

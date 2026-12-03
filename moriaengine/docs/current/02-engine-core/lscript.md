@@ -47,7 +47,8 @@ lists"). Hand-written content should do the same: write `x` for `{x}`, list the 
 `{0, (x - 1)}` for `RAND(x)`.
 
 **A constant read while it resolves throws**, naming the constant (`Constant.TemporaryValue`). That covers a constant
-that names itself, like Erebor's `br <br>`, and a cycle through several constants. A value that wants the literal
+that names itself, like Erebor's `br <br>`, and a cycle through several constants. The script that read it logs that
+error, the constant stays unloaded, and later reads throw `UnloadedException` ("The constant 'br' is unloaded"). A value that wants the literal
 text escapes the angle brackets inside quotes: `br "\<br\>"` is the text `<br>`, so `<br>` in a gump text gives
 `<br>` (`\x` in a quoted string is the character `x`).
 
