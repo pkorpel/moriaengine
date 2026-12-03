@@ -1,14 +1,13 @@
 using System.Diagnostics.CodeAnalysis;
-using System.IO;
 using SteamEngine.Communication;
 
-namespace SteamEngine.AuxServerPipe {
+namespace SteamEngine.AuxiliaryLink {
 
 	public class IdentifyGameServerPacket : OutgoingPacket {
 		string steamengineIniPath;
 
-		public void Prepare() {
-			this.steamengineIniPath = Path.GetFullPath(".");
+		public void Prepare(string shardDirectory) {
+			this.steamengineIniPath = shardDirectory;
 		}
 
 		public override byte Id {
@@ -105,6 +104,23 @@ namespace SteamEngine.AuxServerPipe {
 		protected override void Write() {
 			this.EncodeInt(this.consoleId);
 			this.EncodeUTF8String(this.line);
+		}
+	}
+
+	public sealed class ConsoleLogStringPacket : OutgoingPacket {
+		private int consoleId;
+		private string text;
+
+		public void Prepare(int target, string fragment) {
+			consoleId = target;
+			text = fragment;
+		}
+
+		public override byte Id => 0x06;
+
+		protected override void Write() {
+			EncodeInt(consoleId);
+			EncodeUTF8String(text);
 		}
 	}
 }

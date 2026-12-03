@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using SteamEngine.AuxiliaryLink;
 using SteamEngine.Common;
 using SteamEngine.Networking;
 using SteamEngine.Orchestration;
@@ -11,12 +12,15 @@ using Xunit;
 namespace SteamEngine.Tests.Orchestration {
 	[Collection(EngineCollection.Name)]
 	public sealed class CoreStartupTests {
+		private static StartupResult<MainClass.CoreRoot> StartCoreServices(string path) =>
+			MainClass.StartCoreServices(path, new AuxiliaryLinkEndpoint("moria-unit-" + Guid.NewGuid().ToString("N"), Path.GetDirectoryName(path)));
 		/// <summary>
 		/// First boot writes the defaults of every setting, including settings no service takes. A full start publishes
 		/// them through Conf and seeds the runtime tunables; clearing the world keeps the core services.
+		/// The orchestrator's tests cover publishing and disposal per service; one catalog represents them here.
 		/// </summary>
 		[Fact]
-		public void CoreStartupPublishesEverySettingAndKeepsServicesAcrossAWorldClear() {
+		public void CoreStartupPublishesSettingsAndKeepsServicesAcrossAWorldClear() {
 			using var folder = new TempDirectory();
 			string previousDirectory = Environment.CurrentDirectory;
 			double previousAwakeSeconds = ActivityGrid.AwakeSeconds;
@@ -25,7 +29,7 @@ namespace SteamEngine.Tests.Orchestration {
 				Environment.CurrentDirectory = folder.Path;
 				string path = Path.Combine(folder.Path, "steamengine.ini");
 				// First boot writes settings without activating any catalogs, even without client files.
-				Assert.IsType<StartupResult<MainClass.CoreRoot>.DefaultsWritten>(MainClass.StartCoreServices(path));
+				Assert.IsType<StartupResult<MainClass.CoreRoot>.DefaultsWritten>(StartCoreServices(path));
 				var ini = new IniFile(path);
 				var files = ini.GetSection("files");
 				Assert.Equal("../uo-files", files.GetValue<string>("mulPath"));
@@ -41,9 +45,7 @@ namespace SteamEngine.Tests.Orchestration {
 					"[setup]\nname=CoreStartupTest\n[login]\nautoAccountCreation=off\n" +
 					"[features]\nnpcAreaAwakeSeconds=37\n[ranges]\nreachRange=3\n[diagnostics]\nperfCounters=on\n");
 				PerfCounters.Enabled = false;
-				var running = Assert.IsType<StartupResult<MainClass.CoreRoot>.Running>(MainClass.StartCoreServices(path));
-				var multiData = Service<IMultiDataCatalog>.I;
-				var mapData = Service<IMapDataCatalog>.I;
+				var running = Assert.IsType<StartupResult<MainClass.CoreRoot>.Running>(StartCoreServices(path));
 
 				Assert.Equal("CoreStartupTest", Globals.ServerName);
 				Assert.Equal(3, Conf<ReachConfiguration>.I.reachRange);
@@ -61,9 +63,6 @@ namespace SteamEngine.Tests.Orchestration {
 				MainClass.ClearWorld();
 				Assert.NotSame(world, Globals.Instance);
 				Assert.Same(running.Root.TileData, Service<ITileDataCatalog>.I);
-				Assert.Same(running.Root.CharData, Service<ICharDataCatalog>.I);
-				Assert.Same(multiData, Service<IMultiDataCatalog>.I);
-				Assert.Same(mapData, Service<IMapDataCatalog>.I);
 			} finally {
 				MainClass.StopCoreServices();
 				Environment.CurrentDirectory = previousDirectory;
@@ -72,9 +71,6 @@ namespace SteamEngine.Tests.Orchestration {
 			}
 			Assert.Throws<SEBugException>(() => Conf<LoggerConfiguration>.I);
 			Assert.Throws<SEBugException>(() => Service<ITileDataCatalog>.I);
-			Assert.Throws<SEBugException>(() => Service<ICharDataCatalog>.I);
-			Assert.Throws<SEBugException>(() => Service<IMultiDataCatalog>.I);
-			Assert.Throws<SEBugException>(() => Service<IMapDataCatalog>.I);
 		}
 
 		/// <summary>Startup does not require paths for disabled output; reading an unusable path still throws.</summary>
@@ -88,7 +84,7 @@ namespace SteamEngine.Tests.Orchestration {
 			string path = Path.Combine(folder.Path, "steamengine.ini");
 			File.WriteAllText(path, $"[files]\nlogToFiles=off\nwriteMulDocsFiles=off\n{key}={value}\nmulPath={ClientDataFiles.FindMulPath()}\n");
 			try {
-				Assert.IsType<StartupResult<MainClass.CoreRoot>.Running>(MainClass.StartCoreServices(path));
+				Assert.IsType<StartupResult<MainClass.CoreRoot>.Running>(StartCoreServices(path));
 				Assert.Throws(errorType, () => {
 					if (key == "logPath") {
 						_ = Conf<LoggerConfiguration>.I.ResolvedLogPath;
@@ -111,7 +107,7 @@ namespace SteamEngine.Tests.Orchestration {
 			const string content = "[files]\nlogToFiles=off\nwriteMulDocsFiles=on\ndocsPath=\n";
 			File.WriteAllText(path, content);
 			try {
-				var failure = Assert.IsType<StartupResult<MainClass.CoreRoot>.Failed>(MainClass.StartCoreServices(path));
+				var failure = Assert.IsType<StartupResult<MainClass.CoreRoot>.Failed>(StartCoreServices(path));
 				Assert.Contains(failure.Errors, error => error.Source == nameof(UoDataConfiguration) &&
 					error.Exception.Message == "The DocsPath setting cannot be empty when WriteMulDocsFiles is enabled.");
 				Assert.Equal(content, File.ReadAllText(path));

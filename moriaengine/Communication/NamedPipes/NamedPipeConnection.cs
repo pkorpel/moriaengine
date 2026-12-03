@@ -33,6 +33,13 @@ namespace SteamEngine.Communication.NamedPipes {
 		private AsyncCallback onSend;
 		private AsyncCallback onReceieve;
 
+		private sealed record CallState(PipeStream Pipe, int Generation, Buffer Buffer, object CoreLock);
+
+		private bool IsStale(CallState call) => call.Generation != this.Generation || call.Pipe != this.pipe;
+
+		private void CloseUnlessStale(CallState call, string reason) {
+			this.Close(reason, call.Generation);
+		}
 
 		public NamedPipeConnection() {
 			this.onSend = this.OnSend;
@@ -69,36 +76,44 @@ namespace SteamEngine.Communication.NamedPipes {
 			byte[] buffer = this.receivingBuffer.bytes;
 
 			this.pipe.BeginRead(buffer, offset,
-				buffer.Length - offset, this.onReceieve, null);
+				buffer.Length - offset, this.onReceieve, new CallState(this.pipe, this.Generation, null, this.Core.LockObject));
 		}
 
 		private void OnReceieve(IAsyncResult asyncResult) {
-			try {
-				if (this.pipe != null) {
-					int length = this.pipe.EndRead(asyncResult);
-
-					if (length > 0) {
-						//we have new data, but still possibly have some old data.
-						this.ProcessReceievedData(length);
-					} else {
-						this.Close("Connection lost");
+			var call = (CallState) asyncResult.AsyncState;
+			lock (call.CoreLock) {
+				try {
+					int length = call.Pipe.EndRead(asyncResult);
+					lock (this) {
+						if (this.IsStale(call) || this.IsDisposed) return;
 					}
-
-					if (this.IsConnected) {
-						this.BeginReceive();
+					if (length == 0) {
+						this.CloseUnlessStale(call, "Connection lost");
+						return;
+					}
+					// Handlers may wait for outgoing work, which uses the connection monitor.
+					this.ProcessReceievedData(length);
+					lock (this) {
+						if (!this.IsStale(call) && !this.IsDisposed) this.BeginReceive();
+					}
+				} catch (FatalException e) {
+					if (!this.IsStale(call)) {
+						Logger.WriteFatal("NamedPipeConnection.OnReceieve", e);
+						this.CloseUnlessStale(call, e.Message);
+					}
+				} catch (System.IO.IOException e) {
+					if (!this.IsStale(call)) {
+						Logger.WriteDebug(e);
+						this.CloseUnlessStale(call, e.Message);
+					}
+				} catch (ObjectDisposedException) {
+					// Closing a session also completes its outstanding read.
+				} catch (Exception e) {
+					if (!this.IsStale(call)) {
+						Logger.WriteError("NamedPipeConnection.OnReceieve", e);
+						this.CloseUnlessStale(call, e.Message);
 					}
 				}
-			} catch (FatalException e) {
-				Logger.WriteFatal("NamedPipeConnection.OnReceieve", e);
-				this.Close(e.Message);
-			} catch (System.IO.IOException e) {
-				//expected churn - the other end closing/breaking the pipe, not a bug
-				Logger.WriteDebug(e);
-				this.Close(e.Message);
-			} catch (Exception e) {
-				//anything else here is unexpected - a real bug, not routine pipe churn
-				Logger.WriteError("NamedPipeConnection.OnReceieve", e);
-				this.Close(e.Message);
 			}
 		}
 
@@ -112,25 +127,39 @@ namespace SteamEngine.Communication.NamedPipes {
 		}
 
 		protected override void BeginSend(BufferToSend toSend) {
-			this.pipe.BeginWrite(toSend.buffer.bytes, toSend.offset, toSend.len, this.onSend, toSend.buffer);
+			var stream = this.pipe;
+			if (stream == null) {
+				toSend.buffer.Dispose();
+				return;
+			}
+			try {
+				stream.BeginWrite(toSend.buffer.bytes, toSend.offset, toSend.len, this.onSend,
+					new CallState(stream, this.Generation, toSend.buffer, this.Core.LockObject));
+			} catch (ObjectDisposedException) {
+				toSend.buffer.Dispose();
+			}
 		}
 
 		private void OnSend(IAsyncResult asyncResult) {
-			Buffer toDispose = (Buffer) asyncResult.AsyncState;
+			var call = (CallState) asyncResult.AsyncState;
 
 			try {
-				this.pipe.EndWrite(asyncResult);
+				call.Pipe.EndWrite(asyncResult);
 			} catch (FatalException e) {
 				Logger.WriteFatal("NamedPipeConnection.OnSend", e);
-				this.Close(e.Message);
+				this.CloseUnlessStale(call, e.Message);
 			} catch (System.IO.IOException e) {
 				Logger.WriteDebug(e);
-				this.Close(e.Message);
+				this.CloseUnlessStale(call, e.Message);
+			} catch (ObjectDisposedException) {
+				// Closing a session also completes its outstanding write.
 			} catch (Exception e) {
-				Logger.WriteError("NamedPipeConnection.OnSend", e);
-				this.Close(e.Message);
+				if (!this.IsStale(call)) {
+					Logger.WriteError("NamedPipeConnection.OnSend", e);
+					this.CloseUnlessStale(call, e.Message);
+				}
 			} finally {
-				toDispose.Dispose();
+				call.Buffer.Dispose();
 			}
 		}
 	}

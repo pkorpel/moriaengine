@@ -18,9 +18,10 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using System.IO;
 using System.Reflection;
 using System.Threading;
-using SteamEngine.AuxServerPipe;
+using SteamEngine.AuxiliaryLink;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts;
 using SteamEngine.LScript;
@@ -50,23 +51,28 @@ namespace SteamEngine {
 		private static readonly CancellationTokenSource exitTokenSource = new CancellationTokenSource();
 		private static ServiceOrchestrator coreServices;
 		private static CoreRoot coreRoot;
+		private static ConsoleLogRelay consoleLogs;
 		// Temporary production allowlist while some core services are experimental.
 		// Once all core services are ready, discover them instead of listing them here.
 		private static readonly Type[] coreServiceCandidates = [
 			typeof(ProcessSettingsBootstrap),
+			typeof(AuxiliaryLinkService),
 			typeof(TileDataCatalog),
 			typeof(MultiDataCatalog),
 			typeof(CharDataCatalog),
 			typeof(MapDataCatalog),
 		];
 
-		internal sealed record CoreRoot(ITileDataCatalog TileData, ICharDataCatalog CharData);
+		internal sealed record CoreRoot(ITileDataCatalog TileData, ICharDataCatalog CharData, IAuxiliaryLink AuxiliaryLink);
 
 		/// <summary>Starts the production core services using the shard's INI and first-run defaults.</summary>
-		internal static StartupResult<CoreRoot> StartCoreServices(string iniPath) {
+		internal static StartupResult<CoreRoot> StartCoreServices(string iniPath, AuxiliaryLinkEndpoint auxiliaryEndpoint = null) {
+			StartLogCapture();
 			// Every settings type in GameCore is loaded and published, including those only static callers read.
 			coreServices = new ServiceOrchestrator(coreServiceCandidates,
-				settingsCandidates: ServiceOrchestrator.DiscoverSettings(typeof(MainClass).Assembly));
+				settingsCandidates: ServiceOrchestrator.DiscoverSettings(typeof(MainClass).Assembly),
+				externals: [consoleLogs, auxiliaryEndpoint ?? new AuxiliaryLinkEndpoint(Tools.commonPipeName, Path.GetFullPath(".")),
+					new AuxiliaryConsoleHost()]);
 			var store = new SharpConfigStore(iniPath);
 			return coreServices.Start<CoreRoot>(store, allCandidates: true);
 		}
@@ -76,6 +82,15 @@ namespace SteamEngine {
 			coreServices?.Dispose();
 			coreServices = null;
 			coreRoot = null;
+			consoleLogs?.Dispose();
+			consoleLogs = null;
+		}
+
+		/// <summary>Starts console history before settings and the orchestrated services are available.</summary>
+		private static void StartLogCapture() {
+			if (consoleLogs != null) return;
+			consoleLogs = new ConsoleLogRelay(AuxiliaryLinkConfiguration.DefaultConsoleLogEntries);
+			consoleLogs.Start();
 		}
 
 		public static CancellationToken ExitToken {
@@ -126,6 +141,7 @@ namespace SteamEngine {
 
 		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
 		private static void SteamMain() {
+			StartLogCapture();
 			//name the console window for better recognizability
 			Console.Title = "SE Game Server - " + Assembly.GetExecutingAssembly().Location;
 
@@ -154,6 +170,7 @@ namespace SteamEngine {
 				//t.Start();lk
 
 				Console.WriteLine("Init done.");
+				coreRoot.AuxiliaryLink.AnnounceReady();
 
 				Thread t = new Thread(delegate () {
 					Console.ReadLine();
@@ -186,9 +203,6 @@ namespace SteamEngine {
 			RunLevelManager.SetStartup();
 
 			using (StopWatch.StartAndDisplay("Server Initialisation")) {
-				AuxServerPipeClient.Init();
-				Thread.Sleep(1000);//wait before namedpipe link to auxserver is initialised. 1 second should be enough
-
 				// The core services: the logger and settings, then the client data. The first boot writes steamengine.ini
 				// and exits.
 				using (StopWatch.StartAndDisplay("Loading settings and the .idx and .mul files...")) {
@@ -492,7 +506,6 @@ namespace SteamEngine {
 			}
 			RunLevelManager.SetShutdown();
 			GameServer.Exit();
-			AuxServerPipeClient.Exit();
 			Console.WriteLine("Shutdown...");
 			if (Globals.Instance != null) { //is null when first run (and writing steamengine.ini)
 				Logger.WriteDebug("triggering @shutdown");

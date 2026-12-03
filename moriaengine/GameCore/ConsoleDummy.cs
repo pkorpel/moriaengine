@@ -15,20 +15,20 @@
 	Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
-using SteamEngine.AuxServerPipe;
+using System;
 using SteamEngine.Common;
 
 namespace SteamEngine {
 	public class ConsoleDummy : ISrc {
 		private AbstractAccount account;
-		private int consoleId;
+		private readonly Action<string> writeLine;
 		private readonly int uid;
 
 		private static int uids;
 
-		internal ConsoleDummy(AbstractAccount account, int consoleId) {
+		internal ConsoleDummy(AbstractAccount account, Action<string> writeLine) {
 			this.account = account;
-			this.consoleId = consoleId;
+			this.writeLine = writeLine;
 			this.uid = uids++;
 		}
 
@@ -53,12 +53,7 @@ namespace SteamEngine {
 		}
 
 		public void WriteLine(string line) {
-			AuxServerPipeClient aspc = AuxServerPipeClient.ConnectedInstance;
-			if (aspc != null) {
-				ConsoleWriteLinePacket p = Pool<ConsoleWriteLinePacket>.Acquire();
-				p.Prepare(this.consoleId, line);
-				aspc.PipeConnection.SendSinglePacket(p);
-			}
+			this.writeLine(line);
 		}
 
 		public AbstractAccount Account {
