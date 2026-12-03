@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -1233,7 +1234,7 @@ namespace SteamEngine.Networking {
 			this.sourceName = sourceName;
 			this.message = message;
 			this.type = (byte) type;
-			this.color = (ushort) Utility.NormalizeDyedColor(color, Globals.DefaultAsciiMessageColor);
+			this.color = (ushort) Utility.NormalizeDyedColor(color, Conf<ClientTextConfiguration>.I.serverMessageColor);
 			this.font = (ushort) Utility.NormalizeClientFont(font);
 		}
 
@@ -1273,7 +1274,7 @@ namespace SteamEngine.Networking {
 			this.message = message;
 			this.language = language;
 			this.type = (byte) type;
-			this.color = (ushort) Utility.NormalizeDyedColor(color, Globals.DefaultUnicodeMessageColor);
+			this.color = (ushort) Utility.NormalizeDyedColor(color, Conf<ClientTextConfiguration>.I.defaultUnicodeMessageColor);
 			this.font = (ushort) Utility.NormalizeClientFont(font);
 		}
 
@@ -1316,7 +1317,7 @@ namespace SteamEngine.Networking {
 			this.message = message;
 			this.args = args;
 			this.type = (byte) type;
-			this.color = (ushort) Utility.NormalizeDyedColor(color, Globals.DefaultUnicodeMessageColor); ;
+			this.color = (ushort) Utility.NormalizeDyedColor(color, Conf<ClientTextConfiguration>.I.defaultUnicodeMessageColor); ;
 			this.font = (ushort) Utility.NormalizeClientFont(font);
 		}
 
@@ -1368,7 +1369,7 @@ namespace SteamEngine.Networking {
 			this.message = message;
 			this.args = args;
 			this.type = (byte) type;
-			this.color = (ushort) Utility.NormalizeDyedColor(color, Globals.DefaultUnicodeMessageColor); ;
+			this.color = (ushort) Utility.NormalizeDyedColor(color, Conf<ClientTextConfiguration>.I.defaultUnicodeMessageColor); ;
 			this.font = (ushort) Utility.NormalizeClientFont(font);
 			this.affix = affix;
 		}

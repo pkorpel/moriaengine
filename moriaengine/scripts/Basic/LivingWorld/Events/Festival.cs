@@ -162,7 +162,7 @@ namespace SteamEngine.CompiledScripts {
 			foreach (Player player in WorldEvents.PlayersNear(this.City, this.Kind)) {
 				player.SysMessage("V " + this.CityName + " zacina slavnost: " + this.Kind.Name + "! Poradatel na namesti rozdava jidlo a kdo chyti " + this.Feast.AnimalName + ", vyhraje.");
 			}
-			WorldEvents.SetOutcome(this.City, -Settings.festivalDiscount, Settings.festivalMinutes, "Slavnost v " + this.CityName + " (" + this.Kind.Name + "): jidlo pro vsechny, hry na namesti a trh levnejsi.", this.Id);
+			WorldEvents.SetOutcome(this, -Settings.festivalDiscount, Settings.festivalMinutes, "Slavnost v " + this.CityName + " (" + this.Kind.Name + "): jidlo pro vsechny, hry na namesti a trh levnejsi.", this.Id);
 			return true;
 		}
 
@@ -198,7 +198,8 @@ namespace SteamEngine.CompiledScripts {
 				this.Host.Say("Uz jsi svuj podil dostal. Nech neco i ostatnim.");
 				return false;
 			}
-			food.Create(player.Backpack);
+			Thing given = food.Create(player.Backpack);
+			this.Log("gave " + this.Feast.FoodDef + " (uid " + given.Uid + ") to " + player.Name); //#1601
 			this.Guests.Add(player);
 			this.Host.Say("Vitej na slavnosti! Tohle je pro tebe.");
 			return true;
@@ -211,7 +212,7 @@ namespace SteamEngine.CompiledScripts {
 			if (WorldEvents.IsOnCitysSide(player, this.City)) {
 				this.Catches.TryGetValue(player, out int caught);
 				this.Catches[player] = caught + 1;
-				WorldEvents.Reward(player, this.City, Settings.festivalPrizeGold, Settings.festivalPrizeExp, 0, null); //a guest's deed counts once, at the end
+				WorldEvents.Reward(this, player, Settings.festivalPrizeGold, Settings.festivalPrizeExp, 0, null); //a guest's deed counts once, at the end
 			}
 			this.Animal.Delete();
 			this.Animal = null;
@@ -253,9 +254,9 @@ namespace SteamEngine.CompiledScripts {
 		private void Finish() {
 			this.End(true);
 			foreach (Player guest in this.Guests) {
-				WorldEvents.Reward(guest, this.City, 0, Settings.festivalExp, Settings.festivalFavour, Deeds.Festival);
+				WorldEvents.Reward(this, guest, 0, Settings.festivalExp, Settings.festivalFavour, Deeds.Festival);
 			}
-			WorldEvents.SetOutcome(this.City, 0, 0, "Slavnost v " + this.CityName + " (" + this.Kind.Name + ") je u konce. Hoste se rozchazeji.");
+			WorldEvents.SetOutcome(this, 0, 0, "Slavnost v " + this.CityName + " (" + this.Kind.Name + ") je u konce. Hoste se rozchazeji.");
 		}
 
 		protected override bool IsFoe(NPC npc) {

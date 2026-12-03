@@ -204,9 +204,9 @@ namespace SteamEngine.CompiledScripts {
 			this.Merchant.Say("Jsme tu! Diky vam, pratele.");
 			this.End(true);
 			foreach (Player escort in escorts) {
-				WorldEvents.Reward(escort, this.City, Settings.caravanGold, Settings.caravanExp, Settings.caravanFavour);
+				WorldEvents.Reward(this, escort, Settings.caravanGold, Settings.caravanExp, Settings.caravanFavour);
 			}
-			WorldEvents.SetOutcome(this.City, Settings.caravanPercent, Settings.caravanOutcomeMinutes,
+			WorldEvents.SetOutcome(this, Settings.caravanPercent, Settings.caravanOutcomeMinutes,
 				"Karavana dorazila do " + this.CityName + ". Zbozi na trhu zlevnilo.");
 		}
 
@@ -215,7 +215,7 @@ namespace SteamEngine.CompiledScripts {
 			foreach (Player player in WorldEvents.PlayersNear(this.City, this.Kind)) {
 				player.RedMessage(why + " Karavana do " + this.CityName + " je ztracena.");
 			}
-			WorldEvents.SetOutcome(this.City, 0, 0, "Karavana do " + this.CityName + " se ztratila na ceste. Zbozi nedorazilo.");
+			WorldEvents.SetOutcome(this, 0, 0, "Karavana do " + this.CityName + " se ztratila na ceste. Zbozi nedorazilo.");
 		}
 
 		public override string Describe() {

@@ -18,6 +18,8 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine {
 	public abstract class AbstractItemDef : ThingDef {
@@ -306,7 +308,7 @@ namespace SteamEngine {
 			get {
 				int model = this.Model;
 				if ((this.dispidInfo == null) || (this.dispidInfo.Id != model)) {
-					this.dispidInfo = ItemDispidInfo.GetByModel(model);
+					this.dispidInfo = Service<ITileDataCatalog>.I.GetItemInfo(model);
 				}
 				return this.dispidInfo;
 			}

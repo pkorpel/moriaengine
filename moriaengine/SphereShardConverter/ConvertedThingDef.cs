@@ -268,6 +268,9 @@ namespace SteamEngine.Converter {
 					ConvertedThingDef dupeItemDef;
 					if (this.byModel.TryGetValue(dupeItemNum, out dupeItemDef)) {
 						this.Set(this.dupeItemLine.Name, dupeItemDef.PrettyDefname, this.dupeItemLine.Comment);
+						if ((dupeItemDef.headerType == "DoorDef") && (this.headerType == "ItemDef")) {
+							this.headerType = "DoorDef"; //a door's other models are dupes, and an item made from one is a Door too
+						}
 						dupeItemSet = true;
 						//Info(dupeItemLine.line, "DupeItem Written as "+dupeItemDef.PrettyDefname);
 					}
@@ -375,7 +378,7 @@ namespace SteamEngine.Converter {
 		//defname -> trigger names this engine's LScript support can actually run, verified
 		//simple enough case by case - see the long comment above. The #667 race-class stone,
 		//and (#808) the NPCs whose @NPCRefuseItem is a plain SAY("...") + return 1 - run by
-		//NpcItemGive when an item given to them is turned down. Not the 4 with a bareword
+		//NPC.GiveItem when an item given to them is turned down. Not the 4 with a bareword
 		//"SAY text !!!" body (questy/kvest0001NPC, kvest0002NPC, npc_minas_tirith) - LScript
 		//can't parse those; they get the generic refusal message.
 		private static readonly Dictionary<string, string[]> passthroughTriggers =

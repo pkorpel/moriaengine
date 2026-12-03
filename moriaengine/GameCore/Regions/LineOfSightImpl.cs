@@ -20,6 +20,8 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine.Regions {
 	public partial class Map {
@@ -122,7 +124,7 @@ namespace SteamEngine.Regions {
 				}
 			}
 			foreach (AbstractItem item in this.GetItemsInRange(x, y, 0)) {
-				ItemDispidInfo idi = ItemDispidInfo.GetByModel(item.Model);
+				ItemDispidInfo idi = Service<ITileDataCatalog>.I.GetItemInfo(item.Model);
 				int top = item.Z + idi.Height;
 				if ((TileData.HasFlag(idi.Flags, TileFlag.Surface) || TileData.HasFlag(idi.Flags, TileFlag.Roof)) && (top > low) && (top <= high)) {
 					return true;
@@ -143,7 +145,7 @@ namespace SteamEngine.Regions {
 		/// walled in with it could still cast spells at (and damage) a target outside the
 		/// walls. Real Item blocking already works correctly for MOVEMENT (see
 		/// MapCalculations.IsOk's own `items` loop, using the exact same
-		/// ItemDispidInfo.GetByModel(item.Model).Flags pattern mirrored below) - walking into a
+		/// Service<ITileDataCatalog>.I.GetItemInfo(item.Model).Flags pattern mirrored below) - walking into a
 		/// placed wall was never broken, only sight THROUGH one was.
 		///
 		/// Second real bug found and fixed here (#692): statics/items were gated on `Impassable`
@@ -170,7 +172,7 @@ namespace SteamEngine.Regions {
 
 			int landZ = this.GetTileZ(x, y);
 			int landId = this.GetTileId(x, y);
-			if (TileData.HasFlag(TileData.GetTileFlags(landId), TileFlag.Impassable) && (z <= landZ)) {
+			if (TileData.HasFlag(Service<ITileDataCatalog>.I.GetTileFlags(landId), TileFlag.Impassable) && (z <= landZ)) {
 				return true;
 			}
 
@@ -182,7 +184,7 @@ namespace SteamEngine.Regions {
 			}
 
 			foreach (AbstractItem item in this.GetItemsInRange(x, y, 0)) {
-				ItemDispidInfo idi = ItemDispidInfo.GetByModel(item.Model);
+				ItemDispidInfo idi = Service<ITileDataCatalog>.I.GetItemInfo(item.Model);
 				if (TileData.HasFlag(idi.Flags, TileFlag.Noshoot) &&
 					(z >= GetNoshootBandLow(idi.Flags, item.Z, landZ)) && (z < item.Z + GetNoshootHeight(idi.Flags, idi.Height))) {
 					return true;
@@ -247,7 +249,7 @@ namespace SteamEngine.Regions {
 
 			int landZ = this.GetTileZ(x, y);
 			int landId = this.GetTileId(x, y);
-			if (TileData.HasFlag(TileData.GetTileFlags(landId), TileFlag.Impassable) && (landZ > zLow) && (landZ < zHigh)) {
+			if (TileData.HasFlag(Service<ITileDataCatalog>.I.GetTileFlags(landId), TileFlag.Impassable) && (landZ > zLow) && (landZ < zHigh)) {
 				return true;
 			}
 
@@ -259,7 +261,7 @@ namespace SteamEngine.Regions {
 			}
 
 			foreach (AbstractItem item in this.GetItemsInRange(x, y, 0)) {
-				ItemDispidInfo idi = ItemDispidInfo.GetByModel(item.Model);
+				ItemDispidInfo idi = Service<ITileDataCatalog>.I.GetItemInfo(item.Model);
 				if (TileData.HasFlag(idi.Flags, TileFlag.Noshoot) &&
 					(item.Z + GetNoshootHeight(idi.Flags, idi.Height) > zLow) && (GetNoshootBandLow(idi.Flags, item.Z, landZ) <= zHigh)) {
 					return true;

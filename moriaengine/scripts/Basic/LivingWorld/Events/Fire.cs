@@ -179,14 +179,14 @@ namespace SteamEngine.CompiledScripts {
 					continue; //a blow or two in passing isn't putting out a fire
 				}
 				Player helper = help.Key;
-				WorldEvents.Reward(helper, this.City, Settings.fireGold, Settings.fireExp, Settings.fireFavour);
+				WorldEvents.Reward(this, helper, Settings.fireGold, Settings.fireExp, Settings.fireFavour);
 				if ((this.House != null) && !helper.IsDeleted) {
 					foreach (Item gem in Residents.OfVenue(this.House.VenueId)) {
 						Residents.AddFriendship(helper, Residents.IdOf(gem), Settings.fireFriendship);
 					}
 				}
 			}
-			WorldEvents.SetOutcome(this.City, 0, 0, "Pozar " + ((this.House == null) ? "v " + this.CityName : this.Where) + " se podarilo uhasit.");
+			WorldEvents.SetOutcome(this, 0, 0, "Pozar " + ((this.House == null) ? "v " + this.CityName : this.Where) + " se podarilo uhasit.");
 		}
 
 		private void Lose() {
@@ -194,7 +194,7 @@ namespace SteamEngine.CompiledScripts {
 			foreach (Player player in WorldEvents.PlayersNear(this.City, this.Kind)) {
 				player.RedMessage("Ohen nikdo nezastavil. " + this.Where + " lehl popelem.");
 			}
-			WorldEvents.SetOutcome(this.City, 0, 0, "Pozar " + ((this.House == null) ? "v " + this.CityName : this.Where) + " nikdo neuhasil. Zbyla jen spaleniste.");
+			WorldEvents.SetOutcome(this, 0, 0, "Pozar " + ((this.House == null) ? "v " + this.CityName : this.Where) + " nikdo neuhasil. Zbyla jen spaleniste.");
 		}
 
 		protected override bool IsFoe(NPC npc) {

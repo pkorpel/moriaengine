@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
 using SteamEngine.Communication.TCP;
@@ -1020,12 +1021,7 @@ namespace SteamEngine {
 		}
 
 		private void PickupImpl(AbstractItem item, int amountToPick) {
-			this.TryTrigger(TriggerKey.pickingUp, new ScriptArgs(item, amountToPick)); //#1426 - where the item is still lying, as On_PickingUp
-			this.ThrowIfDeleted(); //a handler may not take the picker or the item away
-			item.ThrowIfDeleted();
-			try {
-				this.On_PickingUp(item);
-			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
+			this.Trigger_PickingUp(item, amountToPick);
 
 			IPoint4D oldPoint = item.TopObj();
 			if (oldPoint != this) {
@@ -1049,6 +1045,18 @@ namespace SteamEngine {
 			if (oldPoint != null) {
 				this.SendMovingItemAnimation(oldPoint, this, item);
 			}
+		}
+
+		/// <summary>#1426 - @pickingUp on the picker (argv: item, amount), then On_PickingUp: a notification once the pickup
+		/// is certain and the item still lies where it was. A handler may not take the picker or the item away.</summary>
+		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
+		private void Trigger_PickingUp(AbstractItem item, int amountToPick) {
+			this.TryTrigger(TriggerKey.pickingUp, new ScriptArgs(item, amountToPick));
+			this.ThrowIfDeleted();
+			item.ThrowIfDeleted();
+			try {
+				this.On_PickingUp(item);
+			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
 		}
 
 		/// <summary>#918 - the pickup is certain and the item is still where it lay, the last moment
@@ -1105,7 +1113,7 @@ namespace SteamEngine {
 							} else {
 								MutablePoint4D p = item.point4d;
 								Region region = Map.GetMap(p.m).GetRegionFor(p.x, p.y);
-								region.Trigger_DenyPickupItemFrom(args);
+								result = region.Trigger_DenyPickupItemFrom(args);
 							}
 						}
 					}
@@ -1330,7 +1338,7 @@ namespace SteamEngine {
 
 			if (retVal.Allow) {
 				//#938 - Sphere's ItemDrop. The next model always, a door doesn't turn by its door rules here
-				if ((Globals.FlipDroppedItems || item.TypeDef.IsFlippable) && item.IsMovableType && !item.IsStackable) {
+				if ((Conf<ItemDropConfiguration>.I.flipDroppedItems || item.TypeDef.IsFlippable) && item.IsMovableType && !item.IsStackable) {
 					item.FlipToNextModel();
 				}
 				item.MakeLimbo();

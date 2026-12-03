@@ -1,8 +1,10 @@
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.IO;
 using System.Text;
 using SteamEngine.Regions;
+using SteamEngine.UoData;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>
@@ -17,7 +19,7 @@ namespace SteamEngine.CompiledScripts {
 			var report = new StringBuilder("MAP_FILES:");
 			var wrong = new List<string>();
 			int sectors = 0;
-			if (!Globals.UseMap) {
+			if (!Conf<UoDataConfiguration>.I.UseMap) {
 				wrong.Add("map use is off");
 			} else {
 				//spawn, the corners, and some spread over each map (facet 0 = 6144x4096 tiles, facet 2 = 2304x1600)
@@ -43,7 +45,7 @@ namespace SteamEngine.CompiledScripts {
 		private static void CheckSector(Map map, int x0, int y0, List<string> wrong) {
 			int facet = map.Facet;
 			int blocksHigh = Map.GetMapSizeY(facet) >> 3;
-			string mul = Globals.MulPath;
+			string mul = Conf<UoDataConfiguration>.I.MulPath;
 			using (var mapFile = new BinaryReader(File.OpenRead(Path.Combine(mul, "map" + facet + ".mul"))))
 			using (var idxFile = new BinaryReader(File.OpenRead(Path.Combine(mul, "staidx" + facet + ".mul"))))
 			using (var staticsFile = new BinaryReader(File.OpenRead(Path.Combine(mul, "statics" + facet + ".mul")))) {

@@ -58,9 +58,9 @@ all count.
   heals while hurt). Guard pursuit and boss timers only run in fights.
 - A pet whose owner logs in far from it stays asleep until someone comes near; before,
   it would have walked across the map to them.
-- `npcAreaAwakeSeconds` is read at boot and at a recompile, which reloads the world and
-  wakes every sleeper, so changing it in the ini never strands one. Raising it by code at
-  runtime can: an area inside the new countdown sends no wake when a player comes.
+- `npcAreaAwakeSeconds` is read once, at boot, so changing it in the ini never strands a
+  sleeper. Raising it by code at runtime can: an area inside the new countdown sends no wake
+  when a player comes.
 
 ### A real "NPC swings but never hits" bug, found and fixed
 
@@ -220,7 +220,7 @@ paperdoll as before.
 ## Giving items to NPCs (#807, #808)
 
 Dropping an item on an NPC (`NPC.On_PutItemOn`) follows Sphere 0.99z8's `NPC_OnItemGive` as far
-as Erebor's content reaches it (`scripts/Basic/CharClasses/NpcItemGive.cs`):
+as Erebor's content reaches it (`NPC.GiveItem`, `scripts/Basic/CharClasses/NPC.cs`):
 
 1. `e_item_refuser` NPCs turn it down with their line (#807).
 2. A GM's item goes into the NPC's pack.

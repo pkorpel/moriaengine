@@ -29,7 +29,7 @@ namespace SteamEngine.CompiledScripts {
 	/// 30) - to throw a dispel bomb (i_potion_ExplosionDispell) at a random spot within
 	/// tag.e_explosiondispell_range (default 5). It counts down 3 s, then dispels every
 	/// character within 5 tiles of it - the thrower included: summons vanish, dispellable
-	/// effects end (Character.On_Dispell). No real potion item is created; the fuse runs off the
+	/// effects end (DispellDef.Trigger_Dispell). No real potion item is created; the fuse runs off the
 	/// thrower's AI tick, so a bomb whose thrower died with it fizzles.</summary>
 	[ViewableClass]
 	public class DispelBombAbilityDef : PassiveAbilityDef {
@@ -125,7 +125,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void ThrowDispelBomb(NPC self, int x, int y) {
 			DispelBombAbilityDef def = DispelBombDef;
 			Point4D point = new Point4D(x, y, self.Z, self.M);
-			self.Emote("throws a dispel bomb");
+			self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).ThrowsDispelBomb, self.Name));
 			EffectFactory.EffectFromTo(self, point, DispelBombGraphic, 10, 1, false, false, DispelBombHue, RenderModes.Opaque);
 			dispelBombs.GetOrCreateValue(self).Add(new PendingDispelBomb {
 				point = point,
@@ -165,7 +165,7 @@ namespace SteamEngine.CompiledScripts {
 				}
 				SpellEffectArgs args = SpellEffectArgs.Acquire(thrower, point, ch, dispelSpellDef, 1000, EffectFlag.FromAbility | EffectFlag.HarmfulEffect);
 				DispellDef.ShowDispellEffect(ch);
-				ch.On_Dispell(args);
+				DispellDef.Trigger_Dispell(ch, args); //through @dispell, as the spell does
 				dispelled++;
 			}
 			return dispelled;

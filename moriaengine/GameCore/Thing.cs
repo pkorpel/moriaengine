@@ -16,6 +16,7 @@
  */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -1005,27 +1006,27 @@ namespace SteamEngine {
 		//fires the @itemDClick / @charDClick and @dclick triggers where this is the Thing being doubleclicked.
 		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member"), SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
 		public void Trigger_DClick(AbstractCharacter dclicker) {
+			this.Trigger_DClick(dclicker, false);
+		}
+
+		/// <summary>skipReachChecks runs the whole deny chain and skips only the clicker's reach test
+		/// (DenyClickArgs.SkipReachChecks). Telekinesis uses it, as Sphere's Telekinesis uses the target without a touch test,
+		/// and so does the potion macro.</summary>
+		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member"), SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
+		public void Trigger_DClick(AbstractCharacter dclicker, bool skipReachChecks) {
 			this.ThrowIfDeleted();
 			if (dclicker == null)
 				return;
 
 			//deny triggers first
 			bool isItem = this.IsItem;
-			DenyResult result = this.Trigger_DenyDClick(dclicker, isItem);
+			DenyResult result = this.Trigger_DenyDClick(dclicker, isItem, skipReachChecks);
 
 			if (!result.Allow) {
 				result.SendDenyMessage(dclicker);
 
 			} else {//action triggers
 				this.RunDClick(dclicker, isItem);
-			}
-		}
-
-		/// <summary>#1001 - a double click that skips the deny triggers and their reach test, for Telekinesis.</summary>
-		public void Trigger_DClickFromAfar(AbstractCharacter dclicker) {
-			this.ThrowIfDeleted();
-			if (dclicker != null) {
-				this.RunDClick(dclicker, this.IsItem);
 			}
 		}
 
@@ -1057,8 +1058,8 @@ namespace SteamEngine {
 			}
 		}
 
-		private DenyResult Trigger_DenyDClick(AbstractCharacter dclicker, bool isItem) {
-			DenyClickArgs denyArgs = new DenyClickArgs(dclicker, this);
+		private DenyResult Trigger_DenyDClick(AbstractCharacter dclicker, bool isItem, bool skipReachChecks) {
+			DenyClickArgs denyArgs = new DenyClickArgs(dclicker, this, skipReachChecks);
 			TriggerResult result;
 
 			if (isItem) {
@@ -1069,7 +1070,7 @@ namespace SteamEngine {
 					} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
 				}
 			} else {
-				result = dclicker.TryCancellableTrigger(TriggerKey.denyItemDClick, denyArgs);
+				result = dclicker.TryCancellableTrigger(TriggerKey.denyCharDClick, denyArgs);
 				if (result != TriggerResult.Cancel) {
 					try {
 						result = dclicker.On_DenyCharDClick(denyArgs);
@@ -1077,7 +1078,7 @@ namespace SteamEngine {
 				}
 			}
 
-			if (result != TriggerResult.Cancel) {
+			if ((result != TriggerResult.Cancel) && denyArgs.Result.Allow) {
 				result = this.TryCancellableTrigger(TriggerKey.denyDClick, denyArgs);
 				if (result != TriggerResult.Cancel) {
 					try {
@@ -1250,6 +1251,28 @@ namespace SteamEngine {
 
 		[CLSCompliant(false)]
 		public virtual void On_BuildContextMenu(ContextMenu menu, AbstractCharacter requester) {
+		}
+
+		/// <summary>The requester picked entry `selectedIndex` of this Thing's context menu: @contextMenuSelect
+		/// (argv: requester, index), then On_ContextMenuSelect, both before the entry's action and able to cancel it (an
+		/// implementation trigger, section 8). The menu is rebuilt for the selection, as GetContextMenu says.</summary>
+		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
+		public void Trigger_ContextMenuSelect(AbstractCharacter requester, int selectedIndex) {
+			this.ThrowIfDeleted();
+			TriggerResult result = this.TryCancellableTrigger(TriggerKey.contextMenuSelect, new ScriptArgs(requester, selectedIndex));
+			if (result != TriggerResult.Cancel) {
+				try {
+					result = this.On_ContextMenuSelect(requester, selectedIndex);
+				} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
+			}
+			if ((result != TriggerResult.Cancel) && !this.IsDeleted && !requester.IsDeleted) {
+				this.GetContextMenu(requester).InvokeSelected((ushort) selectedIndex, requester);
+			}
+		}
+
+		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member")]
+		public virtual TriggerResult On_ContextMenuSelect(AbstractCharacter requester, int selectedIndex) {
+			return TriggerResult.Continue;
 		}
 
 		//public Gump Dialog(string gumpName) {
@@ -1487,15 +1510,24 @@ namespace SteamEngine {
 		}
 
 		/**
-			Makes this thing send an emote to all clients in range.
+			Makes this thing send an emote to all clients in range. #1604 - the text is shown between stars (Starred).
 			
 			@param arg The text to emote
 			@param color  The color the text should be
 		 */
 		public void Emote(string arg, int color) {
 			if (!string.IsNullOrEmpty(arg)) {
-				this.Speech(arg, 0, SpeechType.Emote, color, ClientFont.Unified, null, null);
+				this.Speech(Starred(arg), 0, SpeechType.Emote, color, ClientFont.Unified, null, null);
 			}
+		}
+
+		/// <summary>#1604 - an emote's text as players see emotes: between stars. The caller writes the whole sentence, the
+		/// name included ("Ork lets out a war cry"); a text that is between stars already stays as it is.</summary>
+		public static string Starred(string text) {
+			if (string.IsNullOrEmpty(text) || ((text.Length >= 2) && (text[0] == '*') && (text[text.Length - 1] == '*'))) {
+				return text;
+			}
+			return $"*{text}*";
 		}
 
 		/**
@@ -1553,6 +1585,44 @@ namespace SteamEngine {
 		 */
 		public void Emote(string arg) {
 			this.Emote(arg, 0x22);
+		}
+
+		/// <summary>#1604 - an emote that reads differently to each audience, as Sphere's UpdateObjMessage: every player whose
+		/// client can see this thing (Map.GetConnectionsWhoCanSee: range and visibility) gets `others`, this thing itself gets
+		/// `self`, and `target` gets `forTarget` as a label over this thing instead of `others`. A null text sends that
+		/// audience nothing. Each text is shown between stars (Starred). One text per audience, whatever each viewer's
+		/// language. Sent to the clients alone, unlike Emote(string): no speech triggers, nobody hears it.
+		/// `crowdLimit` (0: none) keeps busy places quiet as Sphere does: from that many characters in this thing's
+		/// 64x64 sector (Map.GetCharComplexity), the onlookers and this thing get nothing; the target is still told (unless
+		/// the target is this thing itself, which counts as `self`).</summary>
+		public void Emote(string others, string self, AbstractCharacter target, string forTarget, int color = 0x22, int crowdLimit = 0) {
+			this.ThrowIfDeleted();
+			Thing top = this.TopObj();
+			Map map = top.GetMap();
+			if ((crowdLimit > 0) && (map.GetCharComplexity(top.X, top.Y) >= crowdLimit)) {
+				others = null;
+				self = null;
+			}
+			if ((others == null) && (self == null) && ((target == null) || (forTarget == null))) {
+				return; //nobody to tell
+			}
+			others = Starred(others);
+			self = Starred(self);
+			forTarget = Starred(forTarget);
+			foreach (TcpConnection<GameState> conn in map.GetConnectionsWhoCanSee(this)) {
+				AbstractCharacter viewer = conn.State.Character;
+				if (viewer == this) {
+					if (self != null) {
+						PacketSequences.InternalSendMessage(conn, this, self, this.Name, SpeechType.Emote, ClientFont.Unified, color);
+					}
+				} else if (viewer == target) {
+					if (forTarget != null) {
+						PacketSequences.InternalSendMessage(conn, this, forTarget, this.Name, SpeechType.Name, ClientFont.Unified, color);
+					}
+				} else if (others != null) {
+					PacketSequences.InternalSendMessage(conn, this, others, this.Name, SpeechType.Emote, ClientFont.Unified, color);
+				}
+			}
 		}
 		/**
 			Makes this thing send an emote to all clients in range.
@@ -1682,19 +1752,19 @@ namespace SteamEngine {
 			int dist = 0;
 			switch (type) {
 				case SpeechType.Speech:
-					dist = Globals.SpeechDistance;
+					dist = Conf<SpeechRangeConfiguration>.I.speechDistance;
 					break;
 				case SpeechType.Emote:
-					dist = Globals.EmoteDistance;
+					dist = Conf<SpeechRangeConfiguration>.I.emoteDistance;
 					break;
 				case SpeechType.Whisper:
-					dist = Globals.WhisperDistance;
+					dist = Conf<SpeechRangeConfiguration>.I.whisperDistance;
 					break;
 				case SpeechType.Yell:
-					dist = Globals.YellDistance;
+					dist = Conf<SpeechRangeConfiguration>.I.yellDistance;
 					break;
 				default:
-					dist = Globals.SpeechDistance;
+					dist = Conf<SpeechRangeConfiguration>.I.speechDistance;
 					//type = SpeechType.Speech; //or should we? could this cause something bad? -tar
 					break;
 			}
@@ -1816,13 +1886,26 @@ namespace SteamEngine {
 	public class DenyClickArgs : DenyTriggerArgs {
 		private readonly AbstractCharacter clickingChar;
 		private readonly Thing target;
+		private readonly bool skipReachChecks;
 
 
 		public DenyClickArgs(AbstractCharacter clickingChar, Thing target)
+			: this(clickingChar, target, false) {
+		}
+
+		public DenyClickArgs(AbstractCharacter clickingChar, Thing target, bool skipReachChecks)
 			: base(DenyResultMessages.Allow, clickingChar, target) {
 
 			this.clickingChar = clickingChar;
 			this.target = target;
+			this.skipReachChecks = skipReachChecks;
+		}
+
+		/// <summary>The clicker's default reach test (its On_DenyItemDClick) is skipped; every other deny still runs.</summary>
+		public bool SkipReachChecks {
+			get {
+				return this.skipReachChecks;
+			}
 		}
 
 		public AbstractCharacter ClickingChar {

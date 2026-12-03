@@ -21,6 +21,8 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine.Regions {
 	public partial class Map {
@@ -247,7 +249,7 @@ namespace SteamEngine.Regions {
 			#region Static stuff
 			private void LoadStatics() {
 				if (this.staticSector == null) {
-					this.staticSector = StaticSector.GetStaticSector(this.sx, this.sy, this.m);
+					this.staticSector = Service<IMapDataCatalog>.I.GetStaticSector(this.sx, this.sy, this.m);
 				}
 			}
 
@@ -358,7 +360,7 @@ namespace SteamEngine.Regions {
 					if (a.region.HierarchyIndex > b.region.HierarchyIndex) {
 						return 1;
 					}
-					if (Globals.FastStartUp) {
+					if (Conf<BootConfiguration>.I.fastStartUp) {
 						return 0;
 					}
 					ImmutableRectangle intersectA = ImmutableRectangle.GetIntersection(this.sectorRectangle, a);

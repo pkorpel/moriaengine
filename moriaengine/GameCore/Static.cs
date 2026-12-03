@@ -17,6 +17,8 @@
 
 using System.Globalization;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine {
 	public abstract class AbstractInternalItem : IPoint3D {
@@ -27,7 +29,7 @@ namespace SteamEngine {
 		private byte facet;
 
 		internal AbstractInternalItem(int id, int facet) {
-			this.dispidInfo = ItemDispidInfo.GetByModel(id);
+			this.dispidInfo = Service<ITileDataCatalog>.I.GetItemInfo(id);
 			if (this.dispidInfo == null) {
 				throw new SEException("No ItemDispidInfo for id 0x" + id.ToString("x", CultureInfo.InvariantCulture) + ". Something's wrong.");
 			}

@@ -1,5 +1,6 @@
 using System;
 using System.IO;
+using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
 using SteamEngine.Tests.Fixtures;
 using Xunit;
@@ -14,6 +15,7 @@ namespace SteamEngine.Tests {
 	public class PersistenceTests {
 		[Fact]
 		public void SaveGlobalsWritesCurrentSaveFormatVersion() {
+			using var settings = new ShardSettingsScope();
 			var writer = new StringWriter();
 			var stream = new SaveStream(writer);
 			Globals.SaveGlobals(stream);
@@ -23,6 +25,7 @@ namespace SteamEngine.Tests {
 
 		[Fact]
 		public void LoadGlobalsAcceptsItsOwnWrittenSaveFormatVersionWithoutThrowing() {
+			using var settings = new ShardSettingsScope();
 			string dir = Path.Combine(Path.GetTempPath(), "steamengine-version-roundtrip-" + Guid.NewGuid());
 			Directory.CreateDirectory(dir);
 			try {
@@ -47,6 +50,18 @@ namespace SteamEngine.Tests {
 				Assert.True(foundGlobalsSection, "No Globals section found in the written save file.");
 			} finally {
 				Directory.Delete(dir, true);
+			}
+		}
+
+		private sealed class ShardSettingsScope : IDisposable {
+			private readonly ShardConfiguration settings = new();
+
+			public ShardSettingsScope() {
+				ConfigurationRegistry.Register(typeof(ShardConfiguration), this.settings);
+			}
+
+			public void Dispose() {
+				ConfigurationRegistry.Unregister(typeof(ShardConfiguration), this.settings);
 			}
 		}
 

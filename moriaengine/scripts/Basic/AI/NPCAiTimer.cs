@@ -527,6 +527,14 @@ namespace SteamEngine.CompiledScripts {
 			NPCAiTimer timer = GetFor(self);
 			if ((timer != null) && (victim != null) && !victim.IsDeleted && victim.IsAliveAndValid) {
 				timer.isHeld = false;
+				if (timer.target == victim) {
+					//#1604 - Sphere's Fight_Attack on the fight it's already in: no second attack emote, and the swing restarts
+					//only when it has stopped (an equip change aborts it but keeps the queue)
+					if (!(self.CurrentSkill is WeaponSkillDef)) {
+						WeaponSkillTargetQueuePlugin.ResumeTarget(self, victim);
+					}
+					return;
+				}
 				timer.Disengage();
 				timer.EngageTarget(victim);
 			}
@@ -593,6 +601,9 @@ namespace SteamEngine.CompiledScripts {
 			if (Notoriety.IsInSafeArea(candidate)) {
 				return false; //#1347 - Sphere's NPC_GetAttackMotivation: 0 for a target in a safe area
 			}
+			if (candidate.IsImmuneToHostileEffects(self)) {
+				return false; //a GM: Sphere's NPC_GetAttackContinueMotivation gives up on an invulnerable target
+			}
 			return Point2D.GetSimpleDistance(self, candidate) <= GiveUpRange;
 		}
 
@@ -608,7 +619,8 @@ namespace SteamEngine.CompiledScripts {
 		private Character FindTarget(NPC self) {
 			foreach (AbstractCharacter ch in self.GetMap().GetCharsInRange(self.X, self.Y, AggroRange)) {
 				Character candidate = ch as Character;
-				if ((candidate != null) && CanSee(self, candidate) && !Notoriety.IsInSafeArea(candidate) && self.ShouldAggroOn(candidate) && self.CanInteractWith(candidate).Allow) {
+				if ((candidate != null) && CanSee(self, candidate) && !Notoriety.IsInSafeArea(candidate) && !candidate.IsImmuneToHostileEffects(self) //never a GM
+						&& self.ShouldAggroOn(candidate) && self.CanInteractWith(candidate).Allow) {
 					return candidate;
 				}
 			}
@@ -740,10 +752,13 @@ namespace SteamEngine.CompiledScripts {
 			//WeaponSkillTargetQueuePlugin (see IsActivelyEngaging's own doc comment), and
 			//lastEngagedTarget has no way to notice that happened. Re-add whenever the plugin's
 			//own state disagrees with ours, not just on a target change.
-			if ((this.lastEngagedTarget != target) || !WeaponSkillTargetQueuePlugin.IsActivelyEngaging(self, target)) {
+			if (this.lastEngagedTarget != target) {
 				Logger.WriteDebug("NPCAiTimer.Fight: " + self.Name + "#" + self.Uid + " handing " + target.Name + " to WeaponSkillTargetQueuePlugin (new engagement)");
 				WeaponSkillTargetQueuePlugin.AddTarget(self, target);
 				this.lastEngagedTarget = target;
+			} else if (!WeaponSkillTargetQueuePlugin.IsActivelyEngaging(self, target)) {
+				//#1604 - the same fight, picked up again after a lost sight: Sphere's fight memory outlives that, so no new attack emote
+				WeaponSkillTargetQueuePlugin.ResumeTarget(self, target);
 			}
 		}
 

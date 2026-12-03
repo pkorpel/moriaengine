@@ -16,14 +16,15 @@
 */
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Common;
 
 namespace SteamEngine.CompiledScripts {
 
 	/// <summary>
 	/// Real-user-reported follow-up ("what are some other monster abilities we can
 	/// implement?") - e_summoneater. Unconditional in the real archive source (no chance tag
-	/// at all) - on a landed swing, if the target is a summoned creature (SummonSpellDef's own
-	/// IsSummonedCreature tag), it's deleted outright instead of taking normal damage. No
+	/// at all) - on a landed swing, if the target is a summoned creature (SummonSpellDef.
+	/// IsSummonedCreature), it's deleted outright instead of taking normal damage. No
 	/// NPCDef override, no converter work - nothing to recover.</summary>
 	[ViewableClass]
 	public class SummonEaterAbilityDef : PassiveAbilityDef {
@@ -75,7 +76,7 @@ namespace SteamEngine.CompiledScripts {
 
 		/// <summary>#summoneater - unconditional in the real archive: if the attacker lands a
 		/// swing on a summoned creature, that creature is deleted outright instead of taking
-		/// normal damage. Must be called right after Trigger_BeforeSwing succeeds, before the
+		/// normal damage. Must be called right after Trigger_Swing succeeds, before the
 		/// normal critic/damage/stun/bleed/knockback chain - returns true when the defender was
 		/// consumed, telling the caller to skip the rest of the swing entirely (there's nothing
 		/// left to apply any of that to).</summary>
@@ -113,7 +114,7 @@ namespace SteamEngine.CompiledScripts {
 			eater.Hits = hits;
 			eater.Mana = mana;
 			eater.Stam = stam;
-			eater.Emote("devours its prey and grows stronger!");
+			eater.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).DevoursPrey, eater.Name));
 		}
 
 		private static short AddCapped(int own, int added, int cap) {

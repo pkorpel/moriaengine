@@ -27,12 +27,10 @@ using System.Text;
 namespace SteamEngine.Common {
 	public delegate void StringToSendEventHandler(string data);
 
-	public abstract class Logger : TextWriter {
-		static TextWriter origError;
-		static TextWriter console;
+	public class Logger : TextWriter {
+		static readonly TextWriter console;
 		static TextWriter file;
 		static DateTime filedate;
-		static bool fileopen;
 		static Logger instance;
 
 		[SuppressMessage("Microsoft.Usage", "CA2211:NonConstantFieldsShouldNotBeVisible")]
@@ -52,16 +50,16 @@ namespace SteamEngine.Common {
 		[SuppressMessage("Microsoft.Design", "CA1009:DeclareEventHandlersCorrectly")]
 		public static event StringToSendEventHandler OnConsoleWrite;
 
-		protected Logger() : base(CultureInfo.InvariantCulture) {
-			if (instance == null) {
-				console = Console.Out;
-				origError = Console.Error;
-				filedate = DateTime.Today;
-				Console.SetError(this);
-				Console.SetOut(this);
-				instance = this;
-			}
+		static Logger() {
+			// Keep the original output and one console adapter even when a file logger takes over.
+			console = Console.Out;
+			instance = new Logger();
+			var writer = Synchronized(instance);
+			Console.SetOut(writer);
+			Console.SetError(writer);
 		}
+
+		protected Logger() : base(CultureInfo.InvariantCulture) { }
 
 		//Used by Statistics.cs to output pretty messages.
 		public static void WriteLogStr(LogStr data) {
@@ -625,63 +623,61 @@ namespace SteamEngine.Common {
 			Write(LogStr.Title(title));
 		}
 
-		protected static void OpenFile() {
-			string pathname = instance.GetFilepath();
+		/// <summary>Opens the supplied logger's file and selects that logger for file rotation.</summary>
+		protected static string OpenFile(Logger fileLogger) {
+			lock (Console.Out)
+			lock (lockObject) {
+				if (file != null) throw new InvalidOperationException("The log file is already open.");
+				return OpenFileLocked(fileLogger);
+			}
+		}
+
+		/// <summary>Opens and initializes the writer before publishing it to the logging paths.</summary>
+		private static string OpenFileLocked(Logger fileLogger) {
+			string pathname = fileLogger.GetFilepath();
 			string dirname = Path.GetDirectoryName(pathname);
 			Tools.EnsureDirectory(dirname, true);
+			StreamWriter opened = null;
 			try {
-				file = File.AppendText(pathname);
-				fileopen = true;
-			} catch (FatalException fe) {
-				throw new FatalException("Re-throwing", fe);
-			} catch (Exception e) {
+				opened = File.AppendText(pathname);
+				opened.WriteLine("Log file open");
+				opened.Flush();
+				console.WriteLine("");
+				console.WriteLine("");
+				console.WriteLine("Log file open - " + pathname);
+				filedate = DateTime.Today;
+				instance = fileLogger;
+				file = opened;
+				opened = null;
+				return pathname;
+			} catch (Exception e) when (e is IOException or UnauthorizedAccessException) {
 				throw new ShowMessageAndExitException("Unable to open log file - SteamEngine is already running? (" + e.Message + ")", "This is NOT an Error -9! *wink*");
-				//some general I/O exception
-			}
-			filedate = DateTime.Today;
-			console.WriteLine("");
-			console.WriteLine("");
-			console.WriteLine("Log file open - " + pathname);
-			//console - with file name
-			file.WriteLine("Log file open");
-			//log - without file names...
-		}
-
-		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
-		protected override void Dispose(bool disposing) {
-			try {
-				if (fileopen) {
-					file.Close();
-					fileopen = false;
-				}
-			} catch (FatalException) {
-				throw;
-			} catch {
-				//sometimes the file is disposed ahead of time without fileopen being set to false.
 			} finally {
-				base.Dispose(disposing);
+				opened?.Dispose();
 			}
 		}
 
-		public static void StopListeningConsole() {
-			Console.SetOut(console);
-			Console.SetError(origError);
+		/// <summary>Stops writing lines to the log file; from then on they are written to the console only.</summary>
+		public static void StopLoggingToFile() {
+			lock (lockObject) {
+				CloseFileLocked();
+			}
 		}
 
-		public static void ResumeListeningConsole() {
-			Console.SetError(instance);
-			Console.SetOut(instance);
+		private static void CloseFileLocked() {
+			var opened = file;
+			file = null;
+			opened?.Dispose();
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1024:UsePropertiesWhereAppropriate")]
-		protected abstract string GetFilepath();
+		protected virtual string GetFilepath() => throw new InvalidOperationException("A console-only logger has no file path.");
 
 		static void Rotate() {
 			file.Flush();
 			if (filedate != DateTime.Today) {
-				file.Close();
-				fileopen = false;
-				OpenFile();
+				CloseFileLocked();
+				OpenFileLocked(instance);
 			}
 		}
 
@@ -689,8 +685,9 @@ namespace SteamEngine.Common {
 		//similar to WriteLine, only it does not show the string on the console - 
 		//it only writes it to file
 		public static void Log(string data) {
+			lock (Console.Out)
 			lock (lockObject) {
-				if (fileopen) {
+				if (file != null) {
 					file.WriteLine(DateTime.Now.ToString(timeFormat, CultureInfo.InvariantCulture) + ": " + data);
 					Rotate();
 				}
@@ -709,7 +706,7 @@ namespace SteamEngine.Common {
 				if (OnConsoleWriteLine != null) {
 					OnConsoleWriteLine(printline);
 				}
-				if (fileopen) {
+				if (file != null) {
 					file.WriteLine(printline);
 					Rotate();
 				}
@@ -724,17 +721,13 @@ namespace SteamEngine.Common {
 			lock (Console.Out) //#815 lock order, see lockObject
 			lock (lockObject) {
 				LogStr printline = LogStr.Concat((LogStr) DateTime.Now.ToString(timeFormat, CultureInfo.InvariantCulture), (LogStr) ": ", (LogStr) indentation, value);
-				if (console != null) {
-					console.WriteLine(printline.RawString);
-					if (OnConsoleWriteLine != null) {
-						OnConsoleWriteLine(printline.NiceString);
-					}
-					if (fileopen) {
-						file.WriteLine(printline.RawString);
-						Rotate();
-					}
-				} else { //console == null -> Logger not yet initialised
-					Console.WriteLine(printline.RawString);				
+				console.WriteLine(printline.RawString);
+				if (OnConsoleWriteLine != null) {
+					OnConsoleWriteLine(printline.NiceString);
+				}
+				if (file != null) {
+					file.WriteLine(printline.RawString);
+					Rotate();
 				}
 			}
 		}
@@ -746,7 +739,7 @@ namespace SteamEngine.Common {
 				if (OnConsoleWrite != null) {
 					OnConsoleWrite(value);
 				}
-				if (fileopen) {
+				if (file != null) {
 					file.Write(value);
 					Rotate();
 				}
@@ -761,15 +754,11 @@ namespace SteamEngine.Common {
 		public static void Write(LogStr value) {
 			lock (Console.Out) //#815 lock order, see lockObject
 			lock (lockObject) {
-				if (console == null) { //like WriteLine, allow output before a process logger is installed
-					Console.Write(value.RawString);
-					return;
-				}
 				console.Write(value.RawString);
 				if (OnConsoleWrite != null) {
 					OnConsoleWrite(value.NiceString);
 				}
-				if (fileopen) {
+				if (file != null) {
 					file.Write(value.RawString);
 					Rotate();
 				}

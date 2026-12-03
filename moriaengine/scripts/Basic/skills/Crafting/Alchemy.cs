@@ -18,7 +18,6 @@
 using System;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
-using SteamEngine.Regions;
 
 namespace SteamEngine.CompiledScripts {
 	[ViewableClass]
@@ -29,7 +28,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		//do the "mixing" sound
-		private const int FewPeople = 5, SectorSize = 64;
+		private const int FewPeople = 5; //Sphere: the grinding emote only below 5 characters in the sector
 
 		//one stroke for each resource, then the last that only ends it
 		public override int RollStrokes(ItemDef iDef) {
@@ -67,22 +66,13 @@ namespace SteamEngine.CompiledScripts {
 				self.SysMessage(string.Format(texts.LackForPotion, name));
 				return false;
 			}
-			if ((item != null) && (item.ItemDef.Type != null) && (item.ItemDef.Type.Defname == "t_reagent") && IsQuietSector(self)) {
-				self.Emote(string.Format((stroke == 0) ? texts.StartGrinding : texts.ContinueGrinding, name));
+			if ((item != null) && (item.ItemDef.Type != null) && (item.ItemDef.Type.Defname == "t_reagent")) {
+				EmoteLoc emotes = Loc<EmoteLoc>.Get(Language.Default);
+				string grinding = string.Format(System.Globalization.CultureInfo.InvariantCulture, (stroke == 0) ? emotes.StartGrinding : emotes.ContinueGrinding, self.Name, name);
+				self.Emote(grinding, grinding, null, null, crowdLimit: FewPeople); //#1604 - the emote's own crowd limit
 			}
 			self.Sound(0x242);
 			return true;
-		}
-
-		private static bool IsQuietSector(Character self) {
-			int left = self.X - (self.X % SectorSize), top = self.Y - (self.Y % SectorSize);
-			int people = 0;
-			foreach (Thing thing in self.GetMap().GetThingsInRectangle(new ImmutableRectangle(left, top, left + SectorSize - 1, top + SectorSize - 1))) {
-				if (thing is Character) {
-					people++;
-				}
-			}
-			return people < FewPeople;
 		}
 
 		//the reagents are gone already, only the bottle is left to take
@@ -94,7 +84,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		protected override void On_Fail(SkillSequenceArgs skillSeqArgs) {
-			skillSeqArgs.Self.Emote(Loc<CraftSkillsLoc>.Get(skillSeqArgs.Self.Language).TossMixture);
+			skillSeqArgs.Self.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).TossMixture, skillSeqArgs.Self.Name));
 			base.On_Fail(skillSeqArgs);
 		}
 

@@ -15,9 +15,11 @@ repo-root `AGENTS.md`: a change to a documented system updates its page here in 
 ## How to use this
 
 Each page is written at a "middle ground" depth: enough to explain how a system actually
-works and *why* it's built the way it is (including real bugs found, alternatives rejected,
-and open gaps), without reproducing exact method signatures the code itself already states
-better. File:line references point at the real, current location of the thing being
+works and *why* it's built the way it is (pitfalls the design avoids, alternatives rejected,
+open gaps), stated as how it works now: the story of a fix belongs in the issue and PR. It
+doesn't reproduce exact method signatures the code itself already states better. A page
+should write its conventions (how new code must do something) as rules ("must", "should",
+"never"), apart from its description of how existing code works. File:line references point at the real, current location of the thing being
 described - if a reference goes stale, that's a documentation bug, fix it.
 
 A lot of the "why" content here was mined from the old session log, now archived as
@@ -50,7 +52,11 @@ buried in a log whose job was session continuity, not permanent reference.
   and the generic save/load pipeline.
 - [Tags & timers](02-engine-core/tags-and-timers.md) - `TagKey`/`TagHolder`, `Timer`/
   `BoundTimer`, why timers are "just tags" and what that buys you for persistence.
-- [Triggers & deny chains](02-engine-core/triggers-and-deny-chains.md) - the
+- [Trigger system architecture](02-engine-core/trigger-system-architecture.md) - triggers, chains, trigger groups vs
+  plugins, adding a trigger point, the `@denyX`/`@X`/`@afterX` naming convention, GMs.
+- [Trigger catalog](02-engine-core/trigger-catalog.md) - every chain with its order, args and handlers, and Sphere's and
+  Erebor's names.
+- [Deny results and the default check](02-engine-core/trigger-system-architecture.md#10-deny-results-and-the-default-check) - the
   `TryCancellableTrigger`/`On_Deny*`/`args.Result` pattern used everywhere an action can be
   blocked (pickup, drop, trade, equip), and why reach is checked after it.
 - [Plugins](02-engine-core/plugins.md) - objects attached to a thing that hear its triggers,

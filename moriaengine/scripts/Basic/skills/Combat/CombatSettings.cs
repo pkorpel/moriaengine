@@ -41,6 +41,11 @@ namespace SteamEngine.CompiledScripts {
 		[SaveableData]
 		public bool showCombatMessages = false;
 
+		/// <summary>#1604 - the onlookers' "*You see A attacking T*" shows only while fewer characters than this stand in the
+		/// attacker's 64x64 block (Sphere 0.99z8's literal 7, "too busy for this"). The target's own line always shows.</summary>
+		[SaveableData]
+		public int attackEmoteCrowd = 7;
+
 		[SaveableData]
 		public double bareHandsAttackVsP = 5; //nastaveni_weapdam_barehands
 

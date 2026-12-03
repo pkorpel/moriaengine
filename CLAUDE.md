@@ -10,7 +10,8 @@ GitHub issues; history is git, PRs and `docs/history/`.
 
 - `.claude/rules/*.md` load automatically. `workflow.md` and `erebor-port.md` load in every session. The
   area rules (`engine-patterns.md` for `moriaengine/**/*.cs`, testing, converter, LScript, localization,
-  world setup) load only when you touch matching files. To change a rule, edit its file in a PR.
+  world setup, `docs.md` for `*.md`) load only when you touch matching files. To change a rule, edit its
+  file in a PR.
 - Skills (`.claude/skills/`) are loaded on demand:
   `protocol-tests` (running and debugging full-boot tests), `converter-regen`, `debug-hang`, `erebor-reference`.
 - Agent definition: `.claude/agents/reviewer.md`, the read-only review agent run before every merge, docs included.

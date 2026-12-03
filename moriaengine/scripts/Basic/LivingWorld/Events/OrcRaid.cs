@@ -198,10 +198,10 @@ namespace SteamEngine.CompiledScripts {
 			WarbandRules r = this.Rules;
 			this.End(true);
 			foreach (KeyValuePair<Player, int> hero in this.Heroes) {
-				WorldEvents.Reward(hero.Key, this.City, r.Gold + (r.KillGold * hero.Value), r.Exp, r.Favour);
+				WorldEvents.Reward(this, hero.Key, r.Gold + (r.KillGold * hero.Value), r.Exp, r.Favour);
 				hero.Key.SysMessage(string.Format(CultureInfo.InvariantCulture, r.WonThanks, this.CityName));
 			}
-			WorldEvents.SetOutcome(this.City, r.WonPercent, r.WonMinutes, string.Format(CultureInfo.InvariantCulture, r.WonNews, this.CityName));
+			WorldEvents.SetOutcome(this, r.WonPercent, r.WonMinutes, string.Format(CultureInfo.InvariantCulture, r.WonNews, this.CityName));
 		}
 
 		private void Lose() {
@@ -210,7 +210,7 @@ namespace SteamEngine.CompiledScripts {
 			foreach (Player player in WorldEvents.PlayersNear(this.City, this.Kind)) {
 				player.RedMessage(string.Format(CultureInfo.InvariantCulture, r.LostCall, this.CityName));
 			}
-			WorldEvents.SetOutcome(this.City, r.LostPercent, r.LostMinutes, string.Format(CultureInfo.InvariantCulture, r.LostNews, this.CityName));
+			WorldEvents.SetOutcome(this, r.LostPercent, r.LostMinutes, string.Format(CultureInfo.InvariantCulture, r.LostNews, this.CityName));
 		}
 
 		protected override bool IsFoe(NPC npc) {

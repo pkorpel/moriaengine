@@ -43,6 +43,28 @@
   r_default_rock, r_doly), `RainChance`/`ColdChance` (no weather system yet) and `Group`
   ("Doly", "Mesta Gondor", ...). `FLAGS` is read in Sphere's hex form (`00812`).
 
+## Map and statics data
+
+[`MapDataCatalog`](../../../GameCore/UoData/MapDataCatalog.cs) owns the read-only sector cache and the
+memory-mapped `map`, `staidx` and `statics` files. `Main` starts the catalog with the other UO data
+catalogs and disposes it at shutdown, closing the mappings. Initialization does not open facet files:
+the first sector lookup opens its facet's files, and subsequent lookups reuse the files and cached data.
+Planes on the same facet share those sectors.
+
+`Map` and its sectors keep the world objects and region indexes. Their existing lookup methods obtain
+static sector data through `Service<IMapDataCatalog>`; world clearing and script reload do not rebuild the
+catalog. Sector lookups run under the game's global lock. `useMap` is startup configuration. A
+file-loading failure logs a critical error and caches that sector as empty without retrying it; other
+sectors can still load.
+
+## Sphere's sector complexity (#1604)
+
+Our map sectors are 16×16 (`Map.sectorFactor = 4`), but Sphere's are 64×64 (`Map.SphereSectorSize`). Sphere counts how
+busy a sector is (`CSector.GetCharComplexity`: its connected characters, players and NPCs) to keep busy places quiet.
+`Map.GetCharComplexity(x, y)` gives the same count over the 64×64 block holding x,y. It's used through
+`Thing.Emote(..., crowdLimit)`: the attack emote's onlookers' line from 7, alchemy's grinding emote from 5. Sphere also
+uses it for spawns and the NPC look range, which aren't ported.
+
 ## Lookup priority: dynamic regions always win
 
 `Sector.GetRegionFor(x, y)` (`GameCore/Regions/Sector.cs:287-301`) checks every dynamic

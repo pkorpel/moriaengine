@@ -17,6 +17,7 @@
 
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics.CodeAnalysis;
@@ -71,7 +72,7 @@ namespace SteamEngine {
 		}
 
 		protected AbstractAccount(string name) {
-			Commands.AuthorizeCommandThrow(Globals.Src, "CreateGameAccount");
+			Commands.AuthorizeCommandThrow(Globals.Src, "f_createGameAccount");
 
 			//if (String.Equals("eof", name, StringComparison.OrdinalIgnoreCase)) {
 			//    Globals.SrcWriteLine("EOF is an illegal account name");
@@ -158,7 +159,7 @@ namespace SteamEngine {
 				case "password":
 					string str = ConvertTools.LoadSimpleQuotedString(valueString);
 
-					if (Globals.HashPasswords) {
+					if (Conf<AccountPasswordConfiguration>.I.hashPasswords) {
 						this.passwordHash = Tools.HashPassword(str);
 						this.password = null;
 					} else {
@@ -169,7 +170,7 @@ namespace SteamEngine {
 				case "passwordHash":
 					Match m = ConvertTools.stringRE.Match(valueString);
 					if (m.Success) {
-						if (Globals.HashPasswords) {
+						if (Conf<AccountPasswordConfiguration>.I.hashPasswords) {
 							if (this.passwordHash == null) {	//Allows admins to set password=xxx without erasing passwordHash, and the password=xxx will override the passwordHash.
 								this.passwordHash = DecodeEncodedHash(m.Groups["value"].Value);
 							}
@@ -254,7 +255,7 @@ namespace SteamEngine {
 
 		public void Password(string pass) {
 			Commands.AuthorizeCommandThrow(Globals.Src, "SetAccountPassword");
-			if (Globals.HashPasswords) {
+			if (Conf<AccountPasswordConfiguration>.I.hashPasswords) {
 				this.passwordHash = Tools.HashPassword(pass);
 				this.password = null;
 			} else {
@@ -281,24 +282,15 @@ namespace SteamEngine {
 			return null;
 		}
 
-		private static ScriptHolder createGameAccountFunction;
-		public static ScriptHolder CreateGameAccountFunction {
-			get {
-				if (createGameAccountFunction == null) {
-					createGameAccountFunction = ScriptHolder.GetFunction("CreateGameAccount");
-					if (createGameAccountFunction == null) {
-						throw new SEException("CreateGameAccount function not declared! It needs to have 1 string parameter - the acc name, and return a GameAccount instance");
-					}
-				}
-				return createGameAccountFunction;
-			}
-		}
+		public static ScriptHolder CreateGameAccountFunction =>
+			ScriptHolder.GetFunction("f_createGameAccount")
+			?? throw new SEException("f_createGameAccount function not declared! It needs to have 1 string parameter - the acc name, and return an AbstractAccount instance");
 
 		private static AbstractAccount CreateAccount(string username, string password) {
 			AbstractAccount acc = CreateGameAccountFunction.TryRun(null, username) as AbstractAccount;
 			Console.WriteLine("Creating new account {0}", username);
 			if (acc == null) {
-				throw new SEException("CreateGameAccount function failed to create a new account!");
+				throw new SEException("f_createGameAccount function failed to create a new account!");
 			}
 			acc.Password(password);
 			return acc;
@@ -590,7 +582,7 @@ namespace SteamEngine {
 			if (this.passwordHash != null)
 			{
 				if (TestHash(this.passwordHash, Tools.HashPassword(pass))) {
-					if (!Globals.HashPasswords) {
+					if (!Conf<AccountPasswordConfiguration>.I.hashPasswords) {
 						//record the password string and get rid of the hash now that we know what the password is again
 						this.password = pass;
 						this.passwordHash = null;
@@ -600,7 +592,7 @@ namespace SteamEngine {
 				return false;
 			}
 			//We should only get here if we're not using hashed passwords, but let's check anyways.
-			if (!Globals.HashPasswords) {
+			if (!Conf<AccountPasswordConfiguration>.I.hashPasswords) {
 				if (this.password != null)
 				{
 					if (this.password == pass) {

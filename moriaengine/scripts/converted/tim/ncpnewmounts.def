@@ -582,6 +582,7 @@ Magery = 3000
 Fame = 89
 Karma = -4000
 AggroMode = Hostile
+BerserkBrain = 1 //#1604 - no attack emote, as Sphere's NPCBRAIN_BESERK 
 
 [NPCDef c_blood_Steed]
 TEVENTS = e_character

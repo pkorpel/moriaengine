@@ -95,7 +95,7 @@ namespace SteamEngine.CompiledScripts {
 			PhoenixFireAbilityDef def = PhoenixFireDef;
 			int radius = (def == null) ? 5 : def.Radius;
 			int columns = (def == null) ? 10 : def.Columns;
-			attacker.Emote("outblazes!");
+			attacker.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).BurstsIntoFlames, attacker.Name));
 			for (int i = 0; i < columns; i++) {
 				int x = attacker.X + Globals.dice.Next(-radius, radius + 1);
 				int y = attacker.Y + Globals.dice.Next(-radius, radius + 1);

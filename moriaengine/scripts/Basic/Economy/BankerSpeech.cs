@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Text.RegularExpressions;
 using SteamEngine.Common;
 
@@ -83,7 +84,7 @@ namespace SteamEngine.CompiledScripts {
 				banker.Say("Na vasich depozitnich uctech je " + GoldUtils.CountGoldIn(speaker.Bank) + " zlatych.");
 			} else if (Matches(msg, "*Bank*")) {
 				// #509 - kept to its own tighter BankerRange.MaxDistance (6) rather than whatever
-				// Globals.SpeechDistance happens to be configured to - same range enforced by
+				// Conf<SpeechRangeConfiguration>.I.speechDistance happens to be configured to - same range enforced by
 				// BankerDClick, so both ways behave consistently regardless of that global setting.
 				if (BankerRange.IsWithinRange(speaker, banker)) {
 					speaker.Bank.OpenBankTo(speaker);

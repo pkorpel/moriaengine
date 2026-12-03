@@ -1,4 +1,5 @@
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.IO;
 using System.Net.Sockets;
@@ -361,7 +362,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		/// <summary>
 		/// Sends TalkRequestInPacket (0x03) - plain ASCII speech, interpreted server-side as a
-		/// "." command if it starts with Globals.CommandPrefix (the default), same as any
+		/// "." command if it starts with Conf<CommandConfiguration>.I.commandPrefix (the default), same as any
 		/// player typing in their chat bar. Requires a character to already be selected/created
 		/// (state.CharacterNotNull), i.e. call after SendCreateCharacter.
 		/// </summary>
@@ -493,7 +494,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		/// <summary>Sends SingleClickInPacket (0x09) - id(1) + uid(4). The real client packet
 		/// behind the floating overhead name text (Thing.On_Click/Character.On_Click, or
-		/// On_AosClick depending on Globals.UseAosToolTips/the negotiated client version -
+		/// On_AosClick depending on Conf<ClientFeaturesConfiguration>.I.useAosToolTips/the negotiated client version -
 		/// ReadNameMessageHue below handles either).</summary>
 		public void SendSingleClick(uint uid) {
 			byte[] packet = new byte[5];
@@ -505,7 +506,7 @@ namespace SteamEngine.Tests.Protocol {
 		/// <summary>Reads whichever of UnicodeSpeechOutPacket (0xAE, the plain On_Click name
 		/// path) or ClilocMessageOutPacket (0xC1, the AOS-tooltip-client On_AosClick path)
 		/// actually arrives in response to a single click - which one the server sends depends
-		/// on Globals.UseAosToolTips and the client version this harness negotiated at login,
+		/// on Conf<ClientFeaturesConfiguration>.I.useAosToolTips and the client version this harness negotiated at login,
 		/// not something a test controls directly. Both packets share the identical field
 		/// layout up to the color field (flaggedUid(4)/model(2)/type(1)/color(2)) and both carry
 		/// the same 2-byte dynamic-length prefix ahead of that in this harness's stored payload
@@ -881,6 +882,18 @@ namespace SteamEngine.Tests.Protocol {
 				pos += charCount * 2;
 			}
 			return (gumpUid, layoutText, strings);
+		}
+
+		/// <summary>#1604 - reads the next UnicodeSpeechOutPacket (0xAE) with what ReadSystemMessage leaves out: the uid it's
+		/// over, its speech type (0 speech, 2 emote, 6 label...) and its colour.</summary>
+		public (uint Uid, byte Type, ushort Color, string Text) ReadSpeech(TimeSpan timeout) {
+			byte[] payload = this.ReadPacketPayload(0xAE, timeout);
+			const int prefixLen = 2 + 4 + 2 + 1 + 2 + 2 + 4 + 30;
+			uint uid = (uint) ((payload[2] << 24) | (payload[3] << 16) | (payload[4] << 8) | payload[5]);
+			byte type = payload[8];
+			ushort color = (ushort) ((payload[9] << 8) | payload[10]);
+			string text = Encoding.BigEndianUnicode.GetString(payload, prefixLen, payload.Length - prefixLen - 2);
+			return (uid, type, color, text);
 		}
 
 		/// <summary>Reads UnicodeSpeechOutPacket (0xAE) - the packet behind both

@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
@@ -33,7 +34,7 @@ namespace SteamEngine.Networking {
 		/// <summary>Call when a thing is about to be created/changed</summary>
 		public static void Resend(AbstractItem item) {
 			if (IsEnabled) {
-				Logger.WriteInfo(Globals.NetSyncingTracingOn, "Resend(" + item + ") called");
+				Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Resend(" + item + ") called");
 				instance.SetFlagsOnItem(item, ItemSyncFlags.Resend);
 			}
 		}
@@ -42,7 +43,7 @@ namespace SteamEngine.Networking {
 		public static void AboutToChange(AbstractItem item) {
 			ItemOnGroundUpdater.RemoveFromCache(item);
 			if (IsEnabled) {
-				Logger.WriteInfo(Globals.NetSyncingTracingOn, "ItemAboutToChange(" + item + ") called");
+				Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "ItemAboutToChange(" + item + ") called");
 				instance.SetFlagsOnItem(item, ItemSyncFlags.ItemUpdate);
 			}
 		}
@@ -50,7 +51,7 @@ namespace SteamEngine.Networking {
 		/// <summary>Call when an item is about to be changed</summary>
 		public static void PropertiesChanged(AbstractItem item) {
 			if (IsEnabled) {
-				Logger.WriteInfo(Globals.NetSyncingTracingOn, "ItemPropertiesChanged(" + item + ") called");
+				Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "ItemPropertiesChanged(" + item + ") called");
 				instance.SetFlagsOnItem(item, ItemSyncFlags.Property);
 			}
 		}
@@ -67,7 +68,7 @@ namespace SteamEngine.Networking {
 
 					if ((syncFlags & (ItemSyncFlags.Resend | ItemSyncFlags.ItemUpdate)) != ItemSyncFlags.None) { //no difference between update and resend. Maybe one day we will discover something :)
 						UpdateItemAndProperties(item);
-					} else if (Globals.UseAosToolTips) {//only new properties
+					} else if (Conf<ClientFeaturesConfiguration>.I.useAosToolTips) {//only new properties
 						SendItemPropertiesOnly(item);
 					}
 				}
@@ -94,7 +95,7 @@ namespace SteamEngine.Networking {
 		}
 
 		private static void SendItemPropertiesOnly(AbstractItem item) {
-			Logger.WriteInfo(Globals.NetSyncingTracingOn, "ProcessItemProperties " + item);
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "ProcessItemProperties " + item);
 			AosToolTips[] toolTipsArray = null;
 			AbstractItem contAsItem = item.Cont as AbstractItem;
 			if (contAsItem != null) {
@@ -144,7 +145,7 @@ namespace SteamEngine.Networking {
 
 		[SuppressMessage("Microsoft.Maintainability", "CA1502:AvoidExcessiveComplexity")]
 		private static void UpdateItemAndProperties(AbstractItem item) {
-			Logger.WriteInfo(Globals.NetSyncingTracingOn, "ProcessItem " + item);
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "ProcessItem " + item);
 
 			bool propertiesExist = true;
 			bool isOnGround = item.IsOnGround;
@@ -207,7 +208,7 @@ namespace SteamEngine.Networking {
 							}
 
 							if (propertiesExist) {
-								if (Globals.UseAosToolTips && state.Version.AosToolTips) {
+								if (Conf<ClientFeaturesConfiguration>.I.useAosToolTips && state.Version.AosToolTips) {
 									Language language = state.Language;
 									AosToolTips toolTips = null;
 									if (toolTipsArray != null) {

@@ -109,7 +109,7 @@ namespace SteamEngine.CompiledScripts {
 			short reborn = (short) (maxHits * def.RebornShare / 1000.0);
 			defender.MaxHits = reborn;
 			defender.Hits = reborn;
-			defender.Emote("is reborn in fire!");
+			defender.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).RebornInFire, defender.Name));
 			for (int dir = 0; dir < 8; dir++) {
 				PlaceHazardTile(defender, defender.X + directionDx[dir], defender.Y + directionDy[dir],
 					ScriptUtil.GetRandInRange(def.RingDamage[0], def.RingDamage[1]), DamageType.MagicFire, false);

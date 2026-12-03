@@ -172,7 +172,7 @@ different client-rendered things driven by two different packets:
   from this byte automatically - this part was already correct.
 - **Overhead name text** - an ordinary speech-type message (`UnicodeSpeechOutPacket`
   0xAE for `On_Click`, or `ClilocMessageOutPacket` 0xC1 for `On_AosClick`, depending on
-  `Globals.UseAosToolTips`/client version) with its own explicit hue field. The client
+  `ClientFeaturesConfiguration.useAosToolTips`/client version) with its own explicit hue field. The client
   does **not** derive this hue from notoriety itself - the server has to set it
   explicitly, same as a real OSI server does (confirmed against ServUO's own
   `Mobile.OnAosSingleClick`, which computes `Notoriety.GetHue(Notoriety.Compute(...))` for

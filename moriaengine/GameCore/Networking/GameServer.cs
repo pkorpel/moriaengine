@@ -16,6 +16,7 @@
 */
 
 using System.Collections.Generic;
+using SteamEngine.Orchestration;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using SteamEngine.Common;
@@ -40,7 +41,7 @@ namespace SteamEngine.Networking {
 		}
 
 		internal static void Init() {
-			instance.Bind(new IPEndPoint(IPAddress.Any, Globals.Port));
+			instance.Bind(new IPEndPoint(IPAddress.Any, Conf<GameListenerConfiguration>.I.game));
 		}
 
 		internal static void On_ClientInit(GameState gc) {

@@ -275,6 +275,9 @@ namespace SteamEngine.Converter {
 				if (this.pendingBrainType == "brain_dragon") {
 					this.Set("DragonBrain", "1", "#1017 - a dragonslayer's fallback"); 
 				}
+				if (this.pendingBrainType == "brain_beserk") {
+					this.Set("BerserkBrain", "1", "#1604 - no attack emote, as Sphere's NPCBRAIN_BESERK");
+				}
 			}
 		}
 

@@ -28,10 +28,39 @@ Links point to the current docs where a page exists; otherwise to the code.
 | Subclass `CompiledScriptHolder` | The hand-written form of a named script function. | [Generators §2][gen] |
 | Subclass `CompiledTriggerGroup` | A trigger group written in C#: `on_*` methods respond to triggers. | [Generators §3][gen], [Trigger system](../current/02-engine-core/trigger-system-architecture.md) |
 | Subclass `GroundTileType` | A trigger group standing for a kind of map ground tile (`t_rock`, `t_grass`, ...). | `GameCore/Regions/Map.cs` |
-| Override `On_*` trigger methods on a thing class | Handle a trigger in the class itself; `On_Deny*` can cancel the action. | [Triggers & deny chains](../current/02-engine-core/triggers-and-deny-chains.md) |
+| Override `On_*` trigger methods on a thing class | Handle a trigger in the class itself; `On_Deny*` can cancel the action. | [Trigger system](../current/02-engine-core/trigger-system-architecture.md#10-deny-results-and-the-default-check) |
 | `public static void RegisterTriggerGroup(TriggerGroup)` on a `TagHolder` subclass | Lets a trigger group be attached to every instance of that class. | [Trigger system](../current/02-engine-core/trigger-system-architecture.md) |
 | Subclass `CompiledGumpDef` | A dialog (gump) written in C#. | [Dialogs framework](../current/03-admin-tooling/dialogs-framework.md) |
 | Subclass `CompiledSpeech` | NPC speech handling written in C#. | [NPC speech](../current/04-gameplay-systems/npc-speech.md) |
+
+## Required script implementations
+
+### Creation hooks
+
+Scripts must register these names for GameCore to create accounts and player characters. A C#
+implementation can use `[SteamFunction("name")]` with the exact hook name.
+
+| Hook | Call from GameCore | Must return | Implementation |
+|---|---|---|---|
+| `f_createGameAccount` | When login creates an account: `null` as `self`, with the account name as a `string` argument. | A new `AbstractAccount`. GameCore sets its password. | [`ScriptedAccount`](../../scripts/Basic/ScriptedAccount.cs) |
+| `f_createPlayerCharacter` | On a character creation request: `Globals.Instance` as `self`, with a `CreateCharacterInPacket.CreateCharArguments` argument. | A new `AbstractCharacter`. GameCore attaches it to the account and attempts to log it in. | [`PlayerCreation`](../../scripts/Basic/PlayerCreation.cs) |
+
+### Party and secure trade
+
+For these client features to work, scripts must implement the abstract classes in `SteamEngine.Networking`
+and instantiate each implementation in its `public static void Bootstrap()`. The base constructor
+registers the instance that GameCore's packet handlers use.
+
+| Class to implement | Handles | Implementation |
+|---|---|---|
+| `PartyCommands` | Party invitations and membership, party chat, and loot permissions. | [`PartyCommands`](../../scripts/Basic/Roles/Party/PartyCommands.cs) |
+| `SecureTradeCommands` | Starting a trade, adding items, accepting, and cancelling. | [`SecureTradeCommandsImpl`](../../scripts/Basic/Trading/SecureTrade.cs) |
+
+## Optional script hooks
+
+- **`f_PlayerHelp`**: GameCore calls this when the player presses **Help** in the paperdoll, with
+  the requesting character as `self` and no arguments. If the function is not registered, GameCore
+  tells the player there is no help menu. See [`playerHelp.scp`](../../scripts/Optional/playerHelp.scp).
 
 ## State: tags, timers, regions
 

@@ -244,7 +244,7 @@ namespace SteamEngine.CompiledScripts {
 			int power = EliteMonster.GetPower(npc);
 			if ((power > 0) && (npc.Hits < npc.MaxHits) && (settings.regenPowerDivisor > 0)) {
 				npc.Hits = (short) Math.Min(npc.MaxHits, npc.Hits + (power / settings.regenPowerDivisor));
-				npc.Emote("is regenerating.");
+				npc.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).IsRegenerating, npc.Name));
 			}
 		}
 	}

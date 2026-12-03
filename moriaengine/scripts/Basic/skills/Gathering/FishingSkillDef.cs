@@ -17,6 +17,8 @@
 
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -62,7 +64,7 @@ namespace SteamEngine.CompiledScripts {
 
 		protected override TriggerResult On_Start(SkillSequenceArgs skillSeqArgs) {
 			Character self = skillSeqArgs.Self;
-			if (!Gathering.Begin(self, skillSeqArgs.Target1, SkillName.Fishing)) {
+			if (!Gathering.Begin(self, skillSeqArgs.Target1)) {
 				return TriggerResult.Cancel;
 			}
 			self.Sound(SplashSound);
@@ -93,7 +95,7 @@ namespace SteamEngine.CompiledScripts {
 				return false;
 			}
 			int landTile = self.GetMap().GetTileId(targetted.X, targetted.Y);
-			return TileData.HasFlag(TileData.GetTileFlags(landTile), TileFlag.Wet);
+			return TileData.HasFlag(Service<ITileDataCatalog>.I.GetTileFlags(landTile), TileFlag.Wet);
 		}
 
 		protected override void On_Success(SkillSequenceArgs skillSeqArgs) {
@@ -149,7 +151,9 @@ namespace SteamEngine.CompiledScripts {
 				return TargetResult.Done; //#391 - show the message once and stop, don't loop
 			}
 			skillSeq.Target1 = targetted;
-			skillSeq.PhaseStart();
+			if (Gathering.Prepare(self, SkillName.Fishing)) { //the wait, the saddle and the dark before the start's hunger
+				skillSeq.PhaseStart();
+			}
 			return TargetResult.Done;
 		}
 

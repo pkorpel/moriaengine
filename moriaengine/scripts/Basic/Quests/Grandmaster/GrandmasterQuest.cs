@@ -144,14 +144,13 @@ namespace SteamEngine.CompiledScripts {
 
 		private static void TalkUnlessUpset(NPC npc, Player player, QuestDialogDef dialog) {
 			if (QuestNpc.IsUpset(npc)) {
-				QuestNpc.ReactUpset(npc);
+				QuestNpc.ReactUpset(npc, player);
 			} else {
 				npc.Dialog(player, dialog, npc);
 			}
 		}
 
 		private static readonly string[] spellbound = { "Aaaa ji aa ooa.", "Oo oOoo Ooo.", "Iia ai aia yaah.", "Gaaaah ah...", "Ajikido olaja pakauu!", "Rijaaaaa hi!", "Agika kajaka hajitaa.", "Bala ka burburak!", "Big bada bum!" };
-		private static readonly string[] spellboundEmotes = { "je jako uhranuta.", "si skube vlasy.", "nepritomne zira.", "nekomunikuje.", "te ignoruje.", "je naprosto mimo sebe." };
 
 		/// <summary>Erebor's f_q000_ElviraDClick + f_q000_Elvira.</summary>
 		private static void TalkToElvira(NPC elvira, Player player, bool clicked) {
@@ -161,18 +160,28 @@ namespace SteamEngine.CompiledScripts {
 				Advance(player, 7);
 				Reward(player, 50);
 				elvira.Say("Aaaaah...");
-				elvira.Emote("zacala prudce dychat.");
+				elvira.Emote(string.Format(System.Globalization.CultureInfo.InvariantCulture, Loc<EmoteLoc>.Get(Language.Default).BreathingHeavily, elvira.Name));
 				return;
 			}
 			if (stage >= 7) {
 				elvira.Dialog(player, SingletonScript<D_Q000Elvira>.Instance, elvira);
 				return;
 			}
+			EmoteLoc emotes = Loc<EmoteLoc>.Get(Language.Default);
+			string[] spellboundEmotes = { emotes.LooksSpellbound, emotes.ElviraTearingHair, emotes.StaringBlankly, emotes.NotResponding, emotes.IgnoringSomeone, emotes.ElviraBesideHerself };
+			const int IgnoringEmote = 4;
 			int roll = Globals.dice.Next(spellbound.Length + spellboundEmotes.Length);
 			if (roll < spellbound.Length) {
 				elvira.Say(spellbound[roll]);
 			} else {
-				elvira.Emote(spellboundEmotes[roll - spellbound.Length]);
+				int which = roll - spellbound.Length;
+				string emote = string.Format(System.Globalization.CultureInfo.InvariantCulture, spellboundEmotes[which], elvira.Name, player.Name);
+				if (which == IgnoringEmote) {
+					//#1608 - whom she ignores is the player who spoke to her: "you" to that one, the name to the onlookers
+					elvira.Emote(emote, null, player, string.Format(System.Globalization.CultureInfo.InvariantCulture, emotes.IgnoringYou, elvira.Name));
+				} else {
+					elvira.Emote(emote);
+				}
 			}
 			if (stage > 0) {
 				player.SysMessage("Tohle musi byt Elvira. Je strasne podobna sve matce");

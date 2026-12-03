@@ -4,7 +4,7 @@ using Xunit;
 
 namespace SteamEngine.Tests.Protocol {
 	/// <summary>#808 - items dropped on NPCs, Sphere 0.99z8's NPC_OnItemGive as far as Erebor's
-	/// content reaches it (scripts/Basic/CharClasses/NpcItemGive.cs), plus what the real
+	/// content reaches it (NPC.GiveItem in scripts/Basic/CharClasses/NPC.cs), plus what the real
 	/// Character.IsPetOf unlocked: opening your pack animal's pack, loading it, mounting your own
 	/// horse. All with real pick-up/drop/double-click packets from a non-GM player.
 	/// Server-side helpers: scripts/Tests/NpcItemGiveTests.cs, NPCs: NpcItemGiveTest.def.</summary>

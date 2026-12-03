@@ -16,6 +16,7 @@
 */
 
 using System.Collections.Generic;
+using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Generators.Abstractions;
 
@@ -35,6 +36,12 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void AddTarget(Character attacker, Character target) {
 			AcquireCombatPlugin(attacker).AddTarget(target);
+		}
+
+		/// <summary>#1604 - AddTarget for a fight the attacker is already in (the NPC AI picking it up after a lost sight
+		/// deleted this plugin): no attack emote.</summary>
+		public static void ResumeTarget(Character attacker, Character target) {
+			AcquireCombatPlugin(attacker).AddTarget(target, false);
 		}
 
 		[SteamFunction]
@@ -74,6 +81,13 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public void AddTarget(Character target) {
+			this.AddTarget(target, true);
+		}
+
+		/// <summary>Puts the target first and fights it. #1604 - `announce`: Sphere's fight-start emote for a target that
+		/// isn't in the queue yet (Memory_Fight_Start: not again for a target already fought).</summary>
+		public void AddTarget(Character target, bool announce) {
+			bool newEngagement = announce && !this.targetQueue.Contains(target);
 			LinkedListNode<Character> node = this.targetQueue.First;
 			if (node != null) {
 				if (target != this.targetQueue.First.Value) {
@@ -90,6 +104,9 @@ namespace SteamEngine.CompiledScripts {
 				this.targetQueue.AddFirst(target);
 			}
 
+			if (newEngagement) {
+				AnnounceFight(this.Cont, target);
+			}
 			this.FightCurrentTarget();
 		}
 
@@ -218,6 +235,23 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
+		/// <summary>#1604 - Sphere 0.99z8's fight-start emote (CCharFight.cpp Memory_Fight_Start): the onlookers see "*You see A
+		/// attacking T*" unless the attacker's sector is busy, the target always sees "*A is attacking you*", both red over
+		/// the attacker.</summary>
+		private static void AnnounceFight(Character attacker, Character target) {
+			if (!attacker.IsAliveAndValid || !target.IsAliveAndValid || (attacker == target)) {
+				return; //Sphere's Fight_Attack refuses these before Memory_Fight_Start
+			}
+			if ((attacker.Def as NPCDef)?.BerserkBrain == true) {
+				return; //Sphere's NPCBRAIN_BESERK (blade spirits, vortexes) attacks everything without a word
+			}
+			string others = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+				Loc<AttackEmoteLoc>.Get(Language.Default).YouSeeAttacking, attacker.Name, target.Name);
+			string forTarget = string.Format(System.Globalization.CultureInfo.InvariantCulture,
+				Loc<AttackEmoteLoc>.Get(target.Language).IsAttackingYou, attacker.Name);
+			attacker.Emote(others, null, target, forTarget, crowdLimit: CombatSettings.instance.attackEmoteCrowd);
+		}
+
 		private static PluginKey combatPluginPK = PluginKey.Acquire("_combatPlugin_");
 
 		[SteamFunction]
@@ -228,6 +262,11 @@ namespace SteamEngine.CompiledScripts {
 			}
 			return p;
 		}
+	}
+
+	public class AttackEmoteLoc : CompiledLocStringCollection<AttackEmoteLoc> {
+		internal string YouSeeAttacking = "You see {0} attacking {1}";
+		internal string IsAttackingYou = "{0} is attacking you";
 	}
 
 	[ViewableClass]

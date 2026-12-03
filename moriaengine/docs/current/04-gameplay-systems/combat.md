@@ -141,7 +141,7 @@ In order:
    [minimum damage](#swing-formulas-860) rules apply.
 4. `Trigger_Damage` fires `@causeDamage`/`@damage` (attacker/defender respectively) - this is
    the generic deny/observe point other systems hook (see
-   [triggers-and-deny-chains.md](../02-engine-core/triggers-and-deny-chains.md)).
+   [trigger-system-architecture.md](../02-engine-core/trigger-system-architecture.md#10-deny-results-and-the-default-check)).
 5. HP is reduced, and if actual damage was dealt, a hurt sound/anim plays (or nothing, if the
    `Hits` setter's own synchronous `CauseDeath` call already deleted a non-player defender -
    see the `IsDeleted` guard at line 132, same ordering gotcha as the re-entrancy guard
@@ -150,13 +150,15 @@ In order:
    this shard's client era doesn't confirm supporting one.
 
 `ProcessSwing` (line 149) is what `WeaponSkillDef.On_Success` actually calls - plays the
-attack sound and a swing animation picked by weapon type (`GetSwingAnim`, line 167; this
-animation call didn't exist before a documented fix - previously an attacker only made a
-sound, never visibly swung), then runs the deny-able `@beforeSwing`/`@beforeGetSwing`
-trigger pair before calling `CauseDamage` with the pre-computed `DamageAfterAC`. A blow that
-gets past the dodge raises `@hit` on the attacker and `@getHit` on the defender (#1411) just
-before `CauseDamage`: a handler may change `DamageAfterAC` or cancel, which ends the blow as a
-dodged one (see [plugins.md](../02-engine-core/plugins.md)).
+attack sound and a swing animation picked by weapon type (`GetSwingAnim`), then runs the
+cancellable `@swing`/`@getSwing` calculation pair before calling `CauseDamage` with the
+pre-computed `DamageAfterAC`. The weapon's `WeaponAnimTimer` (`AnimCalculator.PerformAttackAnim`)
+also plays an attack animation halfway through the swing; which of the two the client shows is
+open in #1618. After the dodge it raises `@hit` on the attacker (a dodged blow too, flagged
+`Dodged`) and, for a landed blow, `@getHit` on the defender; `CauseDamage` asks the defender's
+`@denyDamage` first. The blow ends in `@afterSwing`/`@afterGetSwing`. The drawn swing's deny is
+`@denySwing`.
+The whole chain is in [trigger-catalog.md](../02-engine-core/trigger-catalog.md) section 1.12.
 
 ## Fixed bug: NPC spellcasting ignored walls made of real placed items
 
@@ -169,7 +171,7 @@ only terrain and pre-baked map statics, explicitly skipping real dynamically-pla
 no longer true, `i_wall_stone` is real content used elsewhere). Movement already correctly
 blocked on a placed wall (`MapCalculations.IsOk`'s own `items` loop) - only sight through
 one was broken. Fixed by extending `IsLosBlockedAt` to also check real ground items along
-the LOS ray, mirroring the exact `ItemDispidInfo.GetByModel(item.Model).Flags`/
+the LOS ray, mirroring the exact `GetItemInfo(item.Model).Flags`/
 `TileFlag.Impassable` pattern the movement check already used. This affects every caller
 of `CanInteractWith`/`CanSeeLOS`, not just spellcasting - any LOS-gated interaction now
 correctly respects a real placed wall.
@@ -292,11 +294,63 @@ its swords and axes are sharp and slashing, its fencing weapons sharp and stabbi
 `sqrt_int` is Erebor's own function and returns about 100 times the root. Speed 0 falls back
 to 50. A Mystic's mana counts as at least 2 here: at 0 Erebor would give a swing of over an hour. `NPCDef.WeaponDelay` isn't used.
 
+## The fight-start emote (#1604)
+
+Sphere 0.99z8 (`CCharFight.cpp` `Memory_Fight_Start`) shows who starts a fight. Researched in #1603. Erebor never changed
+it, and the texts are its English in both resx files.
+
+- **When:** a character starts fighting a **new** target. `WeaponSkillTargetQueuePlugin.AddTarget` announces it
+  (`AnnounceFight`) only when the target wasn't in the attacker's queue already. The per-swing restarts and switching among queued targets
+  stay silent.
+- **The same fight picked up again stays silent too.** Sphere's fight memory outlives a lost sight; here a lost sight
+  deletes the queue (`WeaponSkillDef.On_Stroke`). So when the NPC AI hands the same target back (`lastEngagedTarget`), it
+  uses `WeaponSkillTargetQueuePlugin.ResumeTarget`, which sends no emote. Likewise `NPCAiTimer.Attack` on the target the NPC
+  already fights (`MaybeTurnOn`, boss scripts) sends nothing again; as Sphere's `Fight_Attack` on its running fight, it
+  only restarts a swing that has stopped. A **player** who loses sight and attacks again does get the emote again (Sphere
+  would stay silent): a known difference, since it needs a new attack by hand.
+- **Dead or invalid characters** on either side, and attacking oneself, send nothing (Sphere's `Fight_Attack` refuses them
+  first).
+- **Who counts as an attacker:** everything that reaches `AddTarget`: a player's attack, the NPC AI (pets and fighting back
+  included).
+- **Not for spells:** Sphere sends it only from `Fight_Attack`, not when casting. A caster NPC here hands its target to
+  `AddTarget` only on a tick it doesn't cast, so its emote can come a few seconds after it picks the target. In Sphere it
+  comes at once.
+- **The onlookers:** every player whose client can see the attacker (`CanSeeForUpdate`: range and visibility) gets
+  `*You see <attacker> attacking <target>*`, a red (`0x22`) emote over the attacker. The target and the attacker don't
+  get it.
+- **The crowd limit:** the onlookers' line shows only while fewer than `CombatSettings.attackEmoteCrowd` (7, Sphere's
+  literal) characters stand in the attacker's sector. That is `Map.GetCharComplexity`: connected players and NPCs in the
+  64×64 block of the map, as Sphere's sector complexity ("too busy for this"). So in a busy town it mostly stays silent.
+- **The target:** a player who can see the attacker gets `*<attacker> is attacking you*`, a red label over the attacker,
+  however crowded.
+- **Berserk brains** (`NPCDef.BerserkBrain`, Sphere's `NPCBRAIN_BESERK`: blade spirits, the vortex and four more) send
+  neither.
+
+The sending is the engine's multi-audience emote, `Thing.Emote(others, self, target, forTarget, color = 0x22, crowdLimit = 0)`.
+It mirrors Sphere's `UpdateObjMessage`:
+- one text for every client that can see the thing, one for the thing itself, and a label for one target instead;
+- a null text sends that audience nothing;
+- each text is shown between stars (`Thing.Starred`, the same as `Emote(text)`), so the strings are written without them
+  and as whole sentences (see the design-decisions log, "Emotes: natural sentences between stars");
+- it is sent to the clients alone, so unlike `Emote(string)` no speech trigger runs and no NPC hears it.
+
+`crowdLimit` is Sphere's way of keeping busy places quiet, and each caller passes its own number, as in Sphere. From that
+many characters in the thing's sector (`Map.GetCharComplexity`), the onlookers and the thing itself get nothing, while the
+target is still told. The attack emote passes `attackEmoteCrowd`. Alchemy's grinding emote passes 5 (`Alchemy.FewPeople`, Sphere's
+`Skill_Alchemy`), to everyone and the alchemist alike.
+
+The old `Emote(string)` stays as it was: every client in range, the same text.
+
+Tested in `Tests/Protocol/AttackEmoteTests.cs` (server side `scripts/Tests/AttackEmoteTests.cs`): both lines with their
+type, colour and attacker, no repeat, a player attacker, the NPC AI's attack order, silence after a lost sight and after a
+second order, the crowd limit at its exact value and a blade spirit. The test client is
+7.0.15.1, and 3.0.6m isn't tried.
+
 ## Settings
 
 `CombatSettings` (`CombatSettings.cs:24`) is the GM-tunable category backing all the
 multipliers referenced above (`weapAttack`, `weapAttackPvP`, `armorClassP`/`armorClassM`,
-`swingDamagePvP`/`swingDamageM`, `attackStrModifier`, bare-hands fallback stats, and the mass
+`swingDamagePvP`/`swingDamageM`, `attackStrModifier`, `attackEmoteCrowd`, bare-hands fallback stats, and the mass
 per-weapon-model settings for WeaponType/Speed/Range/Material/etc - these back the
 `.settings` dialog's per-item-model editing grids, not simple scalar fields). See
 [the `.settings` dialog](../03-admin-tooling/info-and-settings-dialogs.md) for how a new field like this

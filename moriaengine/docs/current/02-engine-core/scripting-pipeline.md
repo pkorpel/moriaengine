@@ -77,6 +77,9 @@ until #1382.)
 The generic and other generators also run inside the scripts compilation. Each scans
 attributes on script types and adds its output as generated source. Nothing is written to
 disk, and there is no separate runtime generation pass or `Generated/` project (#1563).
+Older clones can still hold the old generators' output: a gitignored `*.Generated.cs` beside each script, from the
+`.ct` templates, which duplicates every generated member, and this pass's dead `Generated/` folder. `build.ps1`
+deletes both before building (#1592).
 GameCore can still invoke the scripts compilation at boot.
 
 `[SteamFunction]` dispatch is now generated at scripts compile time by the Roslyn source
@@ -105,7 +108,7 @@ The `.info` DataViews are emitted at scripts compile time by
 
 ### One boot
 
-A boot runs, in order (`Main.cs:171-173`, `CompilerInvoker.CompileScripts`):
+A boot runs, in order (`MainClass.Init`, `CompilerInvoker.CompileScripts`), after the core settings and client data have loaded:
 
 1. the scripts project is compiled if needed, or its last build is reused, then the
    assembly is loaded with every generator's output included;

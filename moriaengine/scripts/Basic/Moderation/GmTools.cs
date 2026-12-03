@@ -52,7 +52,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public static bool IsFrozen(Character ch) {
-			return GmFreezePlugin.IsFrozen(ch); //#1409 - a plugin refusing @denyMove
+			return E_GmFreeze.IsFrozen(ch);
 		}
 
 		internal static void Carry(Player gm, Character who, Order order) {
@@ -71,12 +71,12 @@ namespace SteamEngine.CompiledScripts {
 				case Order.SummonCage:
 					who.SetTag(returnPointTK, new Point4D(who.X, who.Y, who.Z, who.M));
 					if (order == Order.SummonCage) {
-						GmFreezePlugin.Freeze(who, true);
+						E_GmFreeze.Freeze(who, true);
 					}
 					who.Go(gm.X, gm.Y, gm.Z, gm.M);
 					break;
 				case Order.SummonDismiss:
-					GmFreezePlugin.Freeze(who, false);
+					E_GmFreeze.Freeze(who, false);
 					if (!(who.GetTag(returnPointTK) is Point4D back)) {
 						gm.SysMessage(string.Format(texts.NowhereToReturn, who.Name));
 						return;
@@ -85,11 +85,11 @@ namespace SteamEngine.CompiledScripts {
 					who.Go(back);
 					break;
 				case Order.Freeze:
-					GmFreezePlugin.Freeze(who, true);
+					E_GmFreeze.Freeze(who, true);
 					gm.SysMessage(string.Format(texts.FrozenThem, who.Name));
 					break;
 				case Order.Unfreeze:
-					GmFreezePlugin.Freeze(who, false);
+					E_GmFreeze.Freeze(who, false);
 					gm.SysMessage(string.Format(texts.UnfrozenThem, who.Name));
 					break;
 			}

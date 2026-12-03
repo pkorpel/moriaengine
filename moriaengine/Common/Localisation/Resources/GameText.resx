@@ -94,9 +94,6 @@
   <data name="CraftSkillsLoc_FailedFood" xml:space="preserve">
     <value>Jidlo neni pozivatelne.</value>
   </data>
-  <data name="CraftSkillsLoc_PourPotion" xml:space="preserve">
-    <value>pour the completed potion into a bottle</value>
-  </data>
   <data name="CraftSkillsLoc_QualityShoddy" xml:space="preserve">
     <value>Due to your poor skill, the item is of shoddy quality</value>
   </data>
@@ -114,15 +111,6 @@
   </data>
   <data name="CraftSkillsLoc_QualitySuperior" xml:space="preserve">
     <value>Due to your exceptional skill, the item is of superior quality</value>
-  </data>
-  <data name="CraftSkillsLoc_TossMixture" xml:space="preserve">
-    <value>toss the failed mixture from the mortar</value>
-  </data>
-  <data name="CraftSkillsLoc_StartGrinding" xml:space="preserve">
-    <value>start grinding some {0} in the mortar</value>
-  </data>
-  <data name="CraftSkillsLoc_ContinueGrinding" xml:space="preserve">
-    <value>add {0} and continue grinding</value>
   </data>
   <data name="CraftSkillsLoc_LackForPotion" xml:space="preserve">
     <value>Hmmm, you lack {0} for this potion.</value>
@@ -168,9 +156,6 @@
   </data>
   <data name="TailoringLoc_TooPoorToRepair" xml:space="preserve">
     <value>Se svou ubohou dovednosti nic neopravis.</value>
-  </data>
-  <data name="TailoringLoc_Destroyed" xml:space="preserve">
-    <value>destroyed {0}</value>
   </data>
   <data name="TailoringLoc_RepairSpoiltMale" xml:space="preserve">
     <value>Zkazil jsi opravu {0}.</value>
@@ -246,9 +231,6 @@
   </data>
   <data name="HungerLoc_TooFull" xml:space="preserve">
     <value>You are simply too full to eat any more!</value>
-  </data>
-  <data name="HungerLoc_EatSome" xml:space="preserve">
-    <value>eat some {0}</value>
   </data>
   <data name="HungerLoc_StillHungry" xml:space="preserve">
     <value>You eat the food, but are still extremely hungry.</value>
@@ -1841,7 +1823,7 @@
     <value>There's no such ability</value>
   </data>
   <data name="loc_kick_Kicks" xml:space="preserve">
-    <value>kicks</value>
+    <value>{0} kicks {1}</value>
   </data>
   <data name="loc_longrange_LongrangeFailed" xml:space="preserve">
     <value>Nepovedlo se</value>
@@ -2166,5 +2148,167 @@
   </data>
   <data name="PortZoneLoc_PointCleared" xml:space="preserve">
     <value>{0}: mrtvi pujdou na vychozi misto.</value>
+  </data>
+  <data name="AttackEmoteLoc_YouSeeAttacking" xml:space="preserve">
+    <value>You see {0} attacking {1}</value>
+  </data>
+  <data name="AttackEmoteLoc_IsAttackingYou" xml:space="preserve">
+    <value>{0} is attacking you</value>
+  </data>
+  <data name="EmoteLoc_BreathingHeavily" xml:space="preserve">
+    <value>{0} is breathing heavily</value>
+  </data>
+  <data name="EmoteLoc_LooksSpellbound" xml:space="preserve">
+    <value>{0} looks spellbound</value>
+  </data>
+  <data name="EmoteLoc_ElviraTearingHair" xml:space="preserve">
+    <value>{0} is tearing at her hair</value>
+  </data>
+  <data name="EmoteLoc_StaringBlankly" xml:space="preserve">
+    <value>{0} is staring blankly</value>
+  </data>
+  <data name="EmoteLoc_NotResponding" xml:space="preserve">
+    <value>{0} is not responding</value>
+  </data>
+  <data name="EmoteLoc_IgnoringSomeone" xml:space="preserve">
+    <value>{0} is ignoring {1}</value>
+  </data>
+  <data name="EmoteLoc_IgnoringYou" xml:space="preserve">
+    <value>{0} is ignoring you</value>
+  </data>
+  <data name="EmoteLoc_ElviraBesideHerself" xml:space="preserve">
+    <value>{0} is completely beside herself</value>
+  </data>
+  <data name="EmoteLoc_RefusesToTalkTo" xml:space="preserve">
+    <value>{0} refuses to talk to {1}</value>
+  </data>
+  <data name="EmoteLoc_RefusesToTalkToYou" xml:space="preserve">
+    <value>{0} refuses to talk to you</value>
+  </data>
+  <data name="EmoteLoc_UpsetAndSilent" xml:space="preserve">
+    <value>{0} is very upset and won't talk</value>
+  </data>
+  <data name="EmoteLoc_AttackingFuriously" xml:space="preserve">
+    <value>{0} is attacking furiously, no longer defending itself</value>
+  </data>
+  <data name="EmoteLoc_LosingControl" xml:space="preserve">
+    <value>{0} is losing control</value>
+  </data>
+  <data name="EmoteLoc_GoneMad" xml:space="preserve">
+    <value>{0} has gone mad</value>
+  </data>
+  <data name="EmoteLoc_CalmAndDetermined" xml:space="preserve">
+    <value>{0} looks calm and determined</value>
+  </data>
+  <data name="EmoteLoc_DeepBreath" xml:space="preserve">
+    <value>{0} is drawing a deep breath</value>
+  </data>
+  <data name="EmoteLoc_DrinkingPotion" xml:space="preserve">
+    <value>{0} is drinking a potion</value>
+  </data>
+  <data name="EmoteLoc_IsRegenerating" xml:space="preserve">
+    <value>{0} is regenerating</value>
+  </data>
+  <data name="EmoteLoc_SkinHardens" xml:space="preserve">
+    <value>{0}'s skin hardens</value>
+  </data>
+  <data name="EmoteLoc_ResistantToSpells" xml:space="preserve">
+    <value>{0} becomes resistant to spells</value>
+  </data>
+  <data name="EmoteLoc_GrowsStronger" xml:space="preserve">
+    <value>{0} grows stronger</value>
+  </data>
+  <data name="EmoteLoc_BecomesFaster" xml:space="preserve">
+    <value>{0} becomes much faster</value>
+  </data>
+  <data name="EmoteLoc_BecomesCleverer" xml:space="preserve">
+    <value>{0} becomes more clever</value>
+  </data>
+  <data name="EmoteLoc_BurstsIntoFlames" xml:space="preserve">
+    <value>{0} bursts into flames</value>
+  </data>
+  <data name="EmoteLoc_IsHiding" xml:space="preserve">
+    <value>{0} is hiding</value>
+  </data>
+  <data name="EmoteLoc_IsInterrupted" xml:space="preserve">
+    <value>{0} is interrupted</value>
+  </data>
+  <data name="EmoteLoc_ThrowsLavaBomb" xml:space="preserve">
+    <value>{0} throws a lava bomb</value>
+  </data>
+  <data name="EmoteLoc_ThrowsDispelBomb" xml:space="preserve">
+    <value>{0} throws a dispel bomb</value>
+  </data>
+  <data name="EmoteLoc_DevoursPrey" xml:space="preserve">
+    <value>{0} devours its prey and grows stronger</value>
+  </data>
+  <data name="EmoteLoc_WarCry" xml:space="preserve">
+    <value>{0} lets out a terrible war cry</value>
+  </data>
+  <data name="EmoteLoc_Teleports" xml:space="preserve">
+    <value>{0} teleports</value>
+  </data>
+  <data name="EmoteLoc_RebornInFire" xml:space="preserve">
+    <value>{0} is reborn in fire</value>
+  </data>
+  <data name="EmoteLoc_IsCrying" xml:space="preserve">
+    <value>{0} is crying</value>
+  </data>
+  <data name="EmoteLoc_Hisses" xml:space="preserve">
+    <value>{0} hisses</value>
+  </data>
+  <data name="EmoteLoc_ResistsPoison" xml:space="preserve">
+    <value>{0} resists the poison</value>
+  </data>
+  <data name="EmoteLoc_StartGrinding" xml:space="preserve">
+    <value>{0} is grinding some {1} in the mortar</value>
+  </data>
+  <data name="EmoteLoc_ContinueGrinding" xml:space="preserve">
+    <value>{0} adds {1} and keeps grinding</value>
+  </data>
+  <data name="EmoteLoc_TossMixture" xml:space="preserve">
+    <value>{0} tosses the failed mixture from the mortar</value>
+  </data>
+  <data name="EmoteLoc_PourPotion" xml:space="preserve">
+    <value>{0} pours the finished potion into a bottle</value>
+  </data>
+  <data name="EmoteLoc_EatingSome" xml:space="preserve">
+    <value>{0} is eating some {1}</value>
+  </data>
+  <data name="EmoteLoc_DestroysItem" xml:space="preserve">
+    <value>{0} destroys {1}</value>
+  </data>
+  <data name="EmoteLoc_FallingAsleep" xml:space="preserve">
+    <value>{0} is falling asleep</value>
+  </data>
+  <data name="EmoteLoc_WakesUp" xml:space="preserve">
+    <value>{0} wakes up</value>
+  </data>
+  <data name="EmoteLoc_IsFurious" xml:space="preserve">
+    <value>{0} is furious</value>
+  </data>
+  <data name="EmoteLoc_LooksWeakened" xml:space="preserve">
+    <value>{0} looks weakened</value>
+  </data>
+  <data name="EmoteLoc_FullStrengthAgain" xml:space="preserve">
+    <value>{0} seems to be at full strength again</value>
+  </data>
+  <data name="EmoteLoc_EatingFood" xml:space="preserve">
+    <value>{0} is eating some food</value>
+  </data>
+  <data name="EmoteLoc_Hic" xml:space="preserve">
+    <value>Hic!</value>
+  </data>
+  <data name="EmoteLoc_FeelDagger" xml:space="preserve">
+    <value>You feel as if a dagger stabbed you</value>
+  </data>
+  <data name="EmoteLoc_FeelStrangePain" xml:space="preserve">
+    <value>You feel a strange pain</value>
+  </data>
+  <data name="EmoteLoc_FeelVeryStrange" xml:space="preserve">
+    <value>You feel very strange</value>
+  </data>
+  <data name="EmoteLoc_FeelDeath" xml:space="preserve">
+    <value>You have a grim feeling of death</value>
   </data>
 </root>

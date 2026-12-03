@@ -149,7 +149,7 @@ and saves a world holding one of every plugin made this way, checking they all c
 
 - **Automatically**, every `autosaveMinutes` (60 by default), set in the `[files]` section of `steamengine.ini`. 0 turns
   the autosave off. The timer lives in `scripts/Basic/PeriodicSave.scp`, and a GM's `.nextsave` says when the next save is
-  due. An older `steamengine.ini` without the line gets the default; the line only appears when the file is written anew.
+  due. A boot adds the line, with the default, to an older `steamengine.ini` that lacks it.
 - **On demand**, with a GM's `.save`.
 - **On a deliberate shutdown** (#1173): an admin's `.exit` (plevel 5), the remote console's `exit`, and a line typed at
   GameCore's own console all save first (`MainClass.SaveAndExit`). A save that fails or throws only logs a WARNING, and

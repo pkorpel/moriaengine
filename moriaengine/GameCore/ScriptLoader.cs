@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -68,7 +69,7 @@ namespace SteamEngine {
 				};
 				Action<long> showLoaded = alreadyloaded => Logger.SetTitle("Loading scripts: " + ((alreadyloaded * 100) / lengthSum) + " %");
 
-				if (Globals.ParallelStartUp) {
+				if (Conf<BootConfiguration>.I.parallelStartUp) {
 					loadedBytes = files.AsParallel().Aggregate(
 						() => 0L,
 						loadAndAggregate,
@@ -107,7 +108,7 @@ namespace SteamEngine {
 				AbstractDefTriggerGroupHolder.LoadingFinished();
 				ScriptedGumpDef.LoadingFinished();
 
-				if (Globals.ResolveEverythingAtStart) {
+				if (Conf<ScriptLoadingConfiguration>.I.resolveEverythingAtStart) {
 					Constant.ResolveAll();
 					AbstractDef.ResolveAll();
 				}
@@ -138,7 +139,7 @@ namespace SteamEngine {
 					}
 				}
 
-				if (Globals.ResolveEverythingAtStart) {
+				if (Conf<ScriptLoadingConfiguration>.I.resolveEverythingAtStart) {
 					Constant.ResolveAll();
 					AbstractDef.ResolveAll();
 				}

@@ -5,8 +5,8 @@ paths:
 
 # Engine code
 
-How the engine works is in `moriaengine/docs/current/`. This file only says which page to read first, and
-lists the rules whose breakage is silent.
+How the engine works is in `moriaengine/docs/current/`. This file points to the page to read first and
+lists the rules for C# code.
 
 ## Pattern first (#1366)
 
@@ -16,14 +16,32 @@ fine). Build in that pattern. A bug in the pattern is fixed in the pattern, neve
 mechanism; the reviewer blocks one. Prefer a plugin that reacts to triggers over a static class called from many
 files, and typed def fields over tags.
 
+## Comments
+
+Give public and internal methods longer than a few lines docstrings. Comment each logical chunk of a larger
+method to clarify its purpose.
+
+A comment or docstring describes what the code does now (doc pages: `.claude/rules/docs.md`). It never says
+what was fixed, what changed, what used to happen or since when it works ("fixes X", "used to crash", "before
+this…", "no longer…", "now also…", "since #n", "added in #n"). That history goes in the commit message, the PR
+and the issue. An issue number may stay as a pointer, but the text beside it describes the current behaviour.
+Rewrite the history comments in the code you change; untouched code isn't swept.
+
+- A method that converts or maps something says what becomes what, with complete input and output examples:
+  `{ i_arrow }` is written as `i_arrow`, not "fixes one-element lists LScript can't parse".
+- A guard says what it does: "a constant read while it resolves throws", not "this used to recurse until the
+  server died".
+- A deliberate difference from Erebor is stated as it stands: "Erebor does X; this does Y because …", not
+  "fixes Erebor's bug".
+
 ## Touching X? Read this first (`moriaengine/docs/current/…`)
 
 | Area | Page |
 |---|---|
 | Things, defs, def names, containment, stacking, deletion | `02-engine-core/thing-model.md` |
 | Triggers: how they work, adding one, TriggerGroup vs plugin | `02-engine-core/trigger-system-architecture.md` |
-| Which triggers exist | `02-engine-core/trigger-catalog.md` (lists the state before the AI-added triggers, #1558) |
-| Plugin details (declaring, saving, deleting) | `02-engine-core/plugins.md`. It and `triggers-and-deny-chains.md` are disputed (PR #1532, #1558): where they disagree with the two pages above, those win |
+| Which triggers exist | `02-engine-core/trigger-catalog.md` (every chain, old and Sphere names) |
+| Plugin details (declaring, saving, deleting) | `02-engine-core/plugins.md` |
 | Timers, tags, lock order | `02-engine-core/tags-and-timers.md` |
 | Saving, loading, code-made defs | `02-engine-core/persistence-and-saving.md` |
 | Generated code (Roslyn generators, compile time) | `02-engine-core/scripting-pipeline.md`, `02-engine-core/code generators/scripting-generators.md` |
@@ -36,11 +54,14 @@ files, and typed def fields over tags.
 
 ## Adding a trigger
 
-Check `trigger-catalog.md` for an existing one first. A new trigger is agreed on its issue before it's added:
-the naming and chaining convention is still open (#1558), and earlier AI-added triggers were criticised as
-ad-hoc. Build it as `trigger-system-architecture.md` section 8 says: pick the semantic type (notification, deny,
-implementation, calculation), and write a `Trigger_X` method that raises `@X` with the matching dispatch and
-then calls `On_X`. Never drop a bare `TryTrigger` call into gameplay code.
+Check `trigger-catalog.md` for an existing one first. A new trigger is agreed on its issue before it's added
+(earlier AI-added triggers were ad-hoc and #1558 reworked them). Build it as `trigger-system-architecture.md`
+section 8 says: pick the semantic type (notification, deny, implementation, calculation), and write a `Trigger_X`
+method that raises `@X` with the matching dispatch and then calls `On_X` under the exception pattern. Name it by the
+convention in section 9: `@denyX` (deny args, every participant, default check in `On_DenyX`, handlers only decide),
+`@X` (cancellable implementation, or a plain notification), `@afterX` (notification after a cancellable `@X`).
+A GM's pass goes in the script's `On_DenyX`, never in whether the trigger is raised (section 11). Never drop a bare
+`TryTrigger` call into gameplay code.
 
 ## Rules whose breakage is silent
 

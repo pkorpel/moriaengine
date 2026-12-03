@@ -21,21 +21,21 @@ namespace SteamEngine.CompiledScripts {
 				LockKinds.Set(target, "t_ship_side_locked");
 				caster.SysMessage(texts.LockedShip);
 			} else if (CraftingSkillDef.IsOfType(target, "t_container")) {
-				if (Item.HasKeyFor(caster, target)) {
+				if (Locks.HasKeyFor(caster, target)) {
 					LockKinds.Set(target, "t_container_locked");
 					caster.SysMessage(texts.LockedContainer);
 				} else {
 					caster.SysMessage(texts.NoContainerKey);
 				}
 			} else if (CraftingSkillDef.IsOfType(target, "t_door")) {
-				if (Item.HasKeyFor(caster, target)) {
+				if (Locks.HasKeyFor(caster, target)) {
 					LockKinds.Set(target, "t_door_locked");
 					caster.SysMessage(texts.LockedDoor);
 				} else {
 					caster.SysMessage(texts.NoDoorKey);
 				}
 			} else if (CraftingSkillDef.IsOfType(target, "t_ship_hold")) {
-				if (Item.HasKeyFor(caster, target)) {
+				if (Locks.HasKeyFor(caster, target)) {
 					LockKinds.Set(target, "t_ship_hold_lock");
 					caster.SysMessage(texts.LockedHold);
 				} else {
@@ -68,7 +68,7 @@ namespace SteamEngine.CompiledScripts {
 				caster.SysMessage(texts.NotWhereItIs);
 				return;
 			}
-			if (Item.HasKeyFor(caster, target)) {
+			if (Locks.HasKeyFor(caster, target)) {
 				caster.SysMessage(texts.HaveTheKey);
 				return;
 			}

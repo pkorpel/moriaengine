@@ -633,7 +633,7 @@ Name = "(e_wormdrop)"
 Name = "(e_ztracene_mesto_druid_medved)"
 forms = "c_ztracene_mesto_druid_medved_morf,c_ztracene_mesto_druid_vlk_morf"
 morphName = "Druid"
-morphEmote = "changing!"
+morphEmote = "{0} is changing shape"
 
 [PaladinBossAbilityDef a_tevent_e_ztracene_mesto_paladin_boss]
 Name = "(e_ztracene_mesto_paladin_boss)"

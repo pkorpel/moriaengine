@@ -191,6 +191,11 @@ namespace SteamEngine.CompiledScripts {
 		[DefField(typeof(bool), DefaultExpression = "false")]
 		private FieldValue dragonBrain;
 
+		//#1604 - Sphere's NPC=brain_beserk (the blade spirit, the vortex and 4 others): Sphere sends no attack emote for it
+		//(targeting stays AggroMode's)
+		[DefField(typeof(bool), DefaultExpression = "false")]
+		private FieldValue berserkBrain;
+
 		//#962 - Erebor's tag(noanimate,1): its corpse can't be raised
 		[DefField(typeof(bool), DefaultExpression = "false")]
 		private FieldValue noAnimate;
@@ -1997,6 +2002,42 @@ namespace SteamEngine.CompiledScripts {
 			NPCAiTimer.DefendAgainst(this, enemy); //#768 - fight back (a rebel now fights its ex-owner too, as in Sphere)
 		}
 
+		private static readonly TriggerKey npcRefuseItemTK = TriggerKey.Acquire("npcRefuseItem");
+
+		/// <summary>#808 - Sphere's @NPCRefuseItem, an implementation trigger: this NPC turns down `item` from `giver`
+		/// (NPC.GiveItem). A handler that says its own line cancels (Erebor's guards: "you can't bribe me"); otherwise
+		/// On_NpcRefuseItem's default runs, the giver seeing "They don't appear to want the item". The item goes back to
+		/// the giver either way.</summary>
+		public void Trigger_NpcRefuseItem(Character giver, AbstractItem item) {
+			TriggerResult result = this.TryCancellableTrigger(npcRefuseItemTK, new ScriptArgs(giver, item));
+			if (result != TriggerResult.Cancel) {
+				try {
+					this.On_NpcRefuseItem(giver, item);
+				} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
+			}
+		}
+
+		public virtual void On_NpcRefuseItem(Character giver, AbstractItem item) {
+			GameState state = giver.GameState;
+			if (state != null) {
+				PacketSequences.SendOverheadMessageFrom(state.Conn, this, "They don't appear to want the item.", 0);
+			}
+		}
+
+		private static readonly TriggerKey leaveSpawnTK = TriggerKey.Acquire("leaveSpawn");
+
+		/// <summary>#962 - a notification: this NPC stops counting for its spawn (tamed: memory_ispawned goes), and the
+		/// spawn's trigger group (spawn.scp's e_spawned_char) makes another.</summary>
+		public void Trigger_LeaveSpawn() {
+			this.TryTrigger(leaveSpawnTK, new ScriptArgs());
+			try {
+				this.On_LeaveSpawn();
+			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
+		}
+
+		public virtual void On_LeaveSpawn() {
+		}
+
 		//#778 - someone shoved past this NPC (#767): a strangler vine grabs them
 		public override void On_PersonalSpace(Character pusher) {
 			base.On_PersonalSpace(pusher);
@@ -2009,10 +2050,63 @@ namespace SteamEngine.CompiledScripts {
 			if (MonsterSpecialAttacks.TryRefuseItem(this, args.ManipulatedItem)) {
 				return TriggerResult.Cancel;
 			}
-			if (NpcItemGive.OnItemGive(this, args.PuttingChar as Character, args.ManipulatedItem) == TriggerResult.Cancel) {
+			if (this.GiveItem(args.PuttingChar as Character, args.ManipulatedItem) == TriggerResult.Cancel) {
 				return TriggerResult.Cancel;
 			}
 			return base.On_PutItemOn(args);
+		}
+
+		/// <summary>
+		/// An item dropped on this NPC, after @ReceiveItem-style refusals (e_item_refuser, #807):
+		/// Sphere 0.99z8's NPC_OnItemGive (EreborNext CChar.NpcGive.cs) as far as Erebor's content
+		/// reaches it.
+		///  - a GM: the item goes into the NPC's pack;
+		///  - the NPC's owner/friend (Character.IsPetOf): a humanoid pet eats food it's hungry for
+		///    ("Mmm. Thank you." / "No thank you."), otherwise carries the item in its pack if it can
+		///    ("Tell me to drop this when you want it back." / "I'm too weak to carry that."); an animal
+		///    pet eats food it's hungry for, anything else falls through to the refusal below;
+		///  - everyone else is refused. Sphere first asks NPC_WantThisItem (DESIRES, food while hungry,
+		///    vendor buys it), but on Erebor's content that's never true for an unowned NPC: DESIRES is
+		///    only on mounts/elementals (not converted) and only pets track hunger. So gold on a banker
+		///    is refused too (user decision on #808). The refusal runs the NPC's @NPCRefuseItem (Erebor's
+		///    guards: "you can't bribe me"); unless that returns 1, the giver sees "They don't appear to
+		///    want the item" over the NPC.
+		/// Continue: the item goes into the NPC's pack. Cancel: handled here, and what is left of a refused or eaten item
+		/// goes back to the giver.
+		/// </summary>
+		private TriggerResult GiveItem(Character giver, AbstractItem item) {
+			if (giver == null) {
+				return TriggerResult.Continue;
+			}
+			if (giver.IsGM) {
+				return TriggerResult.Continue;
+			}
+
+			Item asItem = item as Item;
+			if (this.IsPetOf(giver)) {
+				bool isFood = (asItem != null) && PetFeedingSystem.IsFoodFor(this, asItem);
+				if (this.IsHuman) {
+					if (isFood) {
+						this.Say(PetFeedingSystem.TryFeedWith(this, asItem) ? "Mmm. Thank you." : "No thank you.");
+						return TriggerResult.Cancel;
+					}
+					if (MovementStamina.CarriedWeight(this) + item.Weight > MovementStamina.MaxCarryWeight(this.Str)) {
+						this.Say("I'm too weak to carry that.");
+						return TriggerResult.Cancel;
+					}
+					if (item.Def == GoldUtils.GoldDef) {
+						this.Say("Thank thee.");
+					}
+					this.Say("Tell me to drop this when you want it back.");
+					return TriggerResult.Continue;
+				}
+				if (isFood && PetFeedingSystem.TryFeedWith(this, asItem)) {
+					return TriggerResult.Cancel;
+				}
+			}
+
+			this.Trigger_NpcRefuseItem(giver, item);
+			return TriggerResult.Cancel;
 		}
 
 		public override short MaxHits {
