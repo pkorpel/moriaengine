@@ -214,6 +214,14 @@ that never worked on Erebor are written as what their authors meant.
 This is fixing clear Erebor bugs (`erebor-port.md`), not mirroring. Mirroring would write `08000`, drop the three
 lists, and keep only the first saur hat range.
 
+**janslav's review of #1591 (2026-11-30) added:**
+- A constant read while it resolves throws, naming it, rather than giving its own text ("escape it like a normal
+  person"). The converter writes Erebor's `br <br>` and `CENTER <CENTER>` as escaped text, `br "\<br\>"`.
+- The converter writes every brace list in one form. janslav suggested `{defA x, defB y}`, but LScript reads
+  `name value` as an assignment (#763), so the form is commas between all entries: `{defA, x, defB, y}`.
+- Whether random def values should exist at all is open on #1590 (janslav prefers setting NPCs up another way, as
+  Sphere's `@Create` did); the rest of #1591's docs on random values wait for that.
+
 ## Trigger convention and rework (#1558)
 
 **Decision** (pkorpel and janslav on #1558, 2026-11-26): the AI-era triggers were reworked to janslav's

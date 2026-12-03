@@ -82,7 +82,26 @@ namespace SteamEngine.Converter {
 			if (name.StartsWith("typename_", StringComparison.OrdinalIgnoreCase)) {
 				return QuotedText(line, nameEnd, rest);
 			}
-			return line;
+			return EscapedSelfReference(line, name, nameEnd, rest);
+		}
+
+		/// <summary>A value that is the constant's own name in angle brackets is written as that text, escaped: Sphere
+		/// substitutes a define into a text once, so Erebor's "br &lt;br&gt;" makes &lt;br&gt; in a gump text stay
+		/// &lt;br&gt;. In LScript the bare value would name the constant again, and a constant read while it resolves throws.
+		/// <code>
+		/// br                  &lt;br&gt;         is written as   br                  "\&lt;br\&gt;"
+		/// CENTER              &lt;CENTER&gt;     is written as   CENTER              "\&lt;CENTER\&gt;"
+		/// basefont_end        &lt;/BASEFONT&gt;  stays
+		/// </code></summary>
+		private static string EscapedSelfReference(string line, string name, int nameEnd, string rest) {
+			int commentAt = rest.IndexOf("//", StringComparison.Ordinal);
+			string value = ((commentAt < 0) ? rest : rest.Substring(0, commentAt)).Trim();
+			if (!string.Equals(value, "<" + name + ">", StringComparison.OrdinalIgnoreCase)) {
+				return line;
+			}
+			string leading = rest.Substring(0, rest.Length - rest.TrimStart().Length);
+			string escaped = "\"\\" + value.Substring(0, value.Length - 1) + "\\>\"";
+			return line.Substring(0, nameEnd) + leading + escaped + ((commentAt < 0) ? "" : " " + rest.Substring(commentAt));
 		}
 
 		//#962 - Erebor's names for item types are plain words, some with a space or a question mark

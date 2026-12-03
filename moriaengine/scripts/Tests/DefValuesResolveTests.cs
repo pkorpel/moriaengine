@@ -7,11 +7,13 @@ using System.Text;
 using SteamEngine.LScript;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>#1587 - every constant and def field whose script text holds Sphere's braces ({min max} ranges, {a 1 b 2}
-	/// weighted picks, RAND{...}) resolves, every NPCDef creates an NPC, and every TemplateDef and NPC loot line makes its items. Values resolve lazily, so before this a value
-	/// LScript couldn't parse only failed when something first read it, e.g. a monster summoning that NPC.
-	/// TestResolveAllDefValues writes the brace and creation failures to the given file, one per line, and every other
-	/// value that doesn't resolve to the same path + ".other" (the follow-ups), then prints the counts.</summary>
+	/// <summary>#1587 - checks that every constant and def field whose script text holds braces ({min, max} ranges,
+	/// {a, 1, b, 2} weighted picks) resolves, every NPCDef creates an NPC, and every TemplateDef and NPC loot line makes
+	/// its items. Values resolve lazily, so a value LScript can't parse fails only when something first reads it, e.g. a
+	/// monster summoning that NPC. The walk resolves each value as Constant.ResolveAll and AbstractDef.ResolveAll do
+	/// (resolveEverythingAtStart), one by one, so that it can tell a brace value from one of the values without braces that
+	/// don't resolve yet (#1589). TestResolveAllDefValues writes the brace and creation failures to the given file, one
+	/// per line, and every other value that doesn't resolve to the same path + ".other", then prints the counts.</summary>
 	public static class DefValuesResolveTests {
 		private const BindingFlags Any = BindingFlags.Static | BindingFlags.Instance | BindingFlags.NonPublic;
 		private const int Runs = 50;

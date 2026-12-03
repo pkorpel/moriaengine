@@ -2,7 +2,7 @@
 
 [Constants d_def_q026]
 def_q026_CureResources      20,30,100,50,2,4500,2500 // batwings, bones, obsidian, SA, obsid ing, spruce, chestnut
-def_q026_poisonTimer        "{400, 800}"
+def_q026_poisonTimer        "{400 800}"
 
 
 

@@ -35,6 +35,12 @@ namespace SteamEngine.Tests {
 		}
 
 		[Fact]
+		public void NestedWeightedListWithCommasParses() {
+			//the converter's one form for Erebor's "{{051a, 051d} 4 {0524, 0526} 3, 0537, 1}" (NormalizeBraceLists)
+			Assert.Null(CompileFieldValue("{{051a, 051d}, 4, {0524, 0526}, 3, 0537, 1}"));
+		}
+
+		[Fact]
 		public void CommaSeparatedNumericRangeStillParses() {
 			Assert.Null(CompileFieldValue("{0539, 054a}"));
 		}

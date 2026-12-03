@@ -21,9 +21,9 @@
 //[function dialog_zpruhledni] //(commented out by Converter) 
 
 [Constants dialogy]
-//center                <center> //defined again later, commented out by Converter
+//center                "\<center\>" //defined again later, commented out by Converter
 //centere               </center> //defined again later, commented out by Converter
-//br                    <br> //defined again later, commented out by Converter
+//br                    "\<br\>" //defined again later, commented out by Converter
 
 d_def_button_ok1      0fb7
 d_def_button_ok2      0fb9

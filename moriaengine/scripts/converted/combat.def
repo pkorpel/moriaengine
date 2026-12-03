@@ -52,8 +52,8 @@
 
 [Constants snd_combat]
 def_snd_reflex       {953, 956}
-def_snd_magic_reflex {323, 1 {553, 555} 6 {953, 956} 5}
-def_snd_magic_block  {320, 1, 326, 1 {950, 951} 2 {953, 956} 4}
+def_snd_magic_reflex {323, 1, {553, 555}, 6, {953, 956}, 5}
+def_snd_magic_block  {320, 1, 326, 1, {950, 951}, 2, {953, 956}, 4}
 
 
 //[function f_dmgFinal_melee_reflex] //(commented out by Converter) 

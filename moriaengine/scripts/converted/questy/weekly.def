@@ -226,13 +226,13 @@ def_weekly_high_rewardMaxMI[4]      2
 
 
 [Constants WEEKLY_POTIONS]
-MAGIC_RANDOM_POTION_BOOST       { i_potion_refresh, 1, i_potion_heal, 1, i_potion_cure, 1, i_potion_clever, 2 }
-MAGIC_RANDOM_POTION_BOOST_LESS  { i_potion_refreshLess, 1, i_potion_healLess, 1, i_potion_cureLess, 1, i_potion_cleverLess, 2 }
-MAGIC_RANDOM_POTION_BOOST_GREAT { i_potion_refreshGreater, 1, i_potion_healGreat, 1, i_potion_cureGreat, 1, i_potion_cleverGreat, 2 }
+MAGIC_RANDOM_POTION_BOOST       {i_potion_refresh, 1, i_potion_heal, 1, i_potion_cure, 1, i_potion_clever, 2}
+MAGIC_RANDOM_POTION_BOOST_LESS  {i_potion_refreshLess, 1, i_potion_healLess, 1, i_potion_cureLess, 1, i_potion_cleverLess, 2}
+MAGIC_RANDOM_POTION_BOOST_GREAT {i_potion_refreshGreater, 1, i_potion_healGreat, 1, i_potion_cureGreat, 1, i_potion_cleverGreat, 2}
 
-FIGHT_RANDOM_POTION_BOOST       { i_potion_refresh, 1, i_potion_agility, 2, i_potion_heal, 1, i_potion_strength, 2, i_potion_cure, 1 }
-FIGHT_RANDOM_POTION_BOOST_LESS  { i_potion_refreshLess, 1, i_potion_agilityLess, 2, i_potion_healLess, 1, i_potion_strengthLess, 2, i_potion_cureLess, 1 }
-FIGHT_RANDOM_POTION_BOOST_GREAT { i_potion_refreshGreater, 1, i_potion_agilityGreat, 2, i_potion_healGreat, 1, i_potion_strengthGreat, 2, i_potion_cureGreat, 1 }
+FIGHT_RANDOM_POTION_BOOST       {i_potion_refresh, 1, i_potion_agility, 2, i_potion_heal, 1, i_potion_strength, 2, i_potion_cure, 1}
+FIGHT_RANDOM_POTION_BOOST_LESS  {i_potion_refreshLess, 1, i_potion_agilityLess, 2, i_potion_healLess, 1, i_potion_strengthLess, 2, i_potion_cureLess, 1}
+FIGHT_RANDOM_POTION_BOOST_GREAT {i_potion_refreshGreater, 1, i_potion_agilityGreat, 2, i_potion_healGreat, 1, i_potion_strengthGreat, 2, i_potion_cureGreat, 1}
 
 ////////////////////////////////////////////////////////////
 

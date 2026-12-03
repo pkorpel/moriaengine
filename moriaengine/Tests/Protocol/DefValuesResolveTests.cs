@@ -4,8 +4,8 @@ using Xunit;
 namespace SteamEngine.Tests.Protocol {
 	/// <summary>#1587 - every constant and def field with braces in its script text resolves, and every NPCDef, TemplateDef
 	/// and NPC loot line can be made, except those listed in Data/DefValuesKnownFailures.txt (#1589). Values resolve lazily,
-	/// so before this a value LScript couldn't parse only failed when something first read it. Other values that don't
-	/// resolve are only reported (MORIA_DEFVALUES_REPORT). Server side: scripts/Tests/DefValuesResolveTests.cs.</summary>
+	/// so a value LScript can't parse fails only when something first reads it. Other values that don't resolve are only
+	/// reported (MORIA_DEFVALUES_REPORT). Server side: scripts/Tests/DefValuesResolveTests.cs.</summary>
 	[Collection(DefValuesResolveCollection.Name)]
 	public class DefValuesResolveTests : LivingWorldTestBase {
 		public DefValuesResolveTests(GameServerPairFixture servers)
