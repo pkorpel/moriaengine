@@ -56,7 +56,6 @@ namespace SteamEngine.UoData {
 
 		/// <summary>Reads each indexed multi model and retains components with positive flags.</summary>
 		private void Load() {
-			log.WriteLine("Loading " + LogStr.File("Multi.mul") + " - multi items info.");
 			string mulFile = Path.Combine(settings.MulPath, "multi.mul");
 			string idxFile = Path.Combine(settings.MulPath, "multi.idx");
 			if (!File.Exists(mulFile) || !File.Exists(idxFile)) {

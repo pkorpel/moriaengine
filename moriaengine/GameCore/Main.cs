@@ -72,7 +72,7 @@ namespace SteamEngine {
 			coreServices = new ServiceOrchestrator(coreServiceCandidates,
 				settingsCandidates: ServiceOrchestrator.DiscoverSettings(typeof(MainClass).Assembly),
 				externals: [consoleLogs, auxiliaryEndpoint ?? new AuxiliaryLinkEndpoint(Tools.commonPipeName, Path.GetFullPath(".")),
-					new AuxiliaryConsoleHost()]);
+					new AuxiliaryConsoleHost(), new ProgressLogObserver()]);
 			var store = new SharpConfigStore(iniPath);
 			return coreServices.Start<CoreRoot>(store, allCandidates: true);
 		}
@@ -202,29 +202,22 @@ namespace SteamEngine {
 
 			RunLevelManager.SetStartup();
 
+			// The core services: the logger (which writes the banner), settings, then the client data. Their progress and
+			// timings are logged by the orchestrator's observer. The first boot writes steamengine.ini and exits.
+			switch (StartCoreServices("steamengine.ini")) {
+				case StartupResult<CoreRoot>.Running running:
+					coreRoot = running.Root;
+					break;
+				case StartupResult<CoreRoot>.DefaultsWritten:
+					Logger.StaticWriteLine("SteamEngine has written a default 'steamengine.ini' for you. Please take a look at it, change whatever you want, and then run SteamEngine again to get started.");
+					CommandExit();
+					return false;
+				default:
+					CommandExit();
+					return false;
+			}
+
 			using (StopWatch.StartAndDisplay("Server Initialisation")) {
-				// The core services: the logger and settings, then the client data. The first boot writes steamengine.ini
-				// and exits.
-				using (StopWatch.StartAndDisplay("Loading settings and the .idx and .mul files...")) {
-					switch (StartCoreServices("steamengine.ini")) {
-						case StartupResult<CoreRoot>.Running running:
-							coreRoot = running.Root;
-							break;
-						case StartupResult<CoreRoot>.DefaultsWritten:
-							Logger.StaticWriteLine("SteamEngine has written a default 'steamengine.ini' for you. Please take a look at it, change whatever you want, and then run SteamEngine again to get started.");
-							CommandExit();
-							return false;
-						default:
-							CommandExit();
-							return false;
-					}
-				}
-
-				// After the logger has started, so the banner reaches the log file too.
-				Console.WriteLine($"Starting SteamEngine ({Globals.Version}, {Build.Type} build, PID {Environment.ProcessId})" + " - " + Globals.ServerName);
-				Console.WriteLine("https://github.com/pkorpel/moriaengine/");
-				Console.WriteLine($"Running under {Environment.OSVersion}, Framework version: {Environment.Version}.");
-
 				if (ExitToken.IsCancellationRequested || !CompilerInvoker.CompileScripts(true)) {
 					return false;
 				}

@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Diagnostics;
 using System.Linq;
 using System.Reflection;
 
@@ -11,6 +12,7 @@ namespace SteamEngine.Orchestration {
 		private readonly IReadOnlyList<Type> settingsCandidates;
 		private readonly LoggerService loggerService;
 		private readonly ILogger logger;
+		private readonly IOrchestrationObserver observer;
 		private readonly Dictionary<Type, object> settings = new();
 		private readonly Dictionary<Type, object> built = new();
 		private readonly List<object> constructed = new();
@@ -29,7 +31,8 @@ namespace SteamEngine.Orchestration {
 
 		/// <summary>
 		/// Records candidate services; a start initializes all of them or only those a requested root needs. An external logger is the
-		/// phase-zero logger's output sink; other externals take precedence over candidates and are not owned.
+		/// phase-zero logger's output sink, and an external <see cref="IOrchestrationObserver"/> is told about each phase and
+		/// service step; other externals take precedence over candidates and are not owned.
 		/// </summary>
 		internal ServiceOrchestrator(IEnumerable<Type> candidates, params object[] externals)
 			: this(candidates, Type.EmptyTypes, externals) {
@@ -47,6 +50,9 @@ namespace SteamEngine.Orchestration {
 			this.externals = externals = (object[]) externals.Clone();
 			var sinks = externals.OfType<ILogger>().Take(2).ToList();
 			if (sinks.Count > 1) throw new ArgumentException($"At most one external {nameof(ILogger)} can be the log sink.", nameof(externals));
+			var observers = externals.OfType<IOrchestrationObserver>().Take(2).ToList();
+			if (observers.Count > 1) throw new ArgumentException($"At most one external {nameof(IOrchestrationObserver)} can observe the host.", nameof(externals));
+			this.observer = observers.SingleOrDefault();
 			this.loggerService = new LoggerService(sinks.SingleOrDefault());
 			this.logger = this.loggerService;
 			this.graph = new ServiceGraph(candidates, logger, externals);
@@ -71,26 +77,37 @@ namespace SteamEngine.Orchestration {
 
 			// Phase 0: logger settings first, then the logger itself. From here on everything logs through it.
 			var loggerError = LoggerBootstrap.Initialize(store, loggerService, out bool existingConfiguration);
+			// The logger writes at least to the console now, even when its settings were unusable.
+			Notify(o => o.LoggerReady(logger));
 			if (loggerError != null) return Fail<TRoot>([loggerError]);
 			settings[typeof(LoggerConfiguration)] = loggerService.Settings;
 
 			// Phase 1: plan the root's closure, or every candidate; unplanned candidates are never inspected.
 			ServiceGraph.ActivationPlan plan;
+			long phaseStart = BeginPhase(OrchestrationPhase.Planning);
 			try {
 				plan = graph.PlanFor(typeof(TRoot), allCandidates);
 			} catch (Exception ex) {
-				return Fail<TRoot>([Report("plan", ex)]);
+				var planError = Report("plan", ex);
+				EndPhase(OrchestrationPhase.Planning, phaseStart, false);
+				return Fail<TRoot>([planError]);
 			}
+			EndPhase(OrchestrationPhase.Planning, phaseStart, true);
 
 			// Phase 2: the closure's settings, plus every settings candidate for a full start, read and validated with the
 			// real logger running, then saved. Logger settings were already loaded in phase 0.
+			phaseStart = BeginPhase(OrchestrationPhase.Settings);
 			var settingsTypes = allCandidates
 				? plan.SettingsTypes.Concat(settingsCandidates).Where(type => type != typeof(LoggerConfiguration)).Distinct()
 				: plan.SettingsTypes;
 			var errors = SettingsLoader.Load(store, settingsTypes, settings, logger);
-			if (errors.Count > 0) return Fail<TRoot>(errors);
+			if (errors.Count > 0) {
+				EndPhase(OrchestrationPhase.Settings, phaseStart, false);
+				return Fail<TRoot>(errors);
+			}
 			// A newly generated configuration is reviewed before the next boot.
 			if (!existingConfiguration) {
+				EndPhase(OrchestrationPhase.Settings, phaseStart, true);
 				Dispose();
 				return new StartupResult<TRoot>.DefaultsWritten();
 			}
@@ -101,17 +118,24 @@ namespace SteamEngine.Orchestration {
 					registeredSettings.Add(pair);
 				}
 			} catch (Exception ex) {
-				return Fail<TRoot>([Report("settings registration", ex)]);
+				var registrationError = Report("settings registration", ex);
+				EndPhase(OrchestrationPhase.Settings, phaseStart, false);
+				return Fail<TRoot>([registrationError]);
 			}
+			EndPhase(OrchestrationPhase.Settings, phaseStart, true);
 
 			// Phase 3: construct and Init services in dependency order, then construct the root.
 			string source = null;
+			phaseStart = BeginPhase(OrchestrationPhase.Services);
 			try {
 				var root = (TRoot) StartServices(plan, built, constructed, ref source);
 				running = true;
+				EndPhase(OrchestrationPhase.Services, phaseStart, true);
 				return new StartupResult<TRoot>.Running(root);
 			} catch (Exception ex) {
-				return Fail<TRoot>([Report(source, ex)]);
+				var serviceError = Report(source, ex);
+				EndPhase(OrchestrationPhase.Services, phaseStart, false);
+				return Fail<TRoot>([serviceError]);
 			}
 		}
 
@@ -136,11 +160,14 @@ namespace SteamEngine.Orchestration {
 			}
 
 			// Plan against the running core: its services and loaded settings are instances, not candidates.
+			long phaseStart = BeginPhase(OrchestrationPhase.ScriptLoad);
 			ServiceGraph.ActivationPlan plan;
 			try {
 				plan = ServiceGraph.ForScripts(candidates, logger, [.. externals, .. loadExternals], settings, constructed).PlanFor(typeof(TRoot), allCandidates);
 			} catch (Exception ex) {
-				return new ScriptLoadResult<TRoot>.Failed([Report("plan", ex)]);
+				var planError = Report("plan", ex);
+				EndPhase(OrchestrationPhase.ScriptLoad, phaseStart, false);
+				return new ScriptLoadResult<TRoot>.Failed([planError]);
 			}
 
 			var owned = new List<object>();
@@ -148,10 +175,13 @@ namespace SteamEngine.Orchestration {
 			try {
 				var root = (TRoot) StartServices(plan, new Dictionary<Type, object>(), owned, ref source);
 				scripts = owned;
+				EndPhase(OrchestrationPhase.ScriptLoad, phaseStart, true);
 				return new ScriptLoadResult<TRoot>.Loaded(root);
 			} catch (Exception ex) {
 				var error = Report(source, ex);
+				// The failed load's cleanup is part of the load.
 				DisposeAll(owned);
+				EndPhase(OrchestrationPhase.ScriptLoad, phaseStart, false);
 				return new ScriptLoadResult<TRoot>.Failed([error]);
 			}
 		}
@@ -161,7 +191,9 @@ namespace SteamEngine.Orchestration {
 			if (scripts == null) return;
 			var loaded = scripts;
 			scripts = null;
-			DisposeAll(loaded);
+			long phaseStart = BeginPhase(OrchestrationPhase.ScriptUnload);
+			bool succeeded = DisposeAll(loaded);
+			EndPhase(OrchestrationPhase.ScriptUnload, phaseStart, succeeded);
 		}
 
 		/// <summary>Constructs and initializes the planned services in order, then constructs the root.</summary>
@@ -173,17 +205,16 @@ namespace SteamEngine.Orchestration {
 				List<object> owned, ref string source) {
 			foreach (var service in plan.Services) {
 				source = $"{service.Type.Name}.constructor";
-				var instance = Activate(service, services);
+				object instance = null;
+				Observe(service.Type, ServiceStep.Construct, () => instance = Activate(service, services));
 				owned.Add(instance);
 				source = $"{service.Type.Name}.Init";
-				logger.WriteDebug($"Initializing {service.Type.Name}");
-				using (logger.Indent()) {
+				Observe(service.Type, ServiceStep.Init, () => {
 					switch (instance) {
 						case ICoreService core: core.Init(); break;
 						case IScriptService script: script.Init(); break;
 					}
-				}
-				logger.WriteDebug($"{service.Type.Name} init completed");
+				});
 				services[service.Type] = instance;
 			}
 			source = $"{plan.Root.Type.Name}.constructor";
@@ -215,6 +246,40 @@ namespace SteamEngine.Orchestration {
 			return new StartupError(source, ex);
 		}
 
+		/// <summary>Reports <paramref name="step"/> on <paramref name="type"/> around <paramref name="action"/>, which may throw.</summary>
+		private void Observe(Type type, ServiceStep step, Action action) {
+			Notify(o => o.StepStarting(type, step));
+			long start = Stopwatch.GetTimestamp();
+			bool succeeded = false;
+			try {
+				action();
+				succeeded = true;
+			} finally {
+				var elapsed = Stopwatch.GetElapsedTime(start);
+				Notify(o => o.StepFinished(type, step, elapsed, succeeded));
+			}
+		}
+
+		private long BeginPhase(OrchestrationPhase phase) {
+			Notify(o => o.PhaseStarting(phase));
+			return Stopwatch.GetTimestamp();
+		}
+
+		private void EndPhase(OrchestrationPhase phase, long start, bool succeeded) {
+			var elapsed = Stopwatch.GetElapsedTime(start);
+			Notify(o => o.PhaseFinished(phase, elapsed, succeeded));
+		}
+
+		// The observer only watches: its failure is logged and never changes the lifecycle.
+		private void Notify(Action<IOrchestrationObserver> call) {
+			if (observer == null) return;
+			try {
+				call(observer);
+			} catch (Exception ex) {
+				logger.WriteError(nameof(IOrchestrationObserver), ex);
+			}
+		}
+
 		private StartupResult<TRoot> Fail<TRoot>(IReadOnlyList<StartupError> errors) {
 			Dispose();
 			return new StartupResult<TRoot>.Failed(errors);
@@ -229,26 +294,36 @@ namespace SteamEngine.Orchestration {
 			disposed = true;
 			// Scripts depend on core, so they go first.
 			UnloadScripts();
-			DisposeAll(constructed);
+			// A host that never started has no logger running, so there is nothing to report.
+			long phaseStart = started ? BeginPhase(OrchestrationPhase.Shutdown) : 0;
+			bool succeeded = DisposeAll(constructed);
 			built.Clear();
 			foreach (var (type, value) in registeredSettings) {
 				ConfigurationRegistry.Unregister(type, value);
 			}
 			registeredSettings.Clear();
+			if (started) EndPhase(OrchestrationPhase.Shutdown, phaseStart, succeeded);
 			// The logger stays alive for all disposal diagnostics and closes last.
 			loggerService.Dispose();
 		}
 
-		// Reverse order keeps dependencies and the logger available while their consumers are being disposed.
-		private void DisposeAll(List<object> owned) {
+		/// <summary>
+		/// Disposes <paramref name="owned"/> in reverse order, so dependencies and the logger stay available while their
+		/// consumers are disposed. Each failure is logged and the rest are still disposed. Returns false if any failed.
+		/// </summary>
+		private bool DisposeAll(List<object> owned) {
+			bool succeeded = true;
 			for (int i = owned.Count - 1; i >= 0; i--) {
+				if (owned[i] is not IDisposable disposable) continue;
 				try {
-					(owned[i] as IDisposable)?.Dispose();
+					Observe(owned[i].GetType(), ServiceStep.Dispose, disposable.Dispose);
 				} catch (Exception ex) {
 					logger.WriteError($"{owned[i].GetType().Name}.Dispose", ex);
+					succeeded = false;
 				}
 			}
 			owned.Clear();
+			return succeeded;
 		}
 	}
 

@@ -19,7 +19,8 @@ namespace SteamEngine.Tests.Orchestration {
 		[Fact]
 		public void ScriptsReuseCoreAndUnloadBeforeIt() {
 			var trace = new StartupTrace();
-			using var host = new ServiceOrchestrator([typeof(TrackedDependency<int>), typeof(FirstBackend<int>)], trace, new RecordingLogger());
+			using var host = new ServiceOrchestrator([typeof(TrackedDependency<int>), typeof(FirstBackend<int>)], trace, new RecordingLogger(),
+				new RecordingObserver(trace));
 			var core = Running(host.Start<Root<TrackedDependency<int>, FirstBackend<int>>>(ConfiguredStore(trace), allCandidates: false));
 			trace.Events.Clear();
 
@@ -28,7 +29,7 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.Same(core.First.Settings, first.First.Settings);
 			// A collection holds running core services before the script services.
 			Assert.Equal(new IBackend[] { core.Second, first.First.Helper }, first.Second);
-			Assert.Equal(new[] { "script.helper.construct", "script.helper.init", "script.consumer.construct", "script.consumer.init" },
+			Assert.Equal(new[] { "ScriptHelper.construct", "ScriptHelper.init", "ScriptConsumer.construct", "ScriptConsumer.init" },
 				trace.Events);
 
 			// A second load while scripts are loaded is refused without touching them.
@@ -37,21 +38,21 @@ namespace SteamEngine.Tests.Orchestration {
 			trace.Events.Clear();
 			host.UnloadScripts();
 			host.UnloadScripts();
-			Assert.Equal(new[] { "script.consumer.dispose", "script.helper.dispose" }, trace.Events);
+			Assert.Equal(new[] { "ScriptConsumer.dispose", "ScriptHelper.dispose" }, trace.Events);
 
 			var second = Loaded(host.LoadScripts<Root<ScriptConsumer<int>>>(Scripts, allCandidates: false));
 			Assert.NotSame(first.First, second.Service);
 			Assert.Same(core.First, second.Service.Core);
 			trace.Events.Clear();
 			host.Dispose();
-			Assert.Equal(new[] { "script.consumer.dispose", "script.helper.dispose", "dependency.dispose" }, trace.Events);
+			Assert.Equal(new[] { "ScriptConsumer.dispose", "ScriptHelper.dispose", "TrackedDependency.dispose" }, trace.Events);
 		}
 
 		/// <summary>A failed load disposes what it constructed, leaves core running and allows a retry.</summary>
 		[Fact]
 		public void FailedLoadCleansUpAndAllowsRetry() {
 			var trace = new StartupTrace();
-			using var host = new ServiceOrchestrator([typeof(TrackedDependency<int>)], trace, new RecordingLogger());
+			using var host = new ServiceOrchestrator([typeof(TrackedDependency<int>)], trace, new RecordingLogger(), new RecordingObserver(trace));
 			Assert.Throws<InvalidOperationException>(() => host.LoadScripts<Root<ScriptConsumer<int>>>(Scripts, allCandidates: false));
 			Running(host.Start<Root<TrackedDependency<int>>>(ConfiguredStore(trace), allCandidates: false));
 			trace.Events.Clear();
@@ -59,8 +60,8 @@ namespace SteamEngine.Tests.Orchestration {
 
 			var error = Assert.Single(Failed(host.LoadScripts<Root<ScriptConsumer<int>>>(Scripts, allCandidates: false)));
 			Assert.Equal("ScriptConsumer`1.Init", error.Source);
-			Assert.Equal(new[] { "script.helper.construct", "script.helper.init", "script.consumer.construct", "script.consumer.init",
-				"script.consumer.dispose", "script.helper.dispose" }, trace.Events);
+			Assert.Equal(new[] { "ScriptHelper.construct", "ScriptHelper.init", "ScriptConsumer.construct", "ScriptConsumer.init failed",
+				"ScriptConsumer.dispose", "ScriptHelper.dispose" }, trace.Events);
 
 			trace.Failure = Failure.None;
 			Loaded(host.LoadScripts<Root<ScriptConsumer<int>>>(Scripts, allCandidates: false));

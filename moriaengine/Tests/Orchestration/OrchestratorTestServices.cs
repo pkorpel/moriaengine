@@ -9,25 +9,43 @@ namespace SteamEngine.Tests.Orchestration {
 	internal static class OrchestratorTestServices {
 		internal enum Failure { None, Validation, Constructor, Init, Dispose }
 
-		// The trace records what the host actually did, including cleanup after exceptions.
+		// One ordered list for what the host did (from RecordingObserver), what the store saw and which settings validated.
 		internal sealed class StartupTrace {
 			internal List<string> Events { get; } = new();
 			internal Failure Failure { get; set; }
 		}
 
-		internal sealed class TrackingStore(InMemoryConfigStore inner, StartupTrace trace) : IConfigStore {
-			internal Action<Type> BeforeRead { get; set; }
+		/// <summary>
+		/// Records the host's lifecycle into the trace: "logger.ready", each finished service step as "Name.step" (with
+		/// " failed" when it threw), and with <paramref name="phases"/> each phase start and finish.
+		/// </summary>
+		internal sealed class RecordingObserver(StartupTrace trace, bool phases = false) : IOrchestrationObserver {
+			public void LoggerReady(ILogger logger) => trace.Events.Add("logger.ready");
 
+			public void PhaseStarting(OrchestrationPhase phase) {
+				if (phases) trace.Events.Add($"{phase} starting");
+			}
+
+			public void PhaseFinished(OrchestrationPhase phase, TimeSpan elapsed, bool succeeded) {
+				if (phases) trace.Events.Add($"{phase} {(succeeded ? "done" : "failed")}");
+			}
+
+			public void StepFinished(Type service, ServiceStep step, TimeSpan elapsed, bool succeeded) {
+				string name = service.Name.Split('`')[0];
+				trace.Events.Add($"{name}.{step.ToString().ToLowerInvariant()}{(succeeded ? "" : " failed")}");
+			}
+		}
+
+		internal sealed class TrackingStore(InMemoryConfigStore inner, StartupTrace trace) : IConfigStore {
 			/// <summary>Records when the store is loaded relative to the service settings.</summary>
 			public bool Load() {
 				trace.Events.Add("store.load");
 				return inner.Load();
 			}
 
-			/// <summary>Records each requested type and lets a test probe logger readiness during the read.</summary>
+			/// <summary>Records each requested type.</summary>
 			public object Read(Type type) {
 				trace.Events.Add($"store.read {type.Name}");
-				BeforeRead?.Invoke(type);
 				return inner.Read(type);
 			}
 
@@ -47,27 +65,21 @@ namespace SteamEngine.Tests.Orchestration {
 		}
 
 		internal sealed class TrackedDependency<T> : ICoreService, IDisposable {
-			private readonly StartupTrace trace;
 			internal TrackedSettings Settings { get; }
 			internal bool Initialized { get; private set; }
 
-			/// <summary>Records construction and retains the settings for identity assertions.</summary>
-			public TrackedDependency(TrackedSettings settings, StartupTrace trace) {
+			/// <summary>Retains the settings for identity assertions; they must already be published.</summary>
+			public TrackedDependency(TrackedSettings settings) {
 				if (!ReferenceEquals(settings, Conf<TrackedSettings>.Instance)) {
 					throw new InvalidOperationException("The settings locator must be populated before service construction.");
 				}
-				this.trace = trace;
 				Settings = settings;
-				trace.Events.Add("dependency.construct");
 			}
 
 			/// <summary>Marks the dependency ready so a consumer can verify startup order.</summary>
-			public void Init() {
-				trace.Events.Add("dependency.init");
-				Initialized = true;
-			}
+			public void Init() => Initialized = true;
 
-			public void Dispose() => trace.Events.Add("dependency.dispose");
+			public void Dispose() { }
 		}
 
 		internal sealed class TrackedDependent<T> : ICoreService, IDisposable {
@@ -82,20 +94,17 @@ namespace SteamEngine.Tests.Orchestration {
 				this.trace = trace;
 				Settings = settings;
 				Logger = logger;
-				trace.Events.Add("dependent.construct");
 				if (trace.Failure == Failure.Constructor) throw new InvalidOperationException("constructor failure");
 			}
 
 			/// <summary>Can fail after construction, when the instance must still be disposed.</summary>
 			public void Init() {
-				trace.Events.Add("dependent.init");
 				if (trace.Failure == Failure.Init) throw new InvalidOperationException("init failure");
 				Logger.WriteLine("Dependent initialized.");
 			}
 
 			/// <summary>Can fail while the host still needs to dispose its dependencies.</summary>
 			public void Dispose() {
-				trace.Events.Add("dependent.dispose");
 				if (trace.Failure == Failure.Dispose) throw new InvalidOperationException("dispose failure");
 			}
 		}
@@ -115,12 +124,12 @@ namespace SteamEngine.Tests.Orchestration {
 
 		// A candidate outside the requested closure: neither it nor its settings may be touched.
 		internal sealed class Unrelated<T> : ICoreService {
-			public Unrelated(UnrelatedSettings settings, StartupTrace trace) => trace.Events.Add("unrelated.construct");
+			public Unrelated(UnrelatedSettings settings) { }
 			public void Init() { }
 		}
 
 		internal sealed class Downstream<T> : ICoreService {
-			public Downstream(TrackedDependent<T> dependency, StartupTrace trace) => trace.Events.Add("downstream.construct");
+			public Downstream(TrackedDependent<T> dependency) { }
 			public void Init() { }
 		}
 
@@ -128,14 +137,8 @@ namespace SteamEngine.Tests.Orchestration {
 		internal interface ISecondRole { }
 
 		internal sealed class MultiRoleService<T> : ICoreService, IDisposable, IFirstRole, ISecondRole {
-			private readonly StartupTrace trace;
-			/// <summary>Records construction so both interface resolutions can be checked for duplicate activation.</summary>
-			public MultiRoleService(StartupTrace trace) {
-				this.trace = trace;
-				trace.Events.Add("roles.construct");
-			}
-			public void Init() => trace.Events.Add("roles.init");
-			public void Dispose() => trace.Events.Add("roles.dispose");
+			public void Init() { }
+			public void Dispose() { }
 		}
 
 		internal sealed class UsesBothRoles<T> : ICoreService {
@@ -152,23 +155,13 @@ namespace SteamEngine.Tests.Orchestration {
 		}
 
 		// Script services; generic so assembly discovery never finds them.
-		internal sealed class ScriptHelper<T> : IScriptService, GraphTestServices.IBackend {
-			private readonly StartupTrace trace;
-			internal TrackedDependency<T> Core { get; }
+		internal sealed class ScriptHelper<T>(TrackedDependency<T> core) : IScriptService, GraphTestServices.IBackend {
+			internal TrackedDependency<T> Core { get; } = core;
 			public bool Initialized { get; private set; }
 
-			public ScriptHelper(TrackedDependency<T> core, StartupTrace trace) {
-				this.trace = trace;
-				Core = core;
-				trace.Events.Add("script.helper.construct");
-			}
+			public void Init() => Initialized = true;
 
-			public void Init() {
-				trace.Events.Add("script.helper.init");
-				Initialized = true;
-			}
-
-			public void Dispose() => trace.Events.Add("script.helper.dispose");
+			public void Dispose() { }
 		}
 
 		internal sealed class ScriptConsumer<T> : IScriptService {
@@ -184,16 +177,14 @@ namespace SteamEngine.Tests.Orchestration {
 				Helper = helper;
 				Core = core;
 				Settings = settings;
-				trace.Events.Add("script.consumer.construct");
 			}
 
 			/// <summary>Can fail after construction, when the loaded script services must still be disposed.</summary>
 			public void Init() {
-				trace.Events.Add("script.consumer.init");
 				if (trace.Failure == Failure.Init) throw new InvalidOperationException("script init failure");
 			}
 
-			public void Dispose() => trace.Events.Add("script.consumer.dispose");
+			public void Dispose() { }
 		}
 
 		internal sealed class ScriptNeedsSettings<T> : IScriptService {

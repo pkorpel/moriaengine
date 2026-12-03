@@ -35,6 +35,9 @@ var result = host.Start<ServerRoot>(store, allCandidates: true);
   of a candidate: it is used as is, nothing behind it is planned, and the host never disposes it. An
   external `ILogger` is different: it becomes the output sink of the host's own `LoggerService`. More than
   one external logger is an `ArgumentException`.
+- **Observer (optional):** One external `IOrchestrationObserver` can receive logger readiness and lifecycle
+  notifications, with elapsed times and outcomes. `Main` uses it for progress logging; tests use it to record
+  lifecycle order. Observer exceptions are logged without interrupting orchestration.
 - **The root** (`TRoot`) is a plain class or record whose constructor names what the caller needs. It must
   not itself be a service, and the host doesn't own it.
 - **`allCandidates`** has no default. `Main` passes `true` and starts every
@@ -199,8 +202,8 @@ been logged and everything started has been disposed. Each `StartupError` names 
 
 A second `LoadScripts` while scripts are loaded is also a `Failed` result. Calling the host wrongly throws
 instead: a second `Start`, `LoadScripts` before `Start` returned `Running`, using it after `Dispose`, or two
-external loggers. `PlanFor` on the host also throws, because it is a direct question about the plan; `Start` and
-`LoadScripts` turn the same planning errors into `Failed`.
+external loggers or observers. `PlanFor` on the host also throws, because it is a direct question about the plan;
+`Start` and `LoadScripts` turn the same planning errors into `Failed`.
 
 ## Tests
 
