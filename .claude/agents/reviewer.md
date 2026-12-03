@@ -28,7 +28,9 @@ proof.
 - Anything in the diff that the issue doesn't ask for → blocking if it changes behaviour,
   non-blocking if it's cosmetic.
 - Tests: does each fail without the change (read them; a test that asserts nothing,
-  or only checks that no exception was thrown, is blocking)?
+  or only checks that no exception was thrown, is blocking)? Don't ask for a test against a bad scenario
+  that no code handles (`.claude/rules/testing.md`): if it's likely, the finding is the missing handling
+  in the code, which is then tested.
 - A feature: does it plug into the existing system the issue's "Existing system" comment names? A new
   mechanism beside an existing one, or a broken existing piece replaced instead of fixed, is blocking (#1559).
 - Docs: a changed system whose `moriaengine/docs/current/` page wasn't updated in the diff → blocking.

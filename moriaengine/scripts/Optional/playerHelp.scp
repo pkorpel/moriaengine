@@ -1,5 +1,5 @@
 //called by Core when paperdoll button Help is pressed
-[FUNCTION Help]
+[FUNCTION f_PlayerHelp]
 MENU MENU_help
 
 [ScriptedMenuDef MENU_help] // PAGEGM is executed whenever someone presses the "Page GM" button

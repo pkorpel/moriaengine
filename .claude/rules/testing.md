@@ -24,5 +24,9 @@ and debug full-boot tests, use the `protocol-tests` skill.
   samples (2000, not 500) and loose ratios.
 - Player behaviour is tested from an auto-created account, not the GM first account. Count the logins per
   account before writing a new Fact.
+- **Test what the code does, not what it might do wrong.** Don't write a test against a bad scenario
+  that no code handles. If the scenario is likely or possible, the runtime should handle it actively
+  (a check, a guard, an error), and the test covers that handling. If nothing should handle it, it doesn't
+  need a test.
 - Fast-tier tests have no loaded content. Extract pure logic into directly testable functions where possible.
 - Clean up the walls, items and NPCs a test places.

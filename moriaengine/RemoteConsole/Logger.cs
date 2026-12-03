@@ -5,13 +5,11 @@ namespace SteamEngine.RemoteConsole {
 	public class Logger : Common.Logger {
 
 		public static void Init(LogStrDisplay display) {
-			new Logger();
-
 			OnConsoleWrite += display.WriteThreadSafe;
 			OnConsoleWriteLine += display.WriteLineThreadSafe;
 
-			//SteamEngine.Common.Logger.OpenFile();
-
+			// RemoteConsole displays logs in the window and does not need a local log file.
+			// OpenFile(new Logger());
 		}
 
 		protected override string GetFilepath() {

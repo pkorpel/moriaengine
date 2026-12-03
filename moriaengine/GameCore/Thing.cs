@@ -16,6 +16,7 @@
  */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
@@ -1751,19 +1752,19 @@ namespace SteamEngine {
 			int dist = 0;
 			switch (type) {
 				case SpeechType.Speech:
-					dist = Globals.SpeechDistance;
+					dist = Conf<SpeechRangeConfiguration>.I.speechDistance;
 					break;
 				case SpeechType.Emote:
-					dist = Globals.EmoteDistance;
+					dist = Conf<SpeechRangeConfiguration>.I.emoteDistance;
 					break;
 				case SpeechType.Whisper:
-					dist = Globals.WhisperDistance;
+					dist = Conf<SpeechRangeConfiguration>.I.whisperDistance;
 					break;
 				case SpeechType.Yell:
-					dist = Globals.YellDistance;
+					dist = Conf<SpeechRangeConfiguration>.I.yellDistance;
 					break;
 				default:
-					dist = Globals.SpeechDistance;
+					dist = Conf<SpeechRangeConfiguration>.I.speechDistance;
 					//type = SpeechType.Speech; //or should we? could this cause something bad? -tar
 					break;
 			}

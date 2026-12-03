@@ -20,7 +20,9 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text.RegularExpressions;
+using SteamEngine.CompiledScripts;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
 
 namespace SteamEngine.Regions {
@@ -251,7 +253,7 @@ namespace SteamEngine.Regions {
 					//and now the (cpu) intensive part :)  check if the declared hierarchy is right
 					//it has no real effect, only showing warnings about overlapping regions
 					//it's optional - part of the "resolveEverythingAtStart" option in .ini
-					if (Globals.ResolveEverythingAtStart) {
+					if (Conf<ScriptLoadingConfiguration>.I.resolveEverythingAtStart) {
 						CheckAllRegions();
 					}
 

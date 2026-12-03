@@ -8,7 +8,7 @@ namespace SteamEngine.Tests.Protocol {
 	/// IsStackable just returned the "stackable" FieldValue's coded default (false) - real
 	/// Sphere/UO content (including gold itself) essentially never sets STACKABLE= explicitly;
 	/// stackability is meant to come from the item's own GRAPHIC's tiledata flag
-	/// (UFLAG2_STACKABLE/CAN_I_PILE), same source TileData.GenerateMissingDefs already reads
+	/// (UFLAG2_STACKABLE/CAN_I_PILE), same source TileDataCatalog.GenerateMissingDefs already reads
 	/// correctly for its own auto-stub fallback path - just never consulted for any real,
 	/// script-authored itemdef. Fixed: IsStackable now falls back to the real tiledata flag for
 	/// this item's Model whenever the script never explicitly overrode it either way.</summary>

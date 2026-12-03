@@ -81,7 +81,18 @@ for template generation flow.
 
 ## Boot sequence
 
-At startup, `GameCore/CompiledScripts/CompilerInvoker.cs`'s `CompileScripts` method:
+The static logger starts on first use and writes to the console without needing configuration.
+`Main` starts the core service orchestrator before compiling scripts. The orchestrator owns the
+optional game log file and UO data catalogs and is the only writer of `steamengine.ini`. If there is no
+INI, it writes the defaults and GameCore exits without compiling scripts or loading the world.
+Otherwise, the orchestrator validates the settings and starts the catalogs. Core services stay
+running across script reloads and are disposed at shutdown.
+
+Typed settings are grouped by their consumers, independently of their INI sections. `Globals`
+forwards its compatibility getters to the process settings. Clearing the world or recompiling
+scripts does not reread the INI or reset live overrides of process settings.
+
+`GameCore/CompiledScripts/CompilerInvoker.cs`'s `CompileScripts` method:
 
 1. Initializes the core classes on the first compilation (`ClassManager.InitClasses`).
 2. Builds `scripts/SteamEngine.Scripts.csproj` with MSBuild when needed, or reuses the last

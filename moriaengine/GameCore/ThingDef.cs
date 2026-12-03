@@ -21,8 +21,11 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Reflection;
+using SteamEngine.CompiledScripts;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 using SteamEngine.Regions;
+using SteamEngine.UoData;
 
 //using SteamEngine.PScript;
 
@@ -81,9 +84,9 @@ namespace SteamEngine {
 				int modelNum = unchecked((int) modelNumU);
 				this.model.SetFromScripts(filename, headerLine, modelNum.ToString(CultureInfo.InvariantCulture));
 			} else if (this is AbstractItemDef) {
-				this.model.SetFromScripts(filename, headerLine, Globals.DefaultItemModel.ToString(CultureInfo.InvariantCulture));
+				this.model.SetFromScripts(filename, headerLine, Conf<ScriptLoadingConfiguration>.I.defaultItemModel.ToString(CultureInfo.InvariantCulture));
 			} else if (this is AbstractCharacterDef) {
-				this.model.SetFromScripts(filename, headerLine, Globals.DefaultCharModel.ToString(CultureInfo.InvariantCulture));
+				this.model.SetFromScripts(filename, headerLine, Conf<ScriptLoadingConfiguration>.I.defaultCharModel.ToString(CultureInfo.InvariantCulture));
 			} else {
 				throw new ScriptException("Char or item? This should NOT happen!");
 			}
@@ -522,7 +525,7 @@ namespace SteamEngine {
 						}
 
 						try {
-							idef.multiData = MultiData.GetByModel(idef.Model);
+							idef.multiData = Service<IMultiDataCatalog>.I.GetByModel(idef.Model);
 						} catch (FatalException) {
 							throw;
 						} catch (Exception e) {

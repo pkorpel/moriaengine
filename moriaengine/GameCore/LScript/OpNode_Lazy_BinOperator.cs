@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -81,7 +82,7 @@ namespace SteamEngine.LScript {
 						break;
 					case ("/"):
 						if (this.OperandsAreNumbers()) {
-							if (Globals.ScriptFloats) {
+							if (Conf<LScriptConfiguration>.I.scriptFloats) {
 								newNode = new OpNode_DivOperator_Double(this.parent, this.OrigNode);
 							} else {
 								newNode = new OpNode_DivOperator_Int(this.parent, this.OrigNode);
@@ -125,7 +126,7 @@ namespace SteamEngine.LScript {
 						break;
 					case ("=="):
 						if (this.OperandsAreNumbers()) {
-							if (Globals.ScriptFloats) {
+							if (Conf<LScriptConfiguration>.I.scriptFloats) {
 								newNode = new OpNode_EqualityOperator_Double(this.parent, this.OrigNode);
 							} else {
 								newNode = new OpNode_EqualityOperator_Int(this.parent, this.OrigNode);
@@ -139,7 +140,7 @@ namespace SteamEngine.LScript {
 						break;
 					case ("!="):
 						if (this.OperandsAreNumbers()) {
-							if (Globals.ScriptFloats) {
+							if (Conf<LScriptConfiguration>.I.scriptFloats) {
 								newNode = new OpNode_InEqualityOperator_Double(this.parent, this.OrigNode);
 							} else {
 								newNode = new OpNode_InEqualityOperator_Int(this.parent, this.OrigNode);
@@ -153,7 +154,7 @@ namespace SteamEngine.LScript {
 						break;
 					case ("<="):
 						if (this.OperandsAreNumbers()) {
-							if (Globals.ScriptFloats) {
+							if (Conf<LScriptConfiguration>.I.scriptFloats) {
 								newNode = new OpNode_LessThanOrEqualOperator_Double(this.parent, this.OrigNode);
 							} else {
 								newNode = new OpNode_LessThanOrEqualOperator_Int(this.parent, this.OrigNode);
@@ -164,7 +165,7 @@ namespace SteamEngine.LScript {
 						break;
 					case (">="):
 						if (this.OperandsAreNumbers()) {
-							if (Globals.ScriptFloats) {
+							if (Conf<LScriptConfiguration>.I.scriptFloats) {
 								newNode = new OpNode_GreaterThanOrEqualOperator_Double(this.parent, this.OrigNode);
 							} else {
 								newNode = new OpNode_GreaterThanOrEqualOperator_Int(this.parent, this.OrigNode);
@@ -175,7 +176,7 @@ namespace SteamEngine.LScript {
 						break;
 					case ("<"):
 						if (this.OperandsAreNumbers()) {
-							if (Globals.ScriptFloats) {
+							if (Conf<LScriptConfiguration>.I.scriptFloats) {
 								newNode = new OpNode_LessThanOperator_Double(this.parent, this.OrigNode);
 							} else {
 								newNode = new OpNode_LessThanOperator_Int(this.parent, this.OrigNode);
@@ -186,7 +187,7 @@ namespace SteamEngine.LScript {
 						break;
 					case (">"):
 						if (this.OperandsAreNumbers()) {
-							if (Globals.ScriptFloats) {
+							if (Conf<LScriptConfiguration>.I.scriptFloats) {
 								newNode = new OpNode_GreaterThanOperator_Double(this.parent, this.OrigNode);
 							} else {
 								newNode = new OpNode_GreaterThanOperator_Int(this.parent, this.OrigNode);

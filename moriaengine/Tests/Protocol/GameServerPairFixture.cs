@@ -52,11 +52,20 @@ namespace SteamEngine.Tests.Protocol {
 			return new GameServerPairFixture(true);
 		}
 
+		private static string ServerRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+
+		private static string ServerBinary(string project) => Path.Combine(ServerRoot, project, "bin",
+			Environment.GetEnvironmentVariable("PERF_CONFIG") ?? "Debug",
+			Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory)), "SteamEngine." + project + ".dll");
+
+		internal static Process StartIsolatedGameCore(string workingDirectory) =>
+			StartHeldOpenStdin("dotnet", ServerBinary("GameCore"), workingDirectory);
+
 		private GameServerPairFixture(bool preserveSaves) {
 			// Tests/bin/Debug/<tfm> -> up 4 levels -> the moriaengine/moriaengine repo root,
 			// regardless of whatever Environment.CurrentDirectory the fast-tier fixture (if it
 			// ran in this same process) already changed.
-			this.RepoRoot = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
+			this.RepoRoot = ServerRoot;
 
 			// A process killed mid-run (e.g. a hung/duplicate `dotnet test` invocation, or this
 			// fixture's own previous collection being torn down mid-save) can leave behind a
@@ -94,9 +103,8 @@ namespace SteamEngine.Tests.Protocol {
 			this.portLock = AcquirePortLock();
 
 			//#1551 - the servers are built for the same target framework as this test assembly, whose folder is named after it
-			string targetFramework = Path.GetFileName(Path.TrimEndingDirectorySeparator(AppContext.BaseDirectory));
-			string auxDll = Path.Combine(this.RepoRoot, "AuxiliaryServer", "bin", (Environment.GetEnvironmentVariable("PERF_CONFIG") ?? "Debug"), targetFramework, "SteamEngine.AuxiliaryServer.dll");
-			string gameDll = Path.Combine(this.RepoRoot, "GameCore", "bin", (Environment.GetEnvironmentVariable("PERF_CONFIG") ?? "Debug"), targetFramework, "SteamEngine.GameCore.dll");
+			string auxDll = ServerBinary("AuxiliaryServer");
+			string gameDll = ServerBinary("GameCore");
 
 			if (!File.Exists(auxDll)) {
 				this.ReleasePortLock();
@@ -319,7 +327,7 @@ namespace SteamEngine.Tests.Protocol {
 			ProgressLog.Write("STOPPED: servers shut down");
 		}
 
-		private static void TryKill(Process proc) {
+		internal static void TryKill(Process proc) {
 			try {
 				if (proc != null && !proc.HasExited) {
 					proc.Kill(true); //#785 - the whole tree, including GameCore's nested script-compile builds

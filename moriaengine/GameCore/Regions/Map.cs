@@ -24,6 +24,8 @@ using SteamEngine.Common;
 using SteamEngine.Communication.TCP;
 using SteamEngine.CompiledScripts;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine.Regions {
 
@@ -371,7 +373,7 @@ namespace SteamEngine.Regions {
 		*/
 		internal void Disconnected(Thing t) {
 			Sanity.IfTrueThrow(t == null, "You can't tell us a NULL thing has disconnected!");
-			Logger.WriteInfo(Globals.MapTracingOn, this + ".Disconnected " + t);
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, this + ".Disconnected " + t);
 			if (t.IsOnGround) {
 				int sx = t.X >> sectorFactor;
 				int sy = t.Y >> sectorFactor;
@@ -388,7 +390,7 @@ namespace SteamEngine.Regions {
 		*/
 		internal void Reconnected(Thing t) {
 			Sanity.IfTrueThrow(t == null, "You can't tell us a NULL thing has reconnected!");
-			Logger.WriteInfo(Globals.MapTracingOn, this + ".Reconnected " + t);
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, this + ".Reconnected " + t);
 			if (t.IsOnGround) {
 				int sx = t.X >> sectorFactor;
 				int sy = t.Y >> sectorFactor;
@@ -405,7 +407,7 @@ namespace SteamEngine.Regions {
 		*/
 		internal void Add(Thing t) {
 			Sanity.IfTrueThrow(t == null, "You can't tell us to add a NULL thing to the map!");
-			Logger.WriteInfo(Globals.MapTracingOn, this + ".Add " + t);
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, this + ".Add " + t);
 			int sx = t.X >> sectorFactor;
 			int sy = t.Y >> sectorFactor;
 			this.GetSector(sx, sy).Add(t);
@@ -441,7 +443,7 @@ namespace SteamEngine.Regions {
 			//    return;
 			//}
 			Sanity.IfTrueThrow(t == null, "You can't tell us to remove a NULL thing from the map!");
-			Logger.WriteInfo(Globals.MapTracingOn, this + ".Remove " + t);
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, this + ".Remove " + t);
 			int sx = x >> sectorFactor;
 			int sy = y >> sectorFactor;
 			this.GetSector(sx, sy).Remove(t);
@@ -467,7 +469,7 @@ namespace SteamEngine.Regions {
 		[SuppressMessage("Microsoft.Performance", "CA1811:AvoidUncalledPrivateCode")]
 		internal void MadeIntoNonPlayer(AbstractCharacter t) {
 			Sanity.IfTrueThrow(t == null, "You can't tell us a NULL character is now a non-player!");
-			Logger.WriteInfo(Globals.MapTracingOn, this + ".MadeIntoNonPlayer " + t);
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, this + ".MadeIntoNonPlayer " + t);
 			int sx = t.X >> sectorFactor;
 			int sy = t.Y >> sectorFactor;
 			this.GetSector(sx, sy).MadeIntoNonPlayer(t);
@@ -478,7 +480,7 @@ namespace SteamEngine.Regions {
 		*/
 		internal void MadeIntoPlayer(AbstractCharacter t) {
 			Sanity.IfTrueThrow(t == null, "You can't tell us a NULL character is now a player!");
-			Logger.WriteInfo(Globals.MapTracingOn, this + ".MadeIntoPlayer " + t);
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, this + ".MadeIntoPlayer " + t);
 			int sx = t.X >> sectorFactor;
 			int sy = t.Y >> sectorFactor;
 			this.GetSector(sx, sy).MadeIntoPlayer(t);
@@ -520,7 +522,7 @@ namespace SteamEngine.Regions {
 
 
 		private void RemoveFromPImpl(Thing thing, Point4D oldP) {
-			Logger.WriteInfo(Globals.MapTracingOn, this + ".RemoveFromPImpl(" + thing + "," + oldP + ")");
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, this + ".RemoveFromPImpl(" + thing + "," + oldP + ")");
 			int oldSx = oldP.X >> sectorFactor;
 			int oldSy = oldP.Y >> sectorFactor;
 			this.GetSector(oldSx, oldSy).Remove(thing);
@@ -595,7 +597,7 @@ namespace SteamEngine.Regions {
 		*/
 		private void ChangedPImpl(Thing thing, Point2D oldP) {
 			MutablePoint4D newP = thing.point4d;
-			Logger.WriteInfo(Globals.MapTracingOn, this + ".ChangedPImpl(" + newP + "," + oldP + ")");
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, this + ".ChangedPImpl(" + newP + "," + oldP + ")");
 			int oldXPre = oldP.X & sectorAnd;
 			int newXPre = newP.x & sectorAnd;
 			int oldYPre = oldP.Y & sectorAnd;
@@ -608,7 +610,7 @@ namespace SteamEngine.Regions {
 				Sector oldSector = this.GetSector(oldSx, oldSy);
 				Sector newSector = this.GetSector(newSx, newSy);
 				Sanity.IfTrueThrow(oldSector == newSector, "oldSector==newSector! Apparently our &sectorAnd algorithm doesn't work. :(");	//P.S. This doesn't ever happen currently, but it's here in case someone breaks it. -SL
-				Logger.WriteInfo(Globals.MapTracingOn, "Remove from sector " + oldSx + "," + oldSy + " and add to sector " + newSx + "," + newSy);
+				Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, "Remove from sector " + oldSx + "," + oldSy + " and add to sector " + newSx + "," + newSy);
 				oldSector.Remove(thing);
 				newSector.Add(thing);
 				if (((oldSx >> areaSectorShift) != (newSx >> areaSectorShift)) || ((oldSy >> areaSectorShift) != (newSy >> areaSectorShift))) {
@@ -629,7 +631,7 @@ namespace SteamEngine.Regions {
 		}
 
 		private void ChangedMultiComponentPImpl(MultiItemComponent mic, int oldX, int oldY) {
-			Logger.WriteInfo(Globals.MapTracingOn, this + ".ChangedMultiCOmponentPImpl(" + mic + "," + oldX + "," + oldY + ")");
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, this + ".ChangedMultiCOmponentPImpl(" + mic + "," + oldX + "," + oldY + ")");
 			int oldXPre = oldX & sectorAnd;
 			int newXPre = mic.X & sectorAnd;
 			int oldYPre = oldY & sectorAnd;
@@ -642,7 +644,7 @@ namespace SteamEngine.Regions {
 				Sector oldSector = this.GetSector(oldSx, oldSy);
 				Sector newSector = this.GetSector(newSx, newSy);
 				Sanity.IfTrueThrow(oldSector == newSector, "oldSector==newSector! Apparently our &sectorAnd algorithm doesn't work. :(");	//P.S. This doesn't ever happen currently, but it's here in case someone breaks it. -SL
-				Logger.WriteInfo(Globals.MapTracingOn, "Remove from sector " + oldSx + "," + oldSy + " and add to sector " + newSx + "," + newSy);
+				Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, "Remove from sector " + oldSx + "," + oldSy + " and add to sector " + newSx + "," + newSy);
 				oldSector.RemoveMultiComponent(mic);
 				newSector.AddMultiComponent(mic);
 			}
@@ -858,7 +860,7 @@ namespace SteamEngine.Regions {
 
 		public static MapTileType GetMapTileType(int id) {
 			MapTileType type = MapTileType.Other;
-			if ((TileData.GetTileFlags(id) & TileFlag.Wet) == TileFlag.Wet) {
+			if ((Service<ITileDataCatalog>.I.GetTileFlags(id) & TileFlag.Wet) == TileFlag.Wet) {
 				type = MapTileType.Water;
 			} else if (t_dirt.IsTypeOfMapTile(id)) {
 				type = MapTileType.Dirt;
@@ -877,7 +879,7 @@ namespace SteamEngine.Regions {
 		*/
 		public bool IsMapTileWater(int x, int y) {
 			int id = this.GetTileId(x, y);
-			return (TileData.GetTileFlags(id) & TileFlag.Wet) == TileFlag.Wet;
+			return (Service<ITileDataCatalog>.I.GetTileFlags(id) & TileFlag.Wet) == TileFlag.Wet;
 		}
 		/**
 			Returns true if the map tile at the specified specified coordinates is dirt.
@@ -953,7 +955,7 @@ namespace SteamEngine.Regions {
 				int sy = y >> sectorFactor;
 				return this.GetSector(sx, sy).GetStatic(x, y, z, staticId);
 			}
-			Logger.WriteInfo(Globals.MapTracingOn, "GetStatic(" + x + "," + y + "): Invalid pos.");
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, "GetStatic(" + x + "," + y + "): Invalid pos.");
 			return null;
 		}
 
@@ -963,7 +965,7 @@ namespace SteamEngine.Regions {
 				int sy = y >> sectorFactor;
 				return this.GetSector(sx, sy).GetMultiComponent(x, y, z, staticId);
 			}
-			Logger.WriteInfo(Globals.MapTracingOn, "GetMultiComponent(" + x + "," + y + "): Invalid pos.");
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, "GetMultiComponent(" + x + "," + y + "): Invalid pos.");
 			return null;
 		}
 
@@ -976,7 +978,7 @@ namespace SteamEngine.Regions {
 				int sy = y >> sectorFactor;
 				return this.GetSector(sx, sy).HasStaticId(x, y, staticId);
 			}
-			Logger.WriteInfo(Globals.MapTracingOn, "HasStaticId(" + x + "," + y + "): Invalid pos.");
+			Logger.WriteInfo(Conf<TracingConfiguration>.I.mapTracingOn, "HasStaticId(" + x + "," + y + "): Invalid pos.");
 			return false;
 		}
 

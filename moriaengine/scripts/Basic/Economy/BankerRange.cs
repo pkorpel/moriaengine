@@ -1,3 +1,4 @@
+using SteamEngine.Orchestration;
 /*
 	This program is free software; you can redistribute it and/or modify
 	it under the terms of the GNU General Public License as published by
@@ -19,7 +20,7 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>
 	/// #509 - shared range check for "open my bank box via a banker" (double-click, BankerDClick.cs,
 	/// and speech, BankerSpeech.cs). Deliberately its own fixed distance rather than reusing
-	/// Globals.SpeechDistance - the user asked for this specific feature to work within range 6
+	/// Conf<SpeechRangeConfiguration>.I.speechDistance - the user asked for this specific feature to work within range 6
 	/// regardless of whatever SpeechDistance happens to be configured to for ordinary speech.
 	/// </summary>
 	internal static class BankerRange {

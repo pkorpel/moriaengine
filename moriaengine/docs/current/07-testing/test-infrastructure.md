@@ -9,6 +9,7 @@ mistake to avoid.
 **Fast/unit tier** - plain xUnit tests at the top level of `Tests/`, no real server
 process involved. Pure logic (`ConvertToolsTests.cs`), or an in-process `EngineTestFixture`
 using an isolated temp directory. Runs in a fraction of a second for the whole tier.
+The fixture restores the previous process working directory before removing its temp directory.
 
 **Full-boot tier** (`Tests/Protocol/`) - real end-to-end tests that spawn actual
 `AuxiliaryServer.dll`/`GameCore.dll` child processes (the same binaries `build.ps1`

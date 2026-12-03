@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
@@ -497,7 +498,7 @@ namespace SteamEngine.Networking {
 					//if (Globals.aos) {
 					//	pg.AcquirePacket<EnableLockedClientFeaturesOutPacket>().Prepare(Globals.featuresFlags);
 					//}
-					pg.AcquirePacket<CharactersListOutPacket>().Prepare(acc, Globals.LoginFlags);
+					pg.AcquirePacket<CharactersListOutPacket>().Prepare(acc, Conf<ClientFeaturesConfiguration>.I.LoginFlags);
 					conn.SendPacketGroup(pg);
 
 					PreparedPacketGroups.SendClientVersionQuery(conn);
@@ -605,7 +606,7 @@ namespace SteamEngine.Networking {
 		[SuppressMessage("Microsoft.Usage", "CA2233:OperationsShouldNotOverflow", MessageId = "blockSize-3")]
 		protected override ReadPacketResult ReadDynamicPart(int blockSize) {
 			this.uids.Clear();
-			if (Globals.UseAosToolTips) {
+			if (Conf<ClientFeaturesConfiguration>.I.useAosToolTips) {
 				int dataBlockSize = blockSize - 3;
 				if ((dataBlockSize >= 0) && ((dataBlockSize % 4) == 0)) {
 					int count = dataBlockSize / 4;
@@ -619,7 +620,7 @@ namespace SteamEngine.Networking {
 		}
 
 		protected override void Handle(TcpConnection<GameState> conn, GameState state) {
-			if (Globals.UseAosToolTips) {
+			if (Conf<ClientFeaturesConfiguration>.I.useAosToolTips) {
 				AbstractCharacter curChar = state.CharacterNotNull;
 				foreach (int uid in this.uids) {
 					Thing t = Thing.UidGetThing(uid);
@@ -651,10 +652,10 @@ namespace SteamEngine.Networking {
 		}
 
 		protected override void Handle(TcpConnection<GameState> conn, GameState state) {
-			if (this.speech.IndexOf(Globals.CommandPrefix) == 0) {
-				Commands.PlayerCommand(state, this.speech.Substring(Globals.CommandPrefix.Length));
-			} else if (this.speech.IndexOf(Globals.AlternateCommandPrefix) == 0) {
-				Commands.PlayerCommand(state, this.speech.Substring(Globals.AlternateCommandPrefix.Length));
+			if (this.speech.IndexOf(Conf<CommandConfiguration>.I.commandPrefix) == 0) {
+				Commands.PlayerCommand(state, this.speech.Substring(Conf<CommandConfiguration>.I.commandPrefix.Length));
+			} else if (this.speech.IndexOf(Conf<CommandConfiguration>.I.alternateCommandPrefix) == 0) {
+				Commands.PlayerCommand(state, this.speech.Substring(Conf<CommandConfiguration>.I.alternateCommandPrefix.Length));
 			} else {
 				//this.font = 3;	//We don't want them speaking in runic or anything. -SL
 				//we don't? not sure here, we'll see -tar
@@ -724,10 +725,10 @@ namespace SteamEngine.Networking {
 		}
 
 		protected override void Handle(TcpConnection<GameState> conn, GameState state) {
-			if (this.speech.IndexOf(Globals.CommandPrefix) == 0) {
-				Commands.PlayerCommand(state, this.speech.Substring(Globals.CommandPrefix.Length));
-			} else if (this.speech.IndexOf(Globals.AlternateCommandPrefix) == 0) {
-				Commands.PlayerCommand(state, this.speech.Substring(Globals.AlternateCommandPrefix.Length));
+			if (this.speech.IndexOf(Conf<CommandConfiguration>.I.commandPrefix) == 0) {
+				Commands.PlayerCommand(state, this.speech.Substring(Conf<CommandConfiguration>.I.commandPrefix.Length));
+			} else if (this.speech.IndexOf(Conf<CommandConfiguration>.I.alternateCommandPrefix) == 0) {
+				Commands.PlayerCommand(state, this.speech.Substring(Conf<CommandConfiguration>.I.alternateCommandPrefix.Length));
 			} else {
 				//actually speak it
 				state.CharacterNotNull.Speech(this.speech, 0, (SpeechType) this.type, this.color, (ClientFont) this.font, this.language, this.keywords, null);
@@ -809,7 +810,7 @@ namespace SteamEngine.Networking {
 		protected override void Handle(TcpConnection<GameState> conn, GameState state) {
 			Thing thing = Thing.UidGetThing(this.uid);
 			if (thing != null) {
-				if (Globals.UseAosToolTips && state.Version.AosToolTips) {
+				if (Conf<ClientFeaturesConfiguration>.I.useAosToolTips && state.Version.AosToolTips) {
 					thing.Trigger_AosClick(state.CharacterNotNull);
 				} else {
 					thing.Trigger_Click(state.CharacterNotNull);
@@ -1004,18 +1005,9 @@ namespace SteamEngine.Networking {
 			state.LoginCharacter(charSlot);
 		}
 
-		private static ScriptHolder f_createPlayerCharacter;
-		public static ScriptHolder CreatePlayerCharacterFunction {
-			get {
-				if (f_createPlayerCharacter == null) {
-					f_createPlayerCharacter = ScriptHolder.GetFunction("f_createPlayerCharacter");
-					if (f_createPlayerCharacter == null) {
-						throw new SEException("f_createPlayerCharacter function not declared! It needs to have 1 parameter of type CreateCharArguments, and return an AbstractCharacter instance");
-					}
-				}
-				return f_createPlayerCharacter;
-			}
-		}
+		public static ScriptHolder CreatePlayerCharacterFunction =>
+			ScriptHolder.GetFunction("f_createPlayerCharacter")
+			?? throw new SEException("f_createPlayerCharacter function not declared! It needs to have 1 parameter of type CreateCharArguments, and return an AbstractCharacter instance");
 
 		[SuppressMessage("Microsoft.Design", "CA1034:NestedTypesShouldNotBeVisible")]
 		public class CreateCharArguments {
@@ -1550,15 +1542,11 @@ namespace SteamEngine.Networking {
 			return ReadPacketResult.Success;
 		}
 
-		private static ScriptHolder help;
-		
 		protected override void Handle(TcpConnection<GameState> conn, GameState state) {
+			var help = ScriptHolder.GetFunction("f_PlayerHelp");
 			if (help == null) {
-				help = ScriptHolder.GetFunction("help");
-				if (help == null) {
-					state.WriteLine("Sorry, there isn't a help menu yet.");
-					return;
-				}
+				state.WriteLine("Sorry, there isn't a help menu yet.");
+				return;
 			}
 			help.TryRun(state.CharacterNotNull);
 		}

@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
@@ -447,7 +448,7 @@ namespace SteamEngine.Networking {
 
 		#region Language
 		private string languageString = "enu";
-		private Language language = Globals.DefaultLanguage;
+		private Language language = Conf<ClientTextConfiguration>.I.defaultLanguage;
 
 		public string ClientLanguage {
 			get {

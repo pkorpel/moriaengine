@@ -58,9 +58,9 @@ all count.
   heals while hurt). Guard pursuit and boss timers only run in fights.
 - A pet whose owner logs in far from it stays asleep until someone comes near; before,
   it would have walked across the map to them.
-- `npcAreaAwakeSeconds` is read at boot and at a recompile, which reloads the world and
-  wakes every sleeper, so changing it in the ini never strands one. Raising it by code at
-  runtime can: an area inside the new countdown sends no wake when a player comes.
+- `npcAreaAwakeSeconds` is read once, at boot, so changing it in the ini never strands a
+  sleeper. Raising it by code at runtime can: an area inside the new countdown sends no wake
+  when a player comes.
 
 ### A real "NPC swings but never hits" bug, found and fixed
 

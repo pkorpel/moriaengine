@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.Globalization;
 using System.IO;
@@ -112,7 +113,7 @@ namespace SteamEngine.CompiledScripts {
 		private void SetAsideFailedSave(string path) {
 			if ((this.savingPath == null) || !Directory.Exists(path) ||
 					!string.Equals(Path.GetFullPath(path), Path.GetFullPath(this.savingPath), StringComparison.Ordinal) ||
-					string.Equals(Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar), Path.GetFullPath(Globals.SavePath).TrimEnd(Path.DirectorySeparatorChar), StringComparison.Ordinal)) {
+					string.Equals(Path.GetFullPath(path).TrimEnd(Path.DirectorySeparatorChar), Conf<WorldSaveConfiguration>.I.GetResolvedSavePath().TrimEnd(Path.DirectorySeparatorChar), StringComparison.Ordinal)) {
 				return;
 			}
 			string to = path.TrimEnd(Path.DirectorySeparatorChar) + ".failed";

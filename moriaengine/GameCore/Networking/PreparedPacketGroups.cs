@@ -16,6 +16,7 @@
 */
 
 using System.Diagnostics.CodeAnalysis;
+using SteamEngine.Orchestration;
 using SteamEngine.Common;
 using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
@@ -217,7 +218,7 @@ namespace SteamEngine.Networking {
 
 		private static PacketGroup InitClientFeatures() {
 			PacketGroup retVal = PacketGroup.CreateFreePG();
-			retVal.AcquirePacket<EnableLockedClientFeaturesOutPacket>().Prepare(Globals.FeaturesFlags);
+			retVal.AcquirePacket<EnableLockedClientFeaturesOutPacket>().Prepare(Conf<ClientFeaturesConfiguration>.I.FeaturesFlags);
 			return retVal;
 		}
 

@@ -108,7 +108,7 @@ The `.info` DataViews are emitted at scripts compile time by
 
 ### One boot
 
-A boot runs, in order (`Main.cs:171-173`, `CompilerInvoker.CompileScripts`):
+A boot runs, in order (`MainClass.Init`, `CompilerInvoker.CompileScripts`), after the core settings and client data have loaded:
 
 1. the scripts project is compiled if needed, or its last build is reused, then the
    assembly is loaded with every generator's output included;

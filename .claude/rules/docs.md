@@ -15,6 +15,10 @@ Read the whole page first: what it covers and how it's laid out. Put the change 
 to, in the page's style. Something outside the page's subject goes on the page that owns that subject, or
 on the issue. Don't append notes at the end of a page.
 
+Before every change, work out what the page is about from its location, name and content, and keep its
+level of abstraction and detail unless told otherwise. A complete list of things belongs only in a page or
+section that is declared as a catalogue of them; elsewhere, a few examples are enough.
+
 ## The state as it is
 
 - Describe how it works now, never what was fixed or what used to happen.
