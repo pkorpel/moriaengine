@@ -12,7 +12,7 @@ Example settings classes and services, and a runtime-style demonstrator test, ar
 | `ServiceOrchestrator` | The host. It runs the startup phases once, loads and unloads scripts, owns the started services and disposes them. |
 | `LoggerBootstrap` | Phase 0: reads the logger's settings and starts the logger service. |
 | `ServiceGraph` | Phase 1: decides which services start, in what order, and where each constructor argument comes from. |
-| `SettingsLoader` | Phase 2: reads and validates the planned settings, then saves the configuration once. |
+| `SettingsLoader` | Phase 2: reads or reuses the planned settings, validates them, then calls the store's `Save()` once. |
 | `IConfigStore` | Where settings come from: `SharpConfigStore` (INI) at runtime, `InMemoryConfigStore` in tests. |
 | `StartupResult<TRoot>` | The outcome of a start: `Running(root)`, `DefaultsWritten` or `Failed(errors)`. |
 | `ScriptLoadResult<TRoot>` | The outcome of a script load: `Loaded(root)` or `Failed(errors)`. |
@@ -45,9 +45,8 @@ The static `Logger` installs itself on first use and writes to the console. `Log
 always available to the orchestrator and is never planned as a candidate. `LoggerBootstrap`:
 
 1. loads the store, noting whether a configuration already existed;
-2. reads and validates `LoggerConfiguration`;
-3. initializes the logger service and, when settings are valid and file logging is enabled, opens
-   `CoreLogger`'s dated log file.
+2. reads `LoggerConfiguration` and, if file logging is enabled, checks that the log destination is writable;
+3. initializes the logger service, opening `CoreLogger`'s dated log file if enabled.
 
 A settings or file-startup failure is reported through the static logger's console output and startup returns
 `Failed`; no separate emergency configuration or retry path is used. From here on, everything reports through
@@ -64,7 +63,7 @@ constructor parameter is resolved by the first rule that matches:
 
 | Parameter | Source |
 |---|---|
-| an `ICoreSettings` type | its settings object, read in phase 2 and shared by every consumer |
+| an `ICoreSettings` type | its settings object, shared by every consumer; logger settings are read in phase 0, the rest in phase 2 |
 | any type the logger implements | the logger |
 | a type one external matches | that external |
 | `IEnumerable<T>` | the logger if it is a `T`, then every candidate that is a `T` |
@@ -84,12 +83,14 @@ so a test can check what a root would start.
 
 ## Phase 2: settings
 
-`SettingsLoader` reads every settings type in the plan from the store and calls `Validate()` on each. It
-keeps going after an error, so all bad sections are reported in one pass. Missing keys are staged with the
+`SettingsLoader` reads the settings in the plan and calls `Validate()` on each. If the plan requests
+`LoggerConfiguration`, as GameCore does for `GlobalsConfiguration`, it reuses the instance from phase 0
+and validates that the log path resolves even if file logging is disabled. Validation continues after an
+error so all invalid settings in this phase are reported together. Missing keys are staged with the
 class's property defaults.
 
 - Any error: nothing is saved, and startup returns `Failed` with every error.
-- No errors: the store is saved once. A failed save is also `Failed`.
+- No errors: `Save()` is called once; the INI store writes only if changes are staged. A failed save is also `Failed`.
 - If there was no configuration before this start, the newly written defaults are for review: startup
   returns `DefaultsWritten` and no service is constructed. If the configuration existed and only gained new
   sections, startup continues.
@@ -100,6 +101,12 @@ reader in AuxiliaryServer does, accepts legacy numeric and Boolean values, and n
 whitespace-separated assignments and `//` comments to `=` and `#` respectively. `Globals` can read
 the file early; a script recompile doesn't reread it or apply new settings. A new INI uses `../uo-files`
 as its `mulPath` default; existing values are preserved.
+
+Settings types belong to consumers, not to sections: the log, UO data, item drop, and world save
+settings all contribute distinct keys to `[files]`. `GlobalsConfiguration` receives the same
+validated settings instances as the services and publishes them to the static compatibility getters.
+Account auto-creation can change in memory without modifying the INI. Startup seeds the NPC activity
+and performance counters; clearing the world doesn't reapply those settings.
 
 ## Phase 3: activation
 

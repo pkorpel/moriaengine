@@ -56,23 +56,29 @@ namespace SteamEngine.Tests.Protocol {
 		/// and .exit only warns and goes down anyway. The world on disk stays the last good save.</summary>
 		[Fact]
 		public void AFailedSaveOnlyWarnsAndLeavesTheLastGoodSave() {
-			string before, afterFailedWrites, setAside, afterFailedFolder, exit, brokenSaveFile;
+			string before, afterFailedWrites, setAside, afterFailedFolder, exit;
 			using (var fixture = new GameServerPairFixture()) {
 				using (var client = Connect(Account, CharName)) {
 					MarkAndSave(fixture, client, "good save");
 					before = Ask(fixture, client, ".TestShutdownReport", "SHUTDOWN_SAVE: mark=");
 					Ask(fixture, client, ".TestShutdownMark \"failed save\"", "SHUTDOWN_SAVE: marked");
 					Ask(fixture, client, ".TestShutdownBreakSaveWrites", "SHUTDOWN_SAVE: next save's writes broken");
-					SaveAndWait(fixture, client);
+					SaveAndWait(fixture, client, expectFailure: true);
 					afterFailedWrites = Ask(fixture, client, ".TestShutdownReport", "SHUTDOWN_SAVE: mark=");
 					setAside = Ask(fixture, client, ".TestShutdownFailedSaveReport", "SHUTDOWN_SAVE: failed save");
-					brokenSaveFile = Value(Ask(fixture, client, ".TestShutdownBreakSaves", "SHUTDOWN_SAVE: saves broken"), "file");
-					SaveAndWait(fixture, client);
-					afterFailedFolder = Ask(fixture, client, ".TestShutdownReport", "SHUTDOWN_SAVE: mark=");
-					exit = ExitBy(fixture, () => client.SendSpeech(".exit"));
+					// Block save folder creation at a disposable path without touching the last good save.
+					const string marker = "SHUTDOWN_SAVE: blocked save root under ";
+					string report = Ask(fixture, client, ".TestShutdownBreakSaveFolder", marker);
+					string blocker = report[marker.Length..report.LastIndexOf(" |", StringComparison.Ordinal)];
+					try {
+						SaveAndWait(fixture, client, expectFailure: true);
+						afterFailedFolder = Ask(fixture, client, ".TestShutdownReport", "SHUTDOWN_SAVE: mark=");
+						exit = ExitBy(fixture, () => client.SendSpeech(".exit"));
+					} finally {
+						File.Delete(blocker);
+					}
 				}
 			}
-			System.IO.File.Delete(brokenSaveFile);
 			Assert.Contains("autosaveTimer=True", before);
 			Assert.Contains("autosaveTimer=True", afterFailedWrites);
 			Assert.Contains("setAside=True", setAside);
@@ -185,12 +191,15 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.DoesNotContain("Saving world data", output);
 		}
 
-		/// <summary>A GM's .save, and waits for its end (a failure a client only sees as a broadcast).</summary>
-		private static void SaveAndWait(GameServerPairFixture fixture, TestGameClient client) {
+		/// <summary>Runs a GM's .save and waits for the command to finish, consuming its failure message if expected.</summary>
+		private static void SaveAndWait(GameServerPairFixture fixture, TestGameClient client, bool expectFailure = false) {
 			int mark = fixture.GameOutputSnapshot().Length;
 			client.SendSpeech(".save");
 			Assert.True(fixture.WaitForGameOutputSince("commands 'save'", mark, Wait),
 				"No end of the .save:\n" + fixture.GameOutputSnapshot().Substring(mark));
+			if (expectFailure) {
+				ReadMessage(fixture, mark, client, "The save failed, see the server log.");
+			}
 		}
 
 		/// <summary>Does what shuts the server down, waits for it to go, and returns its output from then on.</summary>

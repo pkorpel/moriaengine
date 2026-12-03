@@ -98,7 +98,7 @@ namespace SteamEngine.UoData {
 
 		/// <summary>Writes the component descriptions for every loaded model.</summary>
 		private void WriteDocs() {
-			string directory = Path.Combine(settings.DocsPath, "defaults");
+			string directory = Path.Combine(settings.ResolvedDocsPath, "defaults");
 			Directory.CreateDirectory(directory);
 			using var output = File.CreateText(Path.Combine(directory, "MultiItems.txt"));
 			foreach (var entry in multiItems) {

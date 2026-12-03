@@ -25,6 +25,7 @@ using SteamEngine.Communication.TCP;
 using SteamEngine.Networking;
 using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
+using SteamEngine.UoData;
 
 namespace SteamEngine {
 	public interface ISrc {
@@ -48,73 +49,29 @@ namespace SteamEngine {
 		// field lookups alone.
 		public const int CurrentSaveFormatVersion = 1;
 
-		private static int port;
-		public static int Port {
-			get { return port; }
-		}
-
-		private static string serverName;
-		public static string ServerName {
-			get { return serverName; }
-		}
+		public static int Port => Configuration.Listener.game;
+		public static string ServerName => Configuration.Shard.name;
 
 		public override string Name {
-			get {
-				return serverName;
-			}
-			set {
-				//serverName = value;
-				throw new SEException("Can't set server name directly. It's read from steamengine.ini");
-			}
+			get => ServerName;
+			set => throw new SEException("Can't set server name directly. It's read from steamengine.ini");
 		}
 
-		private static string adminEmail;
-		public static string AdminEmail {
-			get { return adminEmail; }
-		}
+		public static string AdminEmail => Configuration.Shard.adminEmail;
+		public static string CommandPrefix => Configuration.Commands.commandPrefix;
+		public static string AlternateCommandPrefix => Configuration.Commands.alternateCommandPrefix;
 
-		private static string commandPrefix;
-		public static string CommandPrefix {
-			get { return commandPrefix; }
-		}
-
-		private static string alternateCommandPrefix;
-		public static string AlternateCommandPrefix {
-			get { return alternateCommandPrefix; }
-		}
-
-		//Server-wide default only (#104, Part B) - a player's own in-client language
-		//choice (GameState's SetLanguageInPacket handling) still overrides this per
-		//connection exactly as before; this just picks what a connection starts as
-		//before any such packet ever arrives.
-		private static Language defaultLanguage;
-		public static Language DefaultLanguage {
-			get { return defaultLanguage; }
-		}
-
-		public static string LogPath => logPath;
-		private static string logPath;
-
-		public static bool LogToFiles => Configuration.Files.logToFiles;
-
-		private static string savePath;
-		public static string SavePath {
-			get { return savePath; }
-		}
-
-		private static string mulPath;
-		public static string MulPath {
-			get { return mulPath; }
-		}
+		/// <summary>Initial language for a connection, until that client sends a language choice.</summary>
+		public static Language DefaultLanguage => Configuration.ClientText.defaultLanguage;
+		public static string LogPath => Configuration.LogPath;
+		public static bool LogToFiles => Configuration.Logging.LogToFiles;
+		public static string SavePath => Configuration.SavePath;
+		public static string MulPath => Configuration.UoData.MulPath;
+		public static string DocsPath => Configuration.DocsPath;
 
 		private static readonly string scriptsPath = Path.GetFullPath("./scripts/");
 		public static string ScriptsPath {
 			get { return scriptsPath; }
-		}
-
-		private static string docsPath;
-		public static string DocsPath {
-			get { return docsPath; }
 		}
 
 		private static bool logToConsole;
@@ -123,197 +80,50 @@ namespace SteamEngine {
 			set { logToConsole = value; }
 		}
 
-		private static byte maximalPlevel;
-		public static byte MaximalPlevel {
-			get { return maximalPlevel; }
-		}
+		public static byte MaximalPlevel => Configuration.Privileges.maximalPlevel;
+		public static int PlevelOfGM => Configuration.Privileges.plevelOfGM;
+		public static int PlevelForLscriptCommands => Configuration.Privileges.plevelForLscriptCommands;
+		public static bool AllowUnencryptedClients => Configuration.ClientEncryption.allowUnencryptedClients;
+		public static int ReachRange => Configuration.Reach.reachRange;
+		public static int SquaredReachRange => Configuration.Reach.SquaredReachRange;
+		public static int DefaultAsciiMessageColor => Configuration.ClientText.serverMessageColor;
+		public static int DefaultUnicodeMessageColor => Configuration.ClientText.defaultUnicodeMessageColor;
+		public static bool UseMap => Configuration.UoData.UseMap;
+		public static bool GenerateMissingDefs => Configuration.UoData.GenerateMissingDefs;
+		public static bool UseMultiItems => Configuration.UoData.UseMultiItems;
+		public static bool FlipDroppedItems => Configuration.ItemDrop.flipDroppedItems;
 
-		private static int plevelOfGM;
-		public static int PlevelOfGM {
-			get { return plevelOfGM; }
-		}
-
-		private static int plevelForLscriptCommands;
-		public static int PlevelForLscriptCommands {
-			get { return plevelForLscriptCommands; }
-		}
-
-		private static bool allowUnencryptedClients;
-		public static bool AllowUnencryptedClients {
-			get { return allowUnencryptedClients; }
-		}
-
-		private static int reachRange;
-		public static int ReachRange {
-			get { return reachRange; }
-		}
-
-		private static int squaredReachRange;
-		public static int SquaredReachRange {
-			get { return squaredReachRange; }
-		}
-
-		private static int defaultAsciiMessageColor;
-		public static int DefaultAsciiMessageColor {
-			get { return defaultAsciiMessageColor; }
-		}
-
-		private static int defaultUnicodeMessageColor;
-		public static int DefaultUnicodeMessageColor {
-			get { return defaultUnicodeMessageColor; }
-		}
-
-		private static bool useMap;
-		public static bool UseMap {
-			get {
-				return useMap;
-			}
-		}
-
-		private static bool generateMissingDefs;
-		public static bool GenerateMissingDefs {
-			get { return generateMissingDefs; }
-		}
-
-		private static bool useMultiItems;
-		public static bool UseMultiItems {
-			get { return useMultiItems; }
-		}
-
-		private static bool flipDroppedItems;
-		public static bool FlipDroppedItems {
-			get {
-				return flipDroppedItems;
-			}
-		}
-
-		private static int autosaveMinutes;
 		/// <summary>#1173 - minutes between the automatic world saves (scripts/Basic/PeriodicSave.scp), 0 = none.</summary>
-		public static int AutosaveMinutes {
-			get {
-				return autosaveMinutes;
-			}
-		}
+		public static int AutosaveMinutes => Configuration.WorldSave.AutosaveIntervalMinutes;
 
-		private static bool readBodyDefs;
-		public static bool ReadBodyDefs {
-			get { return readBodyDefs; }
-		}
+		public static bool ReadBodyDefs => Configuration.UoData.ReadBodyDefs;
+		public static bool SendTileDataSpam => Configuration.Tracing.sendTileDataSpam;
+		public static bool FastStartUp => Configuration.Boot.fastStartUp;
+		public static bool ParallelStartUp => Configuration.Boot.parallelStartUp;
+		public static bool NetSyncingTracingOn => Configuration.Tracing.netSyncingTracingOn;
+		public static bool MapTracingOn => Configuration.Tracing.mapTracingOn;
+		public static bool WriteMulDocsFiles => Configuration.UoData.WriteMulDocsFiles;
+		public static bool ResolveEverythingAtStart => Configuration.ScriptLoading.resolveEverythingAtStart;
 
-		private static bool sendTileDataSpam;
-		public static bool SendTileDataSpam {
-			get { return sendTileDataSpam; }
-		}
-
-		private static bool fastStartUp;
-		public static bool FastStartUp {
-			get { return fastStartUp; }
-		}
-
-		private static bool parallelStartUp;
-		public static bool ParallelStartUp {
-			get { return parallelStartUp; }
-		}
-
-		private static bool netSyncingTracingOn;
-		public static bool NetSyncingTracingOn {
-			get { return netSyncingTracingOn; }
-		}
-
-		private static bool mapTracingOn;
-		public static bool MapTracingOn {
-			get {
-				return mapTracingOn;
-			}
-		}
-
-		private static bool writeMulDocsFiles;
-		public static bool WriteMulDocsFiles {
-			get { return writeMulDocsFiles; }
-		}
-
-
-		private static bool resolveEverythingAtStart;
-		public static bool ResolveEverythingAtStart {
-			get { return resolveEverythingAtStart; }
-		}
-
-		private static bool autoAccountCreation;
+		/// <summary>Controls account auto-creation for this process without rewriting the INI.</summary>
 		public static bool AutoAccountCreation {
-			get { return autoAccountCreation; }
-			// Settable (not just ini-configured) for the same reason Globals.PaymentSource is -
-			// a protocol test needing a second real account (e.g. a 2-player guild/trade
-			// scenario) has no other way to get one, since steamengine.ini's default is false
-			// and AbstractAccount.HandleLoginAttempt only ever auto-creates the very first
-			// account on a fresh server otherwise.
-			set { autoAccountCreation = value; }
+			get => Configuration.Login.autoAccountCreation;
+			set => Configuration.Login.autoAccountCreation = value;
 		}
 
-		private static bool blockOSI3DClient;
-		public static bool BlockOSI3DClient {
-			get { return blockOSI3DClient; }
-		}
-
-		private static int maxConnections;
-		public static int MaxConnections {
-			get { return maxConnections; }
-		}
-
-		private static int speechDistance;
-		public static int SpeechDistance {
-			get { return speechDistance; }
-		}
-
-		private static int emoteDistance;
-		public static int EmoteDistance {
-			get { return emoteDistance; }
-		}
-
-		private static int whisperDistance;
-		public static int WhisperDistance {
-			get { return whisperDistance; }
-		}
-
-		private static int yellDistance;
-		public static int YellDistance {
-			get { return yellDistance; }
-		}
-
-		private static int loginFlags;
-		public static int LoginFlags {
-			get { return loginFlags; }
-		}
-
-		private static int featuresFlags;
-		public static int FeaturesFlags {
-			get { return featuresFlags; }
-		}
-
-		private static int defaultItemModel;
-		public static int DefaultItemModel {
-			get { return defaultItemModel; }
-		}
-
-		private static int defaultCharModel;
-		public static int DefaultCharModel {
-			get { return defaultCharModel; }
-		}
-
-		private static bool hashPasswords;
-		public static bool HashPasswords {
-			get { return hashPasswords; }
-		}
-
-		private static bool scriptFloats;
-		public static bool ScriptFloats {
-			get { return scriptFloats; }
-		}
-
-
-		private static bool useAosToolTips;
-		public static bool UseAosToolTips {
-			get { return useAosToolTips; }
-		}
+		public static bool BlockOSI3DClient => Configuration.Login.blockOSI3DClient;
+		public static int MaxConnections => Configuration.Login.maxConnections;
+		public static int SpeechDistance => Configuration.Speech.speechDistance;
+		public static int EmoteDistance => Configuration.Speech.emoteDistance;
+		public static int WhisperDistance => Configuration.Speech.whisperDistance;
+		public static int YellDistance => Configuration.Speech.yellDistance;
+		public static int LoginFlags => Configuration.ClientFeatures.LoginFlags;
+		public static int FeaturesFlags => Configuration.ClientFeatures.FeaturesFlags;
+		public static int DefaultItemModel => Configuration.ScriptLoading.defaultItemModel;
+		public static int DefaultCharModel => Configuration.ScriptLoading.defaultCharModel;
+		public static bool HashPasswords => Configuration.AccountPasswords.hashPasswords;
+		public static bool ScriptFloats => Configuration.LScript.scriptFloats;
+		public static bool UseAosToolTips => Configuration.ClientFeatures.useAosToolTips;
 
 		private static TagHolder lastNew;
 		/// <summary>The last new item or character or memory or whatever created.</summary>
@@ -461,86 +271,14 @@ namespace SteamEngine {
 			}
 		}
 
-		private static GlobalsConfiguration configuration;
-		/// <summary>The steamengine.ini sections these values come from.</summary>
-		internal static GlobalsConfiguration Configuration {
-			get { return configuration; }
-		}
+		/// <summary>The process settings used by the legacy getters.</summary>
+		internal static GlobalsConfiguration Configuration { get; private set; }
 
-		/// <summary>
-		/// Sets the values Globals serves from the steamengine.ini sections. The orchestrator applies the validated
-		/// sections once at startup; until then they come from the file as it is, or the defaults when there is none.
-		/// </summary>
+		/// <summary>Publishes the process settings and seeds the runtime-adjustable subsystems.</summary>
 		internal static void ApplyConfiguration(GlobalsConfiguration config) {
-			configuration = config;
-
-			SetupConfiguration setup = config.Setup;
-			serverName = setup.name;
-			adminEmail = setup.adminEmail;
-			hashPasswords = setup.hashPasswords;
-			allowUnencryptedClients = setup.allowUnencryptedClients;
-
-			FilesConfiguration files = config.Files;
-			logPath = Path.GetFullPath(files.logPath);
-			savePath = Path.GetFullPath(files.savePath);
-			docsPath = Path.GetFullPath(files.docsPath);
-			useMap = files.useMap;
-			generateMissingDefs = files.generateMissingDefs;
-			useMultiItems = files.useMultiItems;
-			flipDroppedItems = files.flipDroppedItems;
-			autosaveMinutes = Math.Max(0, files.autosaveMinutes);
-			readBodyDefs = files.readBodyDefs;
-			writeMulDocsFiles = files.writeMulDocsFiles;
-			mulPath = files.mulPath;
-
-			LoginConfiguration login = config.Login;
-			maxConnections = login.maxConnections;
-			autoAccountCreation = login.autoAccountCreation;
-			blockOSI3DClient = login.blockOSI3DClient;
-
-			port = config.Ports.game;
-
-			TextConfiguration text = config.Text;
-			commandPrefix = text.commandPrefix;
-			alternateCommandPrefix = text.alternateCommandPrefix;
-			defaultLanguage = text.defaultLanguage;
-			defaultAsciiMessageColor = text.serverMessageColor;
-			defaultUnicodeMessageColor = text.defaultUnicodeMessageColor;
-
-			RangesConfiguration ranges = config.Ranges;
-			reachRange = ranges.reachRange;
-			squaredReachRange = reachRange * reachRange;
-			speechDistance = ranges.speechDistance;
-			emoteDistance = ranges.emoteDistance;
-			whisperDistance = ranges.whisperDistance;
-			yellDistance = ranges.yellDistance;
-
-			PlevelsConfiguration plevels = config.Plevels;
-			maximalPlevel = plevels.maximalPlevel;
-			plevelOfGM = plevels.plevelOfGM;
-			plevelForLscriptCommands = plevels.plevelForLscriptCommands;
-
-			ScriptsConfiguration scripts = config.Scripts;
-			resolveEverythingAtStart = scripts.resolveEverythingAtStart;
-			defaultItemModel = scripts.defaultItemModel;
-			defaultCharModel = scripts.defaultCharModel;
-			scriptFloats = scripts.scriptFloats;
-
-			// The client's login and feature flags: LBR always, AOS features with the tooltips (0x8000 enables 0x04-0x20).
-			FeaturesConfiguration features = config.Features;
-			useAosToolTips = features.useAosToolTips;
-			Regions.ActivityGrid.AwakeSeconds = features.npcAreaAwakeSeconds; //#1201
-			loginFlags = useAosToolTips ? 0x20 : 0;
-			featuresFlags = useAosToolTips ? 0x2 | 0x0008 | 0x8000 : 0x2;
-
-			PerfCounters.Enabled = config.Diagnostics.perfCounters;
-
-			TemporaryConfiguration temporary = config.Temporary;
-			fastStartUp = temporary.fastStartUp;
-			parallelStartUp = temporary.parallelStartUp;
-			sendTileDataSpam = temporary.sendTileDataSpam;
-			netSyncingTracingOn = temporary.netSyncingTracingOn;
-			mapTracingOn = temporary.mapTracingOn;
+			Configuration = config;
+			Regions.ActivityGrid.AwakeSeconds = config.NpcActivity.npcAreaAwakeSeconds;
+			PerfCounters.Enabled = config.Performance.perfCounters;
 		}
 
 		//public static readonly string version="1.0.0"; 
@@ -705,7 +443,7 @@ namespace SteamEngine {
 		}
 
 		public override string ToString() {
-			return serverName;
+			return ServerName;
 		}
 
 		internal static void ClearAll() {
@@ -716,7 +454,7 @@ namespace SteamEngine {
 			Logger.WriteDebug("Saving globals.");
 			output.WriteComment("globals");
 			output.WriteLine();
-			output.WriteSection("Globals", serverName.Replace(' ', '_'));//the header name is in fact ignored
+			output.WriteSection("Globals", ServerName.Replace(' ', '_'));//the header name is in fact ignored
 			output.WriteValue("saveFormatVersion", CurrentSaveFormatVersion);
 			output.WriteValue("time", TimeInTicks);
 			instance.Save(output);
@@ -762,7 +500,7 @@ namespace SteamEngine {
 		//}
 
 		public static string GetMulDocPathFor(string filename) {
-			string docPath = Path.Combine(docsPath, "defaults");
+			string docPath = Path.Combine(DocsPath, "defaults");
 			Tools.EnsureDirectory(docPath, true);
 
 			return Path.Combine(docPath, filename);

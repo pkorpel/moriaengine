@@ -251,7 +251,7 @@ namespace SteamEngine.UoData {
 		}
 
 		private string GetMulDocPathFor(string filename) {
-			string directory = Path.Combine(settings.DocsPath, "defaults");
+			string directory = Path.Combine(settings.ResolvedDocsPath, "defaults");
 			Tools.EnsureDirectory(directory, true);
 			return Path.Combine(directory, filename);
 		}
@@ -322,7 +322,7 @@ namespace SteamEngine.UoData {
 		}
 
 		private StreamWriter CreateLandReport() {
-			string directory = Path.Combine(settings.DocsPath, "defaults");
+			string directory = Path.Combine(settings.ResolvedDocsPath, "defaults");
 			Directory.CreateDirectory(directory);
 			return File.CreateText(Path.Combine(directory, "TileData - map tiles.txt"));
 		}

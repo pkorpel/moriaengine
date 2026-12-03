@@ -10,6 +10,11 @@ namespace SteamEngine.Orchestration {
 		[Description("Whether to log console output to a file")]
 		public bool LogToFiles { get; init; } = true;
 
+		/// <summary>Returns the absolute log destination when file logging is enabled.</summary>
+		internal string ResolvedLogPath => LogToFiles
+			? Path.GetFullPath(LogPath)
+			: throw new InvalidDataException("The log path is unavailable when file logging is disabled.");
+
 		/// <summary>Checks that file logging, when enabled, has a writable destination.</summary>
 		public void Validate() {
 			if (!LogToFiles) return;
