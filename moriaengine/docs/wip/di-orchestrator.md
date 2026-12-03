@@ -1,7 +1,7 @@
 # Service orchestration: how the orchestrator works
 
-A draft. It describes the prototype in [`GameCore/Orchestration/`](../../GameCore/Orchestration/README.md),
-which production startup doesn't use yet. The broad ideas are in that README; this page covers the details.
+A draft. It describes the orchestrator in [`GameCore/Orchestration/`](../../GameCore/Orchestration/README.md),
+which `Main` uses to start the core services. The broad ideas are in that README; this page covers the details.
 Example settings classes and services, and a runtime-style demonstrator test, are in
 [`Tests/Orchestration/Examples/`](../../Tests/Orchestration/Examples/).
 
@@ -10,7 +10,7 @@ Example settings classes and services, and a runtime-style demonstrator test, ar
 | Type | Job |
 |---|---|
 | `ServiceOrchestrator` | The host. It runs the startup phases once, loads and unloads scripts, owns the started services and disposes them. |
-| `LoggerBootstrap` | Phase 0: reads the logger's settings and starts the logger. |
+| `LoggerBootstrap` | Phase 0: reads the logger's settings and starts the logger service. |
 | `ServiceGraph` | Phase 1: decides which services start, in what order, and where each constructor argument comes from. |
 | `SettingsLoader` | Phase 2: reads and validates the planned settings, then saves the configuration once. |
 | `IConfigStore` | Where settings come from: `SharpConfigStore` (INI) at runtime, `InMemoryConfigStore` in tests. |
@@ -34,23 +34,24 @@ var result = host.Start<ServerRoot>(store, allCandidates: true);
   one external logger is an `ArgumentException`.
 - **The root** (`TRoot`) is a plain class or record whose constructor names what the caller needs. It must
   not itself be a service, and the host doesn't own it.
-- **`allCandidates`** has no default. The runtime-style demonstrator passes `true` and starts every candidate.
-  Production startup does not use this prototype yet. A test passes
+- **`allCandidates`** has no default. `Main` and the runtime-style demonstrator pass `true` and start every
+  candidate, in the listed order where dependencies allow. A test passes
   `false` and starts only what the root needs, directly or indirectly; other candidates are never inspected,
   so a broken one doesn't affect the test.
 
 ## Phase 0: the logger
 
-`LoggerService` is always there and is never planned as a candidate. It is constructed with emergency
-settings (console only, no file) before anything is read. `LoggerBootstrap` then:
+The static `Logger` installs itself on first use and writes to the console. `LoggerService` is
+always available to the orchestrator and is never planned as a candidate. `LoggerBootstrap`:
 
 1. loads the store, noting whether a configuration already existed;
 2. reads and validates `LoggerConfiguration`;
-3. starts the logger with those settings, or with the emergency settings if any of the above failed or the
-   configured logger can't start (for example, an unwritable log directory).
+3. initializes the logger service and, when settings are valid and file logging is enabled, opens
+   `CoreLogger`'s dated log file.
 
-A failure here is logged through the running logger and startup returns `Failed`. From here on, everything
-reports through the logger.
+A settings or file-startup failure is reported through the static logger's console output and startup returns
+`Failed`; no separate emergency configuration or retry path is used. From here on, everything reports through
+the logger. Disposing the service stops file logging without changing console output.
 
 ## Phase 1: planning
 
@@ -92,6 +93,13 @@ class's property defaults.
 - If there was no configuration before this start, the newly written defaults are for review: startup
   returns `DefaultsWritten` and no service is constructed. If the configuration existed and only gained new
   sections, startup continues.
+
+The store is the only writer of `steamengine.ini`. `LegacyIniCompatibility` handles the old file
+format: it keeps literal quotes and semicolons in values without adding quotes, as the `IniFile`
+reader in AuxiliaryServer does, accepts legacy numeric and Boolean values, and normalizes
+whitespace-separated assignments and `//` comments to `=` and `#` respectively. `Globals` can read
+the file early; a script recompile doesn't reread it or apply new settings. A new INI uses `../uo-files`
+as its `mulPath` default; existing values are preserved.
 
 ## Phase 3: activation
 
@@ -160,7 +168,8 @@ Unloading disposes services; it does not unload the assembly.
 Disposing the host first unloads the scripts, then disposes the owned core services in
 reverse construction order, so every consumer goes
 before its dependencies. A service that throws from `Dispose` is logged and the rest are still disposed. The
-logger is disposed last, so it can report those failures. Externals and the root are not disposed. A host
+logger service is disposed last, so it can report those failures and then stop file logging. The static
+logger continues writing to the console. Externals and the root are not disposed. A host
 can be started only once; disposing it twice does nothing the second time.
 
 ## Errors: results versus exceptions
@@ -198,8 +207,9 @@ Catalogs own their loading lifecycle. The tile, multi and body-model catalogs lo
 and publish themselves only after loading and optional report writing succeed. The map catalog publishes
 itself in `Init` and opens files on first sector access. `Dispose` removes each catalog's registration and
 releases its data and file mappings.
-Production `Main` captures the configuration from `Globals` and passes it to each `LegacyInit` call.
-The orchestrator instead reads the settings once and injects them into the catalogs it owns.
+`Main` starts them through the orchestrator after `GlobalsConfiguration` applies the `steamengine.ini`
+sections `Globals` serves. Until then, `Globals` reads the file without writing it, or uses defaults when
+there is none.
 
 Transitional callers use `Service<T>.Instance` or `.I` for instance lookups, for example
 `Service<ITileDataCatalog>.I.GetTileFlags`. An unpopulated locator or a second active

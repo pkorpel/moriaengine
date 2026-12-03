@@ -25,6 +25,7 @@ using SteamEngine.Common;
 using SteamEngine.CompiledScripts;
 using SteamEngine.LScript;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
 using SteamEngine.Regions;
 using SteamEngine.UoData;
@@ -47,10 +48,33 @@ namespace SteamEngine {
 		internal static readonly object globalLock = new object();
 
 		private static readonly CancellationTokenSource exitTokenSource = new CancellationTokenSource();
-		private static TileDataCatalog tileDataCatalog;
-		private static MultiDataCatalog multiDataCatalog;
-		private static CharDataCatalog charDataCatalog;
-		private static MapDataCatalog mapDataCatalog;
+		private static ServiceOrchestrator coreServices;
+		private static CoreRoot coreRoot;
+		// Temporary production allowlist while some core services are experimental.
+		// Once all core services are ready, discover them instead of listing them here.
+		private static readonly Type[] coreServiceCandidates = [
+			typeof(GlobalsConfiguration),
+			typeof(TileDataCatalog),
+			typeof(MultiDataCatalog),
+			typeof(CharDataCatalog),
+			typeof(MapDataCatalog),
+		];
+
+		internal sealed record CoreRoot(ITileDataCatalog TileData, ICharDataCatalog CharData);
+
+		/// <summary>Starts the production core services using the shard's INI and first-run defaults.</summary>
+		internal static StartupResult<CoreRoot> StartCoreServices(string iniPath) {
+			coreServices = new ServiceOrchestrator(coreServiceCandidates);
+			var store = new SharpConfigStore(iniPath);
+			return coreServices.Start<CoreRoot>(store, allCandidates: true);
+		}
+
+		/// <summary>Releases the process-lifetime services and their compatibility registrations.</summary>
+		internal static void StopCoreServices() {
+			coreServices?.Dispose();
+			coreServices = null;
+			coreRoot = null;
+		}
 
 		public static CancellationToken ExitToken {
 			get { return exitTokenSource.Token; }
@@ -163,34 +187,36 @@ namespace SteamEngine {
 				AuxServerPipeClient.Init();
 				Thread.Sleep(1000);//wait before namedpipe link to auxserver is initialised. 1 second should be enough
 
+				// The core services: the logger and settings, then the client data. The first boot writes steamengine.ini
+				// and exits.
+				using (StopWatch.StartAndDisplay("Loading settings and the .idx and .mul files...")) {
+					switch (StartCoreServices("steamengine.ini")) {
+						case StartupResult<CoreRoot>.Running running:
+							coreRoot = running.Root;
+							break;
+						case StartupResult<CoreRoot>.DefaultsWritten:
+							Logger.StaticWriteLine("SteamEngine has written a default 'steamengine.ini' for you. Please take a look at it, change whatever you want, and then run SteamEngine again to get started.");
+							CommandExit();
+							return false;
+						default:
+							CommandExit();
+							return false;
+					}
+				}
+
+				// After the logger has started, so the banner reaches the log file too.
 				Console.WriteLine($"Starting SteamEngine ({Globals.Version}, {Build.Type} build, PID {Environment.ProcessId})" + " - " + Globals.ServerName);
 				Console.WriteLine("https://github.com/pkorpel/moriaengine/");
 				Console.WriteLine($"Running under {Environment.OSVersion}, Framework version: {Environment.Version}.");
 
-				Globals.Init(); //reads .ini
-				if (exitTokenSource.Token.IsCancellationRequested) {
+				if (ExitToken.IsCancellationRequested || !CompilerInvoker.CompileScripts(true)) {
 					return false;
 				}
-
-				if (!CompilerInvoker.CompileScripts(true)) {
-					return false;
-				}
-				Tools.EnsureDirectory(Globals.MulPath, true);
-				//ExportImport.Init();
-
-				//if (!Globals.fastStartUp) {
-				using (StopWatch.StartAndDisplay("Loading .idx and .mul files from " + LogStr.File(Globals.MulPath) + "...")) {
-					var uoDataSettings = UoDataConfiguration.FromGlobals();
-					tileDataCatalog = TileDataCatalog.LegacyInit(uoDataSettings);
-					SoundMul.Init();
-					multiDataCatalog = MultiDataCatalog.LegacyInit(uoDataSettings);
-					charDataCatalog = CharDataCatalog.LegacyInit(uoDataSettings);
-					mapDataCatalog = MapDataCatalog.LegacyInit(uoDataSettings);
-				}
+				SoundMul.Init();
 				ScriptLoader.Load();
 
-				tileDataCatalog.GenerateMissingDefs();
-				charDataCatalog.GenerateMissingDefs();
+				coreRoot.TileData.GenerateMissingDefs();
+				coreRoot.CharData.GenerateMissingDefs();
 				WorldSaver.Load();
 				ClassManager.CheckCodeMadeDefs(); //#1163, #1369 - after the world, so it can't be what made them exist in time
 				//}
@@ -474,14 +500,7 @@ namespace SteamEngine {
 			lock (globalLock) {
 				Timer.Clear();
 				RunLevelManager.SetDead();
-				mapDataCatalog?.Dispose();
-				mapDataCatalog = null;
-				charDataCatalog?.Dispose();
-				charDataCatalog = null;
-				multiDataCatalog?.Dispose();
-				multiDataCatalog = null;
-				tileDataCatalog?.Dispose();
-				tileDataCatalog = null;
+				StopCoreServices();
 			}
 		}
 	}

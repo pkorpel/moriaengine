@@ -22,13 +22,6 @@ namespace SteamEngine.UoData {
 			this.log = log ?? throw new ArgumentNullException(nameof(log));
 		}
 
-		/// <summary>Starts the catalog with the legacy configuration and returns it to the caller that owns shutdown.</summary>
-		internal static MultiDataCatalog LegacyInit(UoDataConfiguration settings) {
-			var catalog = new MultiDataCatalog(settings, LoggerService.CreateLegacyFacade());
-			catalog.Init();
-			return catalog;
-		}
-
 		/// <summary>Loads the descriptions and optional report, then publishes this instance for transitional callers.</summary>
 		public void Init() {
 			ObjectDisposedException.ThrowIf(disposed, this);

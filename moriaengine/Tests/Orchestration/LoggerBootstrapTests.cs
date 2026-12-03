@@ -7,6 +7,7 @@ using Xunit;
 using Xunit.Abstractions;
 
 namespace SteamEngine.Tests.Orchestration {
+	[Collection(EngineCollection.Name)]
 	public sealed class LoggerBootstrapTests {
 		private readonly ITestOutputHelper output;
 
@@ -21,7 +22,7 @@ namespace SteamEngine.Tests.Orchestration {
 			var configuration = new LoggerConfiguration { LogToFiles = false };
 			store.WriteDefaults(configuration);
 			var sink = new RecordingLogger();
-			using var logger = new LoggerService(LoggerConfiguration.Emergency, sink);
+			using var logger = new LoggerService(sink);
 
 			Assert.Null(LoggerBootstrap.Initialize(store, logger, out bool existingConfiguration));
 			Assert.True(existingConfiguration);
@@ -31,46 +32,48 @@ namespace SteamEngine.Tests.Orchestration {
 			Print(sink);
 		}
 
-		/// <summary>Malformed or invalid input is reported through the emergency logger without rewriting it.</summary>
+		/// <summary>Malformed or invalid input is reported through console logging without rewriting it.</summary>
 		[Theory]
 		[InlineData("[broken")]
 		[InlineData("[files]\nLogPath=x\nLogToFiles=not-a-bool\n")]
-		[InlineData("[files]\nLogPath=\"\"\nLogToFiles=true\n")]
-		public void UnusableConfigurationIsReportedByEmergencyLogger(string content) {
+		[InlineData("[files]\nLogPath=\nLogToFiles=true\n")]
+		public void UnusableConfigurationIsReportedByConsoleLogger(string content) {
 			using var folder = new TempDirectory();
 			string path = Path.Combine(folder.Path, "steamengine.ini");
 			File.WriteAllText(path, content);
 			var sink = new RecordingLogger();
-			using var logger = new LoggerService(LoggerConfiguration.Emergency, sink);
+			using var logger = new LoggerService(sink);
 
 			Assert.Equal(nameof(LoggerConfiguration), LoggerBootstrap.Initialize(new SharpConfigStore(path), logger, out _).Source);
-			Assert.Same(LoggerConfiguration.Emergency, logger.Settings);
-			Assert.Contains("emergency configuration", sink.Entries[0].Display);
+			Assert.Null(logger.Settings);
+			Assert.Contains("without file logging", sink.Entries[0].Display);
 			Assert.Equal(LogKind.Error, sink.Entries[1].Kind);
 			Assert.Equal(content, File.ReadAllText(path));
 			Print(sink);
 		}
 
-		/// <summary>A failure opening the configured log file is reported after emergency initialization.</summary>
+		/// <summary>A failure opening the configured log file is reported through the available console logger.</summary>
 		[Fact]
-		public void FailedLogFileOpenIsReportedByEmergencyLogger() {
+		public void FailedLogFileOpenLeavesConsoleLoggerUsable() {
 			using var folder = new TempDirectory();
 			var today = DateTime.Today;
 			// The validation probe can succeed, but opening the dated log file must fail, even across midnight.
 			for (int offset = -1; offset <= 1; offset++) {
 				string name = string.Format(CultureInfo.InvariantCulture,
-					"SteamEngine.DIExperiment.{0:yyyy-MM-dd}.log", today.AddDays(offset));
+					"SteamEngine.GameServer.{0:yyyy-MM-dd}.log", today.AddDays(offset));
 				Directory.CreateDirectory(Path.Combine(folder.Path, name));
 			}
 			var store = new InMemoryConfigStore();
 			store.WriteDefaults(new LoggerConfiguration { LogPath = folder.Path });
 			var sink = new RecordingLogger();
-			using var logger = new LoggerService(LoggerConfiguration.Emergency, sink);
+			using var logger = new LoggerService(sink);
 
 			Assert.Equal("LoggerService.Init", LoggerBootstrap.Initialize(store, logger, out _).Source);
-			Assert.Same(LoggerConfiguration.Emergency, logger.Settings);
-			Assert.Contains(sink.Entries, entry => entry.Kind == LogKind.Warning && entry.Display.Contains("emergency configuration"));
+			Assert.Same(store.Read(typeof(LoggerConfiguration)), logger.Settings);
+			Assert.Contains(sink.Entries, entry => entry.Kind == LogKind.Warning && entry.Display.Contains("without file logging"));
 			Assert.Contains(sink.Entries, entry => entry.Kind == LogKind.Error && entry.Display.Contains(folder.Path));
+			((ILogger) logger).WriteLine("console logger remains usable");
+			Assert.Contains(sink.Entries, entry => entry.Message?.ToString() == "console logger remains usable");
 			Print(sink);
 		}
 

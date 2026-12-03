@@ -15,6 +15,8 @@ namespace SteamEngine.Orchestration {
 		private bool fileExists;
 		private bool changed;
 
+		static SharpConfigStore() => LegacyIniCompatibility.ConfigureSharpConfig();
+
 		internal SharpConfigStore(string path) {
 			this.path = path;
 		}
@@ -30,7 +32,7 @@ namespace SteamEngine.Orchestration {
 				fileExists = File.Exists(fullPath);
 				changed = !fileExists;
 				if (fileExists) {
-					configuration = Configuration.LoadFromFile(fullPath);
+					configuration = LegacyIniCompatibility.Load(fullPath);
 					return true;
 				}
 

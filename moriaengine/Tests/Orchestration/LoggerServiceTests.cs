@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using SteamEngine.Common;
 using SteamEngine.Orchestration;
@@ -7,6 +8,7 @@ using Xunit;
 using Xunit.Abstractions;
 
 namespace SteamEngine.Tests.Orchestration {
+	[Collection(EngineCollection.Name)]
 	public class LoggerServiceTests {
 		private readonly ITestOutputHelper output;
 
@@ -15,50 +17,74 @@ namespace SteamEngine.Tests.Orchestration {
 		}
 
 		private static string CaptureLegacyLog(Action action) {
-			var original = Console.Out;
 			using var capture = new StringWriter();
+			Logger.OnConsoleWriteLine += capture.WriteLine;
 			try {
-				// An installed legacy logger writes to its saved console and forwards the line as an event.
-				Logger.OnConsoleWriteLine += capture.WriteLine;
-				Console.SetOut(capture);
 				action();
 				return capture.ToString();
 			} finally {
-				Console.SetOut(original);
 				Logger.OnConsoleWriteLine -= capture.WriteLine;
 			}
 		}
 
-		/// <summary>The configured logger owns its file, preserves indentation, and rejects use after disposal.</summary>
+		/// <summary>
+		/// Run this test by itself to verify first use: in the full suite, another test may already have started the logger.
+		/// </summary>
 		[Fact]
-		public void ConfiguredLoggerWritesItsOwnLogFile() {
+		public void ConsoleWritesAreLoggedWithoutStartingService() {
+			var lines = new List<string>();
+			Logger.OnConsoleWriteLine += lines.Add;
+			try {
+				Logger.StaticWriteLine("before file settings");
+				Console.WriteLine("stdout before file settings");
+				Console.Error.WriteLine("stderr before file settings");
+			} finally {
+				Logger.OnConsoleWriteLine -= lines.Add;
+			}
+			Assert.Equal(3, lines.Count);
+			Assert.EndsWith(": before file settings", lines[0]);
+			Assert.EndsWith(": stdout before file settings", lines[1]);
+			Assert.EndsWith(": stderr before file settings", lines[2]);
+		}
+
+		/// <summary>
+		/// The configured logger opens the legacy logger's file, preserves indentation, and closes the file at disposal,
+		/// after which the legacy logger writes to the console only.
+		/// </summary>
+		[Fact]
+		public void ConfiguredLoggerOwnsTheLegacyLogFile() {
 			using var folder = new TempDirectory();
-			using var service = new LoggerService(new LoggerConfiguration { LogPath = folder.Path });
+			using var service = new LoggerService();
+			service.Configure(new LoggerConfiguration { LogPath = folder.Path });
 			ILogger logger = service;
 			Assert.Throws<InvalidOperationException>(() => logger.WriteLine("before initialization"));
 			service.Init();
 			var console = CaptureLegacyLog(() => logger.WriteLine("Logger service message."));
+			Console.WriteLine("Raw console message.");
 			using (logger.Indent()) {
 				logger.WriteWarning("indented warning");
 			}
 			Assert.Contains("Logger service message.", console);
 			service.Dispose();
+			CaptureLegacyLog(() => Logger.StaticWriteLine("after the file is closed"));
 			string text = File.ReadAllText(Assert.Single(Directory.GetFiles(folder.Path)));
 			output.WriteLine(text);
 			Assert.Contains("Logger service message.", text);
+			Assert.Contains("Raw console message.", text);
 			Assert.Contains("\tWARNING: indented warning", text);
+			Assert.DoesNotContain("after the file is closed", text);
 			Assert.Throws<ObjectDisposedException>(() => logger.WriteLine("after shutdown"));
 		}
 
-		/// <summary>Emergency logging works without creating or opening a log file.</summary>
+		/// <summary>Console-only logging works before any file configuration is supplied.</summary>
 		[Fact]
-		public void EmergencyLoggerWorksWithoutAnyLogFile() {
+		public void ConsoleLoggerWorksWithoutFileSettings() {
 			var sink = new RecordingLogger();
-			using var service = new LoggerService(LoggerConfiguration.Emergency, sink);
+			using var service = new LoggerService(sink);
 			service.Init();
-			((ILogger) service).WriteError("emergency message");
+			((ILogger) service).WriteError("console message");
 			Assert.Null(service.FilePath);
-			Assert.Equal("emergency message", Assert.Single(sink.Entries).Message);
+			Assert.Equal("console message", Assert.Single(sink.Entries).Message);
 		}
 
 	}

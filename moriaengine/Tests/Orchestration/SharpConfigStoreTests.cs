@@ -84,6 +84,7 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.Equal("Path to the log files", ini["files"]["LogPath"].PreComment);
 			Assert.Equal("Whether to log console output to a file", ini["files"]["LogToFiles"].PreComment);
 			Assert.Equal("Path to the mul files", ini["files"]["mulPath"].PreComment);
+			Assert.Equal("../uo-files", new IniFile(path).GetSection("files").GetValue<string>("mulPath"));
 			var reloaded = Loaded(path);
 			Assert.Equal(new LoggerConfiguration(), reloaded.Read<LoggerConfiguration>());
 			Assert.Equal(new MulSettings(), reloaded.Read<MulSettings>());
@@ -124,6 +125,73 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.Equal("custom/path", store.Read<MulSettings>().mulPath);
 			store.Save();
 			Assert.Equal(original, File.ReadAllText(path));
+		}
+
+		/// <summary>Legacy hex numbers and on/off flags retain their native INI parsing.</summary>
+		[Fact]
+		public void ReadsLegacyNumericAndBooleanValues() {
+			using var folder = new TempDirectory();
+			string path = Path.Combine(folder.Path, "steamengine.ini");
+			File.WriteAllText(path, "[text]\nserverMessageColor=0x21\n[files]\nwriteMulDocsFiles=on\n");
+			var store = Loaded(path);
+
+			Assert.Equal((ushort) 0x21, store.Read<TextConfiguration>().serverMessageColor);
+			Assert.True(store.Read<FilesConfiguration>().writeMulDocsFiles);
+		}
+
+		/// <summary>Both readers agree on legacy values before and after the store adds missing settings.</summary>
+		[Fact]
+		public void RoundTripsLegacyCommentsAndLiteralStrings() {
+			using var folder = new TempDirectory();
+			string path = Path.Combine(folder.Path, "steamengine.ini");
+			const string name = "\"Moria; Test\"";
+			File.WriteAllText(path, "// operator settings\n[login] // login settings\nmaxConnections 123 // cap\n" +
+				"[setup]\nname=" + name + " // shard\n[files]\nlogPath=logs;archive\n");
+			var store = Loaded(path);
+			Assert.Equal(123, store.Read<LoginConfiguration>().maxConnections);
+			Assert.Equal(name, store.Read<SetupConfiguration>().name);
+			Assert.Equal("logs;archive", store.Read<LoggerConfiguration>().LogPath);
+			store.Save();
+
+			var reloaded = Loaded(path);
+			var legacy = new IniFile(path);
+			Assert.Equal(123, reloaded.Read<LoginConfiguration>().maxConnections);
+			Assert.Equal(123, legacy.GetSection("login").GetValue<int>("maxConnections"));
+			Assert.Equal(name, reloaded.Read<SetupConfiguration>().name);
+			Assert.Equal(name, legacy.GetSection("setup").GetValue<string>("name"));
+			Assert.Equal("logs;archive", reloaded.Read<LoggerConfiguration>().LogPath);
+			Assert.Equal("logs;archive", legacy.GetSection("files").GetValue<string>("logPath"));
+			var saved = Configuration.LoadFromFile(path);
+			Assert.Equal("operator settings", saved["login"].PreComment);
+			Assert.Equal("cap", saved["login"]["maxConnections"].Comment);
+			Assert.True(saved["files"]["LogToFiles"].BoolValue);
+		}
+
+		/// <summary>Staging defaults doesn't rewrite text inside unrelated multiline settings.</summary>
+		[Fact]
+		public void PreservesMultilineValuesWhenAddingDefaults() {
+			using var folder = new TempDirectory();
+			string path = Path.Combine(folder.Path, "steamengine.ini");
+			string notes = string.Join(Environment.NewLine, "[[", "  First line // literal", "Second line", "]]");
+			File.WriteAllText(path, "[unrelated]\nnotes=" + notes + "\n");
+
+			var store = Loaded(path);
+			store.Read<FilesConfiguration>();
+			store.Save();
+
+			var saved = Configuration.LoadFromFile(path);
+			Assert.Equal(notes, saved["unrelated"]["notes"].RawValue);
+		}
+
+		/// <summary>An out-of-range legacy hex number is reported as an invalid setting.</summary>
+		[Fact]
+		public void OutOfRangeHexValueIsReported() {
+			using var folder = new TempDirectory();
+			string path = Path.Combine(folder.Path, "steamengine.ini");
+			File.WriteAllText(path, "[plevels]\nmaximalPlevel=0x100\n");
+			var store = Loaded(path);
+
+			Assert.Throws<SEException>(() => store.Read<PlevelsConfiguration>());
 		}
 
 		/// <summary>Replacing an existing INI preserves its Unix file permissions.</summary>

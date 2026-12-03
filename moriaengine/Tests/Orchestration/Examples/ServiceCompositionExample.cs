@@ -56,6 +56,7 @@ namespace SteamEngine.Tests.Orchestration.Examples {
 		internal sealed record ExampleScriptRoot(ExampleScript Script);
 	}
 
+	[Collection(EngineCollection.Name)]
 	public sealed class ServiceCompositionTests {
 		/// <summary>Discovers and starts all services from a real INI, using the root while its host is alive.</summary>
 		[Fact]

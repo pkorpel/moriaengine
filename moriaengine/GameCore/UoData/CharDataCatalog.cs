@@ -25,13 +25,6 @@ namespace SteamEngine.UoData {
 			this.log = log ?? throw new ArgumentNullException(nameof(log));
 		}
 
-		/// <summary>Starts the catalog with the supplied settings and returns it to the caller that owns shutdown.</summary>
-		internal static CharDataCatalog LegacyInit(UoDataConfiguration settings) {
-			var catalog = new CharDataCatalog(settings, LoggerService.CreateLegacyFacade());
-			catalog.Init();
-			return catalog;
-		}
-
 		/// <summary>
 		/// Reads the body models when the ReadBodyDefs setting is on, then publishes the catalog. A missing file is
 		/// logged and leaves the catalog empty.

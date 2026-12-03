@@ -1,26 +1,23 @@
 using System;
-using System.Globalization;
-using System.IO;
 using SteamEngine.Common;
 
 namespace SteamEngine.Orchestration {
-	internal sealed class LoggerService(LoggerConfiguration settings, ILogger output = null) : ICoreService, ILogger, IDisposable {
+	internal sealed class LoggerService(ILogger output = null) : ICoreService, ILogger, IDisposable {
 		private readonly object gate = new();
 		private bool initialized;
 		private bool disposed;
-		private TextWriter logFile;
+		private bool ownsLogFile;
 
-		// Phase zero: the orchestrator constructs this with LoggerConfiguration.Emergency before any config is read,
-		// then Configure() swaps in the validated [files] settings (if there are usable ones) and Init() applies them.
-		// Emergency = console (or the test sink) only, no log file, so it can't fail on a missing or unwritable directory.
-		// The optional output is a test recording sink standing in for the console, not a replacement for this service.
-		internal LoggerConfiguration Settings { get; private set; } = settings ?? throw new ArgumentNullException(nameof(settings));
+		// The static logger is available for console output before file settings are loaded and if file startup fails.
+		// The optional output is a test recording sink, not a replacement for this service.
+		internal LoggerConfiguration Settings { get; private set; }
 
-		/// <summary>Replaces emergency settings before initialization; a running logger cannot be reconfigured.</summary>
+		/// <summary>Sets validated settings before initialization; a running logger cannot be reconfigured.</summary>
 		internal void Configure(LoggerConfiguration configuration) {
 			lock (gate) {
 				ObjectDisposedException.ThrowIf(disposed, this);
 				if (initialized) throw new InvalidOperationException("Logger has already been initialized.");
+				if (Settings != null) throw new InvalidOperationException("Logger has already been configured.");
 				Settings = configuration ?? throw new ArgumentNullException(nameof(configuration));
 			}
 		}
@@ -32,24 +29,23 @@ namespace SteamEngine.Orchestration {
 		/// It forwards to the static logger and owns no resources.
 		/// </summary>
 		internal static LoggerService CreateLegacyFacade() {
-			var facade = new LoggerService(LoggerConfiguration.Emergency);
+			var facade = new LoggerService();
 			facade.Init();
 			return facade;
 		}
 
-		/// <summary>Applies the settings once and opens a dedicated log file only when file logging is enabled.</summary>
+		/// <summary>
+		/// Starts file logging when validated settings enable it. Console logging remains usable if the file cannot be opened.
+		/// </summary>
 		public void Init() {
 			lock (gate) {
 				ObjectDisposedException.ThrowIf(disposed, this);
 				if (initialized) throw new InvalidOperationException("Logger has already been initialized.");
-				if (Settings.LogToFiles) {
-					// The experimental filename cannot collide with the legacy CoreLogger in the same process.
-					string directory = Directory.CreateDirectory(Settings.LogPath).FullName;
-					FilePath = Path.Combine(directory, string.Format(CultureInfo.InvariantCulture,
-						"SteamEngine.DIExperiment.{0:yyyy-MM-dd}.log", DateTime.Today));
-					logFile = File.AppendText(FilePath);
-				}
 				initialized = true;
+				if (Settings?.LogToFiles == true) {
+					FilePath = CoreLogger.StartLoggingToFile(Settings.LogPath);
+					ownsLogFile = true;
+				}
 			}
 		}
 
@@ -60,12 +56,12 @@ namespace SteamEngine.Orchestration {
 			}
 		}
 
-		/// <summary>Closes the owned file without disposing the output sink or the static logger.</summary>
+		/// <summary>Stops the legacy logger's file logging if this service started it; it then writes to the console only.</summary>
 		public void Dispose() {
 			lock (gate) {
 				disposed = true;
-				logFile?.Dispose();
-				logFile = null;
+				if (ownsLogFile) Logger.StopLoggingToFile();
+				ownsLogFile = false;
 			}
 		}
 
@@ -93,11 +89,9 @@ namespace SteamEngine.Orchestration {
 			}
 		}
 
-		/// <summary>Writes an entry to the owned file and forwards it to the sink or the legacy logger.</summary>
+		/// <summary>Forwards an entry to the test sink or the legacy logger.</summary>
 		public void Emit(LogKind kind, object message, string file = null, int line = 0) {
 			EnsureReady();
-			WriteToFile(kind, message, file, line);
-			// A test sink replaces console delivery, not the service's file or lifecycle.
 			if (output != null) {
 				output.Emit(kind, message, file, line);
 				return;
@@ -122,18 +116,6 @@ namespace SteamEngine.Orchestration {
 					if (file == null) Logger.WriteFatal(message); else Logger.WriteFatal(file, line, message);
 					break;
 				default: throw new ArgumentOutOfRangeException(nameof(kind));
-			}
-		}
-
-		private void WriteToFile(LogKind kind, object message, string sourceFile, int line) {
-			// Serialize file writes with disposal and flush each entry so failures are visible immediately.
-			lock (gate) {
-				if (logFile == null) return;
-				string location = sourceFile == null ? "" : $"({sourceFile}, {line}) ";
-				string prefix = kind is LogKind.Line or LogKind.Fragment or LogKind.FileOnly ? "" : kind.ToString().ToUpperInvariant() + ": ";
-				logFile.WriteLine(string.Concat(DateTime.Now.ToString("HH:mm:ss", CultureInfo.InvariantCulture), ": ",
-					Logger.indentation, prefix, location, message));
-				logFile.Flush();
 			}
 		}
 	}

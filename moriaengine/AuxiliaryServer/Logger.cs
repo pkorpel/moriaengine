@@ -1,16 +1,12 @@
 using System;
-using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 
 namespace SteamEngine.AuxiliaryServer {
 	public class Logger : Common.Logger {
 
-		[SuppressMessage("Microsoft.Usage", "CA1806:DoNotIgnoreMethodResults", MessageId = "SteamEngine.AuxiliaryServer.Logger")]
 		public static void Init() {
-			new Logger();
-
-			OpenFile();
+			OpenFile(new Logger());
 
 			OnConsoleWrite += ConsoleServer.ConsoleServer.WriteAsAux;
 			OnConsoleWriteLine += ConsoleServer.ConsoleServer.WriteLineAsAux;

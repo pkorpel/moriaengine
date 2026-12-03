@@ -1,9 +1,8 @@
 # GameCore systems and the DI migration
 
-This page maps GameCore's systems onto the DI orchestrator and plans the order in which they move. It is a
-plan. How the orchestrator itself works is in [di-orchestrator.md](di-orchestrator.md). Production startup
-doesn't use the orchestrator yet. The migrated systems are `UoData/TileDataCatalog` and
-`UoData/MultiDataCatalog`. The umbrella issue is #1594.
+This page maps GameCore's systems onto the DI orchestrator and records the original migration plan.
+Implementation progress belongs in the issues and PRs under #1594 and in
+[di-orchestrator.md](di-orchestrator.md), which describes how the orchestrator works.
 
 The catalog and lifecycle traces describe the pre-DI GameCore at `3f080d7c`; they are a reference
 snapshot, not migration status. Paths are relative to `moriaengine/`;
@@ -58,7 +57,7 @@ service; the planner rejects it. The catalog's systems split like this:
 
 | Group | Lifetime | Candidates |
 |---|---|---|
-| UO data | core | `TileDataCatalog`, `MultiDataCatalog` and `CharDataCatalog`; candidates are map and statics readers. `SoundMul` holds nothing after it runs, so it is a startup step, not a service. |
+| UO data | core | `TileData` with `ItemDispidInfo` (one service: they share the item array), multi data, `CharData` body defs, map and statics readers. `SoundMul` writes a report and holds nothing, so it is a startup step, not a service. |
 | Host and process | core | The run level and `globalLock` (the execution gate), the game clock, the timer worker (scheduling, not timer entries), the aux pipe link, the game listener (transport only). |
 | Script compiling | core | `CompilerInvoker`: produces the assembly that `DiscoverScripts` scans. |
 | Registries | core lookup, script contents | Functions, defs, constants, trigger groups, skills, codecs, deep-copy implementors, loc strings: today's `ForgetAll` list. See [Registries](#registries-lessons-from-the-steam-function-spike). |
@@ -71,18 +70,14 @@ those steps explicit. Don't start threads in constructors, and don't do I/O in t
 
 ## Migration order
 
-Each step is its own issue and PR. A migrated system owns its data and exposes instance lookups.
-While callers are not constructor-injected, they use `Service<T>.Instance` (or `.I`); the service
-publishes itself after successful `Init` and removes itself in `Dispose`. `Main` reads
-`UoDataConfiguration` from `Globals` once and passes it to each catalog's `LegacyInit` method until
-it uses the orchestrator.
+Each step is its own issue and PR. A migrated system keeps its old static API as a facade over the running
+service, so callers change later, one at a time, or never.
 
-1. **The UO data registries**: the tile/dispid, multi and body-model catalogs are services; the next
-   candidates are the map readers.
-   The catalogs' `GenerateMissingDefs` methods need loaded defs, so they stay later
+1. **The other UO data registries**, one per PR: tiledata with dispid, then chardata, then the map readers.
+   `TileData.GenerateMissingDefs` and `CharData.GenerateMissingDefs` need loaded defs, so they stay later
    steps, not part of a reader's `Init`.
-2. **The orchestrator in `Main`.** `Init` starts the orchestrator where it now calls the migrated systems'
-   `LegacyInit`, with a core root that needs those services; `Exit` disposes it. Every other line stays.
+2. **The orchestrator in `Main`.** `Init` starts the orchestrator where it calls the migrated systems'
+   static `Init`, with a core root that needs those services; `Exit` disposes it. Every other line stays.
    Each later migration removes one static call and adds one service. Before this, `steamengine.ini` needs
    one writer: `SettingsLoader` and `Globals.LoadIni` both read it and both write a default file on first
    boot.
@@ -91,7 +86,7 @@ it uses the orchestrator.
 4. **Process edges:** the aux link, the listener, the timer worker. They have few dependencies.
 5. **Script loading in `Main`:** compiling becomes a core service, `ForgetAll` becomes `UnloadScripts`, and
    a failed recompile (`AwaitingRetry`) maps onto a failed load followed by a retry. At first each registry
-   may initially wrap its existing registry while ownership is moved into the service.
+   is wrapped the way the multi data prototype wraps `MultiData`.
 6. **Registries made real**, one at a time, starting with functions (the spike below).
 7. **World and persistence**, after the world-tier question is decided.
 8. **Connection dispatch.**
@@ -121,7 +116,6 @@ functions as services. Its patterns should carry over to the other registries (d
 - **Content errors don't stop the load.** A duplicate name or a bad section is logged and skipped (a script
   section with its file and line, a compiled holder with its type); only composition errors fail the load.
 - **Core must not cache reloadable entries in static fields.** Look them up when needed, or keep the name.
-  Account creation, character creation and help requests resolve their functions from the registry on demand.
 
 ## Risks and decisions
 

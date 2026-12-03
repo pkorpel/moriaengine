@@ -1,8 +1,8 @@
 # Core service orchestration
 
 Starts the engine's core systems as small, self-contained services instead of static singletons wired up
-by hand. Production startup does not run the orchestrator yet: a migrated service is started by its static
-`LegacyInit` from `Main`, and legacy callers reach it through `Service<T>`.
+by hand. `Main` starts the core services through the orchestrator, and legacy callers reach them through
+`Service<T>`.
 
 ## Ideas
 

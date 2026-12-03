@@ -22,9 +22,7 @@ using SteamEngine.Common;
 namespace SteamEngine.Converter {
 	public class ConverterLogger : Logger {
 		public static void Init() {
-			new ConverterLogger();
-
-			OpenFile();
+			OpenFile(new ConverterLogger());
 		}
 
 		protected override string GetFilepath() {

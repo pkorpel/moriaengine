@@ -15,9 +15,8 @@ namespace SteamEngine.Generators.Tests;
 [Collection(EngineGlobalsCollection.Name)]
 public sealed class ThingAndPluginClassesGeneratorRuntimeTests {
 	[Fact]
-	public void EngineFixture_DoesNotRequestExitOrOpenLogFiles() {
+	public void EngineFixture_DoesNotRequestExit() {
 		Assert.False(MainClass.ExitToken.IsCancellationRequested);
-		Assert.False(Globals.LogToFiles);
 	}
 
 	[Fact]
@@ -226,8 +225,7 @@ public partial class RuneLanternDef : ItemDef {
 	}
 }
 
-// Thing construction reads Globals, which loads steamengine.ini from the current directory once
-// per process. A minimal ini prevents first-boot shutdown and keeps log files closed.
+// Thing construction reads Globals, whose settings are initialized once per process.
 // Saving a Thing also needs the engine's simple savers (position, timespan...), which a boot registers.
 public sealed class EngineGlobalsFixture : System.IDisposable {
 	private readonly string tempDir = Path.Combine(Path.GetTempPath(), "steamengine-generator-tests-" + System.Guid.NewGuid());
@@ -235,9 +233,7 @@ public sealed class EngineGlobalsFixture : System.IDisposable {
 
 	public EngineGlobalsFixture() {
 		Directory.CreateDirectory(this.tempDir);
-		File.WriteAllText(Path.Combine(this.tempDir, "steamengine.ini"), "[files]\nlogToFiles=false\n");
 		System.Environment.CurrentDirectory = this.tempDir;
-		_ = Globals.ServerName;
 		foreach (var assembly in new[] { typeof(Thing).Assembly, typeof(SteamEngine.CompiledScripts.Item).Assembly }) {
 			foreach (var type in assembly.GetTypes().Where(t => !t.IsAbstract && typeof(ISimpleSaveImplementor).IsAssignableFrom(t) && t.GetConstructor(System.Type.EmptyTypes) != null)) {
 				ObjectSaver.RegisterSimpleImplementor((ISimpleSaveImplementor)System.Activator.CreateInstance(type)!);

@@ -78,7 +78,7 @@ namespace SteamEngine.UoData {
 		/// <summary>Writes optional stub item defs for catalog entries without a loaded script def.</summary>
 		public void GenerateMissingDefs() {
 			EnsureInitialized();
-			if (Globals.GenerateMissingDefs) {
+			if (settings.GenerateMissingDefs) {
 				string itemdefsPath = Tools.CombineMultiplePaths(Globals.ScriptsPath, "defaults", "itemdefs");
 				Tools.EnsureDirectory(itemdefsPath, true);
 
@@ -86,7 +86,7 @@ namespace SteamEngine.UoData {
 				StreamWriter nonexistant = null;
 				string filepath = null;
 				if (settings.WriteMulDocsFiles) {
-					filepath = Globals.GetMulDocPathFor("Free (unused) itemID numbers.txt");
+					filepath = GetMulDocPathFor("Free (unused) itemID numbers.txt");
 					nonexistant = File.CreateText(filepath);
 				}
 				int numWritten = 0;
@@ -191,7 +191,7 @@ namespace SteamEngine.UoData {
 
 		/// <summary>Writes item display metadata and flag groupings from this catalog.</summary>
 		private void DumpInfoFromTileData() {
-			string tiledataDocPath = Globals.GetMulDocPathFor("tiledata");
+			string tiledataDocPath = GetMulDocPathFor("tiledata");
 			Tools.EnsureDirectory(tiledataDocPath, true);
 
 			StreamWriter scr = new StreamWriter(Path.Combine(tiledataDocPath, "item dispids.txt"));
@@ -250,6 +250,12 @@ namespace SteamEngine.UoData {
 			scr.Close();
 		}
 
+		private string GetMulDocPathFor(string filename) {
+			string directory = Path.Combine(settings.DocsPath, "defaults");
+			Tools.EnsureDirectory(directory, true);
+			return Path.Combine(directory, filename);
+		}
+
 		private void EnsureInitialized() {
 			ObjectDisposedException.ThrowIf(disposed, this);
 			if (landFlags == null) throw new SEBugException("TileDataCatalog has not been initialized.");
@@ -257,6 +263,7 @@ namespace SteamEngine.UoData {
 
 		/// <summary>Reads the fixed land section followed by the item blocks in the classic MUL layout.</summary>
 		private (TileFlag[] LandFlags, List<ItemDispidInfo> Items) Load() {
+			Tools.EnsureDirectory(settings.MulPath, true);
 			string path = Path.Combine(settings.MulPath, TileDataFileName);
 			log.WriteDebug("Loading " + LogStr.File(TileDataFileName) + " - terrain tile info.");
 			using var reader = new BinaryReader(File.OpenRead(path));

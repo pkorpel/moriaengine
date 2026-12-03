@@ -33,7 +33,7 @@ namespace SteamEngine.Orchestration {
 			this.externals = externals = (object[]) externals.Clone();
 			var sinks = externals.OfType<ILogger>().Take(2).ToList();
 			if (sinks.Count > 1) throw new ArgumentException($"At most one external {nameof(ILogger)} can be the log sink.", nameof(externals));
-			this.loggerService = new LoggerService(LoggerConfiguration.Emergency, sinks.SingleOrDefault());
+			this.loggerService = new LoggerService(sinks.SingleOrDefault());
 			this.logger = this.loggerService;
 			this.graph = new ServiceGraph(candidates, logger, externals);
 		}

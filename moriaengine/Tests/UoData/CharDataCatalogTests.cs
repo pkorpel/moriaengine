@@ -43,5 +43,6 @@ namespace SteamEngine.Tests.UoData {
 			Assert.Empty(catalog.BodyModels);
 			Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Critical && entry.Display.Contains("Bodyconv.def"));
 		}
+
 	}
 }
