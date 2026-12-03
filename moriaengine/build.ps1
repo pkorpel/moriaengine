@@ -154,8 +154,12 @@ if ($Run -eq 'None') {
 $gameCoreDll = "GameCore/bin/$Configuration/$TargetFramework/SteamEngine.GameCore.dll"
 $auxDll = "AuxiliaryServer/bin/$Configuration/$TargetFramework/SteamEngine.AuxiliaryServer.dll"
 $auxProc = $null
+$auxStdin = $null
+$auxLogWriter = $null
 $auxOutSub = $null
 $auxErrSub = $null
+$auxOutJob = $null
+$auxErrJob = $null
 
 try {
 	if ($Run -eq 'AuxiliaryServer') {
@@ -189,16 +193,18 @@ try {
 		$auxPsi.UseShellExecute = $false
 
 		$auxProc = [System.Diagnostics.Process]::Start($auxPsi)
-		$script:auxStdin = $auxProc.StandardInput # kept open & unused, see comment above
+		$auxStdin = $auxProc.StandardInput # kept open & unused, see comment above
 
 		$auxLogWriter = [System.IO.StreamWriter]::new((Join-Path $logsDir 'auxiliaryserver.console.log'))
 		$auxLogWriter.AutoFlush = $true
 		$auxOutSub = Register-ObjectEvent -InputObject $auxProc -EventName OutputDataReceived -Action {
 			if ($null -ne $EventArgs.Data) { $Event.MessageData.WriteLine($EventArgs.Data) }
 		} -MessageData $auxLogWriter
+		$auxOutJob = Get-Job -Name $auxOutSub.Name
 		$auxErrSub = Register-ObjectEvent -InputObject $auxProc -EventName ErrorDataReceived -Action {
 			if ($null -ne $EventArgs.Data) { $Event.MessageData.WriteLine($EventArgs.Data) }
 		} -MessageData $auxLogWriter
+		$auxErrJob = Get-Job -Name $auxErrSub.Name
 		$auxProc.BeginOutputReadLine()
 		$auxProc.BeginErrorReadLine()
 		Start-Sleep -Seconds 2
@@ -208,10 +214,24 @@ try {
 	}
 }
 finally {
-	if ($auxOutSub) { Unregister-Event -SourceIdentifier $auxOutSub.Name -ErrorAction SilentlyContinue }
-	if ($auxErrSub) { Unregister-Event -SourceIdentifier $auxErrSub.Name -ErrorAction SilentlyContinue }
-	if ($auxProc -and -not $auxProc.HasExited) {
-		Write-Host '==> Stopping AuxiliaryServer'
-		$auxProc | Stop-Process -Force
+	try {
+		if ($auxProc -and -not $auxProc.HasExited) {
+			Write-Host '==> Stopping AuxiliaryServer'
+			$auxProc | Stop-Process -Force
+		}
+		if ($auxProc) {
+			$auxProc.WaitForExit()
+		}
+	} finally {
+		if ($auxOutSub) { Unregister-Event -SourceIdentifier $auxOutSub.Name -ErrorAction SilentlyContinue }
+		if ($auxErrSub) { Unregister-Event -SourceIdentifier $auxErrSub.Name -ErrorAction SilentlyContinue }
+		$auxEventJobs = @($auxOutJob, $auxErrJob) | Where-Object { $null -ne $_ }
+		if ($auxEventJobs.Count -gt 0) {
+			Wait-Job -Job $auxEventJobs | Out-Null
+			Remove-Job -Job $auxEventJobs -Force
+		}
+		if ($auxLogWriter) { $auxLogWriter.Dispose() }
+		if ($auxStdin) { $auxStdin.Dispose() }
+		if ($auxProc) { $auxProc.Dispose() }
 	}
 }

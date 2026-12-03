@@ -43,3 +43,7 @@ scripts/run-local.sh stop
 ```
 
 Stop the shard before `scripts/test-full.sh`: same ports.
+
+`moriaengine/build.ps1 -Run Both` runs AuxiliaryServer in the background and GameCore in the foreground.
+AuxiliaryServer's captured console output goes to `moriaengine/logs/auxiliaryserver.console.log`; the
+script closes the file when it stops the server.
