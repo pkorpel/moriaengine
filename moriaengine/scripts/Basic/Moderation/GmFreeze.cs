@@ -16,37 +16,26 @@
 */
 
 using SteamEngine.Common;
-using SteamEngine.Generators.Abstractions;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>#1107, #1409 - a GM's .freeze (and .summoncage): the frozen character refuses every step in its @denyMove,
-	/// with the frozen line.</summary>
-	[PluginTemplate]
-	public partial class GmFreezePlugin : Plugin {
-		public static readonly PluginKey key = PluginKey.Acquire("_gmFrozen_");
-
+	/// <summary>A GM's .freeze (and .summoncage): the frozen character refuses every step, with the frozen line.</summary>
+	public partial class E_GmFreeze : CompiledTriggerGroup {
 		public static bool IsFrozen(Character ch) {
-			return ch.HasPlugin(key);
+			return ch.HasTriggerGroup(SingletonScript<E_GmFreeze>.Instance);
 		}
 
 		public static void Freeze(Character ch, bool on) {
-			if (!on) {
-				ch.DeletePlugin(key);
-			} else if (!IsFrozen(ch)) {
-				ch.AddPlugin(key, GmFreezePluginDef.instance.Create());
+			if (on) {
+				ch.AddTriggerGroup(SingletonScript<E_GmFreeze>.Instance);
+			} else {
+				ch.RemoveTriggerGroup(SingletonScript<E_GmFreeze>.Instance);
 			}
 		}
 
-		public TriggerResult On_DenyMove(bool running) {
-			Character self = (Character) this.Cont;
+		public TriggerResult On_DenyStep(Character self, DenyStepArgs args) {
 			self.SysMessage(Loc<GmToolsLoc>.Get(self.Language).Frozen);
+			args.Result = DenyResultMessages.Deny_NoMessage;
 			return TriggerResult.Cancel;
 		}
-	}
-
-	[PluginDefTemplate]
-	public partial class GmFreezePluginDef : PluginDef {
-		public static readonly GmFreezePluginDef instance =
-			(GmFreezePluginDef) new GmFreezePluginDef("p_gm_freeze", "C# scripts", -1).Register();
 	}
 }

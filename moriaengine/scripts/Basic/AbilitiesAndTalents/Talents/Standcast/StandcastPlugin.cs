@@ -130,8 +130,9 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		/// <summary>Erebor's flag_immobile: refused before the step is worked out (Character.CheckCanMove).</summary>
-		public TriggerResult On_DenyMove(bool running) {
+		/// <summary>Erebor's flag_immobile: a hold that refuses every step (@denyStep).</summary>
+		public TriggerResult On_DenyStep(DenyStepArgs args) {
+			args.Result = DenyResultMessages.Deny_NoMessage;
 			return TriggerResult.Cancel;
 		}
 

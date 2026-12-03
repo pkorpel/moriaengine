@@ -122,7 +122,7 @@ namespace SteamEngine.CompiledScripts {
 			fixedThing.SetAttribute(ItemAttributes.attr_move_never, true);
 			Item door = (Item) ((ItemDef) ThingDef.GetByDefname("i_flip_door_probe")).Create(p.X, p.Y, p.Z, p.M);
 			door.Type = (TriggerGroup) TriggerGroup.GetByDefname("t_door_locked");
-			door.LockUid = 5;
+			Locks.SetUid(door, 5);
 			NPC pet = (NPC) ((NPCDef) ThingDef.GetByDefname("c_a_jackrabbit")).Create(p.X, p.Y, p.Z, p.M);
 			pet.ControlMaster = self;
 			if (sa.Args == "timer") {
@@ -142,7 +142,7 @@ namespace SteamEngine.CompiledScripts {
 				bags += "[" + bag.Name.Substring(0, 5) + ":" + ((Container) bag).Count + "]";
 			}
 			Console.WriteLine("HOUSE_EVICTED: owner=" + ((house.Owner == null) ? "none" : house.Owner.Name) + " friends=" + house.Friends.Count
-				+ " bags=" + bags + " doorType=" + door.Type.Defname + " doorLock=" + door.LockUid + " doorThere=" + door.IsOnGround);
+				+ " bags=" + bags + " doorType=" + door.Type.Defname + " doorLock=" + Locks.GetUid(door) + " doorThere=" + door.IsOnGround);
 		}
 
 		[SteamFunction]

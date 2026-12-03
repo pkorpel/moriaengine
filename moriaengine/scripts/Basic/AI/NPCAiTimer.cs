@@ -601,6 +601,9 @@ namespace SteamEngine.CompiledScripts {
 			if (Notoriety.IsInSafeArea(candidate)) {
 				return false; //#1347 - Sphere's NPC_GetAttackMotivation: 0 for a target in a safe area
 			}
+			if (candidate.IsImmuneToHostileEffects(self)) {
+				return false; //a GM: Sphere's NPC_GetAttackContinueMotivation gives up on an invulnerable target
+			}
 			return Point2D.GetSimpleDistance(self, candidate) <= GiveUpRange;
 		}
 
@@ -616,7 +619,8 @@ namespace SteamEngine.CompiledScripts {
 		private Character FindTarget(NPC self) {
 			foreach (AbstractCharacter ch in self.GetMap().GetCharsInRange(self.X, self.Y, AggroRange)) {
 				Character candidate = ch as Character;
-				if ((candidate != null) && CanSee(self, candidate) && !Notoriety.IsInSafeArea(candidate) && self.ShouldAggroOn(candidate) && self.CanInteractWith(candidate).Allow) {
+				if ((candidate != null) && CanSee(self, candidate) && !Notoriety.IsInSafeArea(candidate) && !candidate.IsImmuneToHostileEffects(self) //never a GM
+						&& self.ShouldAggroOn(candidate) && self.CanInteractWith(candidate).Allow) {
 					return candidate;
 				}
 			}

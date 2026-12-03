@@ -74,7 +74,7 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestCoreGiveKey(Character self) {
 			Item key = (Item) ThingDef.GetByDefname("i_key_iron").Create(self.Backpack);
-			key.LockUid = box.LockUid;
+			Locks.SetUid(key, Locks.GetUid(box));
 			Console.WriteLine("CORE_KEY: given");
 		}
 

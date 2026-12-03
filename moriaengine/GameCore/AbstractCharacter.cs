@@ -728,35 +728,17 @@ namespace SteamEngine {
 			if (this.Direction == dir) { //no dir change = step forward
 				Point4D oldPoint = new Point4D(this.point4d);
 
-				Map map = this.GetMap();
-				int newZ, newY, newX;
-
-				bool canMoveEverywhere = (this.IsPlayer && this.Plevel >= Globals.PlevelOfGM);
-				//#778/#779 - can this character take a step at all right now (held, exhausted, overloaded)
-				if (!canMoveEverywhere && !this.CheckCanMove(running)) {
+				//the terrain (finds the destination), then the deny chain: the mover's @denyStep, its On_DenyStep, the regions
+				DenyStepArgs denyArgs = new DenyStepArgs(this, dir, running);
+				if (!this.Trigger_DenyStep(denyArgs).Allow) {
 					return false;
 				}
-				if (!map.CheckMovement(oldPoint, this.MovementSettings, dir, canMoveEverywhere, out newX, out newY, out newZ)) {
-					return false;
-				}
+				Point4D destination = denyArgs.Destination;
 
-				//#767 - another character standing on the destination tile. The actual rules
-				//(Sphere-style shove for players, hard block for NPCs) live in scripts.
-				if (!canMoveEverywhere && !this.CheckCharacterObstacles(map, newX, newY, newZ)) {
-					return false;
-				}
-
-				if (TriggerResult.Cancel == this.Trigger_Step(dir, running)) {
-					return false;
-				}
-
-				//should we really be asking regions, even for npcs? -tar
 				Region oldRegion = this.Region;
-				Region newRegion = map.GetRegionFor(newX, newY);
+				Region newRegion = this.GetMap().GetRegionFor(destination.X, destination.Y);
 				if (oldRegion != newRegion) {
-					if (!Region.TryExitAndEnter(oldRegion, newRegion, this)) {
-						return false;
-					}
+					Region.ExitAndEnter(oldRegion, newRegion, this, false); //notifications: the deny chain above already allowed the step
 				}
 
 				MovementType mt;
@@ -772,11 +754,9 @@ namespace SteamEngine {
 				//move char, and send 0x77 to players nearby
 				CharSyncQueue.AboutToChangePosition(this, mt);
 
-				this.point4d.SetXYZ(newX, newY, newZ);
+				this.point4d.SetXYZ(destination.X, destination.Y, destination.Z);
 				this.ChangedP(oldPoint, mt);
-				if (!canMoveEverywhere) {
-					this.Trigger_StepTaken(running); //#779 - e.g. walking stamina drain; #1414 - @stepTaken
-				}
+				this.Trigger_Step(dir, running, oldPoint); //after the move, as Sphere's @Step
 				if ((oldRegion != newRegion) && !this.IsDeleted) {
 					this.On_RegionChanged(oldRegion, newRegion); //#813
 				}
@@ -820,13 +800,70 @@ namespace SteamEngine {
 		}
 
 
-		private TriggerResult Trigger_Step(Direction dir, bool running) {
-			if (TriggerResult.Cancel == this.TryCancellableTrigger(TriggerKey.step, new ScriptArgs(dir, running))) {
-				return TriggerResult.Cancel;
+		/// <summary>Whether this character's steps skip the terrain check and the regions' denies: a player of
+		/// GM plevel. Core uses it only for those; scripts give GMs their other passes in their own On_DenyStep.</summary>
+		public bool CanMoveEverywhere {
+			get {
+				return this.IsPlayer && (this.Plevel >= Globals.PlevelOfGM);
+			}
+		}
+
+		/// <summary>The step's checks, without taking the step. First the terrain (Map.CheckMovement) works out
+		/// args.Destination: the map's edge refuses everyone, the terrain anyone but CanMoveEverywhere, and a step it refuses
+		/// goes no further. Then the deny chain: the character's @denyStep (trigger groups and plugins: the holds), its
+		/// On_DenyStep (scripts: stamina, collision), and @denyExit on each region left and @denyEnter on each region entered
+		/// (not for CanMoveEverywhere). A refusing Result stops the chain. A cancel that leaves Result allowing allows the step
+		/// and skips the rest of the chain.</summary>
+		public DenyResult Trigger_DenyStep(DenyStepArgs args) {
+			this.ThrowIfDeleted();
+			int newX, newY, newZ;
+			if (!this.GetMap().CheckMovement(this, this.MovementSettings, args.Direction, args.CanMoveEverywhere, out newX, out newY, out newZ)) {
+				args.Result = DenyResultMessages.Deny_NoMessage;
+				return args.Result;
+			}
+			args.Destination = new Point4D(newX, newY, newZ, this.M);
+
+			TriggerResult result = this.TryCancellableTrigger(TriggerKey.denyStep, args);
+			if ((result == TriggerResult.Cancel) || !args.Result.Allow) {
+				return args.Result;
 			}
 			try {
-				return this.On_Step(dir, running);
-			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); return TriggerResult.Cancel; }
+				result = this.On_DenyStep(args);
+			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
+			if ((result == TriggerResult.Cancel) || !args.Result.Allow || args.CanMoveEverywhere) {
+				return args.Result;
+			}
+			Region oldRegion = this.Region;
+			Region newRegion = this.GetMap().GetRegionFor(newX, newY);
+			if (oldRegion != newRegion) {
+				Region.Trigger_DenyExitAndEnter(oldRegion, newRegion, args);
+			}
+			return args.Result;
+		}
+
+		/// <summary>The character's own step check, after its @denyStep handlers; args.Destination is set. Core has none;
+		/// Character checks stamina and collision.</summary>
+		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member")]
+		public virtual TriggerResult On_DenyStep(DenyStepArgs args) {
+			return TriggerResult.Continue;
+		}
+
+		/// <summary>Right after a step was taken (not a teleport): @step with (direction, running, the point left), then
+		/// On_Step. As Sphere's @Step it comes after the move, after @newPosition and the destination items' @step. Raised for
+		/// everyone, GMs included. Not raised for a character the move itself
+		/// deleted (an NPC killed by a trap it stepped on).</summary>
+		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
+		private void Trigger_Step(Direction dir, bool running, Point4D oldPoint) {
+			if (this.IsDeleted) {
+				return;
+			}
+			this.TryTrigger(TriggerKey.step, new ScriptArgs(dir, running, oldPoint));
+			if (this.IsDeleted) {
+				return;
+			}
+			try {
+				this.On_Step(dir, running, oldPoint);
+			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
 		}
 
 		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member")]
@@ -834,45 +871,8 @@ namespace SteamEngine {
 		public virtual void On_OpenDoorMacro() {
 		}
 
-		public virtual TriggerResult On_Step(Direction direction, bool running) {
-			return TriggerResult.Continue;
-		}
-
-		/// <summary>Called by WalkRunOrFly once the terrain allows a step onto (x, y, z), before @step.
-		/// Return false to refuse the step because of other characters standing there (#767).
-		/// The default lets everyone walk through everyone.</summary>
-		public virtual bool CheckCharacterObstacles(Map map, int x, int y, int z) {
-			return true;
-		}
-
-		/// <summary>Called by WalkRunOrFly before anything else about a step is checked: false refuses
-		/// the step outright (e.g. held in place, too exhausted or too overloaded to move - #778/#779).
-		/// Not called for GM players.</summary>
-		public virtual bool CheckCanMove(bool running) {
-			return true;
-		}
-
-		/// <summary>#1414 - right after a step was actually taken: @stepTaken (with `running`) as any trigger (the global
-		/// trigger groups, the character's own and its plugins, its def's), then On_StepTaken. Unlike @step it comes after
-		/// the move (and after @newPosition and the destination items' @step), and unlike @newPosition only for a step, never
-		/// a teleport. Not raised for GM players (they move anywhere), nor for a character the move itself deleted (an NPC
-		/// killed by a trap it stepped on).</summary>
-		private void Trigger_StepTaken(bool running) {
-			if (this.IsDeleted) {
-				return;
-			}
-			this.TryTrigger(TriggerKey.stepTaken, new ScriptArgs(running));
-			if (this.IsDeleted) {
-				return;
-			}
-			try {
-				this.On_StepTaken(running);
-			} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
-		}
-
-		/// <summary>Called by WalkRunOrFly right after a step was actually taken (#779), after @stepTaken. Not called for GM
-		/// players.</summary>
-		public virtual void On_StepTaken(bool running) {
+		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member")]
+		public virtual void On_Step(Direction direction, bool running, Point4D oldPoint) {
 		}
 
 		/// <summary>#813 - after a step or a teleport that moved this character into another region
@@ -1547,6 +1547,59 @@ namespace SteamEngine {
 		object IEnumerator.Current {
 			get {
 				return this.current;
+			}
+		}
+	}
+
+	/// <summary>@denyStep and the regions' @denyExit/@denyEnter: Argv is (DenyResult, mover, direction, running).
+	/// Destination is set by the terrain check before the deny chain, so every handler sees it.</summary>
+	public class DenyStepArgs : DenyTriggerArgs {
+		private readonly AbstractCharacter mover;
+		private readonly Direction direction;
+		private readonly bool running, canMoveEverywhere;
+		private Point4D destination;
+
+		public DenyStepArgs(AbstractCharacter mover, Direction direction, bool running)
+			: base(DenyResultMessages.Allow, mover, direction, running) {
+			this.mover = mover;
+			this.direction = direction;
+			this.running = running;
+			this.canMoveEverywhere = mover.CanMoveEverywhere;
+		}
+
+		public AbstractCharacter Mover {
+			get {
+				return this.mover;
+			}
+		}
+
+		public Direction Direction {
+			get {
+				return this.direction;
+			}
+		}
+
+		public bool Running {
+			get {
+				return this.running;
+			}
+		}
+
+		/// <summary>The mover's AbstractCharacter.CanMoveEverywhere when the step was tried.</summary>
+		public bool CanMoveEverywhere {
+			get {
+				return this.canMoveEverywhere;
+			}
+		}
+
+		/// <summary>Where the step lands, found by the terrain check in AbstractCharacter.Trigger_DenyStep before the deny
+		/// chain.</summary>
+		public Point4D Destination {
+			get {
+				return this.destination;
+			}
+			set {
+				this.destination = value;
 			}
 		}
 	}

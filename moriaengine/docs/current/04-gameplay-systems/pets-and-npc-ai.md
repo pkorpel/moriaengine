@@ -220,7 +220,7 @@ paperdoll as before.
 ## Giving items to NPCs (#807, #808)
 
 Dropping an item on an NPC (`NPC.On_PutItemOn`) follows Sphere 0.99z8's `NPC_OnItemGive` as far
-as Erebor's content reaches it (`scripts/Basic/CharClasses/NpcItemGive.cs`):
+as Erebor's content reaches it (`NPC.GiveItem`, `scripts/Basic/CharClasses/NPC.cs`):
 
 1. `e_item_refuser` NPCs turn it down with their line (#807).
 2. A GM's item goes into the NPC's pack.
