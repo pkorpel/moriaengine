@@ -66,14 +66,22 @@ internal sealed record ServerRoot(ExampleCatalog Catalog);
 ```csharp
 var store = new SharpConfigStore("steamengine.ini");
 var assembly = typeof(LoggerService).Assembly;
+using var consoleLogs = new ConsoleLogRelay(AuxiliaryLinkConfiguration.DefaultConsoleLogEntries);
+consoleLogs.Start();
 using var host = new ServiceOrchestrator(ServiceOrchestrator.DiscoverCore(assembly),
-	settingsCandidates: ServiceOrchestrator.DiscoverSettings(assembly));
+	settingsCandidates: ServiceOrchestrator.DiscoverSettings(assembly),
+	externals: [new CoreAssemblies([assembly]), consoleLogs,
+		new AuxiliaryLinkEndpoint(Tools.commonPipeName, Path.GetFullPath(".")), new AuxiliaryConsoleHost()]);
 switch (host.Start<ServerRoot>(store, allCandidates: true)) {
 	case StartupResult<ServerRoot>.Running(var root): /* use root.Catalog */ break;
 	case StartupResult<ServerRoot>.DefaultsWritten: /* review the generated INI */ break;
 	case StartupResult<ServerRoot>.Failed(var errors): /* already logged; each has a source */ break;
 }
 ```
+
+The console log relay starts before the host and belongs to its caller, so diagnostics emitted before
+service activation can be replayed to AuxiliaryServer. The orchestrated auxiliary service owns connection
+work, not the relay's lifetime; tests supply a unique pipe endpoint instead of contacting the running shard's peer.
 
 ## Loading scripts
 
@@ -106,5 +114,3 @@ The UO data catalogs register in `Service<T>` after loading and unregister in `D
 `Service<T>.Instance` (or `.I`) while nothing is registered throws `SEBugException`: it is a composition
 bug. `Service<T>` is transitional; code built inside the orchestrator takes its dependencies through its
 constructor instead.
-
-More examples, and a demonstrator test that starts them from a real INI, are in `Tests/Orchestration/Examples/`.

@@ -642,9 +642,9 @@ namespace SteamEngine.Common {
 				opened = File.AppendText(pathname);
 				opened.WriteLine("Log file open");
 				opened.Flush();
-				console.WriteLine("");
-				console.WriteLine("");
-				console.WriteLine("Log file open - " + pathname);
+				WriteConsoleLine("");
+				WriteConsoleLine("");
+				WriteConsoleLine("Log file open - " + pathname);
 				filedate = DateTime.Today;
 				instance = fileLogger;
 				file = opened;
@@ -655,6 +655,11 @@ namespace SteamEngine.Common {
 			} finally {
 				opened?.Dispose();
 			}
+		}
+
+		private static void WriteConsoleLine(string text) {
+			console.WriteLine(text);
+			OnConsoleWriteLine?.Invoke(text);
 		}
 
 		/// <summary>Stops writing lines to the log file; from then on they are written to the console only.</summary>

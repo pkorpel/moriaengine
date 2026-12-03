@@ -22,6 +22,14 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.Equal(new[] { typeof(FirstBackend<int>), typeof(DependsOn<FirstBackend<int>>) }, plan);
 		}
 
+		/// <summary>Open generic service definitions cannot be activated and are skipped during assembly discovery.</summary>
+		[Fact]
+		public void DiscoverySkipsOpenGenericServices() {
+			var candidates = ServiceOrchestrator.DiscoverCore(typeof(GraphTestServices).Assembly);
+
+			Assert.DoesNotContain(typeof(DependsOn<>), candidates);
+		}
+
 		/// <summary>Shared settings are loaded once, while logger settings remain part of phase zero.</summary>
 		[Fact]
 		public void ListsEachClosureSettingsTypeOnceAndLeavesLoggerToPhaseZero() {

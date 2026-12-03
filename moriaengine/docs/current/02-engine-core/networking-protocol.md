@@ -15,6 +15,27 @@ Protocol tests in this repo (`Tests/Protocol/`) drive both legs explicitly - `Te
 for the AuxiliaryServer leg, `TestGameClient` for the GameCore leg - because a real client
 never skips either step.
 
+## Auxiliary link ownership and startup output
+
+GameCore keeps a named-pipe link to AuxiliaryServer. It serves two features:
+
+- **The server list.** GameCore identifies itself and announces when its world is ready, so
+  AuxiliaryServer lists the shard and redirects players to it.
+- **The remote console.** Consoles connected to AuxiliaryServer can log in to the shard and run
+  commands. Sending GameCore's log output to those consoles is called **forwarding**.
+
+The link is a core service (`AuxiliaryLinkService`). It lives as long as the GameCore process:
+it survives world and script reloads, and if AuxiliaryServer goes away or restarts, the link reconnects
+and the shard reappears in the list. World startup never waits for AuxiliaryServer.
+
+GameCore keeps its most recent console writes in memory, even when nobody is listening. It
+replays them to each console after that console logs into the shard. Consoles watching boot
+live may see some of those lines again at login. In `steamengine.ini`, `[auxiliaryLink]`
+`ConsoleLogEntries` defaults to `10000`; `0` disables history without disabling live forwarding.
+
+The protocol and reconnecting client are in the `SteamEngine.AuxiliaryLink` project; the generic
+named-pipe transport is in `Communication`.
+
 ## Disconnect, lingering, and the logout delay (#261)
 
 A TCP close (abrupt network loss or a client-initiated `0x01` disconnect packet) only

@@ -2,8 +2,6 @@
 
 A draft. It describes the orchestrator in [`GameCore/Orchestration/`](../../GameCore/Orchestration/README.md),
 which `Main` uses to start the core services. The broad ideas are in that README; this page covers the details.
-Example settings classes and services, and a runtime-style demonstrator test, are in
-[`Tests/Orchestration/Examples/`](../../Tests/Orchestration/Examples/).
 
 ## Parts
 
@@ -39,8 +37,8 @@ var result = host.Start<ServerRoot>(store, allCandidates: true);
   one external logger is an `ArgumentException`.
 - **The root** (`TRoot`) is a plain class or record whose constructor names what the caller needs. It must
   not itself be a service, and the host doesn't own it.
-- **`allCandidates`** has no default. `Main` and the runtime-style demonstrator pass `true` and start every
-  candidate, in the listed order where dependencies allow, and load every settings candidate. A test passes
+- **`allCandidates`** has no default. `Main` passes `true` and starts every
+  candidate, in the listed order where dependencies allow, and loads every settings candidate. A test passes
   `false` and starts only what the root needs, directly or indirectly; other candidates and the settings
   candidates are never inspected, so a broken one doesn't affect the test.
 
@@ -212,8 +210,6 @@ external loggers. `PlanFor` on the host also throws, because it is a direct ques
   ownership, rollback on failure and disposal.
 - **`ScriptLoadingTests`** cover script loading: reuse of core services and settings, one load at a time,
   idempotent unloading, cleanup of a failed load, disposal order, and the core/script planning boundaries.
-- **`ServiceCompositionTests`** is the demonstrator, shaped like a future `Main`: real staged discovery, a
-  real INI in a temporary directory, `allCandidates: true`, and scripts loaded on top of core.
 
 ## Migrated systems
 

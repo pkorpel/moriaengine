@@ -23,7 +23,7 @@ namespace SteamEngine.Tests.Protocol {
 		public const int LoginPort = 2593;
 		public const int GamePort = 2595;
 
-		private readonly Process auxProcess;
+		private Process auxProcess;
 		private readonly Process gameProcess;
 		private FileStream portLock;
 		private readonly StringBuilder gameOutput = new StringBuilder();
@@ -52,6 +52,9 @@ namespace SteamEngine.Tests.Protocol {
 			return new GameServerPairFixture(true);
 		}
 
+		/// <summary>Boots the real world before starting its optional auxiliary peer.</summary>
+		internal static GameServerPairFixture BootWithoutAuxiliary() => new(false, startAuxiliary: false);
+
 		private static string ServerRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
 
 		private static string ServerBinary(string project) => Path.Combine(ServerRoot, project, "bin",
@@ -61,7 +64,7 @@ namespace SteamEngine.Tests.Protocol {
 		internal static Process StartIsolatedGameCore(string workingDirectory) =>
 			StartHeldOpenStdin("dotnet", ServerBinary("GameCore"), workingDirectory);
 
-		private GameServerPairFixture(bool preserveSaves) {
+		private GameServerPairFixture(bool preserveSaves, bool startAuxiliary = true) {
 			// Tests/bin/Debug/<tfm> -> up 4 levels -> the moriaengine/moriaengine repo root,
 			// regardless of whatever Environment.CurrentDirectory the fast-tier fixture (if it
 			// ran in this same process) already changed.
@@ -128,14 +131,10 @@ namespace SteamEngine.Tests.Protocol {
 			// already-stuck processes), cascading one transient hiccup into a pathological
 			// whole-run spiral instead of one isolated failure.
 			try {
-				this.auxProcess = StartHeldOpenStdin("dotnet", auxDll, this.RepoRoot);
-				// Drain aux's stdout/stderr unconditionally - redirecting a stream and never
-				// reading it risks the OS pipe buffer filling and blocking the child process.
-				this.auxProcess.OutputDataReceived += (s, e) => { };
-				this.auxProcess.ErrorDataReceived += (s, e) => { };
-				this.auxProcess.BeginOutputReadLine();
-				this.auxProcess.BeginErrorReadLine();
-				System.Threading.Thread.Sleep(2000); // let it bind its ports/pipe before GameCore tries to connect
+				if (startAuxiliary) {
+					StartAuxiliary();
+					System.Threading.Thread.Sleep(2000); // let it bind its ports/pipe before GameCore tries to connect
+				}
 
 				this.gameProcess = StartHeldOpenStdin("dotnet", gameDll, this.RepoRoot);
 				this.gameProcess.OutputDataReceived += (s, e) => {
@@ -180,6 +179,23 @@ namespace SteamEngine.Tests.Protocol {
 
 		public int GameProcessExitCode {
 			get { return this.gameProcess.HasExited ? this.gameProcess.ExitCode : 0; }
+		}
+
+		/// <summary>Starts the fixture-owned auxiliary peer and drains both output streams.</summary>
+		internal void StartAuxiliary() {
+			if (auxProcess != null) throw new InvalidOperationException("AuxiliaryServer is already started.");
+			auxProcess = StartHeldOpenStdin("dotnet", ServerBinary("AuxiliaryServer"), RepoRoot);
+			auxProcess.OutputDataReceived += (s, e) => { };
+			auxProcess.ErrorDataReceived += (s, e) => { };
+			auxProcess.BeginOutputReadLine();
+			auxProcess.BeginErrorReadLine();
+		}
+
+		/// <summary>Stops only this fixture's peer, leaving GameCore and its loaded world running.</summary>
+		internal void StopAuxiliary() {
+			TryKill(auxProcess);
+			auxProcess?.Dispose();
+			auxProcess = null;
 		}
 
 		/// <summary>#1173 - waits for GameCore to go down on its own (.exit, the console); false if it's still up.</summary>

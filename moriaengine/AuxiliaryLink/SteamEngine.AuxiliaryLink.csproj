@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <TargetFramework>$(SteamEngineTargetFramework)</TargetFramework>
+    <RootNamespace>SteamEngine.AuxiliaryLink</RootNamespace>
+    <AssemblyName>SteamEngine.AuxiliaryLink</AssemblyName>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Communication\SteamEngine.Communication.csproj" />
+  </ItemGroup>
+</Project>

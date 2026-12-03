@@ -66,20 +66,22 @@ namespace SteamEngine.Communication {
 		}
 
 		protected override void On_Reset() {
-			this.generation++;
-			this.closing = 0;
-			this.receivingBuffer = Pool<Buffer>.Acquire();
-			this.decryptBuffer = Pool<Buffer>.Acquire();
-			this.decompressBuffer = Pool<Buffer>.Acquire();
-			this.decompressedDataOffset = 0;
-			this.decompressedDataLength = 0;
+			lock (this) {
+				this.generation++;
+				this.closing = 0;
+				this.receivingBuffer = Pool<Buffer>.Acquire();
+				this.decryptBuffer = Pool<Buffer>.Acquire();
+				this.decompressBuffer = Pool<Buffer>.Acquire();
+				this.decompressedDataOffset = 0;
+				this.decompressedDataLength = 0;
 
-			this.receivedDataLength = 0;
+				this.receivedDataLength = 0;
 
-			this.encryptionInitialised = false;
-			this.useEncryption = true;
+				this.encryptionInitialised = false;
+				this.useEncryption = true;
 
-			base.On_Reset();
+				base.On_Reset();
+			}
 		}
 
 		public TState State {
@@ -105,19 +107,27 @@ namespace SteamEngine.Communication {
 			base.On_DisposeManagedResources();
 		}
 
-		/// <summary>#100 - once per use: the receiving thread ("Connection lost") and a send's callback can close it together, and
-		/// one of them read core after the other had cleared it.</summary>
+		/// <summary>Closes the current pooled use once; racing callbacks cannot dispose a replacement session.</summary>
 		public void Close(string reason) {
-			if (Interlocked.Exchange(ref this.closing, 1) != 0) {
-				return;
-			}
-			AsyncCore<TConnection, TState, TEndPoint> core = this.core;
-			if (!this.IsDisposed && (core != null)) {
-				lock (core.LockObject) {
-					this.state.On_Close(reason);
+			this.Close(reason, this.Generation);
+		}
+
+		/// <summary>Closes only the specified pooled use, atomically with reset and asynchronous callbacks.</summary>
+		internal void Close(string reason, int expectedGeneration) {
+			if (this.Generation != expectedGeneration) return;
+			while (true) {
+				var owner = this.core;
+				lock (owner?.LockObject ?? this) {
+					lock (this) {
+						if (this.Generation != expectedGeneration || this.IsDisposed) return;
+						if (owner != this.core) continue;
+						if (Interlocked.Exchange(ref this.closing, 1) != 0) return;
+						if (owner != null) this.state.On_Close(reason);
+						base.Dispose();
+						return;
+					}
 				}
 			}
-			base.Dispose();
 		}
 
 		//public virtual void On_Close(string reason) {
@@ -130,17 +140,20 @@ namespace SteamEngine.Communication {
 
 
 		internal void Init(AsyncCore<TConnection, TState, TEndPoint> core) {
-			this.core = core;
-			this.On_Init();
+			lock (this) {
+				this.core = core;
+				this.On_Init();
+			}
 		}
 
 		protected virtual void On_Init() {
-			this.state = new TState();
+			this.state = this.core.CreateState();
 			this.state.On_Init((TConnection) this);
 		}
 
 		#region Receiving data
 		protected void ProcessReceievedData(int length) {
+			int receivingGeneration = this.Generation;
 			//ss.receievedDataLength += newBytesLength;
 			byte[] bytes = this.receivingBuffer.bytes;
 			length += this.receivedDataLength;
@@ -206,6 +219,10 @@ namespace SteamEngine.Communication {
 							} else {
 								Logger.WriteDebug("Handling packet " + packetLabel);
 								this.core.HandlePacket((TConnection) this, this.state, packet);
+								// A handler may close this connection and release it to another factory.
+								lock (this) {
+									if (this.Generation != receivingGeneration || this.IsDisposed || this.core == null) return;
+								}
 							}
 							goto default;
 						case ReadPacketResult.DiscardAll:
@@ -361,7 +378,7 @@ namespace SteamEngine.Communication {
 		}
 
 		//caled in worker thread
-		internal void ProcessSending(PacketGroup group) {
+		internal Exception ProcessSending(PacketGroup group) {
 			try {
 				byte[] unencrypted;
 				int unencryptedLen = group.GetFinalBytes(this.state.Compression, out unencrypted);
@@ -375,7 +392,6 @@ namespace SteamEngine.Communication {
 						if (this.encryptionInitialised) {
 							encryptedLen = encryption.Encrypt(unencrypted, 0, encryptedBuffer.bytes, 0, unencryptedLen);
 						} else {
-							this.Close("Tried sending data with encryption not initialised.");
 							throw new SEException("Sending failed - encryption not initialised. Closing.");
 						}
 					} else {
@@ -390,11 +406,9 @@ namespace SteamEngine.Communication {
 
 				BufferToSend toSend = new BufferToSend(encryptedBuffer, 0, encryptedLen);
 				this.BeginSend(toSend);
-
-				
+				return null;
 			} catch (Exception e) {
-				Logger.WriteError("Exception while sending", e);
-				this.Close(e.Message);
+				return e;
 			}
 		}
 

@@ -15,8 +15,10 @@
 	Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
+using System;
 using System.IO.Pipes;
 using System.Threading;
+using System.Threading.Tasks;
 using SteamEngine.Common;
 
 namespace SteamEngine.Communication.NamedPipes {
@@ -28,21 +30,49 @@ namespace SteamEngine.Communication.NamedPipes {
 		IClientFactory<NamedPipeConnection<TState>, TState, string>
 		where TState : IConnectionState<NamedPipeConnection<TState>, TState, string>, new() {
 
-		public NamedPipeClientFactory(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject, CancellationToken exitToken)
+		private readonly Func<TState> createState;
+
+		public NamedPipeClientFactory(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject, CancellationToken exitToken,
+				Func<TState> createState = null)
 			: base(protocol, lockObject, exitToken) {
+			this.createState = createState;
 		}
 
-		public NamedPipeConnection<TState> Connect(string pipeName) {
+		protected internal override TState CreateState() => this.createState == null ? base.CreateState() : this.createState();
 
+		/// <summary>Connects and initializes on the caller thread, including callers holding the factory lock.</summary>
+		public NamedPipeConnection<TState> Connect(string pipeName) {
+			NamedPipeClientStream pipe = new(".", pipeName, PipeDirection.InOut, PipeOptions.Asynchronous);
+			try {
+				pipe.Connect();
+				var connection = this.Initialize(pipeName, pipe);
+				pipe = null;
+				return connection;
+			} finally {
+				pipe?.Dispose();
+			}
+		}
+
+		/// <summary>Connects without blocking a caller thread; cancellation releases an unconnected stream.</summary>
+		public async Task<NamedPipeConnection<TState>> ConnectAsync(string pipeName, CancellationToken cancellationToken) {
 			NamedPipeClientStream pipe = new NamedPipeClientStream(".", pipeName,
 				PipeDirection.InOut, PipeOptions.Asynchronous);
-			pipe.Connect();
+			try {
+				await pipe.ConnectAsync(cancellationToken).ConfigureAwait(false);
+				cancellationToken.ThrowIfCancellationRequested();
+				var connection = this.Initialize(pipeName, pipe);
+				pipe = null; // The connection owns the stream from here.
+				return connection;
+			} finally {
+				pipe?.Dispose();
+			}
+		}
 
-			NamedPipeConnection<TState> newConn = Pool<NamedPipeConnection<TState>>.Acquire();
-			newConn.SetFields(pipeName, pipe);
-			this.InitNewConnection(newConn);
-
-			return newConn;
+		private NamedPipeConnection<TState> Initialize(string pipeName, NamedPipeClientStream pipe) {
+			var connection = Pool<NamedPipeConnection<TState>>.Acquire();
+			connection.SetFields(pipeName, pipe);
+			this.InitNewConnection(connection);
+			return connection;
 		}
 	}
 }

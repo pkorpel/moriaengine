@@ -30,6 +30,7 @@ namespace SteamEngine.Communication {
 
 		private AutoResetEvent outgoingPacketEnqueued = new AutoResetEvent(false);
 		private ManualResetEvent outgoingPacketsSentEvent = new ManualResetEvent(true);
+		private readonly object outgoingStateGate = new object();
 
 
 		private BlockingCollection<OutgoingMessage> outgoingPackets;
@@ -62,6 +63,9 @@ namespace SteamEngine.Communication {
 			get { return this.lockObject; }
 		}
 
+		/// <summary>Creates the state of one connection; factories may supply an owner-aware implementation.</summary>
+		protected internal virtual TState CreateState() => new TState();
+
 		internal class OutgoingMessage {
 			internal readonly TConnection conn;
 			internal readonly PacketGroup group;
@@ -88,11 +92,11 @@ namespace SteamEngine.Communication {
 		//from main loop
 		internal void EnqueueOutgoing(TConnection conn, PacketGroup group) {
 			group.Enqueued();
-
-			this.outgoingPackets.Add(new OutgoingMessage(conn, group));
-			this.outgoingPacketEnqueued.Set();
-
-			this.outgoingPacketsSentEvent.Reset();
+			lock (this.outgoingStateGate) {
+				this.outgoingPacketsSentEvent.Reset();
+				this.outgoingPackets.Add(new OutgoingMessage(conn, group));
+				this.outgoingPacketEnqueued.Set();
+			}
 		}
 
 		//from async background thread
@@ -125,14 +129,29 @@ namespace SteamEngine.Communication {
 			try {
 
 				foreach (var msg in this.outgoingPackets.GetConsumingEnumerable(this.exitToken)) {
-					if ((msg.generation == msg.conn.Generation) && !msg.conn.IsDisposed) {
-						msg.conn.ProcessSending(msg.group);
-					} else {
-						msg.group.Dequeued(); //#100 - for a client that's gone, and the object may be the next client's now
+					// A send's generation check and buffer use share the teardown/reset boundary.
+					Exception failure = null;
+					lock (msg.conn) {
+						if ((msg.generation == msg.conn.Generation) && !msg.conn.IsDisposed) {
+							failure = msg.conn.ProcessSending(msg.group);
+						} else {
+							msg.group.Dequeued(); //#100 - for a client that's gone, and the object may be the next client's now
+						}
+					}
+					// Closing can take the factory lock; never take it while holding the connection monitor.
+					if (failure != null) {
+						Logger.WriteError("Exception while sending", failure);
+						ThreadPool.QueueUserWorkItem(_ => {
+							try {
+								msg.conn.Close(failure.Message, msg.generation);
+							} catch (Exception ex) {
+								Logger.WriteError("Exception closing failed connection", ex);
+							}
+						});
 					}
 
-					if (this.outgoingPackets.Count == 0) {
-						this.outgoingPacketsSentEvent.Set();
+					lock (this.outgoingStateGate) {
+						if (this.outgoingPackets.Count == 0) this.outgoingPacketsSentEvent.Set();
 					}
 				}
 			} catch (OperationCanceledException) { }

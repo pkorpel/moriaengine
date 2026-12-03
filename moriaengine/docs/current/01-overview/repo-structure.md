@@ -28,8 +28,9 @@ subfolders:
   [Persistence & saving](../02-engine-core/persistence-and-saving.md).
 - `GameCore/AI/` - low-level AI scaffolding consumed by the real NPC AI implementation in
   `scripts/Basic/AI/` (see [Pets & NPC AI](../04-gameplay-systems/pets-and-npc-ai.md)).
-- `GameCore/AuxServerPipe/` - the internal channel GameCore and AuxiliaryServer use to talk
-  to each other (server registration/handoff for the login redirect).
+- `GameCore/AuxiliaryLink/` - the GameCore-specific service and settings for the auxiliary link.
+  `AuxiliaryLinkService` joins the link client to the core-service lifecycle. Its static
+  account/command adapter is in `Orchestration/Transitional/`.
 - Top-level files directly under `GameCore/` (`Thing.cs`, `AbstractItem.cs`,
   `AbstractCharacter.cs`, `ThingManipulationTriggers.cs`, `TagHolder.cs`,
   `CanSeeImplementation.cs`, `FieldValue.cs`, `DenyResult.cs`, ...) hold the core object
@@ -41,6 +42,13 @@ subfolders:
 Shared libraries with no engine-specific logic: `Common/` is general-purpose utility code
 (logging, misc helpers); `Communication/` is the low-level TCP connection/packet-framing
 layer both `GameCore` and `AuxiliaryServer` build on.
+
+## `AuxiliaryLink/`
+
+The GameCore-side auxiliary wire protocol, reconnecting client and console log relay, with no reference
+to GameCore. It depends on `Communication` and exposes console-host and outbound-link contracts.
+GameCore supplies the account/command adapter and readiness signal. See
+[Networking & the protocol layer](../02-engine-core/networking-protocol.md#auxiliary-link-ownership-and-startup-output).
 
 ## `scripts/` - game content and gameplay logic
 

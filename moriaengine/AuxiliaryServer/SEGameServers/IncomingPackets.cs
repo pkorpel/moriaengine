@@ -30,6 +30,9 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 
 				case 0x05:
 					return Pool<ConsoleWriteLinePacket>.Acquire();
+
+				case 0x06:
+					return Pool<ConsoleLogStringPacket>.Acquire();
 			}
 
 			return null;
@@ -59,8 +62,9 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 					console.OpenCmdWindow(state.Setup.Name, state.ServerUid);
 					console.TryLoginToGameServer(state);
 				}
-				state.RequestSendingLogStr(true);
 			}
+			// A forwarding decision completes the link handshake even when no consoles are connected.
+			state.RequestSendingLogStr(ConsoleServer.ConsoleServer.AllConsolesCount > 0);
 		}
 	}
 
@@ -138,6 +142,24 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 			ConsoleClient console = ConsoleServer.ConsoleServer.GetClientByUid((ConsoleId) this.consoleId);
 			if (console != null) {
 				console.WriteLine(state.ServerUid, this.line);
+			}
+		}
+	}
+
+	internal sealed class ConsoleLogStringPacket : SEGameServerIncomingPacket {
+		private ConsoleId consoleId;
+		private string text;
+
+		protected override ReadPacketResult Read() {
+			consoleId = (ConsoleId) this.DecodeInt();
+			text = this.DecodeUTF8String();
+			return ReadPacketResult.Success;
+		}
+
+		protected override void Handle(NamedPipeConnection<SEGameServerClient> conn, SEGameServerClient state) {
+			var console = ConsoleServer.ConsoleServer.GetClientByUid(consoleId);
+			if (console != null && GameServersManager.IsLoggedIn(console, state)) {
+				console.Write(state.ServerUid, text);
 			}
 		}
 	}
