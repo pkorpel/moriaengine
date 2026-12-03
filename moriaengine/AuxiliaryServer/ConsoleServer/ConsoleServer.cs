@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using SteamEngine.AuxiliaryServer.SEGameServers;
 using SteamEngine.Common;
 using SteamEngine.Communication.TCP;
@@ -19,10 +20,15 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 
 		internal static void Init() {
 			instance.Bind(Settings.ConsoleServerEndpoint);
+			Console.WriteLine("Listening on port " + instance.BoundTo.Port);
 		}
 
 		internal static void Exit() {
+			IPEndPoint bound = instance.BoundTo;
 			instance.Dispose();
+			if (bound != null) {
+				Console.WriteLine("Stopped listening on port " + bound.Port);
+			}
 		}
 
 		internal static void AddConnection(ConsoleClient client) {

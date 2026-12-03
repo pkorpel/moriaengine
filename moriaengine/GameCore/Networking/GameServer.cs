@@ -16,32 +16,20 @@
 */
 
 using System.Collections.Generic;
-using SteamEngine.Orchestration;
 using System.Diagnostics.CodeAnalysis;
-using System.Net;
 using SteamEngine.Common;
 using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.Networking {
-	public class GameServer : TcpServer<GameState> {
-
-		private static GameServer instance = new GameServer();
+	/// <summary>The connected game clients and broadcasts to them. GameListenerService owns the listener.</summary>
+	public static class GameServer {
 
 		private static HashSet<GameState> clients = new HashSet<GameState>();
 		private static ReadOnlyCollectionWrapper<GameState> clientsReadOnly = CreateClientsWrapper();
 
 		static ReadOnlyCollectionWrapper<GameState> CreateClientsWrapper() {
 			return new ReadOnlyCollectionWrapper<GameState>(clients);
-		}
-
-		private GameServer()
-			: base(GameServerProtocol.instance, MainClass.globalLock, MainClass.ExitToken) {
-
-		}
-
-		internal static void Init() {
-			instance.Bind(new IPEndPoint(IPAddress.Any, Conf<GameListenerConfiguration>.I.game));
 		}
 
 		internal static void On_ClientInit(GameState gc) {
@@ -56,10 +44,6 @@ namespace SteamEngine.Networking {
 			if (clients.Count == 0) {
 				SyncQueue.Disable();
 			}
-		}
-
-		internal static void Exit() {
-			instance.Dispose();
 		}
 
 		public static ReadOnlyCollectionWrapper<GameState> AllClients {
