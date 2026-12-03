@@ -76,6 +76,8 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.Throws<SEBugException>(() => Conf<LoggerConfiguration>.I);
 			Print(sink);
 		}
+
+		/// <summary>A missing configuration is saved for review; only a subsequent start initializes services.</summary>
 		[Fact]
 		public void MissingConfigurationStopsOnlyTheFirstStartup() {
 			var trace = new StartupTrace();

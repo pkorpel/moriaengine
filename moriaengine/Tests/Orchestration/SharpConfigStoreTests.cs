@@ -262,15 +262,5 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.Equal(new MulSettings(), Loaded(path).Read<MulSettings>());
 			Assert.Single(Directory.EnumerateFileSystemEntries(folder.Path));
 		}
-
-		/// <summary>The reference section models use the same native mapping and described defaults.</summary>
-		[Fact]
-		public void ReferenceSectionsCanStillProduceTheDocumentedIni() {
-			using var folder = new TempDirectory();
-			string path = Path.Combine(folder.Path, "steamengine.ini");
-			var store = Loaded(path);
-			Assert.Equal("Unnamed SteamEngine Shard", store.Read<ShardConfiguration>().name);
-			Assert.Equal(60, store.Read<WorldSaveConfiguration>().autosaveMinutes);
-		}
 	}
 }

@@ -24,7 +24,6 @@ namespace SteamEngine.Tests.UoData {
 			WriteFacet(folder.Path, 0, 0xa8, -5);
 			WriteFacet(folder.Path, 2, 0xa9, 12);
 			var sector = catalog.GetStaticSector(0, 0, 0);
-			Assert.True(settings.UseMap);
 			Assert.Equal(0xa8, sector.GetTileId(15, 15));
 			Assert.Equal(-5, sector.GetTileZ(15, 15));
 			Assert.Same(sector, Service<IMapDataCatalog>.I.GetStaticSector(0, 0, 1));
@@ -60,14 +59,12 @@ namespace SteamEngine.Tests.UoData {
 				new UoDataConfiguration { MulPath = ClientDataFiles.FindMulPath() }, new RecordingLogger());
 			tiles.Init();
 			var logger = new RecordingLogger();
-			var settings = new UoDataConfiguration { MulPath = folder.Path, UseMap = true };
-			using var catalog = new MapDataCatalog(settings, logger);
+			using var catalog = new MapDataCatalog(new UoDataConfiguration { MulPath = folder.Path, UseMap = true }, logger);
 			catalog.Init();
 			Assert.Empty(logger.Entries);
 
 			var sector = catalog.GetStaticSector(0, 0, 0);
 			Assert.Same(sector, catalog.GetStaticSector(0, 0, 0));
-			Assert.True(settings.UseMap);
 			Assert.Empty(sector.statics);
 			Assert.Equal(0, sector.GetTileId(0, 0));
 			Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Critical
@@ -102,13 +99,11 @@ namespace SteamEngine.Tests.UoData {
 			File.WriteAllBytes(Path.Combine(folder.Path, "statics0.mul"), []);
 			File.WriteAllBytes(Path.Combine(folder.Path, "staidx0.mul"), [0]);
 			var logger = new RecordingLogger();
-			var settings = new UoDataConfiguration { MulPath = folder.Path, UseMap = true };
-			using var catalog = new MapDataCatalog(settings, logger);
+			using var catalog = new MapDataCatalog(new UoDataConfiguration { MulPath = folder.Path, UseMap = true }, logger);
 			catalog.Init();
 
 			var sector = catalog.GetStaticSector(0, 0, 0);
 			Assert.Same(sector, catalog.GetStaticSector(0, 0, 0));
-			Assert.True(settings.UseMap);
 			Assert.Empty(sector.statics);
 			Assert.Equal(0, sector.GetTileZ(0, 0));
 			Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Critical

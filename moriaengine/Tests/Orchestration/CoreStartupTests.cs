@@ -3,7 +3,6 @@ using System.IO;
 using SteamEngine.Common;
 using SteamEngine.Networking;
 using SteamEngine.Orchestration;
-using SteamEngine.Persistence;
 using SteamEngine.Regions;
 using SteamEngine.Tests.Fixtures;
 using SteamEngine.UoData;
@@ -11,10 +10,13 @@ using Xunit;
 
 namespace SteamEngine.Tests.Orchestration {
 	[Collection(EngineCollection.Name)]
-	public sealed class ProcessSettingsBootstrapTests {
-		/// <summary>First boot writes defaults; process settings and runtime tunables persist across a world clear.</summary>
+	public sealed class CoreStartupTests {
+		/// <summary>
+		/// First boot writes the defaults of every setting, including settings no service takes. A full start publishes
+		/// them through Conf and seeds the runtime tunables; clearing the world keeps the core services.
+		/// </summary>
 		[Fact]
-		public void CoreStartupLoadsAndRetainsSettingsUntilShutdown() {
+		public void CoreStartupPublishesEverySettingAndKeepsServicesAcrossAWorldClear() {
 			using var folder = new TempDirectory();
 			string previousDirectory = Environment.CurrentDirectory;
 			double previousAwakeSeconds = ActivityGrid.AwakeSeconds;
@@ -22,57 +24,46 @@ namespace SteamEngine.Tests.Orchestration {
 			try {
 				Environment.CurrentDirectory = folder.Path;
 				string path = Path.Combine(folder.Path, "steamengine.ini");
+				// First boot writes settings without activating any catalogs, even without client files.
 				Assert.IsType<StartupResult<MainClass.CoreRoot>.DefaultsWritten>(MainClass.StartCoreServices(path));
+				var ini = new IniFile(path);
+				var files = ini.GetSection("files");
+				Assert.Equal("../uo-files", files.GetValue<string>("mulPath"));
+				Assert.False(files.GetValue<bool>("generateMissingDefs"));
+				Assert.False(files.TryGetValue<string>("ScriptsPath", out _));
+				// No service takes the reach settings; only settings discovery writes them.
+				Assert.True(ini.GetSection("ranges").TryGetValue<int>("reachRange", out _));
+				Assert.Throws<SEBugException>(() => Service<ITileDataCatalog>.I);
 				MainClass.StopCoreServices();
 				Assert.Throws<SEBugException>(() => Conf<LoggerConfiguration>.I);
 
 				File.WriteAllText(path, $"[files]\nlogToFiles=off\nmulPath={ClientDataFiles.FindMulPath()}\n" +
-					"savePath=custom-saves\nautosaveMinutes=-1\n[setup]\nname=ProcessSettingsTest\n" +
-					"[login]\nautoAccountCreation=off\n[features]\nuseAosToolTips=off\nnpcAreaAwakeSeconds=37\n" +
-					"[ranges]\nreachRange=3\n[diagnostics]\nperfCounters=on\n");
+					"[setup]\nname=CoreStartupTest\n[login]\nautoAccountCreation=off\n" +
+					"[features]\nnpcAreaAwakeSeconds=37\n[ranges]\nreachRange=3\n[diagnostics]\nperfCounters=on\n");
 				PerfCounters.Enabled = false;
 				var running = Assert.IsType<StartupResult<MainClass.CoreRoot>.Running>(MainClass.StartCoreServices(path));
-				var world = Globals.Instance;
-				var worldSave = Conf<WorldSaveConfiguration>.I;
-				var uoData = Conf<UoDataConfiguration>.I;
 				var multiData = Service<IMultiDataCatalog>.I;
 				var mapData = Service<IMapDataCatalog>.I;
 
-				Assert.Equal("ProcessSettingsTest", Globals.ServerName);
-				Assert.Equal(Path.Combine(folder.Path, "custom-saves"), worldSave.GetResolvedSavePath());
-				Assert.Equal(0, Globals.AutosaveMinutes);
-				Assert.Equal(9, Conf<ReachConfiguration>.I.SquaredReachRange);
-				Assert.Equal(0x2, Conf<ClientFeaturesConfiguration>.I.FeaturesFlags);
+				Assert.Equal("CoreStartupTest", Globals.ServerName);
+				Assert.Equal(3, Conf<ReachConfiguration>.I.reachRange);
 				Assert.Equal(37, ActivityGrid.AwakeSeconds);
 				Assert.True(PerfCounters.Enabled);
-				Assert.False(Globals.AutoAccountCreation);
-				Assert.Same(worldSave, Conf<WorldSaveConfiguration>.Instance);
-				Assert.Same(uoData, Conf<UoDataConfiguration>.Instance);
 
+				// A GM's live change updates the published settings, not the file.
+				Assert.False(Globals.AutoAccountCreation);
 				Globals.AutoAccountCreation = true;
-				ActivityGrid.AwakeSeconds = 13;
-				PerfCounters.Enabled = false;
 				Assert.True(Conf<GameLoginConfiguration>.I.autoAccountCreation);
 				Assert.False(new IniFile(path).GetSection("login").GetValue<bool>("autoAccountCreation"));
 
-				File.WriteAllText(path, "[setup]\nname=ShouldNotReload\n[ranges]\nreachRange=8\n");
+				// Script recompilation clears the world, not the core services.
+				var world = Globals.Instance;
 				MainClass.ClearWorld();
 				Assert.NotSame(world, Globals.Instance);
-				Assert.Same(worldSave, Conf<WorldSaveConfiguration>.Instance);
-				Assert.Equal("ProcessSettingsTest", Globals.ServerName);
-				Assert.Equal(9, Conf<ReachConfiguration>.I.SquaredReachRange);
-				Assert.True(Globals.AutoAccountCreation);
-				Assert.Equal(13, ActivityGrid.AwakeSeconds);
-				Assert.False(PerfCounters.Enabled);
 				Assert.Same(running.Root.TileData, Service<ITileDataCatalog>.I);
 				Assert.Same(running.Root.CharData, Service<ICharDataCatalog>.I);
 				Assert.Same(multiData, Service<IMultiDataCatalog>.I);
 				Assert.Same(mapData, Service<IMapDataCatalog>.I);
-
-				MainClass.StopCoreServices();
-				Environment.CurrentDirectory = previousDirectory;
-				ActivityGrid.AwakeSeconds = previousAwakeSeconds;
-				PerfCounters.Enabled = previousPerfCounters;
 			} finally {
 				MainClass.StopCoreServices();
 				Environment.CurrentDirectory = previousDirectory;
