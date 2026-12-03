@@ -53,7 +53,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			var first = registry.Find(Name);
 
 			var sections = Parse("b.scp", $"\n\n[function {Name}]\nreturn 6\n");
-			var duplicate = Assert.Single(sections.Where(section => section.HeaderType == "function"));
+			var duplicate = Assert.Single(sections, section => section.HeaderType == "function");
 			Assert.True(duplicate.HeaderLine > 1);
 			loader.LoadFile("b.scp", sections);
 

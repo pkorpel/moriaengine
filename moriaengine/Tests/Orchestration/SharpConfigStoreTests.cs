@@ -130,6 +130,20 @@ namespace SteamEngine.Tests.Orchestration {
 			Assert.Equal(original, File.ReadAllText(path));
 		}
 
+		/// <summary>Standalone UO-data loading reads existing values without writing defaults.</summary>
+		[Fact]
+		public void StandaloneUoDataReadDoesNotPersistMissingDefaults() {
+			using var folder = new TempDirectory();
+			string path = Path.Combine(folder.Path, "steamengine.ini");
+			const string original = "[files]\nmulPath=custom/path\nwriteMulDocsFiles=off\ndocsPath=\n";
+			File.WriteAllText(path, original);
+
+			var settings = UoDataConfiguration.ReadFromIni(path);
+
+			Assert.Equal("custom/path", settings.MulPath);
+			Assert.Equal(original, File.ReadAllText(path));
+		}
+
 		/// <summary>Legacy hex numbers and on/off flags retain their native INI parsing.</summary>
 		[Fact]
 		public void ReadsLegacyNumericAndBooleanValues() {

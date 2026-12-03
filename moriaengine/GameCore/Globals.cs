@@ -49,25 +49,13 @@ namespace SteamEngine {
 		// field lookups alone.
 		public const int CurrentSaveFormatVersion = 1;
 
-		public static int Port => Configuration.Listener.game;
-		public static string ServerName => Configuration.Shard.name;
+		// Script and GM-facing settings stay easy to read here; C# consumers use Conf<T> or constructor injection.
+		public static string ServerName => Conf<ShardConfiguration>.I.name;
 
 		public override string Name {
 			get => ServerName;
 			set => throw new SEException("Can't set server name directly. It's read from steamengine.ini");
 		}
-
-		public static string AdminEmail => Configuration.Shard.adminEmail;
-		public static string CommandPrefix => Configuration.Commands.commandPrefix;
-		public static string AlternateCommandPrefix => Configuration.Commands.alternateCommandPrefix;
-
-		/// <summary>Initial language for a connection, until that client sends a language choice.</summary>
-		public static Language DefaultLanguage => Configuration.ClientText.defaultLanguage;
-		public static string LogPath => Configuration.LogPath;
-		public static bool LogToFiles => Configuration.Logging.LogToFiles;
-		public static string SavePath => Configuration.SavePath;
-		public static string MulPath => Configuration.UoData.MulPath;
-		public static string DocsPath => Configuration.DocsPath;
 
 		private static readonly string scriptsPath = Path.GetFullPath("./scripts/");
 		public static string ScriptsPath {
@@ -80,50 +68,18 @@ namespace SteamEngine {
 			set { logToConsole = value; }
 		}
 
-		public static byte MaximalPlevel => Configuration.Privileges.maximalPlevel;
-		public static int PlevelOfGM => Configuration.Privileges.plevelOfGM;
-		public static int PlevelForLscriptCommands => Configuration.Privileges.plevelForLscriptCommands;
-		public static bool AllowUnencryptedClients => Configuration.ClientEncryption.allowUnencryptedClients;
-		public static int ReachRange => Configuration.Reach.reachRange;
-		public static int SquaredReachRange => Configuration.Reach.SquaredReachRange;
-		public static int DefaultAsciiMessageColor => Configuration.ClientText.serverMessageColor;
-		public static int DefaultUnicodeMessageColor => Configuration.ClientText.defaultUnicodeMessageColor;
-		public static bool UseMap => Configuration.UoData.UseMap;
-		public static bool GenerateMissingDefs => Configuration.UoData.GenerateMissingDefs;
-		public static bool UseMultiItems => Configuration.UoData.UseMultiItems;
-		public static bool FlipDroppedItems => Configuration.ItemDrop.flipDroppedItems;
+		public static byte MaximalPlevel => Conf<PrivilegeConfiguration>.I.maximalPlevel;
+		public static int PlevelOfGM => Conf<PrivilegeConfiguration>.I.plevelOfGM;
+		public static int PlevelForLscriptCommands => Conf<PrivilegeConfiguration>.I.plevelForLscriptCommands;
 
 		/// <summary>#1173 - minutes between the automatic world saves (scripts/Basic/PeriodicSave.scp), 0 = none.</summary>
-		public static int AutosaveMinutes => Configuration.WorldSave.AutosaveIntervalMinutes;
-
-		public static bool ReadBodyDefs => Configuration.UoData.ReadBodyDefs;
-		public static bool SendTileDataSpam => Configuration.Tracing.sendTileDataSpam;
-		public static bool FastStartUp => Configuration.Boot.fastStartUp;
-		public static bool ParallelStartUp => Configuration.Boot.parallelStartUp;
-		public static bool NetSyncingTracingOn => Configuration.Tracing.netSyncingTracingOn;
-		public static bool MapTracingOn => Configuration.Tracing.mapTracingOn;
-		public static bool WriteMulDocsFiles => Configuration.UoData.WriteMulDocsFiles;
-		public static bool ResolveEverythingAtStart => Configuration.ScriptLoading.resolveEverythingAtStart;
+		public static int AutosaveMinutes => Conf<WorldSaveConfiguration>.I.AutosaveIntervalMinutes;
 
 		/// <summary>Controls account auto-creation for this process without rewriting the INI.</summary>
 		public static bool AutoAccountCreation {
-			get => Configuration.Login.autoAccountCreation;
-			set => Configuration.Login.autoAccountCreation = value;
+			get => Conf<GameLoginConfiguration>.I.autoAccountCreation;
+			set => Conf<GameLoginConfiguration>.I.autoAccountCreation = value;
 		}
-
-		public static bool BlockOSI3DClient => Configuration.Login.blockOSI3DClient;
-		public static int MaxConnections => Configuration.Login.maxConnections;
-		public static int SpeechDistance => Configuration.Speech.speechDistance;
-		public static int EmoteDistance => Configuration.Speech.emoteDistance;
-		public static int WhisperDistance => Configuration.Speech.whisperDistance;
-		public static int YellDistance => Configuration.Speech.yellDistance;
-		public static int LoginFlags => Configuration.ClientFeatures.LoginFlags;
-		public static int FeaturesFlags => Configuration.ClientFeatures.FeaturesFlags;
-		public static int DefaultItemModel => Configuration.ScriptLoading.defaultItemModel;
-		public static int DefaultCharModel => Configuration.ScriptLoading.defaultCharModel;
-		public static bool HashPasswords => Configuration.AccountPasswords.hashPasswords;
-		public static bool ScriptFloats => Configuration.LScript.scriptFloats;
-		public static bool UseAosToolTips => Configuration.ClientFeatures.useAosToolTips;
 
 		private static TagHolder lastNew;
 		/// <summary>The last new item or character or memory or whatever created.</summary>
@@ -258,27 +214,6 @@ namespace SteamEngine {
 		}
 
 		private Globals() {
-		}
-
-		// The orchestrator validates and reports the file at startup; until then, a file that can't be applied gives
-		// the defaults.
-		static Globals() {
-			try {
-				ApplyConfiguration(GlobalsConfiguration.ReadWithoutSaving("steamengine.ini"));
-			} catch (Exception e) {
-				Logger.WriteDebug("Using default settings until steamengine.ini is loaded: " + e.Message);
-				ApplyConfiguration(GlobalsConfiguration.Defaults);
-			}
-		}
-
-		/// <summary>The process settings used by the legacy getters.</summary>
-		internal static GlobalsConfiguration Configuration { get; private set; }
-
-		/// <summary>Publishes the process settings and seeds the runtime-adjustable subsystems.</summary>
-		internal static void ApplyConfiguration(GlobalsConfiguration config) {
-			Configuration = config;
-			Regions.ActivityGrid.AwakeSeconds = config.NpcActivity.npcAreaAwakeSeconds;
-			PerfCounters.Enabled = config.Performance.perfCounters;
 		}
 
 		//public static readonly string version="1.0.0"; 
@@ -500,7 +435,7 @@ namespace SteamEngine {
 		//}
 
 		public static string GetMulDocPathFor(string filename) {
-			string docPath = Path.Combine(DocsPath, "defaults");
+			string docPath = Path.Combine(Conf<UoDataConfiguration>.I.ResolvedDocsPath, "defaults");
 			Tools.EnsureDirectory(docPath, true);
 
 			return Path.Combine(docPath, filename);

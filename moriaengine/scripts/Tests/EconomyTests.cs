@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 
 namespace SteamEngine.CompiledScripts {
@@ -130,7 +131,7 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("ECONOMY_SETUP: STARTED (nearby banker for dialog check, uid=" + banker.Uid + ")");
 		}
 
-		/// <summary>#509 - a banker at distance 8: inside Globals.SpeechDistance's own default
+		/// <summary>#509 - a banker at distance 8: inside Conf<SpeechRangeConfiguration>.I.speechDistance's own default
 		/// (10, so ordinary banker speech like "balance" still reaches it) but outside
 		/// BankerRange.MaxDistance (6) - the "too far for the dialog specifically" case for both
 		/// the speech keyword and the double-click path.</summary>

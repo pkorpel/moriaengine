@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
@@ -269,7 +270,7 @@ namespace SteamEngine.CompiledScripts {
 			int npcsInRange = 0;
 			int npcsOwnedByMe = 0;
 
-			foreach (AbstractCharacter ch in this.GetMap().GetCharsInRange(this.X, this.Y, Globals.SpeechDistance)) {
+			foreach (AbstractCharacter ch in this.GetMap().GetCharsInRange(this.X, this.Y, Conf<SpeechRangeConfiguration>.I.speechDistance)) {
 				NPC pet = ch as NPC;
 				if (pet == null) {
 					continue;
@@ -288,7 +289,7 @@ namespace SteamEngine.CompiledScripts {
 					break; //first match wins, same as Sphere
 				}
 			}
-			Logger.WriteDebug("FindControllableNpcs: " + this.Name + " (GM=" + isGM + ") speech range=" + Globals.SpeechDistance +
+			Logger.WriteDebug("FindControllableNpcs: " + this.Name + " (GM=" + isGM + ") speech range=" + Conf<SpeechRangeConfiguration>.I.speechDistance +
 				" -> " + npcsInRange + " NPC(s) in range, " + npcsOwnedByMe + " owned by me, " + result.Count + " matched target '" + targetName + "'");
 			return result;
 		}

@@ -5,7 +5,7 @@ using SteamEngine.Orchestration;
 
 namespace SteamEngine.Persistence {
 	[IniSection("files")]
-	internal sealed record WorldSaveConfiguration : ICoreSettings {
+	public sealed record WorldSaveConfiguration : ICoreSettings {
 		[Description("Path to the save files")]
 		public string savePath { get; init; } = "./saves/";
 
@@ -14,7 +14,8 @@ namespace SteamEngine.Persistence {
 
 		internal int AutosaveIntervalMinutes => Math.Max(0, autosaveMinutes);
 
-		internal string ResolvedSavePath => Path.GetFullPath(savePath);
+		/// <summary>Returns the absolute path where world snapshots are stored.</summary>
+		public string GetResolvedSavePath() => Path.GetFullPath(savePath);
 
 		public void Validate() {
 			if (string.IsNullOrWhiteSpace(savePath)) throw new InvalidDataException($"{nameof(savePath)} is required.");

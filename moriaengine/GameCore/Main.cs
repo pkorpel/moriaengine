@@ -53,7 +53,7 @@ namespace SteamEngine {
 		// Temporary production allowlist while some core services are experimental.
 		// Once all core services are ready, discover them instead of listing them here.
 		private static readonly Type[] coreServiceCandidates = [
-			typeof(GlobalsConfiguration),
+			typeof(ProcessSettingsBootstrap),
 			typeof(TileDataCatalog),
 			typeof(MultiDataCatalog),
 			typeof(CharDataCatalog),

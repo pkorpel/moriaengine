@@ -84,10 +84,10 @@ so a test can check what a root would start.
 ## Phase 2: settings
 
 `SettingsLoader` reads the settings in the plan and calls `Validate()` on each. If the plan requests
-`LoggerConfiguration`, as GameCore does for `GlobalsConfiguration`, it reuses the instance from phase 0
-and validates that the log path resolves even if file logging is disabled. Validation continues after an
-error so all invalid settings in this phase are reported together. Missing keys are staged with the
-class's property defaults.
+`LoggerConfiguration`, it reuses the instance from phase 0. Its log path is validated only when file
+logging is enabled. Other settings validate paths only when their features use those paths; reading an
+unavailable resolved path throws. Validation continues after an error so all invalid settings in this
+phase are reported together. Missing keys are staged with the class's property defaults.
 
 - Any error: nothing is saved, and startup returns `Failed` with every error.
 - No errors: `Save()` is called once; the INI store writes only if changes are staged. A failed save is also `Failed`.
@@ -98,15 +98,22 @@ class's property defaults.
 The store is the only writer of `steamengine.ini`. `LegacyIniCompatibility` handles the old file
 format: it keeps literal quotes and semicolons in values without adding quotes, as the `IniFile`
 reader in AuxiliaryServer does, accepts legacy numeric and Boolean values, and normalizes
-whitespace-separated assignments and `//` comments to `=` and `#` respectively. `Globals` can read
-the file early; a script recompile doesn't reread it or apply new settings. A new INI uses `../uo-files`
-as its `mulPath` default; existing values are preserved.
+whitespace-separated assignments and `//` comments to `=` and `#` respectively. Core settings are
+loaded at process startup; recompiling scripts doesn't reread the file or apply new settings. A new
+INI uses `../uo-files` as its `mulPath` default; existing values are preserved.
 
 Settings types belong to consumers, not to sections: the log, UO data, item drop, and world save
-settings all contribute distinct keys to `[files]`. `GlobalsConfiguration` receives the same
-validated settings instances as the services and publishes them to the static compatibility getters.
-Account auto-creation can change in memory without modifying the INI. Startup seeds the NPC activity
-and performance counters; clearing the world doesn't reapply those settings.
+settings all contribute distinct keys to `[files]`. After loading and validating settings, the
+orchestrator publishes them through `Conf<T>` before constructing services and removes them after
+disposing those services. `ProcessSettingsBootstrap` makes every process setting part of the core
+activation plan and seeds the NPC activity and performance counters. Account auto-creation can change
+in memory without modifying the INI. Clearing the world doesn't reapply the activity and performance
+settings.
+
+`Globals` keeps facade properties for the server name, privilege levels, autosave interval, and
+account auto-creation because scripts and GM-facing code use them. It does not read the INI directly;
+other static or legacy callers use `Conf<T>`, while new service consumers should use constructor
+injection.
 
 ## Phase 3: activation
 
@@ -214,9 +221,8 @@ Catalogs own their loading lifecycle. The tile, multi and body-model catalogs lo
 and publish themselves only after loading and optional report writing succeed. The map catalog publishes
 itself in `Init` and opens files on first sector access. `Dispose` removes each catalog's registration and
 releases its data and file mappings.
-`Main` starts them through the orchestrator after `GlobalsConfiguration` applies the `steamengine.ini`
-sections `Globals` serves. Until then, `Globals` reads the file without writing it, or uses defaults when
-there is none.
+`Main` starts them through the orchestrator after the settings have been loaded and published through
+`Conf<T>`. The script- and GM-facing `Globals` properties delegate to their corresponding settings.
 
 Transitional callers use `Service<T>.Instance` or `.I` for instance lookups, for example
 `Service<ITileDataCatalog>.I.GetTileFlags`. An unpopulated locator or a second active

@@ -16,6 +16,8 @@
 */
 
 using System;
+using SteamEngine.Persistence;
+using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
@@ -115,7 +117,7 @@ namespace SteamEngine.Persistence {
 		/// <summary>@beforeSave, then every file formatted into memory: all of the world's pause but the purge.</summary>
 		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
 		private static PendingSave Format(SaveTimings timings, long start) {
-			string path = Globals.SavePath;
+			string path = Conf<WorldSaveConfiguration>.I.GetResolvedSavePath();
 
 			ScriptArgs sa = new ScriptArgs(path);
 			long beforeStart = Stopwatch.GetTimestamp();
@@ -123,7 +125,7 @@ namespace SteamEngine.Persistence {
 			timings.BeforeSaveMs = MsSince(beforeStart);
 			path = string.Concat(sa.Argv[0]);
 			if (path.Length < 1) {//scripts error or something...
-				path = Globals.SavePath;
+				path = Conf<WorldSaveConfiguration>.I.GetResolvedSavePath();
 			}
 			timings.Folder = path;
 
@@ -437,12 +439,12 @@ namespace SteamEngine.Persistence {
 			string path = "";
 
 			try {
-				path = Globals.SavePath;
+				path = Conf<WorldSaveConfiguration>.I.GetResolvedSavePath();
 				ScriptArgs sa = new ScriptArgs(path);
 				Globals.Instance.Trigger(TriggerKey.beforeLoad, sa);
 				path = string.Concat(sa.Argv[0]);
 				if (path.Length < 1) {//scripts error or something...
-					path = Globals.SavePath;
+					path = Conf<WorldSaveConfiguration>.I.GetResolvedSavePath();
 				}
 				Tools.EnsureDirectory(path, true);
 

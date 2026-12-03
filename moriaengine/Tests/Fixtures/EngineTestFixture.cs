@@ -4,7 +4,7 @@ using System.IO;
 namespace SteamEngine.Tests.Fixtures {
 	/// <summary>
 	/// Runs engine tests in a temporary working directory so relative paths do not use a local shard's files.
-	/// The directory starts without a steamengine.ini, so Globals uses default settings if first initialized here.
+	/// It does not start the orchestrator or load process settings.
 	/// </summary>
 	public sealed class EngineTestFixture : IDisposable {
 		private readonly string originalDirectory = Environment.CurrentDirectory;

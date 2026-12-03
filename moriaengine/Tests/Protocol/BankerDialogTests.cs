@@ -1,4 +1,5 @@
 using System;
+using SteamEngine.Orchestration;
 using System.Threading;
 using Xunit;
 
@@ -6,7 +7,7 @@ namespace SteamEngine.Tests.Protocol {
 	/// <summary>
 	/// #509 - two independent ways to open your own bank box via a banker (double-click, or
 	/// saying "bank"), both gated to BankerRange.MaxDistance (6) rather than the engine's global
-	/// Globals.SpeechDistance (10 by default). See scripts/Basic/Economy/BankerDClick.cs and
+	/// Conf<SpeechRangeConfiguration>.I.speechDistance (10 by default). See scripts/Basic/Economy/BankerDClick.cs and
 	/// BankerSpeech.cs's "bank" keyword for the implementation, and this class's own server-side
 	/// counterpart scripts/Tests/EconomyTests.cs for the setup/report commands used below.
 	/// Deliberately verifies via OpenedContainers.HasContainerOpen (a real server-side query of

@@ -32,8 +32,14 @@ namespace SteamEngine.UoData {
 			? Path.GetFullPath(DocsPath)
 			: throw new SEException("The docs path is unavailable when MUL reports are disabled.");
 
-		/// <summary>Returns the loaded UO data settings for callers using the legacy startup API.</summary>
-		public static UoDataConfiguration FromGlobals() => Globals.Configuration.UoData;
+		/// <summary>Reads and validates UO data settings for standalone tools without writing missing defaults.</summary>
+		public static UoDataConfiguration ReadFromIni(string path) {
+			var store = new SharpConfigStore(path);
+			store.Load();
+			var settings = (UoDataConfiguration) store.Read(typeof(UoDataConfiguration));
+			settings.Validate();
+			return settings;
+		}
 
 		/// <summary>Checks the shared paths; each catalog checks its input files when loading.</summary>
 		public void Validate() {

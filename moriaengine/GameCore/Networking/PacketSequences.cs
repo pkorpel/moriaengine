@@ -16,6 +16,7 @@
 */
 
 using System;
+using SteamEngine.Orchestration;
 using System.Globalization;
 using SteamEngine.Common;
 using SteamEngine.Communication;
@@ -131,7 +132,7 @@ namespace SteamEngine.Networking {
 				using (ListBuffer<AbstractItem> listBuffer = Pool<ListBuffer<AbstractItem>>.Acquire()) {
 					if (iicp.PrepareContainer(container, viewer, listBuffer.list)) {
 						viewerConn.SendSinglePacket(iicp);
-						if (Globals.UseAosToolTips && viewerState.Version.AosToolTips) {
+						if (Conf<ClientFeaturesConfiguration>.I.useAosToolTips && viewerState.Version.AosToolTips) {
 							foreach (AbstractItem contained in listBuffer.list) {
 								AosToolTips toolTips = contained.GetAosToolTips(viewer.Language);
 								if (toolTips != null) {
@@ -147,7 +148,7 @@ namespace SteamEngine.Networking {
 		}
 
 		public static void TrySendPropertiesTo(GameState viewerState, TcpConnection<GameState> viewerConn, Thing target) {
-			if (Globals.UseAosToolTips && viewerState.Version.AosToolTips) {
+			if (Conf<ClientFeaturesConfiguration>.I.useAosToolTips && viewerState.Version.AosToolTips) {
 				AosToolTips toolTips = target.GetAosToolTips(viewerState.Language);
 				if (toolTips != null) {
 					toolTips.SendIdPacket(viewerState, viewerConn);

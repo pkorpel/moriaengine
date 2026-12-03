@@ -13,7 +13,7 @@ namespace SteamEngine {
 	}
 
 	[IniSection("ranges")]
-	internal sealed record SpeechRangeConfiguration : ICoreSettings {
+	public sealed record SpeechRangeConfiguration : ICoreSettings {
 		[Description("The maximum distance from which normal speech can be heard.")]
 		public int speechDistance { get; init; } = 10;
 

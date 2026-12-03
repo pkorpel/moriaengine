@@ -17,14 +17,16 @@
 using System;
 using System.IO;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
+using SteamEngine.UoData;
 
 namespace SteamEngine {
 	static class SoundMul {
 		public static void Init() {
-			if (Globals.WriteMulDocsFiles) {
+			if (Conf<UoDataConfiguration>.I.WriteMulDocsFiles) {
 				StreamWriter scr = File.CreateText(Globals.GetMulDocPathFor("Sounds.txt"));
-				string mulFileP = Path.Combine(Globals.MulPath, "sound.mul");
-				string mulFilePI = Path.Combine(Globals.MulPath, "soundidx.mul");
+				string mulFileP = Path.Combine(Conf<UoDataConfiguration>.I.MulPath, "sound.mul");
+				string mulFilePI = Path.Combine(Conf<UoDataConfiguration>.I.MulPath, "soundidx.mul");
 
 				Console.WriteLine("Loading " + LogStr.File("sound.mul") + " and " + LogStr.File("soundidx.mul") + " - sounds info.");
 				int id = 0;
