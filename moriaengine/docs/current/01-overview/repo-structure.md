@@ -17,8 +17,10 @@ subfolders:
 - `GameCore/Timers/` - `Timer`/`BoundTimer`. See
   [Tags & timers](../02-engine-core/tags-and-timers.md).
 - `GameCore/Scripting/` - script compilation, type discovery, and script-file loading.
-  `Scripting/SteamFunction/` holds the function registry and the compiled and LScript function
-  loaders. See
+  `Scripting/SteamFunctions/` holds the function registry and the compiled and LScript function
+  loaders. Their namespaces, `SteamEngine.Scripting` and `SteamEngine.Scripting.SteamFunctions`,
+  mirror the folders. GameCore, Scripts and Tests import both as global usings
+  (`<Using>` items in their `.csproj`). See
   [Scripting & code generation pipeline](../02-engine-core/scripting-pipeline.md).
 - `GameCore/CompiledScripts/` - the C# base types for dialogs, speech, and trigger groups.
 - `Tools/SteamEngine.Generators/` - Roslyn source generators, including Thing/Plugin class

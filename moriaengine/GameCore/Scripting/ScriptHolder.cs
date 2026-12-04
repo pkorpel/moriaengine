@@ -21,7 +21,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
 
-namespace SteamEngine {
+namespace SteamEngine.Scripting {
 	public abstract class ScriptHolder {
 		private static ConcurrentDictionary<string, ScriptHolder> functionsByName = new ConcurrentDictionary<string, ScriptHolder>(StringComparer.OrdinalIgnoreCase);
 

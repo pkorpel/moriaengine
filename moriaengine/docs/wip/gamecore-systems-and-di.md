@@ -49,7 +49,7 @@ The sequence is not a general rule that every expression must be evaluated befor
 
 For a concrete example, edit one `[events ...]` section. [`ScriptFileCollection.GetChanges`](../../GameCore/Scripting/ScriptFilesCollection.cs) reports added, changed and deleted files without changing anything. [`ScriptFilesService.PrepareResync`](../../GameCore/Scripting/ScriptFilesService.cs) reads the changed files; `MainClass.ResyncScriptFiles` pauses the game, and `ScriptFilesService.ApplyResync` has `ScriptSectionLoader.Resync` call `Unload()` on **those files'** `IUnloadable` entries (through `LegacyScriptSectionHandler`) before loading them again. [`ScriptedTriggerGroup.Unload`](../../GameCore/LScript/ScriptedTriggerGroup.cs) clears its trigger dictionary and marks the group unloaded; it does not remove its identity from `AbstractScript.byDefname`. `GetNewOrCleared` finds the old group; `Load` installs **new `LScriptHolder` bodies on the same group** and unmarks it. A holder already referencing the group sees the new behavior. An unchanged file's group and bodies are not rebuilt. A removed group is not silently replaced with an empty, ready group.
 
-Defs have a related but stricter rule: [`AbstractDef.LoadFromScripts`](../../GameCore/AbstractDef.cs) resolves primary/alternate names, refuses a type change or duplicate live definition, and reuses/re-registers the compatible unloaded instance. [`FieldValue.SetFromScripts`](../../GameCore/FieldValue.cs) updates the default without overwriting a manually changed current value. [`LScriptFunctionsService`](../../GameCore/Scripting/SteamFunction/LScriptFunctionsService.cs) likewise recompiles a function into its existing holder after its file is unloaded. Keep file provenance, aliases and object identity; do not dispose the script or world scope on text edits. Today's resync is **not** an atomic transaction: the files are read first, but unloading precedes loading, and section errors can be logged and skipped.
+Defs have a related but stricter rule: [`AbstractDef.LoadFromScripts`](../../GameCore/AbstractDef.cs) resolves primary/alternate names, refuses a type change or duplicate live definition, and reuses/re-registers the compatible unloaded instance. [`FieldValue.SetFromScripts`](../../GameCore/FieldValue.cs) updates the default without overwriting a manually changed current value. [`LScriptFunctionsService`](../../GameCore/Scripting/SteamFunctions/LScriptFunctionsService.cs) likewise recompiles a function into its existing holder after its file is unloaded. Keep file provenance, aliases and object identity; do not dispose the script or world scope on text edits. Today's resync is **not** an atomic transaction: the files are read first, but unloading precedes loading, and section errors can be logged and skipped.
 
 ## Services and lifetimes
 
@@ -95,7 +95,7 @@ service, so callers change later, one at a time, or never.
 
 ## Registries: lessons from the steam function spike
 
-The [SteamFunction implementation](../../GameCore/Scripting/SteamFunction/) runs compiled and LScript
+The [SteamFunction implementation](../../GameCore/Scripting/SteamFunctions/) runs compiled and LScript
 functions as services. Its patterns should carry over to other registries (defs, trigger groups):
 
 - **The lookup is a core service; the scripts fill it.** Core reads the registry and can't depend on a script

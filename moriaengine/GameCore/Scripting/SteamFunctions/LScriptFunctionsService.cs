@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using SteamEngine.Common;
 using SteamEngine.LScript;
+using SteamEngine.Orchestration;
 
-namespace SteamEngine.Orchestration {
+namespace SteamEngine.Scripting.SteamFunctions {
 	/// <summary>
 	/// Loads the <c>[function name]</c> sections of the script files into <see cref="FunctionRegistry"/>. A holder
 	/// keeps its identity across a resync of its file: unloading the file only empties it, and loading the function

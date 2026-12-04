@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
-namespace SteamEngine.Orchestration {
+namespace SteamEngine.Scripting {
 	/// <summary>The <c>.scp</c>/<c>.def</c> files of one script generation: what is loaded, and resyncing it.</summary>
 	internal interface IScriptFilesService : IScriptService {
 		/// <summary>

@@ -4,8 +4,9 @@ using System.IO;
 using System.Linq;
 using System.Text;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
-namespace SteamEngine.Orchestration {
+namespace SteamEngine.Scripting {
 	/// <summary>One script file, read and parsed, its sections not loaded yet.</summary>
 	internal sealed record ParsedScriptFile(string Filename, IReadOnlyList<PropsSection> Sections);
 

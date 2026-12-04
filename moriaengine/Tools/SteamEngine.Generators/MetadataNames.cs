@@ -9,10 +9,10 @@ internal static class MetadataNames {
 		internal const string IAbstractKey = "SteamEngine.IAbstractKey";
 		internal const string AbstractAccount = "SteamEngine.AbstractAccount";
 		internal const string ViewableClassDataView = "SteamEngine.CompiledScripts.Dialogs.ViewableClassDataView";
-		internal const string ScriptHolder = "SteamEngine.ScriptHolder";
+		internal const string ScriptHolder = "SteamEngine.Scripting.ScriptHolder";
 		internal const string ScriptArgs = "SteamEngine.ScriptArgs";
 		internal const string Plugin = "SteamEngine.Plugin";
-		internal const string CompiledScriptHolder = "SteamEngine.CompiledScripts.CompiledScriptHolder";
+		internal const string CompiledScriptHolder = "SteamEngine.Scripting.SteamFunctions.CompiledScriptHolder";
 		internal const string CompiledTriggerGroup = "SteamEngine.CompiledScripts.CompiledTriggerGroup";
 		internal const string DeepCopyFactory = "SteamEngine.DeepCopyFactory";
 		internal const string IDeepCopyImplementor = "SteamEngine.IDeepCopyImplementor";

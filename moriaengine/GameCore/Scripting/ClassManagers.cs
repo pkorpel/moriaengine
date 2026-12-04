@@ -2,8 +2,9 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
+using SteamEngine.Orchestration;
 
-namespace SteamEngine.Orchestration {
+namespace SteamEngine.Scripting {
 	// The assemblies of the core, given to the host as an external.
 	internal sealed record CoreAssemblies(IReadOnlyList<Assembly> Assemblies);
 

@@ -6,6 +6,7 @@ using SteamEngine.CompiledScripts;
 using SteamEngine.Generators.ThingAndPluginClasses;
 using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
+using SteamEngine.Scripting;
 using Xunit;
 
 namespace SteamEngine.Generators.Tests;
@@ -27,6 +28,7 @@ public sealed class ThingAndPluginClassesGeneratorRuntimeTests {
 using SteamEngine;
 using SteamEngine.Generators.Abstractions;
 using SteamEngine.Persistence;
+using SteamEngine.Scripting;
 
 namespace TemplateSandbox;
 

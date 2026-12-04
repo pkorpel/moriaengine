@@ -23,7 +23,7 @@ using System.IO;
 using System.Linq;
 using System.Reflection;
 
-namespace SteamEngine {
+namespace SteamEngine.Scripting {
 	public interface IUnloadable {
 		void Unload();
 		bool IsUnloaded { get; }

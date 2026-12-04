@@ -76,14 +76,16 @@ namespace SteamEngine {
 
 		public object[] Argv { get; }
 	}
+}
 
+namespace SteamEngine.Scripting {
 	public abstract class ScriptHolder {
 		protected ScriptHolder(string name) { }
 
 		protected internal void RegisterAsFunction() { }
 
 		public abstract string Description { get; }
-		public abstract object Run(object self, ScriptArgs sa);
+		public abstract object Run(object self, global::SteamEngine.ScriptArgs sa);
 	}
 }
 
@@ -96,8 +98,10 @@ namespace SteamEngine.CompiledScripts {
 		public virtual object Run(object self, global::SteamEngine.TriggerKey tk, global::SteamEngine.ScriptArgs sa) => null;
 		protected virtual string InternalFirstGetDefname() => "";
 	}
+}
 
-	public abstract class CompiledScriptHolder : SteamEngine.ScriptHolder {
+namespace SteamEngine.Scripting.SteamFunctions {
+	public abstract class CompiledScriptHolder : global::SteamEngine.Scripting.ScriptHolder {
 		private readonly string desc;
 
 		protected CompiledScriptHolder(string name, string description)

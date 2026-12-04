@@ -21,7 +21,7 @@ using System.IO;
 using System.Reflection;
 using SteamEngine.Common;
 
-namespace SteamEngine.CompiledScripts {
+namespace SteamEngine.Scripting {
 
 	internal static class CompilerInvoker {
 		internal static CompiledScriptFileCollection compiledScripts;//CompiledScriptFileCollection instances

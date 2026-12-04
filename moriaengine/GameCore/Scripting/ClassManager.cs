@@ -21,7 +21,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using SteamEngine.Common;
 
-namespace SteamEngine.CompiledScripts {
+namespace SteamEngine.Scripting {
 
 	public delegate void RegisterTGDeleg(TriggerGroup tg);
 

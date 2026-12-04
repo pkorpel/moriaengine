@@ -15,7 +15,7 @@
 	Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
-namespace SteamEngine.CompiledScripts {
+namespace SteamEngine.Scripting.SteamFunctions {
 
 	/// <summary>
 	/// CompiledScriptHolders generator emits types that derive from this class,

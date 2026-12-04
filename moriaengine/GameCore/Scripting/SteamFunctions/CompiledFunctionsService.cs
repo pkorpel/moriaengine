@@ -3,8 +3,9 @@ using System.Collections.Generic;
 using System.Reflection;
 using System.Runtime.ExceptionServices;
 using SteamEngine.CompiledScripts;
+using SteamEngine.Orchestration;
 
-namespace SteamEngine.Orchestration {
+namespace SteamEngine.Scripting.SteamFunctions {
 	/// <summary>
 	/// Constructs one instance of every concrete <see cref="CompiledScriptHolder"/> in the loaded script assemblies,
 	/// which registers it as a function, and removes exactly those instances when the scripts are unloaded. The

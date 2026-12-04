@@ -24,7 +24,7 @@ using System.Security.Cryptography;
 using System.Text;
 using SteamEngine.Common;
 
-namespace SteamEngine.CompiledScripts {
+namespace SteamEngine.Scripting {
 
 	/// <summary>#1358: a hash of everything a script project's build depends on, so a boot can reuse the last build's
 	/// assembly instead of running dotnet build (MsBuildLauncher.Compile's inputsFingerprint).</summary>
