@@ -9,6 +9,7 @@ namespace SteamEngine.Orchestration {
 	/// keeps its identity across a resync of its file: unloading the file only empties it, and loading the function
 	/// again compiles the same holder, so compiled code referring to it stays valid. Unloading the scripts removes
 	/// every holder this service registered.
+	/// This is a prototype; production uses <see cref="ScriptLoader"/> until the script-file service is available.
 	/// </summary>
 	internal sealed class LScriptFunctionsService(FunctionRegistry registry, ILogger log) : IScriptService, IScriptSectionHandler {
 		private readonly object sync = new();

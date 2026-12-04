@@ -24,13 +24,16 @@ namespace SteamEngine.Orchestration {
 
 	internal static class CompiledHolders {
 		/// <summary>
-		/// Constructs each holder type, whose constructor registers it, and adds every constructed holder to
-		/// <paramref name="constructed"/> before the next one, so a failure leaves only what was registered there.
+		/// Constructs each holder and records its registrations for generation cleanup. A failed constructor
+		/// rolls back its own registrations before duplicate names are logged or other failures propagate.
 		/// </summary>
-		internal static void Construct(IEnumerable<Type> types, List<ScriptHolder> constructed, ILogger log) {
+		internal static void Construct(IEnumerable<Type> types, List<ScriptHolder> owned, ILogger log) {
 			foreach (var type in types) {
+				var constructor = type.GetConstructor(Type.EmptyTypes);
+				if (constructor == null) continue;
+
 				try {
-					constructed.Add((ScriptHolder) Activator.CreateInstance(type, nonPublic: true));
+					ScriptHolder.ConstructFunction(() => constructor.Invoke(null), owned);
 				} catch (TargetInvocationException ex) when (ex.InnerException is ScriptHolder.FunctionAlreadyExistsException) {
 					log.WriteError(type.FullName, ex.InnerException);
 				} catch (TargetInvocationException ex) when (ex.InnerException != null) {

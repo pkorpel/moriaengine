@@ -112,9 +112,35 @@ A boot runs, in order (`MainClass.Init`, `CompilerInvoker.CompileScripts`), afte
 
 1. the scripts project is compiled if needed, or its last build is reused, then the
    assembly is loaded with every generator's output included;
-2. `ClassManager` reflects over it and registers its types.
+2. `ClassManager` reflects over it and registers its types;
+3. `Main` loads a script generation with script services discovered in the compiled
+   assembly and an allowlist of generation services defined in GameCore. It supplies the assembly to
+   `ScriptsClassManager`;
+4. `CompiledFunctionsService` constructs the generation's compiled function holders
+   with public parameterless constructors before `ScriptLoader.Load` interprets `.def`
+   and `.scp` files.
 
-So a new `[ViewableClass]` member is picked up by the next Scripts compilation.
+So a new `[ViewableClass]` member is picked up by the next Scripts compilation, and
+compiled functions are owned by the same generation as that assembly.
+
+On recompile, `Main` saves the world and clears the old world and its timers, unloads
+the current generation, then clears the static script registries. It compiles and loads
+the replacement generation before loading its script files and the saved world. A failed
+generation load disposes its partially initialized services. A failed compile or generation
+load during recompile pauses the server for retry, which uses the same teardown and load path.
+The host disposes the generation before core services at shutdown. `Main` does not
+call into generation-owned services; the orchestrator owns their lifecycle. Any
+compiled functions owned by the core registry live across generation changes.
+
+Boot can write a sound report and stub files for missing defs. It starts the listener and
+registers the resx localization bridge. Recompile clears pending object-load jobs, re-adds global
+trigger groups before world load and relinks connected characters afterward.
+
+LScript `[function]` sections remain on the existing `ScriptLoader`/`ScriptFile`
+path. A file resync preserves holder identity; a full reload unregisters all LScript
+holders in `ScriptLoader.ForgetScripts`, including holders left unloaded by a resync.
+The prototype `LScriptFunctionsService` is not active in production; it requires a
+script-file service.
 
 ## Reusing the last build
 

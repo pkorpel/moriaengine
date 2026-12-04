@@ -24,10 +24,6 @@ namespace SteamEngine.CompiledScripts {
 	public abstract class CompiledScriptHolder : ScriptHolder {
 		private string desc;
 
-		public static void Bootstrap() {
-			ClassManager.RegisterSupplySubclassInstances<CompiledScriptHolder>(null, false, false);
-		}
-
 		//protected CompiledScriptHolder()
 		//    : base() {
 

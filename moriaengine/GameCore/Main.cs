@@ -16,6 +16,7 @@
 */
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
@@ -55,6 +56,8 @@ namespace SteamEngine {
 		// Temporary production allowlist while some core services are experimental.
 		// Once all core services are ready, discover them instead of listing them here.
 		private static readonly Type[] coreServiceCandidates = [
+			typeof(CoreClassManager),
+			typeof(FunctionRegistry),
 			typeof(ProcessSettingsBootstrap),
 			typeof(AuxiliaryLinkService),
 			typeof(TileDataCatalog),
@@ -74,7 +77,8 @@ namespace SteamEngine {
 			// Every settings type in GameCore is loaded and published, including those only static callers read.
 			coreServices = new ServiceOrchestrator(coreServiceCandidates,
 				settingsCandidates: ServiceOrchestrator.DiscoverSettings(typeof(MainClass).Assembly),
-				externals: [consoleLogs, auxiliaryEndpoint ?? new AuxiliaryLinkEndpoint(Tools.commonPipeName, Path.GetFullPath(".")),
+				externals: [consoleLogs, new CoreAssemblies([typeof(MainClass).Assembly, typeof(LogStr).Assembly]),
+					auxiliaryEndpoint ?? new AuxiliaryLinkEndpoint(Tools.commonPipeName, Path.GetFullPath(".")),
 					new AuxiliaryConsoleHost(), new ProgressLogObserver()]);
 			var store = new SharpConfigStore(iniPath);
 			return coreServices.Start<CoreRoot>(store, allCandidates: true);
@@ -199,6 +203,23 @@ namespace SteamEngine {
 			}
 		}
 
+		private sealed record ScriptGenerationRoot;
+
+		private static IEnumerable<Type> ScriptServiceCandidates(Assembly scriptsAssembly) {
+			yield return typeof(ScriptsClassManager);
+			yield return typeof(CompiledFunctionsService);
+			// Enumerated inside the orchestrator's planning failure boundary.
+			foreach (var candidate in ServiceOrchestrator.DiscoverScripts(scriptsAssembly)) {
+				yield return candidate;
+			}
+		}
+
+		private static bool LoadScriptGeneration() {
+			Assembly scriptsAssembly = ClassManager.ScriptsAssembly;
+			return coreServices.LoadScripts<ScriptGenerationRoot>(ScriptServiceCandidates(scriptsAssembly), allCandidates: true,
+				new ScriptAssemblies([scriptsAssembly])) is ScriptLoadResult<ScriptGenerationRoot>.Loaded;
+		}
+
 		private static bool Init() {
 
 			Thread.CurrentThread.CurrentCulture = CultureInfo.InvariantCulture;
@@ -222,6 +243,9 @@ namespace SteamEngine {
 
 			using (StopWatch.StartAndDisplay("Server Initialisation")) {
 				if (ExitToken.IsCancellationRequested || !CompilerInvoker.CompileScripts(true)) {
+					return false;
+				}
+				if (!LoadScriptGeneration()) {
 					return false;
 				}
 				SoundMul.Init();
@@ -364,12 +388,12 @@ namespace SteamEngine {
 
 			ClearWorld();
 			coreRoot.Timers.Clear();
+			coreServices.UnloadScripts();
 			LocManager.ForgetInstancesFromAssembly(ClassManager.ScriptsAssembly);
 			LocManager.ForgetInstancesOfType(typeof(ScriptedLocStringCollection));
 			//CompilerInvoker.UnLoadScripts();//bye-bye to all stored assemblies and such that are not core-related
 			ClassManager.ForgetScripts();//bye-bye to all storec types
 											  //TriggerGroup.UnloadAll();//bye-bye to all triggergroups and their triggers
-			ScriptHolder.ForgetAllFunctions();//bye-bye to all scripted functions
 			ThingDef.ForgetAll();//clear thingdef constructors etc.
 			PluginDef.ForgetAll();//clear plugindef constructors etc.
 								  //GroundTileType.ForgetScripts();			//unload all the Script objects which Script itself keeps (for getting scripts by name - used by Map for asking t_rock, etc, if it is the type of a specific map tileID).
@@ -397,6 +421,10 @@ namespace SteamEngine {
 			ObjectSaver.ClearJobs();
 
 			if (!CompilerInvoker.CompileScripts(false)) {
+				RunLevelManager.UnsetStartup();
+				return false;
+			}
+			if (!LoadScriptGeneration()) {
 				RunLevelManager.UnsetStartup();
 				return false;
 			}

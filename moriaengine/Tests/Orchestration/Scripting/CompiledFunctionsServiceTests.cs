@@ -6,17 +6,24 @@ using Xunit;
 using static SteamEngine.Tests.Orchestration.OrchestratorTestServices;
 
 namespace SteamEngine.Tests.Orchestration.Scripting {
-	// The only CompiledScriptHolder in the test assembly, so scanning it finds exactly this function.
-	public sealed class SpikeFunction : CompiledScriptHolder {
-		internal const string FunctionName = "di_spike_function";
+	// The only CompiledScriptHolder with a public parameterless constructor in the test assembly.
+	public sealed class TestCompiledFunction : CompiledScriptHolder {
+		internal const string FunctionName = "di_test_compiled_function";
 
 		// Set by a test to make the constructor fail for a reason other than a duplicate name.
 		internal static bool FailConstruction;
 
-		public SpikeFunction()
-			: base(FunctionName, "Test function of the steam function DI spike.") {
-			if (FailConstruction) throw new InvalidOperationException("broken holder");
+		public TestCompiledFunction()
+			: base(FunctionName, "Test compiled function.") {
 			this.RegisterAsFunction();
+			if (FailConstruction) throw new InvalidOperationException("broken holder");
+		}
+
+		internal sealed class PrivateConstructorFunction : CompiledScriptHolder {
+			private PrivateConstructorFunction() : base("di_private_function", "Not eligible for discovery.") =>
+				throw new InvalidOperationException("The private constructor must not run.");
+
+			public override object Run(object self, ScriptArgs sa) => null;
 		}
 
 		public override object Run(object self, ScriptArgs sa) => "ran";
@@ -34,30 +41,30 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 
 			var loaded = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, ScriptsOfThisAssembly());
 			Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Loaded>(loaded);
-			var function = registry.Find(SpikeFunction.FunctionName);
-			Assert.IsType<SpikeFunction>(function);
-			Assert.Same(function, ScriptHolder.GetFunction(SpikeFunction.FunctionName.ToUpperInvariant()));
+			var function = registry.Find(TestCompiledFunction.FunctionName);
+			Assert.IsType<TestCompiledFunction>(function);
+			Assert.Same(function, ScriptHolder.GetFunction(TestCompiledFunction.FunctionName.ToUpperInvariant()));
 			Assert.Equal("ran", function.Run(null));
 
 			host.UnloadScripts();
-			Assert.Null(registry.Find(SpikeFunction.FunctionName));
+			Assert.Null(registry.Find(TestCompiledFunction.FunctionName));
 		}
 
 		/// <summary>The core's functions are registered at start and survive a script load and unload.</summary>
 		[Fact]
 		public void CoreFunctionsStayAcrossScriptReloads() {
 			// Here the test assembly is a core assembly, so its holder belongs to the registry.
-			using var host = Host(typeof(SpikeFunction).Assembly);
+			using var host = Host(typeof(TestCompiledFunction).Assembly);
 			var registry = Start(host);
-			var function = Assert.IsType<SpikeFunction>(registry.Find(SpikeFunction.FunctionName));
+			var function = Assert.IsType<TestCompiledFunction>(registry.Find(TestCompiledFunction.FunctionName));
 
 			var loaded = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, new ScriptAssemblies([]));
 			Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Loaded>(loaded);
 			host.UnloadScripts();
-			Assert.Same(function, registry.Find(SpikeFunction.FunctionName));
+			Assert.Same(function, registry.Find(TestCompiledFunction.FunctionName));
 
 			host.Dispose();
-			Assert.Null(ScriptHolder.GetFunction(SpikeFunction.FunctionName));
+			Assert.Null(ScriptHolder.GetFunction(TestCompiledFunction.FunctionName));
 		}
 
 		/// <summary>A duplicate is logged and skipped without failing the load or removing the earlier function.</summary>
@@ -67,7 +74,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			using var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly]), logger);
 			var registry = Start(host);
-			var earlier = new SpikeFunction();
+			var earlier = new TestCompiledFunction();
 			try {
 				var result = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, ScriptsOfThisAssembly());
 
@@ -75,27 +82,31 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 				Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Error
 					&& entry.Display.Contains("already exists"));
 				host.UnloadScripts();
-				Assert.Same(earlier, registry.Find(SpikeFunction.FunctionName));
+				Assert.Same(earlier, registry.Find(TestCompiledFunction.FunctionName));
 			} finally {
 				registry.Remove(earlier);
 			}
 		}
 
-		/// <summary>A holder failing for another reason fails the load, and nothing stays registered.</summary>
+		/// <summary>A holder failing for another reason fails the load without preventing a retry.</summary>
 		[Fact]
-		public void OtherConstructorFailureFailsTheLoad() {
+		public void OtherConstructorFailureAllowsRetry() {
 			using var host = Host();
 			var registry = Start(host);
-			SpikeFunction.FailConstruction = true;
+			TestCompiledFunction.FailConstruction = true;
 			try {
 				var result = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, ScriptsOfThisAssembly());
 
 				var failed = Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Failed>(result);
 				Assert.Contains(failed.Errors, error => error.Exception is InvalidOperationException);
-				Assert.Null(registry.Find(SpikeFunction.FunctionName));
+				Assert.Null(registry.Find(TestCompiledFunction.FunctionName));
 			} finally {
-				SpikeFunction.FailConstruction = false;
+				TestCompiledFunction.FailConstruction = false;
 			}
+
+			var retried = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, ScriptsOfThisAssembly());
+			Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Loaded>(retried);
+			Assert.Equal("ran", registry.Find(TestCompiledFunction.FunctionName).Run(null));
 		}
 
 		private static ServiceOrchestrator Host(params System.Reflection.Assembly[] extraCore) =>
@@ -109,6 +120,6 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			return Assert.IsType<StartupResult<Root<FunctionRegistry>>.Running>(result).Root.Service;
 		}
 
-		private static ScriptAssemblies ScriptsOfThisAssembly() => new([typeof(SpikeFunction).Assembly]);
+		private static ScriptAssemblies ScriptsOfThisAssembly() => new([typeof(TestCompiledFunction).Assembly]);
 	}
 }
