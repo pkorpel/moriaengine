@@ -650,7 +650,7 @@ Loot = loot_undead_body
 Loot = i_gold
 Loot = RANDOM_REAGENT,{10, 50}
 Loot = i_shepherds_crook
-Loot = RANDOM_SCROLL,{ 0, 1 }
+Loot = RANDOM_SCROLL,{0, 1}
 AggroMode = Hostile
 
 [NPCDef c_kvest0001_Lurgug]

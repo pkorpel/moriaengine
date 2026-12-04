@@ -149,15 +149,85 @@ SelfresDelay/NpcCurse/Summoning/Sniper tuning.
 **WEIGHT is written in stones (#889).** Sphere reads `3.0` and `.1` as tenths with the point ignored and an
 undotted `10` as 10 stones; `nastaveni_armorweight` values are tenths.
 
-**Random lists need commas (#763).** Sphere writes weighted random picks as
-`COLOR={ colors_white 9 color_gray_lt 1 }`. LScript can't read that form when an identifier
-comes first, because `name value` is an assignment there. The list collapses into one element,
-and the def crashes the first time it's instantiated: `c_sheep_woolly` did, taking down every
-test that spawned one. `ConvertedTemplateDef.FixRandomExpression` (comma-separates a `{...}`
-list) was already applied to templates and constants. It now also covers `Color` and the
-`model` taken from `ID=`. Equip `{...}` lists are parsed by `NPC.LoadScriptLine`, not LScript:
-since #775 it understands Sphere's weighted pick (`Equip = {i_bardiche 1 i_halberd 1}`, spaces
-or commas, weights optional) and rolls one item per spawn (`StartingEquipmentEntry.PickDefname`).
+**Brace lists.** Sphere's brace lists, `{...}`, are random picks: a range of two entries or a weighted list of
+pairs. LScript reads some of Sphere's forms differently, or can't read them, so `ConvertedTemplateDef` rewrites them
+in every value it converts: constants, template item lists (`ITEM`, `ITEMNEWBIE`, `BUY`, `SELL`), NPC `Loot` lines,
+`Color` and the `model` taken from `ID=`. Quoted text and comments are left as they are. NPC `Equip` lines aren't LScript:
+`NPC.LoadScriptLine` reads Sphere's weighted pick itself (`Equip = {i_bardiche 1 i_halberd 1}`, spaces or commas,
+weights optional) and rolls one item per spawn (`StartingEquipmentEntry.PickDefname`).
+
+Every list is written in one form, commas between the entries and no space inside the braces
+(`NormalizeBraceLists`). Sphere takes a space or a comma between entries, but in LScript `name value` is an
+assignment, so `{ colors_white 9 color_gray_lt 1 }` would read as one entry and fail when the def is first used
+(#763):
+
+| Archive | Written |
+|---|---|
+| `{ colors_white 9 color_gray_lt 1 }` | `{colors_white, 9, color_gray_lt, 1}` |
+| `{{0756, 0759} 4 {075f, 0762} 5}` | `{{0756, 0759}, 4, {075f, 0762}, 5}` |
+| `{ i_dagger, 12, i_kryss, 4 }` | `{i_dagger, 12, i_kryss, 4}` |
+
+Forms that mean the same in Sphere whatever the names are (`FixShortRandomLists`):
+
+| Archive | Written | Why |
+|---|---|---|
+| `random_missiles { i_arrow }` | `random_missiles i_arrow` | Sphere's `{x}` is `x`; LScript can't parse a list of one |
+| `random_wearables { random_clothing 1 random_jewelry 1 };` | `random_wearables {random_clothing, 1, random_jewelry, 1}` | Sphere stops at `;` |
+| `Color = 08000\|RAND{COLOR_DYE_HIGH}` | `Color = 08000\|{0, (COLOR_DYE_HIGH - 1)}` | see below |
+
+A two-entry list is always a range in Sphere, of numbers or of the ids of the item defs named, and LScript rolls a
+range only of numbers. Whether a list names item defs is known only once every item def is read, so
+`FixTwoEntryLists` runs in the second stage, on template item lists and constants:
+
+| Archive | Written | Why |
+|---|---|---|
+| `ITEM = {i_rock_plain i_rock_plain_x}` | `ITEM = {i_rock_plain, 1, i_0x1364, 1, i_0x1365, 1, i_0x1366, 1, i_rock_2, 1, i_rock_3, 1, i_0x1369, 1, i_0x136a, 1, i_0x136b, 1, i_rock_7, 1, i_rock_plain_x, 1}` | Sphere's range of item ids, 0x1363 to 0x136d: every item def whose archive header number lies between the two, each with weight 1 |
+| `random_belts { i_sash 1 }` | `random_belts i_sash` | see below |
+| `color_mount_lord={0772 0774}` | `color_mount_lord={0772, 0774}` | a range of numbers stays a range |
+
+A two-entry list of anything else, such as two constants (which can be numbers), stays as it is.
+
+Two of these rewrites write what Erebor's authors meant instead of what Sphere did with it (design decisions log,
+#1587):
+- **`{i_sash 1}`** (`random_belts`, `random_cloaks`, `random_spellbooks`): Sphere read it as a range from
+  `i_sash`'s resource id, a negative number, to 1, which made no item. The converter writes the item, `i_sash`.
+- **`RAND{x}`** (seven ratman defs): Sphere's `RAND` takes parentheses, so `RAND{x}` was an undefined name worth 0,
+  and every ratman's shirt was `08000`. The converter writes `RAND(x)`'s meaning, 0 to x - 1, as the line's
+  `// shirt color` comment asks.
+
+Random values in def fields such as `Color` are rolled once per def per boot, not per creature (#1590, open).
+
+**Item ids in item lists** (`ItemIdsAsDefnames`). In a template's weighted item list of four entries or more, Sphere
+reads a bare number in an item's place as the item def with that id. LScript reads it as a number, which is right
+for LScript, but an item list then gets a number where it needs a def. The converter writes the def's name:
+
+| Archive | Written |
+|---|---|
+| `ITEM = { ..., i_leather_tunic, 1, 013cf, 1, 013d1, 1, 013d3, 1 }` | `ITEM = {..., i_leather_tunic, 1, i_0x13cf, 1, i_0x13d1, 1, i_0x13d3, 1}` |
+
+**A constant naming itself** (`ConvertedConstants.EscapedSelfReference`). Erebor's `br <br>` and `CENTER <CENTER>`
+make `<br>` in a gump text stay `<br>`: Sphere substitutes a define into a text once. In LScript the bare value
+would name the constant again, and a constant read while it resolves throws (`lscript.md`). The converter writes the
+text, escaped:
+
+| Archive | Written |
+|---|---|
+| `br <br>` | `br "\<br\>"` |
+| `CENTER <CENTER>` | `CENTER "\<CENTER\>"` |
+
+**The guard test.** `DefValuesResolveTests` reads every constant and def field, creates every NPCDef, and runs every
+TemplateDef and every NPC loot line 50 times (about 80 seconds). A weighted pick shows a broken entry only when it
+picks that entry, so one run would miss most of them. In 50 runs, a list of 11 entries never picks a given entry
+about 1 time in 120. The test fails on:
+- a constant, def field or loot line with braces that doesn't resolve;
+- an NPC, template or loot line that can't be made and isn't listed in
+  `Tests/Protocol/Data/DefValuesKnownFailures.txt` (those have other causes, tracked in #1589: a missing model or
+  item def, an undefined TriggerGroup);
+- a listed entry that works.
+
+It reads the values one by one, as `resolveEverythingAtStart` (`steamengine.ini`) does at boot, so that it can tell
+a brace value from one of #1589's: about 600 values without braces still don't resolve, and with that setting on,
+every boot would warn about each of them.
 
 **Still genuinely unsupported** (need real new subsystems before a mapping would mean
 anything, confirmed unchanged by this pass): `moverate`, `resources` (loot), `bloodcolor`,

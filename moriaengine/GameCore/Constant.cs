@@ -342,6 +342,10 @@ namespace SteamEngine {
 		}
 
 		private sealed class TemporaryValue : ConstantValue {
+			//the constants this thread is resolving now
+			[ThreadStatic]
+			private static HashSet<TemporaryValue> resolving;
+
 			internal string str;
 			private Constant holder;
 
@@ -350,9 +354,19 @@ namespace SteamEngine {
 				this.str = str;
 			}
 
+			//a constant read while it resolves, itself or through other constants ("br <br>"), throws, naming the constant.
+			//A text that wants a literal <br> escapes it: "\<br\>"
 			internal override object Value {
 				get {
-					this.holder.ResolveValueFromScript(this.str);
+					resolving = resolving ?? new HashSet<TemporaryValue>();
+					if (!resolving.Add(this)) {
+						throw new SEException("The constant '" + this.holder.Name + "' refers to itself while it resolves: " + this.str);
+					}
+					try {
+						this.holder.ResolveValueFromScript(this.str);
+					} finally {
+						resolving.Remove(this);
+					}
 					return this.holder.Value;
 				}
 			}

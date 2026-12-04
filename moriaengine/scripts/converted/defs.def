@@ -80,180 +80,180 @@ BRAIN_HYPNOTIZING_MYSTIC	15
 
 
 [Constants ITEMS_TEMPLATES]
-RANDOM_COIN_PURSE      { backpack_poor, 1, backpack_meager, 1, backpack_average, 1, backpack_rich, 1 }
-RANDOM_GOLD_PILE       { POOR_GOLD_PILE, 1, MEAGER_GOLD_PILE, 1, AVERAGE_GOLD_PILE, 1, RICH_GOLD_PILE, 1, FILTHY_RICH_GOLD_PILE, 1 }
+RANDOM_COIN_PURSE      {backpack_poor, 1, backpack_meager, 1, backpack_average, 1, backpack_rich, 1}
+RANDOM_GOLD_PILE       {POOR_GOLD_PILE, 1, MEAGER_GOLD_PILE, 1, AVERAGE_GOLD_PILE, 1, RICH_GOLD_PILE, 1, FILTHY_RICH_GOLD_PILE, 1}
 
 
 [Constants ITEMS_HAIR]
-RANDOM_FEMALE_HAIR      { i_hair_short, 1, i_hair_long, 1, i_hair_ponytail, 1, i_hair_pageboy, 1, i_hair_buns, 1, i_hair_afro, 1, i_hair_receding, 1, i_hair_2_pigtails, 1, i_hair_krisna, 1 }
-RANDOM_MALE_HAIR        { i_hair_short, 1, i_hair_long, 1, i_hair_ponytail, 1, i_hair_mohawk, 1, i_hair_pageboy, 1, i_hair_afro, 1, i_hair_receding, 1, i_hair_2_pigtails, 1, i_hair_krisna, 1 }
-RANDOM_FACIAL_HAIR      { i_beard_long, 1, i_beard_short, 1, i_beard_goatee, 1, i_beard_mustache, 1, i_beard_short_med, 1, i_beard_long_med, 1, i_beard_vandyke, 1 }
+RANDOM_FEMALE_HAIR      {i_hair_short, 1, i_hair_long, 1, i_hair_ponytail, 1, i_hair_pageboy, 1, i_hair_buns, 1, i_hair_afro, 1, i_hair_receding, 1, i_hair_2_pigtails, 1, i_hair_krisna, 1}
+RANDOM_MALE_HAIR        {i_hair_short, 1, i_hair_long, 1, i_hair_ponytail, 1, i_hair_mohawk, 1, i_hair_pageboy, 1, i_hair_afro, 1, i_hair_receding, 1, i_hair_2_pigtails, 1, i_hair_krisna, 1}
+RANDOM_FACIAL_HAIR      {i_beard_long, 1, i_beard_short, 1, i_beard_goatee, 1, i_beard_mustache, 1, i_beard_short_med, 1, i_beard_long_med, 1, i_beard_vandyke, 1}
 
 
 [Constants ITEMS_CLOTHING]
-RANDOM_OVER_ARMOR      { i_tunic, 1, i_doublet, 1, i_sash, 1 }
-RANDOM_FEMALE_TOPS     { i_shirt_plain, 1, i_shirt_fancy, 1, i_doublet, 1, i_tunic, 1, i_dress_full, 1, i_dress_plain, 1, i_robe, 1 }
-RANDOM_FEMALE_PANTS    { i_pants_short, 1, i_pants_long, 1, i_kilt, 1, i_skirt_long, 1, i_dress_full, 1, i_dress_plain, 1 }
-RANDOM_MASKS           { i_helm_orc, 1, i_mask_bear, 1, i_mask_deer, 1, i_mask_orc, 1, i_mask_tribal_red, 1, i_mask_blue, 1 }
-RANDOM_MALE_PANTS      { i_pants_short, 1, i_pants_long, 1, i_kilt, 1 }
-RANDOM_MALE_TOPS       { i_shirt_plain, 1, i_pants_long, 1, i_doublet, 1, i_tunic, 1, i_robe, 1 }
-RANDOM_SHOES           { i_shoes_plain, 1, i_sandals, 1, i_boots_calf, 1 }
-RANDOM_FOOTWEAR        { i_boots_thigh, 1, i_boots_calf, 1, i_shoes_plain, 1, i_sandals, 1 }
-RANDOM_PANTS           { i_pants_short, 1, i_pants_long, 1 }
-RANDOM_SKIRT           { i_skirt_long, 1, i_kilt, 1, i_skirt_short, 1 }
+RANDOM_OVER_ARMOR      {i_tunic, 1, i_doublet, 1, i_sash, 1}
+RANDOM_FEMALE_TOPS     {i_shirt_plain, 1, i_shirt_fancy, 1, i_doublet, 1, i_tunic, 1, i_dress_full, 1, i_dress_plain, 1, i_robe, 1}
+RANDOM_FEMALE_PANTS    {i_pants_short, 1, i_pants_long, 1, i_kilt, 1, i_skirt_long, 1, i_dress_full, 1, i_dress_plain, 1}
+RANDOM_MASKS           {i_helm_orc, 1, i_mask_bear, 1, i_mask_deer, 1, i_mask_orc, 1, i_mask_tribal_red, 1, i_mask_blue, 1}
+RANDOM_MALE_PANTS      {i_pants_short, 1, i_pants_long, 1, i_kilt, 1}
+RANDOM_MALE_TOPS       {i_shirt_plain, 1, i_pants_long, 1, i_doublet, 1, i_tunic, 1, i_robe, 1}
+RANDOM_SHOES           {i_shoes_plain, 1, i_sandals, 1, i_boots_calf, 1}
+RANDOM_FOOTWEAR        {i_boots_thigh, 1, i_boots_calf, 1, i_shoes_plain, 1, i_sandals, 1}
+RANDOM_PANTS           {i_pants_short, 1, i_pants_long, 1}
+RANDOM_SKIRT           {i_skirt_long, 1, i_kilt, 1, i_skirt_short, 1}
 
 
 
 [Constants ITEMS_ARMOR]
-RANDOM_GLOVES          { i_studded_gloves, 1, i_platemail_gloves, 1, i_leather_gloves, 1 }
-RANDOM_SHIELD          { i_shield_round_bronze, 1, i_shield_buckler, 1, i_shield_kite_metal, 1, i_shield_heater, 1, i_shield_kite_wood, 1, i_shield_wood, 1, i_shield_round_metal, 1 }
-RANDOM_HEAD_ARMOR      { i_chainmail_coif, 1, i_helm_closed, 1, i_helm_open, 1, i_helm_nose, 1, i_bascinet, 1, i_platemail_helm, 1 }
-RANDOM_HELMET          { i_helm_closed, 1, i_helm_open, 1, i_bascinet, 1, i_helm_nose, 1, i_platemail_helm, 1 }
-RANDOM_GORGET          { i_studded_gorget, 1, i_platemail_gorget, 1, i_leather_gorget, 1, i_studded_gorget, 1 }
+RANDOM_GLOVES          {i_studded_gloves, 1, i_platemail_gloves, 1, i_leather_gloves, 1}
+RANDOM_SHIELD          {i_shield_round_bronze, 1, i_shield_buckler, 1, i_shield_kite_metal, 1, i_shield_heater, 1, i_shield_kite_wood, 1, i_shield_wood, 1, i_shield_round_metal, 1}
+RANDOM_HEAD_ARMOR      {i_chainmail_coif, 1, i_helm_closed, 1, i_helm_open, 1, i_helm_nose, 1, i_bascinet, 1, i_platemail_helm, 1}
+RANDOM_HELMET          {i_helm_closed, 1, i_helm_open, 1, i_bascinet, 1, i_helm_nose, 1, i_platemail_helm, 1}
+RANDOM_GORGET          {i_studded_gorget, 1, i_platemail_gorget, 1, i_leather_gorget, 1, i_studded_gorget, 1}
 
 
 [Constants ITEMS_WEAPONS]
-RANDOM_START_WEAPON    { i_axe_battle, 1, i_sword_long, 1, i_mace, 1 }
-RANDOM_AXE             { i_axe_exec, 1, i_axe_battle, 1, i_hatchet, 1, i_axe, 1, i_axe_double, 1, i_axe_two_hand, 1, i_axe_war, 1 }
-RANDOM_POLE_ARM        { i_bardiche, 1, i_spear_short, 1, i_spear, 1, i_war_fork, 1, i_hammer_pick, 1 }
-RANDOM_MACE            { i_club, 1, i_mace_war, 1, i_mace, 1, i_maul, 1, i_hammer_war, 1 }
-RANDOM_SWORD           { i_cutlass, 1, i_halberd, 1, i_katana, 1, i_sword_broad, 1, i_sword_long, 1, i_sword_long_b, 1, i_sword_viking, 1, i_scimitar, 1 }
-RANDOM_STAFF           { i_staff_gnarled, 1, i_staff_quarter, 1 }
-RANDOM_DAGGER          { i_dagger, 1, i_kryss, 1 }
-RANDOM_MISSILE         { i_bow, 1, i_crossbow, 1, i_crossbow_heavy, 1 }
-RANDOM_WEAPON          { RANDOM_AXE, 7, RANDOM_POLE_ARM, 5, RANDOM_MACE, 5, RANDOM_SWORD, 8, RANDOM_STAFF, 2, RANDOM_DAGGER, 2, RANDOM_MISSILE, 3 }
+RANDOM_START_WEAPON    {i_axe_battle, 1, i_sword_long, 1, i_mace, 1}
+RANDOM_AXE             {i_axe_exec, 1, i_axe_battle, 1, i_hatchet, 1, i_axe, 1, i_axe_double, 1, i_axe_two_hand, 1, i_axe_war, 1}
+RANDOM_POLE_ARM        {i_bardiche, 1, i_spear_short, 1, i_spear, 1, i_war_fork, 1, i_hammer_pick, 1}
+RANDOM_MACE            {i_club, 1, i_mace_war, 1, i_mace, 1, i_maul, 1, i_hammer_war, 1}
+RANDOM_SWORD           {i_cutlass, 1, i_halberd, 1, i_katana, 1, i_sword_broad, 1, i_sword_long, 1, i_sword_long_b, 1, i_sword_viking, 1, i_scimitar, 1}
+RANDOM_STAFF           {i_staff_gnarled, 1, i_staff_quarter, 1}
+RANDOM_DAGGER          {i_dagger, 1, i_kryss, 1}
+RANDOM_MISSILE         {i_bow, 1, i_crossbow, 1, i_crossbow_heavy, 1}
+RANDOM_WEAPON          {RANDOM_AXE, 7, RANDOM_POLE_ARM, 5, RANDOM_MACE, 5, RANDOM_SWORD, 8, RANDOM_STAFF, 2, RANDOM_DAGGER, 2, RANDOM_MISSILE, 3}
 
 
 [Constants ITEMS_OTHER]
-RANDOM_LIGHT           { i_CANDLE, 1, i_TORCH, 1, i_LANTERN, 1 }
-random_fishing_junk    { i_FISHING_WEIGHT, 1, i_FISHING_POLE, 1, i_fish_cut_raw, 1, i_FISH_RAW_HEAD, 1, i_FISH_SMALL, 1, i_FISH_BIG_1, 1, i_FISH_BIG_2, 1, i_FISH_BIG_3, 1, i_FISH_BIG_4, 1 }
+RANDOM_LIGHT           {i_CANDLE, 1, i_TORCH, 1, i_LANTERN, 1}
+random_fishing_junk    {i_FISHING_WEIGHT, 1, i_FISHING_POLE, 1, i_fish_cut_raw, 1, i_FISH_RAW_HEAD, 1, i_FISH_SMALL, 1, i_FISH_BIG_1, 1, i_FISH_BIG_2, 1, i_FISH_BIG_3, 1, i_FISH_BIG_4, 1}
 
 
 [Constants POTIONS]
-RANDOM_POTION             { i_bottle_empty, 1, i_potion_refresh, 1, i_potion_agility, 1, i_potion_nightsight, 1, i_potion_heal, 1, i_potion_strength, 1, i_potion_poison, 1, i_potion_cure, 1, i_potion_explosion, 1 }
-RANDOM_POTION_BOOST       { i_potion_refresh, 1, i_potion_agility, 1, i_potion_heal, 1, i_potion_strength, 1, i_potion_cure, 1 }
-RANDOM_POTION_BOOST_LESS  { i_potion_refreshLess, 1, i_potion_agilityLess, 1, i_potion_healLess, 1, i_potion_strengthLess, 1, i_potion_cureLess, 1 }
-RANDOM_POTION_BOOST_GREAT { i_potion_refreshGreater, 1, i_potion_agilityGreat, 1, i_potion_healGreat, 1, i_potion_strengthGreat, 1, i_potion_cureGreat, 1 }
+RANDOM_POTION             {i_bottle_empty, 1, i_potion_refresh, 1, i_potion_agility, 1, i_potion_nightsight, 1, i_potion_heal, 1, i_potion_strength, 1, i_potion_poison, 1, i_potion_cure, 1, i_potion_explosion, 1}
+RANDOM_POTION_BOOST       {i_potion_refresh, 1, i_potion_agility, 1, i_potion_heal, 1, i_potion_strength, 1, i_potion_cure, 1}
+RANDOM_POTION_BOOST_LESS  {i_potion_refreshLess, 1, i_potion_agilityLess, 1, i_potion_healLess, 1, i_potion_strengthLess, 1, i_potion_cureLess, 1}
+RANDOM_POTION_BOOST_GREAT {i_potion_refreshGreater, 1, i_potion_agilityGreat, 1, i_potion_healGreat, 1, i_potion_strengthGreat, 1, i_potion_cureGreat, 1}
 
 
 [Constants ITEMS_MISC]
-random_instrument      { i_drum, 1, i_tambourine, 1, i_lyre, 1, i_lute, 1 }
+random_instrument      {i_drum, 1, i_tambourine, 1, i_lyre, 1, i_lute, 1}
 
 
 [Constants ITEMS_JEWELS]
-random_NECKLACE        { i_necklace_silver_beads, 1, i_necklace_gold_beads, 1, i_necklace_gold, 1, i_necklace_silver, 1 }
-random_JEWEL           { i_gem_star_sapphire, 1, i_gem_emerald, 1, i_gem_sapphire, 1, i_gem_ruby, 1, i_gem_citrine, 1, i_gem_amethyst, 1, i_gem_tourmaline, 1, i_gem_amber, 1, i_gem_diamond, 1 }
+random_NECKLACE        {i_necklace_silver_beads, 1, i_necklace_gold_beads, 1, i_necklace_gold, 1, i_necklace_silver, 1}
+random_JEWEL           {i_gem_star_sapphire, 1, i_gem_emerald, 1, i_gem_sapphire, 1, i_gem_ruby, 1, i_gem_citrine, 1, i_gem_amethyst, 1, i_gem_tourmaline, 1, i_gem_amber, 1, i_gem_diamond, 1}
 
 
 [Constants ITEMS_FOOD]
-random_BREAD           { i_bread_loaf, 1, i_bread_french, 1 }
-random_OTHER_FOOD      { i_pie_baked, 1, i_cake, 1, i_muffin, 1, i_jar_honey, 1, i_pizza, 1, i_cheese_wheel, 1 }
-random_MEAT            { i_chicken_leg, 1, i_lamb_leg, 1, i_bird_cooked, 1, i_ham, 1, i_ribs_cooked, 1, i_bacon_slice, 1, i_sausages, 1, i_ribs_cooked, 1, i_fish_cut_cooked, 1 }
-random_MEAT_raw        { i_lamb_leg_raw, 1, I_BIRD_RAW, 1, i_ribs_raw, 1 }
-random_VEGGIE          { i_fruit_cabbage, 1, i_fruit_carrot, 1, i_fruit_corn, 1, i_fruit_gourd1, 1, i_fruit_gourd2, 1, i_fruit_lettuce, 1, i_fruit_onion, 1, i_fruit_pumpkin, 1, i_fruit_squash, 1, i_fruit_turnip, 1 }
-random_PITCHER         { i_pitcher_ale, 1, i_pitcher_cider, 1, i_pitcher_glass, 1, i_pitcher_liquor, 1, i_pitcher_milk, 1, i_pitcher_wine, 1, i_pitcher_water, 1 }
-random_BOTTLE          { i_bottle_ale, 1, i_bottle_wine, 1, i_bottle_liquor, 1, i_jug_cider, 1 }
-random_FRUIT           { i_fruit_dates, 1, i_fruit_peach, 1, i_fruit_pear, 1, i_fruit_lemon, 1, i_fruit_lime, 1, i_fruit_grapes, 1, i_fruit_apple, 1, i_fruit_banana, 1, i_fruit_coconut, 1, i_fruit_cantelope, 1, i_fruit_honeydewmelon, 1, i_fruit_watermelon, 1 }
-random_FOOD            { random_meat, 5, random_bread, 2, random_veggie, 10, random_fruit, 12, random_other_food, 6 }
+random_BREAD           {i_bread_loaf, 1, i_bread_french, 1}
+random_OTHER_FOOD      {i_pie_baked, 1, i_cake, 1, i_muffin, 1, i_jar_honey, 1, i_pizza, 1, i_cheese_wheel, 1}
+random_MEAT            {i_chicken_leg, 1, i_lamb_leg, 1, i_bird_cooked, 1, i_ham, 1, i_ribs_cooked, 1, i_bacon_slice, 1, i_sausages, 1, i_ribs_cooked, 1, i_fish_cut_cooked, 1}
+random_MEAT_raw        {i_lamb_leg_raw, 1, I_BIRD_RAW, 1, i_ribs_raw, 1}
+random_VEGGIE          {i_fruit_cabbage, 1, i_fruit_carrot, 1, i_fruit_corn, 1, i_fruit_gourd1, 1, i_fruit_gourd2, 1, i_fruit_lettuce, 1, i_fruit_onion, 1, i_fruit_pumpkin, 1, i_fruit_squash, 1, i_fruit_turnip, 1}
+random_PITCHER         {i_pitcher_ale, 1, i_pitcher_cider, 1, i_pitcher_glass, 1, i_pitcher_liquor, 1, i_pitcher_milk, 1, i_pitcher_wine, 1, i_pitcher_water, 1}
+random_BOTTLE          {i_bottle_ale, 1, i_bottle_wine, 1, i_bottle_liquor, 1, i_jug_cider, 1}
+random_FRUIT           {i_fruit_dates, 1, i_fruit_peach, 1, i_fruit_pear, 1, i_fruit_lemon, 1, i_fruit_lime, 1, i_fruit_grapes, 1, i_fruit_apple, 1, i_fruit_banana, 1, i_fruit_coconut, 1, i_fruit_cantelope, 1, i_fruit_honeydewmelon, 1, i_fruit_watermelon, 1}
+random_FOOD            {random_meat, 5, random_bread, 2, random_veggie, 10, random_fruit, 12, random_other_food, 6}
 
 
 [Constants ITEMS_CONTAINERS]
-random_CHEST           { i_chest_metal_brass, 1, i_chest_metal, 1, i_chest_wooden_brass, 1 }
-random_CRATE           { i_crate_lg, 1, i_crate_md, 1, i_crate_small, 1 }
-random_CONTAINER       { i_barrel, 1, i_barrel_open, 1, RANDOM_CRATE, 3, RANDOM_CHEST, 4 }
+random_CHEST           {i_chest_metal_brass, 1, i_chest_metal, 1, i_chest_wooden_brass, 1}
+random_CRATE           {i_crate_lg, 1, i_crate_md, 1, i_crate_small, 1}
+random_CONTAINER       {i_barrel, 1, i_barrel_open, 1, RANDOM_CRATE, 3, RANDOM_CHEST, 4}
 
 //*******************************************************************
 //items - Random Item Spawns
 
 [Constants ITEMS_RANDOM_SPAWNS]
-random_all_items  { random_weapons, 3, random_armor, 3, random_scroll, 3, random_targetables, 2, random_wearables, 2, random_activators, 1, random_reagents, 1 }
+random_all_items  {random_weapons, 3, random_armor, 3, random_scroll, 3, random_targetables, 2, random_wearables, 2, random_activators, 1, random_reagents, 1}
 
 // items - armor
 
 [Constants ITEMS_RANDOM_ARMOR]
-random_all_armor           { random_body_armor, 1, random_extra_armor, 1, random_helms, 1, random_coifs, 1 }
-random_armor               { random_body_armor, 1, random_extra_armor, 1 }
-random_extra_armor         { random_shields }
-random_body_armor          { random_chest_armor, 1, random_leg_armor, 1, random_arm_armor, 1, random_neck_armor, 1, random_head_armor, 1, random_hand_armor, 1 }
-random_chest_armor         { random_chest_armor_male, 2, random_chest_armor_female, 1 }
-random_leg_armor           { random_leg_armor_male, 2, random_leg_armor_female, 1 }
+random_all_armor           {random_body_armor, 1, random_extra_armor, 1, random_helms, 1, random_coifs, 1}
+random_armor               {random_body_armor, 1, random_extra_armor, 1}
+random_extra_armor         random_shields
+random_body_armor          {random_chest_armor, 1, random_leg_armor, 1, random_arm_armor, 1, random_neck_armor, 1, random_head_armor, 1, random_hand_armor, 1}
+random_chest_armor         {random_chest_armor_male, 2, random_chest_armor_female, 1}
+random_leg_armor           {random_leg_armor_male, 2, random_leg_armor_female, 1}
 
-random_chest_armor_male    { i_bone_chest, 1, i_chainmail_tunic, 10, i_leather_tunic, 30, i_studded_tunic, 20, i_ringmail_tunic, 15, i_platemail_chest, 5 }
-random_chest_armor_female  { i_armor_female_studded, 8, i_armor_female_plate, 3, i_armor_female_leather, 9 }
-random_leg_armor_male      { i_bone_leggings, 1, i_chainmail_leggings, 10, i_leather_leggings, 30, i_studded_leggings, 20, i_ringmail_leggings, 15, i_platemail_leggings, 5 }
-random_leg_armor_female    { i_armor_female_shorts, 5, i_armor_female_skirt, 5, i_armor_female_bustier, 5, i_armor_female_bustier_studded, 5 }
-random_arm_armor           { i_bone_arms, 1, i_leather_sleeves, 30, i_studded_sleeves, 20, i_ringmail_sleeves, 15, i_platemail_arms, 5 }
-random_neck_armor          { i_leather_gorget, 3, i_studded_gorget, 2, i_platemail_gorget, 1, i_studded_gorget, 2 }
-random_helms               { i_platemail_helm, 3, i_bone_helmet, 1, i_helm_nose, 2 } // i_closed, i_open , i_bascinet,
-random_coifs               { i_chainmail_coif, 4, i_helm_closed, 6 }
-random_hand_armor          { i_bone_gloves, 3, i_leather_gloves, 50, i_studded_gloves, 30, i_ringmail_gloves, 10, i_platemail_gloves, 7 }
-random_shields             { i_shield_wood, 3, i_shield_buckler, 2, i_shield_kite_wood, 2, i_shield_kite_metal, 3, i_shield_heater, 1 }
+random_chest_armor_male    {i_bone_chest, 1, i_chainmail_tunic, 10, i_leather_tunic, 30, i_studded_tunic, 20, i_ringmail_tunic, 15, i_platemail_chest, 5}
+random_chest_armor_female  {i_armor_female_studded, 8, i_armor_female_plate, 3, i_armor_female_leather, 9}
+random_leg_armor_male      {i_bone_leggings, 1, i_chainmail_leggings, 10, i_leather_leggings, 30, i_studded_leggings, 20, i_ringmail_leggings, 15, i_platemail_leggings, 5}
+random_leg_armor_female    {i_armor_female_shorts, 5, i_armor_female_skirt, 5, i_armor_female_bustier, 5, i_armor_female_bustier_studded, 5}
+random_arm_armor           {i_bone_arms, 1, i_leather_sleeves, 30, i_studded_sleeves, 20, i_ringmail_sleeves, 15, i_platemail_arms, 5}
+random_neck_armor          {i_leather_gorget, 3, i_studded_gorget, 2, i_platemail_gorget, 1, i_studded_gorget, 2}
+random_helms               {i_platemail_helm, 3, i_bone_helmet, 1, i_helm_nose, 2} // i_closed, i_open , i_bascinet,
+random_coifs               {i_chainmail_coif, 4, i_helm_closed, 6}
+random_hand_armor          {i_bone_gloves, 3, i_leather_gloves, 50, i_studded_gloves, 30, i_ringmail_gloves, 10, i_platemail_gloves, 7}
+random_shields             {i_shield_wood, 3, i_shield_buckler, 2, i_shield_kite_wood, 2, i_shield_kite_metal, 3, i_shield_heater, 1}
 
 //******************************************************************************// items - weapons
 
 [Constants ITEMS_RANDOM_WEAPONS]
-random_weapons             { random_everyday_weapons, 1, random_real_weapons, 5 }
-random_real_weapons        { random_blunt_weapons, 1, random_edged_weapons, 1, random_ranged_weapons, 1 }
-random_blunt_weapons       { random_cudgels, 1, random_maces, 1, random_hammers, 1 }
-random_edged_weapons       { random_axes, 1, random_swords, 1, random_pole_arms, 1, random_daggers, 1 }
+random_weapons             {random_everyday_weapons, 1, random_real_weapons, 5}
+random_real_weapons        {random_blunt_weapons, 1, random_edged_weapons, 1, random_ranged_weapons, 1}
+random_blunt_weapons       {random_cudgels, 1, random_maces, 1, random_hammers, 1}
+random_edged_weapons       {random_axes, 1, random_swords, 1, random_pole_arms, 1, random_daggers, 1}
 
-random_everyday_weapons    { i_pickaxe, 5, i_pitchfork, 1, i_staff_quarter, 5, i_cleaver_meat, 1, i_knife_skinning, 1, i_shepherds_crook, 2, i_knife_butcher, 1 }
-random_cudgels             { i_staff_quarter, 3, i_club, 4 }
-random_maces               { i_maul, 1, i_mace_war, 5, i_mace, 14 }
-random_hammers             { i_hammer_pick, 1, i_hammer_war, 4 }
-random_axes                { i_axe_war, 1, i_hatchet, 2, i_axe_battle, 6, i_axe, 8, i_axe_double, 3 }
-random_swords              { i_sword_broad, 4, i_sword_long, 4, i_scimitar, 4, i_sword_long_b, 1, i_sword_viking, 3, i_katana, 1, i_cutlass, 2 }
-random_pole_arms           { i_bardiche, 2, i_spear, 8, i_spear_short, 4, i_axe_two_hand, 2, i_war_fork, 1, i_halberd, 3 }
-random_daggers             { i_dagger, 12, i_kryss, 4 }
-random_ranged_weapons      { i_crossbow, 2, i_crossbow_heavy, 1, i_bow, 2 }
-random_missiles            { i_arrow }
+random_everyday_weapons    {i_pickaxe, 5, i_pitchfork, 1, i_staff_quarter, 5, i_cleaver_meat, 1, i_knife_skinning, 1, i_shepherds_crook, 2, i_knife_butcher, 1}
+random_cudgels             {i_staff_quarter, 3, i_club, 4}
+random_maces               {i_maul, 1, i_mace_war, 5, i_mace, 14}
+random_hammers             {i_hammer_pick, 1, i_hammer_war, 4}
+random_axes                {i_axe_war, 1, i_hatchet, 2, i_axe_battle, 6, i_axe, 8, i_axe_double, 3}
+random_swords              {i_sword_broad, 4, i_sword_long, 4, i_scimitar, 4, i_sword_long_b, 1, i_sword_viking, 3, i_katana, 1, i_cutlass, 2}
+random_pole_arms           {i_bardiche, 2, i_spear, 8, i_spear_short, 4, i_axe_two_hand, 2, i_war_fork, 1, i_halberd, 3}
+random_daggers             {i_dagger, 12, i_kryss, 4}
+random_ranged_weapons      {i_crossbow, 2, i_crossbow_heavy, 1, i_bow, 2}
+random_missiles            i_arrow
 
 //*****************************************************************
 // items - wearables
 
 [Constants ITEMS_RANDOM_WEARABLES]
-random_cloaks              { i_cape, 1 }
-random_boots               { i_boots_thigh, 1, i_boots_calf, 1 }
-random_hats                { i_hat_wide_brim, 1, i_cap, 1, i_hat_straw_tall, 1, i_hat_straw, 1, i_hat_wizards, 1, i_bonnet, 1, i_hat_feather, 1, i_hat_tricorne, 1, i_hat_jester, 1 }
-random_belts               { i_sash, 1 }
-random_bracelets           { i_bracelet_gold, 1, i_bracelet_silver, 1 }
-random_rings               { i_ring_gold, 1, i_ring_silver, 1  }
-random_earrings			   { i_earrings_gold, 1, i_earrings_silver, 1 }
+random_cloaks              i_cape
+random_boots               {i_boots_thigh, 1, i_boots_calf, 1}
+random_hats                {i_hat_wide_brim, 1, i_cap, 1, i_hat_straw_tall, 1, i_hat_straw, 1, i_hat_wizards, 1, i_bonnet, 1, i_hat_feather, 1, i_hat_tricorne, 1, i_hat_jester, 1}
+random_belts               i_sash
+random_bracelets           {i_bracelet_gold, 1, i_bracelet_silver, 1}
+random_rings               {i_ring_gold, 1, i_ring_silver, 1}
+random_earrings			   {i_earrings_gold, 1, i_earrings_silver, 1}
 
-random_wearables           { random_clothing, 1, random_jewelry, 1 };
-random_clothing            { random_male_tops, 1, random_female_tops, 1, random_male_pants, 1, random_female_pants, 1, random_cloaks, 1, random_boots, 1, random_hats, 1, random_belts, 1 }
-random_jewelry             { random_necklace, 1, random_bracelets, 1, random_earrings, 1, random_rings, 1 }
+random_wearables           {random_clothing, 1, random_jewelry, 1}
+random_clothing            {random_male_tops, 1, random_female_tops, 1, random_male_pants, 1, random_female_pants, 1, random_cloaks, 1, random_boots, 1, random_hats, 1, random_belts, 1}
+random_jewelry             {random_necklace, 1, random_bracelets, 1, random_earrings, 1, random_rings, 1}
 
 //*******************************************************************
 // items - magic related items
 
 [Constants ITEMS_RANDOM_MAGIC]
-random_reagents            { i_reag_black_pearl, 1, i_reag_blood_moss, 1, i_reag_garlic, 1, i_reag_ginseng, 1, i_reag_mandrake_root, 1, i_reag_nightshade, 1, i_reag_sulfur_ash, 1, i_reag_spider_silk, 1 }
-random_reagents_necro      { i_reag_blood_vial, 1, i_reag_daemon_bone, 1, i_reag_dragon_blood, 1 }
-random_spellbooks          { i_spellbook, 1 }
-random_unknown_scrolls     { i_scroll_x_red, 1, i_scroll_x_blue, 1, i_scroll_x_green, 1, i_scroll_x_teal, 1, i_scroll_x_brown, 1, i_scroll_x_purp, 1 }
-random_potions             { i_bottle_black, 1, i_bottle_orange, 1, i_bottle_blue, 1, i_bottle_white, 1, i_bottle_green, 1, i_bottle_red, 1, i_bottle_yellow, 1, i_bottle_purple, 1 }
-random_wands               { i_wand_1, 1, i_wand_2, 1, i_wand_3, 1, i_wand_4, 1 }
+random_reagents            {i_reag_black_pearl, 1, i_reag_blood_moss, 1, i_reag_garlic, 1, i_reag_ginseng, 1, i_reag_mandrake_root, 1, i_reag_nightshade, 1, i_reag_sulfur_ash, 1, i_reag_spider_silk, 1}
+random_reagents_necro      {i_reag_blood_vial, 1, i_reag_daemon_bone, 1, i_reag_dragon_blood, 1}
+random_spellbooks          i_spellbook
+random_unknown_scrolls     {i_scroll_x_red, 1, i_scroll_x_blue, 1, i_scroll_x_green, 1, i_scroll_x_teal, 1, i_scroll_x_brown, 1, i_scroll_x_purp, 1}
+random_potions             {i_bottle_black, 1, i_bottle_orange, 1, i_bottle_blue, 1, i_bottle_white, 1, i_bottle_green, 1, i_bottle_red, 1, i_bottle_yellow, 1, i_bottle_purple, 1}
+random_wands               {i_wand_1, 1, i_wand_2, 1, i_wand_3, 1, i_wand_4, 1}
 random_staves              i_staff_gnarled
 random_crystal_balls       i_crystal_ball
-random_stationary          { i_brazier_2, 1, i_statue_stone_sm, 1 }
+random_stationary          {i_brazier_2, 1, i_statue_stone_sm, 1}
 
-random_activators          { random_crystal_balls, 1, random_stationary, 1 }
-random_magic_related_items { random_reagents, 2, random_unknown_scrolls, 3, random_potions, 3, random_wearables, 1, random_targetables, 1, random_activators, 1 }
-random_targetables         { random_wands, 2, random_staves, 1 }
+random_activators          {random_crystal_balls, 1, random_stationary, 1}
+random_magic_related_items {random_reagents, 2, random_unknown_scrolls, 3, random_potions, 3, random_wearables, 1, random_targetables, 1, random_activators, 1}
+random_targetables         {random_wands, 2, random_staves, 1}
 
-random_body_parts_1        { i_flesh_arm_right, 1, i_flesh_upper_body, 1, i_flesh_leggings, 1, i_flesh_torso, 1, i_flesh_head_2, 1, i_flesh_legs_3, 1, i_flesh, 1, i_flesh_legs_3, 1, i_flesh_arm_left, 1, i_flesh_upper_body_2, 1, i_flesh_legs_4, 1, i_flesh_torso_2, 1, i_flesh_head_2, 1, i_flesh_2, 1, i_flesh_legs_5, 1, i_flesh_leg, 1, i_flesh_heart, 1, i_flesh_liver, 1, i_flesh_entrails, 1, i_flesh_brain, 1 }
-random_body_parts_2        { i_flesh_torso, 1, i_flesh_head, 1, i_flesh_left_arm, 1, i_flesh_right_arm, 1, i_flesh_left_leg, 1, i_flesh_right_leg, 1 }
+random_body_parts_1        {i_flesh_arm_right, 1, i_flesh_upper_body, 1, i_flesh_leggings, 1, i_flesh_torso, 1, i_flesh_head_2, 1, i_flesh_legs_3, 1, i_flesh, 1, i_flesh_legs_3, 1, i_flesh_arm_left, 1, i_flesh_upper_body_2, 1, i_flesh_legs_4, 1, i_flesh_torso_2, 1, i_flesh_head_2, 1, i_flesh_2, 1, i_flesh_legs_5, 1, i_flesh_leg, 1, i_flesh_heart, 1, i_flesh_liver, 1, i_flesh_entrails, 1, i_flesh_brain, 1}
+random_body_parts_2        {i_flesh_torso, 1, i_flesh_head, 1, i_flesh_left_arm, 1, i_flesh_right_arm, 1, i_flesh_left_leg, 1, i_flesh_right_leg, 1}
 
 //*******************************************************************
 // Chars
 
 [Constants NPC_GROUPS]
-HORSES                 { c_horse_tan, 1, c_horse_gray, 1, c_horse_brown_lt, 1, c_horse_brown_dk, 1 }
-LIZARD_MEN             { c_lizardman, 1, c_lizardman_spear, 1, c_lizardman_mace, 1 }
-RATMEN                 { c_ratman, 1, c_ratman_w_sword, 1, c_ratman_w_mace, 1 }
-SKELETONS              { c_skeleton, 1, c_skeleton_w_sword, 1, c_skeleton_w_axe, 1}
-TROLLS                 { c_troll, 1, c_troll_w_axe, 1, c_troll_w_mace, 1 }
+HORSES                 {c_horse_tan, 1, c_horse_gray, 1, c_horse_brown_lt, 1, c_horse_brown_dk, 1}
+LIZARD_MEN             {c_lizardman, 1, c_lizardman_spear, 1, c_lizardman_mace, 1}
+RATMEN                 {c_ratman, 1, c_ratman_w_sword, 1, c_ratman_w_mace, 1}
+SKELETONS              {c_skeleton, 1, c_skeleton_w_sword, 1, c_skeleton_w_axe, 1}
+TROLLS                 {c_troll, 1, c_troll_w_axe, 1, c_troll_w_mace, 1}
 
 
 [Constants SOUNDS]
@@ -1511,7 +1511,7 @@ d_blocked_ips        0
 
 [Constants htmlgump_constants]
 basefont_end        </BASEFONT>
-br                  <br>
-CENTER              <CENTER>
+br                  "\<br\>"
+CENTER              "\<CENTER\>"
 CENTERE             </CENTER>
 

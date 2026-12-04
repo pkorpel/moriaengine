@@ -104,7 +104,7 @@ model = i_crystal_red
 //[dialog d_bbman_player_window] //(commented out by Converter) 
 
 [TemplateDef tm_bbman_bonus]
-item = {i_bbman_speedbonus, 3, i_bbman_atomovka, 1, i_bbman_rangeboost, 3, i_bbman_zacpa, 1 }
+item = {i_bbman_speedbonus, 3, i_bbman_atomovka, 1, i_bbman_rangeboost, 3, i_bbman_zacpa, 1}
 
 [ItemDef i_bbman_rangeboost]
 NAME = "Bonus"
