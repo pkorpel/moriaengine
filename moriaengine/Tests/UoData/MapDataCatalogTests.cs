@@ -13,14 +13,11 @@ namespace SteamEngine.Tests.UoData {
 		[Fact]
 		public void LoadsFacetsLazilyAndKeepsSectorsUntilDisposed() {
 			using var folder = new TempDirectory();
-			using var tiles = new TileDataCatalog(
-				new UoDataConfiguration { MulPath = ClientDataFiles.FindMulPath() }, new RecordingLogger());
-			tiles.Init();
+			File.Copy(Path.Combine(ClientDataFiles.FindMulPath(), "tiledata.mul"), Path.Combine(folder.Path, "tiledata.mul"));
 			var settings = new UoDataConfiguration { MulPath = folder.Path, UseMap = true };
-			using var catalog = new MapDataCatalog(settings, new RecordingLogger());
 
 			// No facet files exist at Init; they are first needed by a lookup.
-			catalog.Init();
+			using var host = StartCatalogs(settings, new RecordingLogger(), out var catalog);
 			WriteFacet(folder.Path, 0, 0xa8, -5);
 			WriteFacet(folder.Path, 2, 0xa9, 12);
 			var sector = catalog.GetStaticSector(0, 0, 0);
@@ -43,11 +40,10 @@ namespace SteamEngine.Tests.UoData {
 			Assert.Same(sector, catalog.GetStaticSector(0, 0, 0));
 			Assert.Same(gold, map.GetStatic(10, 11, 7, 0xeed));
 
-			catalog.Dispose();
+			host.Dispose();
 			Assert.Throws<ObjectDisposedException>(() => catalog.GetStaticSector(0, 0, 0));
 			Assert.Throws<SEBugException>(() => Service<IMapDataCatalog>.I);
-			using var replacement = new MapDataCatalog(settings, new RecordingLogger());
-			replacement.Init();
+			using var replacementHost = StartCatalogs(settings, new RecordingLogger(), out var replacement);
 			Assert.NotSame(sector, replacement.GetStaticSector(0, 0, 0));
 		}
 
@@ -55,13 +51,10 @@ namespace SteamEngine.Tests.UoData {
 		[Fact]
 		public void FailedSectorIsCachedAndOtherFacetStillLoads() {
 			using var folder = new TempDirectory();
-			using var tiles = new TileDataCatalog(
-				new UoDataConfiguration { MulPath = ClientDataFiles.FindMulPath() }, new RecordingLogger());
-			tiles.Init();
+			File.Copy(Path.Combine(ClientDataFiles.FindMulPath(), "tiledata.mul"), Path.Combine(folder.Path, "tiledata.mul"));
 			var logger = new RecordingLogger();
-			using var catalog = new MapDataCatalog(new UoDataConfiguration { MulPath = folder.Path, UseMap = true }, logger);
-			catalog.Init();
-			Assert.Empty(logger.Entries);
+			using var host = StartCatalogs(new UoDataConfiguration { MulPath = folder.Path, UseMap = true }, logger, out var catalog);
+			Assert.DoesNotContain(logger.Entries, entry => entry.Kind == LogKind.Critical);
 
 			var sector = catalog.GetStaticSector(0, 0, 0);
 			Assert.Same(sector, catalog.GetStaticSector(0, 0, 0));
@@ -109,6 +102,18 @@ namespace SteamEngine.Tests.UoData {
 			Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Critical
 				&& entry.Display.Contains("past the end of staidx0.mul", StringComparison.Ordinal));
 		}
+
+		/// <summary>Starts the catalogs together so map statics can look up their display information.</summary>
+		private static ServiceOrchestrator StartCatalogs(UoDataConfiguration settings, ILogger logger, out IMapDataCatalog map) {
+			var store = new InMemoryConfigStore();
+			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });
+			store.WriteDefaults(settings);
+			var host = new ServiceOrchestrator([typeof(TileDataCatalog), typeof(MapDataCatalog)], logger);
+			map = Assert.IsType<StartupResult<MapRoot>.Running>(host.Start<MapRoot>(store, allCandidates: true)).Root.Map;
+			return host;
+		}
+
+		private sealed record MapRoot(IMapDataCatalog Map);
 
 		/// <summary>Writes the four MUL blocks of one engine sector, with one gold static in its bottom-right block.</summary>
 		private static void WriteFacet(string directory, int facet, ushort tileId, sbyte z) {

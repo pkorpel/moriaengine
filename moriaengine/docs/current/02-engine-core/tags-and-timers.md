@@ -84,9 +84,8 @@ repeat), it removes itself from the owning `TagHolder` before calling the subcla
 
 The scheduler follows the host:
 
-- **Core startup** (`Init`) publishes it as `Service<TimerScheduler>`, which every `Timer` queues
-  its changes to. From then on timers can be armed and loaded from the save. Before `Init` and
-  after the service is disposed, arming, pausing or deleting a timer throws.
+- **Core startup** publishes it as `Service<ITimerScheduler>` after `Init`. Every `Timer` queues
+  its changes through that interface. Arming, pausing or deleting a timer requires a published scheduler.
 - **The boot load** (`WorldSaver.Load`, then `ITimerScheduler.LoadingFinished`) takes the loaded timers into
   the heap. None runs yet.
 - **`StartDispatch`**, called by `Main` after `@startup` and the startup script resync, starts the
@@ -99,7 +98,7 @@ The scheduler follows the host:
   it arms never fires. Called from another thread while the worker runs, `Stop` refuses to run
   under `globalLock`. The worker exits without running a timer it was waiting to run, and `Stop`
   waits for it (up to 10 s, then warns). Since the worker polls every 5 ms, shutdown needs no
-  separate wake signal. Disposing the service stops it the same way and unpublishes it.
+  separate wake signal. The orchestrator withdraws the scheduler before disposing it; disposal stops it the same way.
 
 ### Timers live in the same table as tags - which means they're saved for free
 

@@ -5,8 +5,11 @@ using SteamEngine.Common;
 using SteamEngine.Orchestration;
 
 namespace SteamEngine.Timers {
-	/// <summary>The host's control of the timer worker.</summary>
+	/// <summary>The host's control of the timer worker and the timers' change queue.</summary>
 	internal interface ITimerScheduler {
+		/// <summary>Queues a changed timer. The caller holds its lock and has set its queue flag.</summary>
+		void Changed(Timer timer);
+
 		/// <summary>Starts running due timers. Timers queued before it wait until then.</summary>
 		void StartDispatch();
 
@@ -22,7 +25,7 @@ namespace SteamEngine.Timers {
 	}
 
 	/// <summary>Runs due timers on its own worker thread, under <see cref="MainClass.globalLock"/>. Timers reach it only
-	/// through the change queue; the heap belongs to the worker once it runs. Init publishes it to the timers, which
+	/// through the change queue; the heap belongs to the worker once it runs. The orchestrator publishes it to the timers, which
 	/// can then be armed and loaded before dispatch starts.</summary>
 	internal sealed class TimerScheduler(ILogger log) : ICoreService, ITimerScheduler, IDisposable {
 		private static readonly TimeSpan StopTimeout = TimeSpan.FromSeconds(10);
@@ -49,10 +52,7 @@ namespace SteamEngine.Timers {
 		//so an overloaded world slows down instead of starving them behind the whole backlog
 		private static readonly long roundBudgetTicks = System.Diagnostics.Stopwatch.Frequency / 50; //20 ms
 
-		public void Init() {
-			ObjectDisposedException.ThrowIf(this.disposed, this);
-			Service<TimerScheduler>.Register(this);
-		}
+		public void Init() => ObjectDisposedException.ThrowIf(this.disposed, this);
 
 		/// <summary>Whether Stop has been called. For tests.</summary>
 		internal bool StopRequested => this.stopping;
@@ -102,16 +102,13 @@ namespace SteamEngine.Timers {
 			try {
 				this.Stop();
 			} finally {
-				Service<TimerScheduler>.Unregister(this);
 				this.disposed = true;
 			}
 		}
 
 		/// <summary>Queues a changed timer for the worker. The caller holds the timer's lock and has set its
 		/// isInChangesQueue flag.</summary>
-		internal void Changed(Timer timer) {
-			this.QueueChange(timer);
-		}
+		public void Changed(Timer timer) => this.QueueChange(timer);
 
 		private void TimerThread() {
 			while (!this.stopping) {

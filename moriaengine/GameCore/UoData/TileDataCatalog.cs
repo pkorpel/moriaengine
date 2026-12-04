@@ -40,13 +40,12 @@ namespace SteamEngine.UoData {
 			return catalog;
 		}
 
-		/// <summary>Reads both tile tables before publishing the catalog for transitional callers.</summary>
+		/// <summary>Reads both tile tables.</summary>
 		public void Init() {
 			ObjectDisposedException.ThrowIf(disposed, this);
 			if (landFlags != null) throw new SEBugException("TileDataCatalog has already been initialized.");
 
 			(landFlags, items) = Load();
-			Service<ITileDataCatalog>.Register(this);
 		}
 
 		public int ItemCount {
@@ -67,9 +66,8 @@ namespace SteamEngine.UoData {
 			return model >= 0 && model < items.Count ? items[model] : null;
 		}
 
-		/// <summary>Unpublishes the catalog and releases its tiles without disposing the injected logger.</summary>
+		/// <summary>Releases the tiles without disposing the injected logger.</summary>
 		public void Dispose() {
-			Service<ITileDataCatalog>.Unregister(this);
 			disposed = true;
 			landFlags = null;
 			items = null;

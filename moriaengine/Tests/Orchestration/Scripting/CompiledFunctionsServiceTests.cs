@@ -39,8 +39,8 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			using var host = Host();
 			var registry = Start(host);
 
-			var loaded = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, ScriptsOfThisAssembly());
-			Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Loaded>(loaded);
+			var loaded = host.LoadScripts<object>(Scripts, allCandidates: true, ScriptsOfThisAssembly());
+			Assert.IsType<ScriptLoadResult<object>.Loaded>(loaded);
 			var function = registry.Find(TestCompiledFunction.FunctionName);
 			Assert.IsType<TestCompiledFunction>(function);
 			Assert.Same(function, Service<IFunctionRegistry>.I.Find(TestCompiledFunction.FunctionName.ToUpperInvariant()));
@@ -59,8 +59,8 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			var registry = Start(host);
 			var function = Assert.IsType<TestCompiledFunction>(registry.Find(TestCompiledFunction.FunctionName));
 
-			var loaded = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, new ScriptAssemblies([]));
-			Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Loaded>(loaded);
+			var loaded = host.LoadScripts<object>(Scripts, allCandidates: true, new ScriptAssemblies([]));
+			Assert.IsType<ScriptLoadResult<object>.Loaded>(loaded);
 			host.UnloadScripts();
 			Assert.Same(function, registry.Find(TestCompiledFunction.FunctionName));
 
@@ -92,9 +92,9 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			var earlier = new TestCompiledFunction();
 			Assert.True(registry.TryAdd(earlier));
 
-			var result = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, ScriptsOfThisAssembly());
+			var result = host.LoadScripts<object>(Scripts, allCandidates: true, ScriptsOfThisAssembly());
 
-			Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Loaded>(result);
+			Assert.IsType<ScriptLoadResult<object>.Loaded>(result);
 			Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Error
 				&& entry.Display.Contains(TestCompiledFunction.FunctionName) && entry.Display.Contains("already exists"));
 			host.UnloadScripts();
@@ -118,17 +118,17 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			var registry = Start(host);
 			TestCompiledFunction.FailConstruction = true;
 			try {
-				var result = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, ScriptsOfThisAssembly());
+				var result = host.LoadScripts<object>(Scripts, allCandidates: true, ScriptsOfThisAssembly());
 
-				var failed = Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Failed>(result);
+				var failed = Assert.IsType<ScriptLoadResult<object>.Failed>(result);
 				Assert.Contains(failed.Errors, error => error.Exception is InvalidOperationException);
 				Assert.Null(registry.Find(TestCompiledFunction.FunctionName));
 			} finally {
 				TestCompiledFunction.FailConstruction = false;
 			}
 
-			var retried = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, ScriptsOfThisAssembly());
-			Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Loaded>(retried);
+			var retried = host.LoadScripts<object>(Scripts, allCandidates: true, ScriptsOfThisAssembly());
+			Assert.IsType<ScriptLoadResult<object>.Loaded>(retried);
 			Assert.Equal("ran", registry.Find(TestCompiledFunction.FunctionName).Run(null));
 		}
 

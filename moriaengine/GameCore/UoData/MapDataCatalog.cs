@@ -48,17 +48,15 @@ namespace SteamEngine.UoData {
 			this.log = log ?? throw new ArgumentNullException(nameof(log));
 		}
 
-		/// <summary>Publishes the catalog; files and sectors are loaded only when requested.</summary>
+		/// <summary>Marks the catalog ready; files and sectors are loaded only when requested.</summary>
 		public void Init() {
 			ObjectDisposedException.ThrowIf(disposed, this);
 			if (initialized) throw new SEBugException("MapDataCatalog has already been initialized.");
 			initialized = true;
-			Service<IMapDataCatalog>.Register(this);
 		}
 
-		/// <summary>Unpublishes the catalog, releases cached sectors and closes its mapped files.</summary>
+		/// <summary>Releases cached sectors and closes the mapped files.</summary>
 		public void Dispose() {
-			Service<IMapDataCatalog>.Unregister(this);
 			disposed = true;
 			staticMaps.Clear();
 			lock (facetMulsLock) {

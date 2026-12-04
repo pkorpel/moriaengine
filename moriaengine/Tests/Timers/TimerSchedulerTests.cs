@@ -19,19 +19,24 @@ namespace SteamEngine.Tests.Timers {
 			protected override void OnTimeout() => onTimeout?.Invoke();
 		}
 
-		/// <summary>A scheduler published to the timers, as core startup does; disposing it stops and unpublishes it.</summary>
-		private static TimerScheduler NewScheduler() {
-			var scheduler = new TimerScheduler(new RecordingLogger());
-			scheduler.Init();
-			return scheduler;
+		/// <summary>Starts a host owning the scheduler, which the timers reach through their usual locator.</summary>
+		private static ServiceOrchestrator StartScheduler(out TimerScheduler scheduler) {
+			var store = new InMemoryConfigStore();
+			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });
+			var host = new ServiceOrchestrator([typeof(TimerScheduler)], new RecordingLogger());
+			Assert.IsType<StartupResult<SchedulerRoot>.Running>(host.Start<SchedulerRoot>(store, allCandidates: false));
+			scheduler = Assert.IsType<TimerScheduler>(Service<ITimerScheduler>.I);
+			return host;
 		}
+
+		private sealed record SchedulerRoot(ITimerScheduler Scheduler);
 
 		/// <summary>#1452 - a recompile's Clear drops the queued changes while their timers can outlive it. Clear unflags
 		/// each dropped timer, so its next re-arm and its delete each queue a change again.</summary>
 		[Fact]
 		public void ATimerWhoseChangeAClearDroppedQueuesItsNextChange() {
 			// Dispatch isn't started, so each change stays queued. Pausing is a change without a clock.
-			using var scheduler = NewScheduler();
+			using var host = StartScheduler(out var scheduler);
 			var timer = new ProbeTimer();
 			timer.DueInSpan = TimeSpan.FromSeconds(-1);
 			Assert.Equal(1, scheduler.PendingChangesCount);
@@ -52,7 +57,7 @@ namespace SteamEngine.Tests.Timers {
 		/// StartDispatch, and then they run on the worker thread.</summary>
 		[Fact]
 		public void TimersLoadedBeforeDispatchRunOnTheWorkerOnceItStarts() {
-			using var scheduler = NewScheduler();
+			using var host = StartScheduler(out var scheduler);
 			using var fired = new ManualResetEventSlim();
 			Thread firedOn = null;
 			var timer = new ProbeTimer(() => {
@@ -75,7 +80,7 @@ namespace SteamEngine.Tests.Timers {
 		/// the same worker.</summary>
 		[Fact]
 		public void AClearDropsADueTimerWaitingForGlobalLock() {
-			using var scheduler = NewScheduler();
+			using var host = StartScheduler(out var scheduler);
 			scheduler.StartDispatch();
 			int staleRuns = 0;
 			using var freshFired = new ManualResetEventSlim();
@@ -95,7 +100,7 @@ namespace SteamEngine.Tests.Timers {
 		/// the worker has exited, and that timer never runs.</summary>
 		[Fact]
 		public async Task StopKeepsADueTimerWaitingForGlobalLockFromRunning() {
-			using var scheduler = NewScheduler();
+			using var host = StartScheduler(out var scheduler);
 			scheduler.StartDispatch();
 			int runs = 0;
 			var timer = new ProbeTimer(() => Interlocked.Increment(ref runs));
@@ -132,7 +137,7 @@ namespace SteamEngine.Tests.Timers {
 		/// <summary>#1633 - a timer queued after dispatch starts is eventually run by the worker.</summary>
 		[Fact]
 		public void WorkerRunsATimerQueuedAfterDispatchStarts() {
-			using var scheduler = NewScheduler();
+			using var host = StartScheduler(out var scheduler);
 			scheduler.StartDispatch();
 			using var fired = new ManualResetEventSlim();
 			var timer = new ProbeTimer(fired.Set);

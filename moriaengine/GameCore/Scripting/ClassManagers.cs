@@ -11,8 +11,21 @@ namespace SteamEngine.Scripting {
 	// The assemblies of one script load, given to LoadScripts as a load external.
 	internal sealed record ScriptAssemblies(IReadOnlyList<Assembly> Assemblies);
 
+	internal interface ICoreClassManager {
+		/// <summary>All types discovered in the core assemblies.</summary>
+		IReadOnlyList<Type> Types { get; }
+
+		/// <summary>Returns the concrete, non-generic core types derived from <typeparamref name="T"/>.</summary>
+		IEnumerable<Type> ConcreteSubclassesOf<T>();
+	}
+
+	internal interface IScriptsClassManager {
+		/// <summary>Returns the concrete, non-generic types derived from <typeparamref name="T"/> in this script load.</summary>
+		IEnumerable<Type> ConcreteScriptSubclassesOf<T>();
+	}
+
 	/// <summary>Knows the types of the core assemblies, scanned by reflection.</summary>
-	internal sealed class CoreClassManager(CoreAssemblies assemblies) : ICoreService {
+	internal sealed class CoreClassManager(CoreAssemblies assemblies) : ICoreService, ICoreClassManager {
 		public IReadOnlyList<Type> Types { get; private set; } = [];
 
 		public void Init() => Types = assemblies.Assemblies.SelectMany(a => a.GetTypes()).ToList();
@@ -28,7 +41,7 @@ namespace SteamEngine.Scripting {
 	/// Knows the types of the core and of the loaded script assemblies, scanned by reflection, so hand-written types
 	/// are found as well as generated ones.
 	/// </summary>
-	internal sealed class ScriptsClassManager(CoreClassManager core, ScriptAssemblies assemblies) : IScriptService {
+	internal sealed class ScriptsClassManager(ICoreClassManager core, ScriptAssemblies assemblies) : IScriptService, IScriptsClassManager {
 		/// <summary>The types of this load's script assemblies only.</summary>
 		public IReadOnlyList<Type> ScriptTypes { get; private set; } = [];
 

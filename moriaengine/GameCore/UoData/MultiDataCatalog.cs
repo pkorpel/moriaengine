@@ -22,12 +22,12 @@ namespace SteamEngine.UoData {
 			this.log = log ?? throw new ArgumentNullException(nameof(log));
 		}
 
-		/// <summary>Loads the descriptions and optional report, then publishes this instance for transitional callers.</summary>
+		/// <summary>Loads the descriptions and writes the optional report.</summary>
 		public void Init() {
 			ObjectDisposedException.ThrowIf(disposed, this);
 			if (initialized) throw new SEBugException("MultiDataCatalog has already been initialized.");
 
-			// The instance is not published until every loading step has succeeded.
+			// Load multi descriptions and write the report only when the corresponding settings enable them.
 			multiItems.Clear();
 			if (settings.UseMultiItems) {
 				Load();
@@ -36,7 +36,6 @@ namespace SteamEngine.UoData {
 				log.WriteWarning("Ignoring multi.mul");
 			}
 			initialized = true;
-			Service<IMultiDataCatalog>.Register(this);
 		}
 
 		/// <summary>Looks up a model in this catalog; a model without multi data returns null.</summary>
@@ -47,9 +46,8 @@ namespace SteamEngine.UoData {
 			return data;
 		}
 
-		/// <summary>Unpublishes this catalog and releases its descriptions without disposing the injected logger.</summary>
+		/// <summary>Releases the descriptions without disposing the injected logger.</summary>
 		public void Dispose() {
-			Service<IMultiDataCatalog>.Unregister(this);
 			disposed = true;
 			multiItems.Clear();
 		}

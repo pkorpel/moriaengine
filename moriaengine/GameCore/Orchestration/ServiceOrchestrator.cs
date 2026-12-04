@@ -17,6 +17,7 @@ namespace SteamEngine.Orchestration {
 		private readonly Dictionary<Type, object> built = new();
 		private readonly List<object> constructed = new();
 		private readonly List<KeyValuePair<Type, object>> registeredSettings = new();
+		private readonly Dictionary<object, List<Type>> publications = new(ReferenceEqualityComparer.Instance);
 		// The loaded script services in construction order, or null when no scripts are loaded.
 		private List<object> scripts;
 		private bool started;
@@ -77,7 +78,16 @@ namespace SteamEngine.Orchestration {
 
 			// Phase 0: logger settings first, then the logger itself. From here on everything logs through it.
 			var loggerError = LoggerBootstrap.Initialize(store, loggerService, out bool existingConfiguration);
-			// The logger writes at least to the console now, even when its settings were unusable.
+			if (loggerError == null) {
+				// Phase zero owns the logger's contracts; later service plans leave them alone.
+				try {
+					var loggerType = typeof(LoggerService);
+					Publish(loggerService, UniqueContracts([loggerType], [])[loggerType]);
+				} catch (Exception ex) {
+					loggerError = Report("LoggerService publication", ex);
+				}
+			}
+			// The observer can report diagnostics even if only the bootstrap console logger is available.
 			Notify(o => o.LoggerReady(logger));
 			if (loggerError != null) return Fail<TRoot>([loggerError]);
 			settings[typeof(LoggerConfiguration)] = loggerService.Settings;
@@ -128,7 +138,8 @@ namespace SteamEngine.Orchestration {
 			string source = null;
 			phaseStart = BeginPhase(OrchestrationPhase.Services);
 			try {
-				var root = (TRoot) StartServices(plan, built, constructed, ref source);
+				var contracts = UniqueContracts(plan.Services.Select(service => service.Type), [typeof(LoggerService)]);
+				var root = (TRoot) StartServices(plan, contracts, built, constructed, ref source);
 				running = true;
 				EndPhase(OrchestrationPhase.Services, phaseStart, true);
 				return new StartupResult<TRoot>.Running(root);
@@ -173,7 +184,9 @@ namespace SteamEngine.Orchestration {
 			var owned = new List<object>();
 			string source = null;
 			try {
-				var root = (TRoot) StartServices(plan, new Dictionary<Type, object>(), owned, ref source);
+				var coreTypes = constructed.Select(instance => instance.GetType()).Prepend(typeof(LoggerService));
+				var contracts = UniqueContracts(plan.Services.Select(service => service.Type), coreTypes);
+				var root = (TRoot) StartServices(plan, contracts, new Dictionary<Type, object>(), owned, ref source);
 				scripts = owned;
 				EndPhase(OrchestrationPhase.ScriptLoad, phaseStart, true);
 				return new ScriptLoadResult<TRoot>.Loaded(root);
@@ -196,12 +209,12 @@ namespace SteamEngine.Orchestration {
 			EndPhase(OrchestrationPhase.ScriptUnload, phaseStart, succeeded);
 		}
 
-		/// <summary>Constructs and initializes the planned services in order, then constructs the root.</summary>
+		/// <summary>Constructs, initializes and publishes the planned services in order, then constructs the root.</summary>
 		/// <remarks>
 		/// Each instance is tracked in <paramref name="owned"/> before its Init, so it is disposed even if Init fails.
 		/// On an exception, <paramref name="source"/> names the failing step.
 		/// </remarks>
-		private object StartServices(ServiceGraph.ActivationPlan plan, Dictionary<Type, object> services,
+		private object StartServices(ServiceGraph.ActivationPlan plan, ILookup<Type, Type> contracts, Dictionary<Type, object> services,
 				List<object> owned, ref string source) {
 			foreach (var service in plan.Services) {
 				source = $"{service.Type.Name}.constructor";
@@ -215,10 +228,44 @@ namespace SteamEngine.Orchestration {
 						case IScriptService script: script.Init(); break;
 					}
 				});
+				source = $"{service.Type.Name} publication";
+				Publish(instance, contracts[service.Type]);
 				services[service.Type] = instance;
 			}
 			source = $"{plan.Root.Type.Name}.constructor";
 			return Activate(plan.Root, services);
+		}
+
+		/// <summary>Maps each starting type to its unique non-lifecycle interfaces, leaving running core contracts alone.</summary>
+		private static ILookup<Type, Type> UniqueContracts(IEnumerable<Type> starting, IEnumerable<Type> running) {
+			var reserved = running.SelectMany(type => type.GetInterfaces()).ToHashSet();
+			// Count the whole plan before initializing a service, so an ambiguous contract is never visible.
+			return starting.SelectMany(type => type.GetInterfaces().Select(contract => (Type: type, Contract: contract)))
+				.Where(pair => pair.Contract != typeof(ICoreService) && pair.Contract != typeof(IScriptService)
+					&& pair.Contract != typeof(IDisposable) && !reserved.Contains(pair.Contract))
+				.GroupBy(pair => pair.Contract)
+				.Where(group => group.Count() == 1)
+				.Select(group => group.Single())
+				.ToLookup(pair => pair.Type, pair => pair.Contract);
+		}
+
+		/// <summary>Publishes the instance and records only successful registrations for shutdown or rollback.</summary>
+		private void Publish(object instance, IEnumerable<Type> contracts) {
+			var registered = new List<Type>();
+			publications.Add(instance, registered);
+			// Record each slot separately so a failure in a later slot can still roll back this one.
+			foreach (var contract in contracts) {
+				ServiceRegistration.Register(contract, instance);
+				registered.Add(contract);
+			}
+		}
+
+		/// <summary>Withdraws the slots this instance published. An instance that failed Init has none.</summary>
+		private void Withdraw(object instance) {
+			if (!publications.Remove(instance, out var registered)) return;
+			foreach (var contract in registered) {
+				ServiceRegistration.Unregister(contract, instance);
+			}
 		}
 
 		private object Activate(ServiceGraph.Plan plan, Dictionary<Type, object> services) =>
@@ -304,6 +351,7 @@ namespace SteamEngine.Orchestration {
 			registeredSettings.Clear();
 			if (started) EndPhase(OrchestrationPhase.Shutdown, phaseStart, succeeded);
 			// The logger stays alive for all disposal diagnostics and closes last.
+			Withdraw(loggerService);
 			loggerService.Dispose();
 		}
 
@@ -314,6 +362,7 @@ namespace SteamEngine.Orchestration {
 		private bool DisposeAll(List<object> owned) {
 			bool succeeded = true;
 			for (int i = owned.Count - 1; i >= 0; i--) {
+				Withdraw(owned[i]);
 				if (owned[i] is not IDisposable disposable) continue;
 				try {
 					Observe(owned[i].GetType(), ServiceStep.Dispose, disposable.Dispose);

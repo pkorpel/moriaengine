@@ -24,14 +24,12 @@ namespace SteamEngine.Scripting.SteamFunctions {
 	/// Owns the case-insensitive name table for compiled and LScript functions. Core holders live for the process;
 	/// script services add their own holders and remove them when their generation unloads.
 	/// </summary>
-	internal sealed class FunctionRegistry(CoreClassManager classes, ILogger log) : ICoreService, IFunctionRegistry, IDisposable {
+	internal sealed class FunctionRegistry(ICoreClassManager classes, ILogger log) : ICoreService, IFunctionRegistry, IDisposable {
 		private readonly ConcurrentDictionary<string, ScriptHolder> functionsByName = new(StringComparer.OrdinalIgnoreCase);
 
-		/// <summary>Registers the core's compiled holders, then publishes this registry for legacy lookups.</summary>
-		public void Init() {
+		/// <summary>Registers the core's compiled holders.</summary>
+		public void Init() =>
 			CompiledHolders.Register(classes.ConcreteSubclassesOf<CompiledScriptHolder>(), this, log);
-			Service<IFunctionRegistry>.Register(this);
-		}
 
 		public ScriptHolder Find(string name) => this.functionsByName.GetValueOrDefault(name);
 
@@ -43,10 +41,7 @@ namespace SteamEngine.Scripting.SteamFunctions {
 		/// <summary>Removes this exact holder; a different holder registered under its name stays.</summary>
 		public void Remove(ScriptHolder holder) => this.functionsByName.TryRemove(new KeyValuePair<string, ScriptHolder>(holder.Name, holder));
 
-		/// <summary>Withdraws the legacy lookup and clears the process's remaining functions.</summary>
-		public void Dispose() {
-			Service<IFunctionRegistry>.Unregister(this);
-			this.functionsByName.Clear();
-		}
+		/// <summary>Clears the process's remaining functions.</summary>
+		public void Dispose() => this.functionsByName.Clear();
 	}
 }
