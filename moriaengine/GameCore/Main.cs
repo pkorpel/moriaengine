@@ -30,7 +30,7 @@ using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
 using SteamEngine.Regions;
 using SteamEngine.UoData;
-using Timer = SteamEngine.Timers.Timer;
+using SteamEngine.Timers;
 
 namespace SteamEngine {
 	public static class MainClass {
@@ -62,10 +62,11 @@ namespace SteamEngine {
 			typeof(CharDataCatalog),
 			typeof(MapDataCatalog),
 			typeof(GameListenerService),
+			typeof(TimerScheduler),
 		];
 
 		internal sealed record CoreRoot(ITileDataCatalog TileData, ICharDataCatalog CharData, IAuxiliaryLink AuxiliaryLink,
-			IGameListener GameListener);
+			IGameListener GameListener, ITimerScheduler Timers);
 
 		/// <summary>Starts the production core services using the shard's INI and first-run defaults.</summary>
 		internal static StartupResult<CoreRoot> StartCoreServices(string iniPath, AuxiliaryLinkEndpoint auxiliaryEndpoint = null) {
@@ -228,7 +229,7 @@ namespace SteamEngine {
 
 				coreRoot.TileData.GenerateMissingDefs();
 				coreRoot.CharData.GenerateMissingDefs();
-				WorldSaver.Load();
+				WorldSaver.Load(coreRoot.Timers);
 				ClassManager.CheckCodeMadeDefs(); //#1163, #1369 - after the world, so it can't be what made them exist in time
 				//}
 
@@ -253,7 +254,7 @@ namespace SteamEngine {
 				Globals.Resync();
 				//}
 
-				Timer.StartTimerThread();
+				coreRoot.Timers.StartDispatch();
 
 				return true;
 			}
@@ -362,7 +363,7 @@ namespace SteamEngine {
 			RunLevelManager.SetShutdown();
 
 			ClearWorld();
-			Timer.Clear();
+			coreRoot.Timers.Clear();
 			LocManager.ForgetInstancesFromAssembly(ClassManager.ScriptsAssembly);
 			LocManager.ForgetInstancesOfType(typeof(ScriptedLocStringCollection));
 			//CompilerInvoker.UnLoadScripts();//bye-bye to all stored assemblies and such that are not core-related
@@ -403,7 +404,7 @@ namespace SteamEngine {
 			//if (!Globals.fastStartUp) {
 			ScriptLoader.Load();
 			TriggerGroup.ReAddGlobals();
-			WorldSaver.Load();
+			WorldSaver.Load(coreRoot.Timers);
 			ClassManager.CheckCodeMadeDefs(); //#1163, #1369
 			//}
 			GameServer.ReLinkCharacters();
@@ -501,14 +502,16 @@ namespace SteamEngine {
 			}
 			RunLevelManager.SetShutdown();
 			coreRoot?.GameListener.StopListening();
+			// Outside globalLock: the worker may be waiting for it with a due timer.
+			coreRoot?.Timers.Stop();
 			Console.WriteLine("Shutdown...");
 			if (Globals.Instance != null) { //is null when first run (and writing steamengine.ini)
 				Logger.WriteDebug("triggering @shutdown");
 				Globals.Instance.TryTrigger(TriggerKey.shutdown, new ScriptArgs(true));
 			}
-			// Finish any active game callback and invalidate queued timers before releasing client data.
+			// Finish any active game callback and forget the queued timers before releasing client data.
 			lock (globalLock) {
-				Timer.Clear();
+				coreRoot?.Timers.Clear();
 				RunLevelManager.SetDead();
 				StopCoreServices();
 			}
