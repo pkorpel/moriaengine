@@ -6,12 +6,14 @@ mistake to avoid.
 
 ## Two tiers
 
-**Fast/unit tier** - plain xUnit tests at the top level of `Tests/`, no real server
-process involved. Pure logic (`ConvertToolsTests.cs`), or an in-process `EngineTestFixture`
-using an isolated temp directory. Runs in a fraction of a second for the whole tier.
-The fixture restores the previous process working directory before removing its temp directory.
+**Fast/unit tier** - plain xUnit tests with no real server process involved. Pure logic
+(`ConvertToolsTests.cs`), or an in-process `EngineTestFixture` using an isolated temp directory.
+Group tests into folders by the system they exercise (`Gameplay/`, `World/`, `Networking/`, `Timers/`),
+with namespaces under `SteamEngine.Tests`. The folder is organizational; the namespace determines
+the tier. The fixture restores the previous process working directory before removing its temp
+directory.
 
-**Full-boot tier** (`Tests/Protocol/`) - real end-to-end tests that spawn actual
+**Full-boot tier** (`Tests/Protocol/`, namespace `SteamEngine.Tests.Protocol`) - real end-to-end tests that spawn actual
 `AuxiliaryServer.dll`/`GameCore.dll` child processes (the same binaries `build.ps1`
 produces) and drive them with a real wire-protocol client, exercising the complete
 two-hop login flow described in

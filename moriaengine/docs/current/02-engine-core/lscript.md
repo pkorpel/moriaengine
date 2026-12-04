@@ -34,7 +34,7 @@ separator only between numbers: `{097f 1 099e 1}` is fine. `{ colors_white 9 col
 does not parse, because `name value` is LScript's whitespace assignment (`WhiteSpaceAssigner`
 in `LScript_strict.grammar`). The parser reads `colors_white = 9, color_gray_lt, 1` as one
 element, and the rule needs at least two. Write `{ colors_white, 9, color_gray_lt, 1 }`. See
-`Tests/RandomExpressionParseTests.cs`.
+`Tests/Scripting/RandomExpressionParseTests.cs`.
 
 ## Parser quirks found while building content this session
 

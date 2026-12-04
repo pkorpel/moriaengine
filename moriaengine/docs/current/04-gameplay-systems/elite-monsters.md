@@ -55,7 +55,7 @@ Not ported: Erebor's `enticement = 250` (no equivalent here).
 `escapeRetrySeconds` (5), `levelBonusMinLevel` (200), `levelBonusMaxLevel` (400),
 `levelBonusBase` (200), `levelBonusPerLevel` (5).
 
-Tests: `Tests/EliteMonsterFormulaTests.cs` (fast tier - chance, power, exp bonus, level bonus,
+Tests: `Tests/Gameplay/EliteMonsterFormulaTests.cs` (fast tier - chance, power, exp bonus, level bonus,
 absorption), `Tests/Protocol/NpcGearEliteTests.cs` (real `c_golem_mithril`: transform, stats,
 exp, gold follows exp, loot bundle, resists, regeneration; `c_balrogh` boss refuses; the spawn-gem
 roll with/without gem/denyElite; escape countdown, hit interrupt, leaving).
