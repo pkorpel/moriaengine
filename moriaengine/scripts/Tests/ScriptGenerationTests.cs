@@ -8,8 +8,16 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestScriptGenerationFunction(Character self) {
 			var legacy = ScriptHolder.GetFunction("f_test_script_generation");
-			Console.WriteLine("SCRIPT_GENERATION_FUNCTION: legacy=" + legacy?.Run(self) +
+			var resynced = ScriptHolder.GetFunction("f_test_script_generation_resync");
+			string resyncedValue = resynced == null ? "missing" : resynced.IsUnloaded ? "unloaded" : resynced.Run(self)?.ToString();
+			Console.WriteLine("SCRIPT_GENERATION_FUNCTION: legacy=" + legacy?.Run(self) + " resync=" + resyncedValue +
 				" assembly=" + typeof(ScriptGenerationTests).Assembly.GetName().Name + " |");
+		}
+
+		[SteamFunction]
+		public static void TestScriptGenerationResync() {
+			Globals.Resync();
+			Console.WriteLine("SCRIPT_GENERATION_RESYNC: complete");
 		}
 	}
 

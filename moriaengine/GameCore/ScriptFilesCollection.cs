@@ -20,8 +20,8 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
+using System.Linq;
 using System.Reflection;
-using System.Text;
 
 namespace SteamEngine {
 	public interface IUnloadable {
@@ -36,24 +36,20 @@ namespace SteamEngine {
 		}
 	}
 
+	/// <summary>
+	/// The inventory of script files of some extensions below one directory, with the stamp (attributes, write time,
+	/// length) each had when it was last loaded. Finding changes doesn't change the inventory; only
+	/// <see cref="Commit"/> does, once the caller has loaded the files.
+	/// </summary>
 	internal class ScriptFileCollection {
-		private Dictionary<string, ScriptFile> scriptFiles;
+		private readonly Dictionary<string, ScriptFileSnapshot> scriptFiles = new Dictionary<string, ScriptFileSnapshot>(StringComparer.Ordinal);
 		private readonly List<string> extensions = new List<string>();
 		private readonly DirectoryInfo mainDir;
-		private DateTime newestDateTime = DateTime.MinValue;
 		private readonly List<string> avoided = new List<string>();
 
 		internal ScriptFileCollection(string dirPath, string extension) {
 			this.mainDir = new DirectoryInfo(dirPath);
 			this.extensions.Add(extension);
-		}
-
-		internal long LengthSum { get; private set; }
-
-		public void Clear() {
-			this.scriptFiles.Clear();
-			this.LengthSum = 0;
-			this.newestDateTime = DateTime.MinValue;
 		}
 
 		internal void AddExtension(string extension) {
@@ -65,114 +61,72 @@ namespace SteamEngine {
 			this.avoided.Add(folder);
 		}
 
-		internal ScriptFile AddFile(FileInfo file) {
-			ScriptFile sf = new ScriptFile(file);
-			if (this.scriptFiles == null) {
-				this.scriptFiles = new Dictionary<string, ScriptFile>();
-			}
-			this.scriptFiles[file.FullName] = sf;
-			this.CheckTime(file);
-			this.LengthSum += file.Length;
-			return sf;
-		}
+		/// <summary>
+		/// Compares the files on disk with the inventory and returns what was added, changed or deleted, each list
+		/// sorted by path. The inventory isn't changed.
+		/// </summary>
+		internal ScriptFileChanges GetChanges() {
+			// Every matching file below the directory, with its stamp now.
+			var discovered = new Dictionary<string, ScriptFileSnapshot>(StringComparer.Ordinal);
+			this.FindFiles(this.mainDir, discovered);
 
-		internal bool HasFile(FileInfo file)
-		{
-			if (this.scriptFiles != null) {
-				return this.scriptFiles.ContainsKey(file.FullName);
-			}
-			return false;
-		}
-
-		//internal DateTime NewestDateTime {
-		//    get {
-		//        return newestDateTime;
-		//    }
-		//}
-
-		internal ICollection<ScriptFile> GetAllFiles() {
-			if (this.scriptFiles == null) {
-				this.scriptFiles = new Dictionary<string, ScriptFile>();
-				this.InitializeList(this.mainDir);
-			} else {
-				this.FindNewFiles(this.mainDir, new List<ScriptFile>());
-			}
-			return this.scriptFiles.Values;
-		}
-
-		internal ICollection<ScriptFile> GetChangedFiles() {
-			if (this.scriptFiles == null) {
-				return this.GetAllFiles();
-			}
-			var list = new List<ScriptFile>();
-			//if (!Globals.fastStartUp) {//in fastStartUp mode we only wanna resync the files we loaded manually
-			this.FindNewFiles(this.mainDir, list);
-			//}
-			this.FindChangedFiles(list);
-			return list;
-		}
-
-		internal string[] GetAllFileNames() {
-			var sfs = this.GetAllFiles();
-			string[] fileNames = new string[sfs.Count];
-			int i = 0;
-			foreach (ScriptFile sf in sfs) {
-				fileNames[i] = sf.FullName;
-				i++;
-			}
-			return fileNames;
-		}
-
-		private void FindNewFiles(DirectoryInfo dir, ICollection<ScriptFile> list) {
-			foreach (FileSystemInfo entry in dir.GetFileSystemInfos()) {
-				DirectoryInfo di = entry as DirectoryInfo;
-				if (di != null) {
-					if (!this.IsAvoidedDirectory(di)) {
-						this.FindNewFiles(di, list);
-					}
+			var added = new List<ScriptFileSnapshot>();
+			var changed = new List<ScriptFileSnapshot>();
+			var deleted = new List<string>();
+			// A file on disk is added when the inventory doesn't have it, and changed when its stamp differs.
+			foreach (var current in discovered.Values) {
+				if (this.scriptFiles.TryGetValue(current.FullName, out var previous)) {
+					if (current != previous) changed.Add(current);
 				} else {
-					if (this.IsRightExtension(entry.Extension)) {
-						FileInfo file = (FileInfo) entry;
-						if (!this.HasFile(file)) {
-							list.Add(this.AddFile(file));
-						}
-					}
+					added.Add(current);
+				}
+			}
+
+			// A file in the inventory but no longer on disk is deleted.
+			foreach (var previous in this.scriptFiles.Values) {
+				if (!discovered.ContainsKey(previous.FullName)) deleted.Add(previous.FullName);
+			}
+
+			return new ScriptFileChanges(
+				added.OrderBy(file => file.FullName, StringComparer.Ordinal).ToArray(),
+				changed.OrderBy(file => file.FullName, StringComparer.Ordinal).ToArray(),
+				deleted.OrderBy(file => file, StringComparer.Ordinal).ToArray());
+		}
+
+		/// <summary>Takes every change into the inventory at once and returns the whole inventory, sorted by path.</summary>
+		internal IReadOnlyList<ScriptFileSnapshot> GetAllFiles() {
+			var changes = this.GetChanges();
+			this.Commit(changes.Added.Concat(changes.Changed), changes.Deleted);
+			return this.scriptFiles.Values.OrderBy(file => file.FullName, StringComparer.Ordinal).ToArray();
+		}
+
+		/// <summary>
+		/// Records what the caller has applied: removes <paramref name="deletedFiles"/> and stores the stamp of each of
+		/// <paramref name="loadedFiles"/>. A file left out keeps its old stamp and is reported again by the next
+		/// <see cref="GetChanges"/>.
+		/// </summary>
+		internal void Commit(IEnumerable<ScriptFileSnapshot> loadedFiles, IEnumerable<string> deletedFiles) {
+			foreach (var filename in deletedFiles) {
+				this.scriptFiles.Remove(Path.GetFullPath(filename));
+			}
+			foreach (var file in loadedFiles) {
+				this.scriptFiles[file.FullName] = file;
+			}
+		}
+
+		/// <summary>Adds the stamp of every file with a tracked extension below <paramref name="dir"/>, skipping avoided folders.</summary>
+		private void FindFiles(DirectoryInfo dir, IDictionary<string, ScriptFileSnapshot> files) {
+			foreach (FileSystemInfo entry in dir.GetFileSystemInfos().OrderBy(entry => entry.FullName, StringComparer.Ordinal)) {
+				if (entry is DirectoryInfo subdirectory) {
+					if (!this.IsAvoidedDirectory(subdirectory)) this.FindFiles(subdirectory, files);
+				} else if (this.IsRightExtension(entry.Extension)) {
+					var file = ScriptFileSnapshot.Of((FileInfo) entry);
+					files[file.FullName] = file;
 				}
 			}
 		}
 
-		private void FindChangedFiles(ICollection<ScriptFile> list) {
-			foreach (ScriptFile fs in this.scriptFiles.Values) {
-				long prevLength = fs.Length;
-				if (fs.CheckChanged()) {
-					list.Add(fs);
-					this.LengthSum -= prevLength;
-					this.LengthSum += fs.Length;//the new length already
-				}
-			}
-		}
-
-		private void CheckTime(FileInfo file) {
-			if (this.newestDateTime < file.LastWriteTime) {
-				this.newestDateTime = file.LastWriteTime;
-			}
-		}
-
-		private void InitializeList(DirectoryInfo dir) {
-			foreach (FileSystemInfo entry in dir.GetFileSystemInfos()) {
-				if ((entry.Attributes & FileAttributes.Directory) == FileAttributes.Directory) {
-					DirectoryInfo di = (DirectoryInfo) entry;
-					if (!this.IsAvoidedDirectory(di)) {
-						this.InitializeList(di);
-					}
-				} else {
-					if (this.IsRightExtension(entry.Extension)) {
-						this.AddFile((FileInfo) entry);
-					}
-				}
-			}
-		}
-
+		/// <summary>Whether the folder's name is on the avoided list, ignoring case.</summary>
 		private bool IsAvoidedDirectory(DirectoryInfo di) {
 			foreach (string avoid in this.avoided) {
 				if (string.Compare(di.Name, avoid, true, CultureInfo.InvariantCulture) == 0) { //ignore case
@@ -182,6 +136,7 @@ namespace SteamEngine {
 			return false;
 		}
 
+		/// <summary>Whether the extension is one of the tracked ones, ignoring case.</summary>
 		private bool IsRightExtension(string tryThis) {
 			foreach (string extension in this.extensions) {
 				if (StringComparer.OrdinalIgnoreCase.Equals(tryThis, extension)) {
@@ -192,85 +147,19 @@ namespace SteamEngine {
 		}
 	}
 
-	internal class ScriptFile {
-		private FileInfo file;
-		private FileAttributes attribs;
-		private DateTime time;
-		private List<IUnloadable> scripts;
-		private long length;
+	/// <summary>A file's stamp at one moment: two snapshots of one file are equal when the file didn't change between them.</summary>
+	internal sealed record ScriptFileSnapshot(string FullName, FileAttributes Attributes, DateTime LastWriteTime, long Length) {
+		/// <summary>
+		/// The file's stamp as its directory listing reported it. Nothing is read from the disk again, so a file deleted
+		/// after the listing doesn't throw here.
+		/// </summary>
+		internal static ScriptFileSnapshot Of(FileInfo file) =>
+			new ScriptFileSnapshot(file.FullName, file.Attributes, file.LastWriteTime, file.Length);
+	}
 
-		internal long Length {
-			get {
-				return this.length;
-			}
-		}
-
-		//LastWriteTime
-
-		//TODO: was private
-		internal ScriptFile(FileInfo file) {
-			this.file = file;
-			this.attribs = file.Attributes;
-			this.time = file.LastWriteTime;
-			this.length = file.Length;
-			this.scripts = new List<IUnloadable>();
-		}
-
-		internal void Add(IUnloadable script) {
-			this.scripts.Add(script);
-		}
-
-		internal void Unload() {
-			if (this.scripts != null) {
-				foreach (IUnloadable script in this.scripts) {
-					script.Unload();
-				}
-				this.scripts.Clear();
-			}
-		}
-
-		internal bool CheckChanged() {
-			this.file.Refresh();
-			if (this.file.Exists) {
-				if (this.attribs == this.file.Attributes) {
-					if (this.time == this.file.LastWriteTime) {
-						if (this.length == this.file.Length) {
-							return false;
-						}
-					}
-				}
-				this.attribs = this.file.Attributes;
-				this.time = this.file.LastWriteTime;
-				this.length = this.file.Length;
-			}
-			this.Unload();
-			return true;
-		}
-
-		internal bool Exists {
-			get {
-				return this.file.Exists;
-			}
-		}
-
-		internal string FullName {
-			get {
-				return this.file.FullName;
-			}
-		}
-
-		internal string Name {
-			get {
-				return this.file.Name;
-			}
-		}
-
-		internal StreamReader OpenText() {
-			return new StreamReader(this.file.FullName, Encoding.Default);
-
-			//var bytes = File.ReadAllBytes(file.FullName);
-
-			//return new StreamReader(new MemoryStream(bytes), Encoding.Default);
-		}
+	/// <summary>What <see cref="ScriptFileCollection.GetChanges"/> found: the new stamps of added and changed files, and the deleted paths.</summary>
+	internal sealed record ScriptFileChanges(IReadOnlyList<ScriptFileSnapshot> Added,
+		IReadOnlyList<ScriptFileSnapshot> Changed, IReadOnlyList<string> Deleted) {
+		internal bool HasChanges => this.Added.Count != 0 || this.Changed.Count != 0 || this.Deleted.Count != 0;
 	}
 }

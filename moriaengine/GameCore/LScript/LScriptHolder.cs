@@ -31,7 +31,6 @@ namespace SteamEngine.LScript {
 		
 		//internal OpNode nodeToReturn;
 
-		//used by TriggerGroup/GumpDef/templatedef/... loading, and LoadAsFunction here
 		public LScriptHolder(TriggerSection input)
 			: base(input.TriggerName) {
 			this.Compile(input);

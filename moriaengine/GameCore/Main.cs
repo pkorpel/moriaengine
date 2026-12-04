@@ -208,16 +208,21 @@ namespace SteamEngine {
 		private static IEnumerable<Type> ScriptServiceCandidates(Assembly scriptsAssembly) {
 			yield return typeof(ScriptsClassManager);
 			yield return typeof(CompiledFunctionsService);
+			yield return typeof(LScriptFunctionsService);
+			yield return typeof(LegacyScriptSectionHandler);
+			yield return typeof(ScriptSectionLoader);
 			// Enumerated inside the orchestrator's planning failure boundary.
 			foreach (var candidate in ServiceOrchestrator.DiscoverScripts(scriptsAssembly)) {
 				yield return candidate;
 			}
+			yield return typeof(ScriptFilesService);
 		}
 
 		private static bool LoadScriptGeneration() {
 			Assembly scriptsAssembly = ClassManager.ScriptsAssembly;
 			return coreServices.LoadScripts<ScriptGenerationRoot>(ScriptServiceCandidates(scriptsAssembly), allCandidates: true,
-				new ScriptAssemblies([scriptsAssembly])) is ScriptLoadResult<ScriptGenerationRoot>.Loaded;
+				new ScriptAssemblies([scriptsAssembly]), ScriptLoader.FreezeRegistrations(Globals.ScriptsPath))
+				is ScriptLoadResult<ScriptGenerationRoot>.Loaded;
 		}
 
 		private static bool Init() {
@@ -249,8 +254,6 @@ namespace SteamEngine {
 					return false;
 				}
 				SoundMul.Init();
-				ScriptLoader.Load();
-
 				coreRoot.TileData.GenerateMissingDefs();
 				coreRoot.CharData.GenerateMissingDefs();
 				WorldSaver.Load(coreRoot.Timers);
@@ -307,6 +310,35 @@ namespace SteamEngine {
 			ItemOnGroundUpdater.ClearCache();
 
 			Console.WriteLine("World cleared");
+		}
+
+		/// <summary>
+		/// Reloads the changed <c>.scp</c>/<c>.def</c> files. The changed files are read first; only applying them runs
+		/// with the game clock stopped at the startup run level, between two broadcasts to the players. Nothing is
+		/// paused or announced when nothing changed. The <c>.resync</c> command calls it with globalLock held; the boot call
+		/// after <c>@startup</c> doesn't take globalLock, and runs before the timers start dispatching.
+		/// </summary>
+		internal static void ResyncScriptFiles() {
+			var scriptFiles = Service<IScriptFilesService>.Instance;
+			var resync = scriptFiles.PrepareResync();
+			if (resync == null) {
+				return;
+			}
+			Sanity.IfTrueThrow(!RunLevelManager.IsRunning, "!RunLevelManager.IsRunning @ ResyncScriptFiles");
+
+			// Apply at the startup run level, which also stops the game clock, and announce it.
+			PacketSequences.BroadCast("Server is pausing for script resync...");
+			RunLevelManager.SetStartup();
+			bool completed = false;
+			try {
+				scriptFiles.ApplyResync(resync);
+				completed = true;
+			} finally {
+				RunLevelManager.UnsetStartup();
+				if (completed) {
+					PacketSequences.BroadCast("Script resync finished.");
+				}
+			}
 		}
 
 		//returns false if nothing was changing, otherwise true
@@ -430,7 +462,6 @@ namespace SteamEngine {
 			}
 			//ExportImport.Init();
 			//if (!Globals.fastStartUp) {
-			ScriptLoader.Load();
 			TriggerGroup.ReAddGlobals();
 			WorldSaver.Load(coreRoot.Timers);
 			ClassManager.CheckCodeMadeDefs(); //#1163, #1369

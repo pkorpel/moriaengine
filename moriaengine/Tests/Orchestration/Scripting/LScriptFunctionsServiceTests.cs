@@ -1,7 +1,9 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Text;
+using SteamEngine.CompiledScripts;
 using SteamEngine.Orchestration;
 using SteamEngine.LScript;
 using SteamEngine.Tests.Fixtures;
@@ -12,7 +14,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 	[Collection(EngineCollection.Name)]
 	public sealed class LScriptFunctionsServiceTests {
 		private const string Name = "di_spike_lscript";
-		private static readonly Type[] Scripts = [typeof(DraftScriptFileLoader), typeof(LScriptFunctionsService)];
+		private static readonly Type[] Scripts = [typeof(ScriptSectionLoader), typeof(LScriptFunctionsService)];
 
 		/// <summary>
 		/// A loaded function is found by name; a resync of its file recompiles the same holder; unloading the scripts
@@ -23,7 +25,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			using var host = Host(out var registry, out _);
 			var loader = Load(host);
 
-			loader.LoadFile("a.scp", Parse("a.scp", $"[function {Name}]\nreturn 5\n"));
+			LoadParsed(loader, "a.scp", Parse("a.scp", $"[function {Name}]\nreturn 5\n"));
 			var holder = Assert.IsType<LScriptHolder>(registry.Find(Name));
 			Assert.Equal(5, Convert.ToInt32(holder.Run(null)));
 
@@ -49,13 +51,13 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		public void DuplicateFunctionIsLoggedAndTheFirstStays() {
 			using var host = Host(out var registry, out var logger);
 			var loader = Load(host);
-			loader.LoadFile("a.scp", Parse("a.scp", $"[function {Name}]\nreturn 5\n"));
+			LoadParsed(loader, "a.scp", Parse("a.scp", $"[function {Name}]\nreturn 5\n"));
 			var first = registry.Find(Name);
 
 			var sections = Parse("b.scp", $"\n\n[function {Name}]\nreturn 6\n");
 			var duplicate = Assert.Single(sections, section => section.HeaderType == "function");
 			Assert.True(duplicate.HeaderLine > 1);
-			loader.LoadFile("b.scp", sections);
+			LoadParsed(loader, "b.scp", sections);
 
 			Assert.Contains(logger.Entries, e => e.Kind == LogKind.Error && e.File == duplicate.Filename
 				&& e.Line == duplicate.HeaderLine && e.Message.ToString().Contains("already exists"));
@@ -63,25 +65,57 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			Assert.Equal(5, Convert.ToInt32(first.Run(null)));
 		}
 
+		/// <summary>The section handler tells the parser to preserve a function body as LScript code.</summary>
+		[Fact]
+		public void ParserUsesTheFunctionHandlersScriptMode() {
+			const string functionName = Name + "_parsed";
+			using var host = Host(out var registry, out _);
+			var loader = Load(host);
+			string filename = Path.Combine(Path.GetTempPath(), "moria-script-section-" + Guid.NewGuid().ToString("N") + ".scp");
+			try {
+				File.WriteAllText(filename, $"[function {functionName}]\nreturn 13\n");
+				var parsed = loader.ReadFile(filename);
+				var section = Assert.Single(parsed.Sections);
+				Assert.Contains("return 13", section.GetTrigger(0).Code.ToString());
+
+				LoadParsed(loader, parsed.Filename, parsed.Sections);
+				Assert.Equal(13, Convert.ToInt32(registry.Find(functionName).Run(null)));
+			} finally {
+				File.Delete(filename);
+			}
+		}
+
+		[Fact]
+		public void BuiltInConstantAliasRetainsItsKeyValueParserMode() {
+			var context = new ScriptFilesLoadContext(Path.GetTempPath(),
+				new Dictionary<string, LegacyScriptBinding>(StringComparer.OrdinalIgnoreCase));
+			var handler = new LegacyScriptSectionHandler(context, new ScriptLoadingConfiguration());
+
+			Assert.False(handler.StartsAsScript("constant"));
+			Assert.True(handler.StartsAsScript("constants"));
+		}
+
 		/// <summary>Two handlers of one section type fail the script load.</summary>
 		[Fact]
 		public void TwoHandlersOfOneSectionTypeFailTheLoad() {
 			using var host = Host(out _, out _);
-			var result = host.LoadScripts<Root<DraftScriptFileLoader>>([typeof(DraftScriptFileLoader), typeof(LScriptFunctionsService), typeof(SecondFunctionHandler)],
+			var result = host.LoadScripts<Root<IScriptSectionLoader>>([typeof(ScriptSectionLoader), typeof(LScriptFunctionsService), typeof(SecondFunctionHandler)],
 				allCandidates: false);
 
-			var error = Assert.Single(Assert.IsType<ScriptLoadResult<Root<DraftScriptFileLoader>>.Failed>(result).Errors);
-			Assert.Equal("DraftScriptFileLoader.constructor", error.Source);
+			var error = Assert.Single(Assert.IsType<ScriptLoadResult<Root<IScriptSectionLoader>>.Failed>(result).Errors);
+			Assert.Equal("ScriptSectionLoader.constructor", error.Source);
 			Assert.Contains("two handlers", error.Exception.Message);
 		}
 
 		internal sealed class SecondFunctionHandler : IScriptService, IScriptSectionHandler {
 			public System.Collections.Generic.IReadOnlyCollection<string> SectionTypes { get; } = ["FUNCTION"];
-			public bool StartsAsScript => true;
+			public bool StartsAsScript(string sectionType) => true;
 			public void Init() { }
 			public void Load(string file, PropsSection section) { }
+			public void LoadForRecovery(string file, PropsSection section) { }
 			public void Unload(string file) { }
-			public void LoadingFinished() { }
+			public void LoadingStarted(ScriptLoadingRoute route) { }
+			public void LoadingFinished(ScriptLoadingRoute route) { }
 			public void Dispose() { }
 		}
 
@@ -96,9 +130,13 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			return host;
 		}
 
-		private static DraftScriptFileLoader Load(ServiceOrchestrator host) =>
-			Assert.IsType<ScriptLoadResult<Root<DraftScriptFileLoader>>.Loaded>(
-				host.LoadScripts<Root<DraftScriptFileLoader>>(Scripts, allCandidates: false)).Root.Service;
+		private static IScriptSectionLoader Load(ServiceOrchestrator host) =>
+			Assert.IsType<ScriptLoadResult<Root<IScriptSectionLoader>>.Loaded>(
+				host.LoadScripts<Root<IScriptSectionLoader>>(Scripts, allCandidates: false)).Root.Service;
+
+		/// <summary>Loads already parsed sections as one file of a full load.</summary>
+		private static void LoadParsed(IScriptSectionLoader loader, string file, IReadOnlyList<PropsSection> sections) =>
+			loader.LoadFiles([new ParsedScriptFile(file, sections)], ScriptLoadingRoute.FullLoad);
 
 		private static PropsSection[] Parse(string file, string text) {
 			using var reader = new StreamReader(new MemoryStream(Encoding.UTF8.GetBytes(text)));

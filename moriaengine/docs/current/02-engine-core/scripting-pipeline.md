@@ -117,8 +117,8 @@ A boot runs, in order (`MainClass.Init`, `CompilerInvoker.CompileScripts`), afte
    assembly and an allowlist of generation services defined in GameCore. It supplies the assembly to
    `ScriptsClassManager`;
 4. `CompiledFunctionsService` constructs the generation's compiled function holders
-   with public parameterless constructors before `ScriptLoader.Load` interprets `.def`
-   and `.scp` files.
+   with public parameterless constructors. `ScriptFilesService` then loads `.def` and
+   `.scp` files through `ScriptSectionLoader` before `WorldSaver.Load`.
 
 So a new `[ViewableClass]` member is picked up by the next Scripts compilation, and
 compiled functions are owned by the same generation as that assembly.
@@ -136,11 +136,47 @@ Boot can write a sound report and stub files for missing defs. It starts the lis
 registers the resx localization bridge. Recompile clears pending object-load jobs, re-adds global
 trigger groups before world load and relinks connected characters afterward.
 
-LScript `[function]` sections remain on the existing `ScriptLoader`/`ScriptFile`
-path. A file resync preserves holder identity; a full reload unregisters all LScript
-holders in `ScriptLoader.ForgetScripts`, including holders left unloaded by a resync.
-The prototype `LScriptFunctionsService` is not active in production; it requires a
-script-file service.
+`ScriptFilesService` owns one generation's `.scp`/`.def` inventory and coordinates full
+load and resync. It depends on `ScriptSectionLoader`, which parses each file and dispatches
+sections through an immutable route table. `LegacyScriptSectionHandler` keeps the existing
+built-in sections and `ScriptLoader.RegisterScriptType` registrations behind that table; the
+registrations are frozen after class initialization. Full load and resync keep their separate
+finalization hooks. The orchestrator injects these services by their interfaces.
+`ScriptFilesService` and `ScriptSectionLoader` are also published on `Service<T>` as
+`IScriptFilesService` and `IScriptSectionLoader`, for the static callers (`Main`'s resync and
+the static-region recovery).
+
+What owns what during a resync:
+
+| What | Owner |
+|---|---|
+| Which files exist, and the stamp each had when it was loaded | `ScriptFilesService` (its `ScriptFileCollection`) |
+| Section type to handler, and whether a body is parsed as code | `ScriptSectionLoader` |
+| What each file loaded | each section handler |
+| The identity of a function, def or trigger group across a resync | its registry (`FunctionRegistry`, the static def, script and constant tables) |
+| Choosing a C# recompile or a text resync, and pausing the game | `Main` |
+
+`Globals.Resync` (the `.resync` command, and once at boot after `@startup`) recompiles when a
+C# source changed. Otherwise `MainClass.ResyncScriptFiles` asks `ScriptFilesService` to
+prepare a resync: the file catalog reports added, changed and deleted paths without changing
+anything, and the changed files are read while the old contents stay loaded. When something
+can be applied, `Main` sets the startup run level, which also stops the game clock, and
+broadcasts the pause. Applying unloads the complete affected path set, loads the readable
+replacements, commits their stamps and finalizes once. The `.resync` command holds `globalLock`,
+so nothing else runs meanwhile; the boot call doesn't take it, and runs before the timers start
+dispatching. A failed read logs a warning and keeps the previous content
+and stamp for another resync; unchanged paths are left loaded. Applying sections is serial.
+When `parallelStartUp` is enabled, startup parses bounded batches of files in parallel before
+applying their sections. `CompilerInvoker` uses the same catalog class for C# source change
+detection.
+
+`LScriptFunctionsService` owns `[function]` sections. A function holder keeps its identity
+when its file is edited or the function moves to another file. Deleting the function leaves
+its holder registered but unloaded until it is reintroduced or the generation is disposed;
+the service removes only its own holders on disposal.
+
+Failed-world-load region recovery uses `ScriptSectionLoader` directly to reparse only the
+recorded region section types; it does not change file stamps or load unrelated sections.
 
 ## Reusing the last build
 

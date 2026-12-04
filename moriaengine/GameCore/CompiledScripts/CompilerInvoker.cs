@@ -35,7 +35,7 @@ namespace SteamEngine.CompiledScripts {
 		//}
 
 		internal static bool FindIfSourcesHaveChanged() {
-			return compiledScripts.GetChangedFiles().Count > 0;
+			return compiledScripts.GetChanges().HasChanges;
 		}
 
 
@@ -51,7 +51,12 @@ namespace SteamEngine.CompiledScripts {
 
 				success = success && CompileScriptsUsingMsBuild();
 
-				success = success && ClassManager.InitClasses(compiledScripts.assembly);
+				if (success) {
+					// Section types registered by a scripts assembly that fails to initialize are discarded with it.
+					using var registrationAttempt = ScriptLoader.BeginRegistrationAttempt();
+					success = ClassManager.InitClasses(compiledScripts.assembly);
+					if (success) registrationAttempt.Commit();
+				}
 
 				return success;
 			}

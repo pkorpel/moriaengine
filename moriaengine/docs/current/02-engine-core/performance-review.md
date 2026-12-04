@@ -563,7 +563,7 @@ A and B don't depend on each other; within C and D the order matters.
 
 **A1. Every code-registered def exists before the world loads.**
 - **Work:**
-  - *Force them:* right after `ScriptLoader.Load` and before `WorldSaver.Load` (both in `Main.Init` and in `LoadAll`, the
+  - *Force them:* right after the script files load (`ScriptFilesService`) and before `WorldSaver.Load` (both in `Main.Init` and in `LoadAll`, the
     recompile path), run the static initializer (`RuntimeHelpers.RunClassConstructor`) of every scripts type deriving from
     `Plugin`, `PluginDef`, `Role` or `RoleDef` that declares a static field of an `AbstractDef` type. That covers all 11
     missing defs.
