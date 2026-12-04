@@ -4,8 +4,9 @@ using SteamEngine.Timers;
 
 namespace SteamEngine.CompiledScripts {
 
-	/// <summary>#960 - server-side helpers for Tests/Protocol/TimerBurstTests.cs.</summary>
-	public static class TimerBurstTests {
+	/// <summary>#960 - server-side helpers for Tests/Protocol/TimerWorkerTests.cs.</summary>
+	public static class TimerWorkerTests {
+		/// <summary>Adds and deletes a door's close timer 20000 times, queuing that many changes for the timer thread.</summary>
 		[SteamFunction]
 		public static void TestTimerBurst(Character self) {
 			Door probe = (Door) ((ItemDef) ThingDef.GetByDefname("i_flip_door_probe")).Create(self.X, self.Y, self.Z, self.M);
@@ -17,43 +18,13 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("TIMER_BURST: done");
 		}
 
-		/// <summary>The timer thread is alive if a timer still fires after the burst.</summary>
+		/// <summary>An opened door whose close timer is due in a second: it closes only if the timer thread is alive.</summary>
 		[SteamFunction]
 		public static void TestTimerAfterBurst(Character self) {
 			Door probe = (Door) ((ItemDef) ThingDef.GetByDefname("i_flip_door_probe")).Create(self.X, self.Y, self.Z, self.M);
 			probe.Swing();
 			probe.GetTimer(DoorCloseTimer.Key).DueInSeconds = 1;
-			lastProbe = probe;
-			Console.WriteLine("TIMER_ARMED: open=" + probe.IsOpen);
-		}
-
-		/// <summary>Every Thing enumerated after each new one, past where the array of all Things grows.</summary>
-		[SteamFunction]
-		public static void TestThingsFillingTheArray(Character self) {
-			ItemDef def = (ItemDef) ThingDef.GetByDefname("i_gold");
-			System.Collections.Generic.List<Item> made = new System.Collections.Generic.List<Item>();
-			try {
-				for (int i = 0; i < 2100; i++) {
-					made.Add((Item) def.Create(self.X, self.Y, self.Z, self.M));
-					int seen = 0;
-					foreach (Thing thing in Thing.AllThings) {
-						seen++;
-					}
-				}
-				Console.WriteLine("THINGS_ARRAY: good made=" + made.Count);
-			} catch (IndexOutOfRangeException) {
-				Console.WriteLine("THINGS_ARRAY: threw at " + made.Count);
-			}
-			foreach (Item item in made) {
-				item.Delete();
-			}
-		}
-
-		private static Door lastProbe;
-
-		[SteamFunction]
-		public static void TestTimerFired(Character self) {
-			Console.WriteLine("TIMER_FIRED: open=" + lastProbe.IsOpen);
+			Console.WriteLine("TIMER_ARMED: uid=" + probe.Uid + " open=" + probe.IsOpen + " |");
 		}
 
 		/// <summary>#1187 - an open door whose close timer is due in the given seconds, saved with the world: a recompile saves it
@@ -80,6 +51,7 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("STALE_ARMED: count=" + count + " |");
 		}
 
+		/// <summary>Deletes the probes TestStaleProbeArm made and reports how many it found and how often probes fired.</summary>
 		[SteamFunction]
 		public static void TestStaleProbeStop(Character self, ScriptArgs sa) {
 			int count = int.Parse(sa.Args.Trim().Trim('"'), System.Globalization.CultureInfo.InvariantCulture);
@@ -115,22 +87,24 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("TIMER_FLOOD: started uid=" + flood.Uid + " |");
 		}
 
+		/// <summary>Reports the flood probe's fires and its longest gap between two.</summary>
 		[SteamFunction]
 		public static void TestTimerFloodReport(Character self) {
 			Console.WriteLine("TIMER_FLOOD: fires=" + ProbeTickTimer.fires + " maxGapMs=" + ProbeTickTimer.MaxGapMs + " |");
 		}
 
+		/// <summary>Deletes the probe item a test made (a door), with its timers.</summary>
 		[SteamFunction]
-		public static void TestTimerFloodStop(Character self, ScriptArgs sa) {
+		public static void TestTimerProbeRemove(Character self, ScriptArgs sa) {
 			int uid = int.Parse(sa.Args.Trim().Trim('"'), System.Globalization.CultureInfo.InvariantCulture);
-			Thing flood = Thing.UidGetThing(uid);
-			if (flood != null) {
-				flood.Delete();
+			Thing probe = Thing.UidGetThing(uid);
+			if (probe != null) {
+				probe.Delete();
 			}
-			Console.WriteLine("TIMER_FLOOD: stopped found=" + (flood != null) + " |");
+			Console.WriteLine("TIMER_PROBE: removed found=" + (probe != null) + " |");
 		}
 
-		/// <summary>The door TestTimerArmSaved made, found by its uid (after a recompile no script static survives).</summary>
+		/// <summary>A door a test made, found by its uid (after a recompile no script static survives).</summary>
 		[SteamFunction]
 		public static void TestTimerDoorAt(Character self, ScriptArgs sa) {
 			int uid = int.Parse(sa.Args.Trim().Trim('"'), System.Globalization.CultureInfo.InvariantCulture);
@@ -139,7 +113,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 	}
 
-	/// <summary>#1188 - see TimerBurstTests.TestStaleProbeArm. Quiet but for a count, unless it fires for an old Globals.</summary>
+	/// <summary>#1188 - see TimerWorkerTests.TestStaleProbeArm. Quiet but for a count, unless it fires for an old Globals.</summary>
 	[SaveableClass, DeepCopyableClass]
 	public class StaleProbeTimer : BoundTimer {
 		internal static int fired;
@@ -156,7 +130,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 	}
 
-	/// <summary>#1194 - a timer that keeps the timer thread busy in its turn, see TimerBurstTests.TestTimerFloodStart.</summary>
+	/// <summary>#1194 - a timer that keeps the timer thread busy in its turn, see TimerWorkerTests.TestTimerFloodStart.</summary>
 	[SaveableClass, DeepCopyableClass]
 	public class FloodTimer : BoundTimer {
 		internal static double busyMs;
@@ -172,7 +146,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 	}
 
-	/// <summary>#1194 - counts its fires and the longest real time between two, see TimerBurstTests.TestTimerFloodStart.</summary>
+	/// <summary>#1194 - counts its fires and the longest real time between two, see TimerWorkerTests.TestTimerFloodStart.</summary>
 	[SaveableClass, DeepCopyableClass]
 	public class ProbeTickTimer : BoundTimer {
 		internal static int fires;

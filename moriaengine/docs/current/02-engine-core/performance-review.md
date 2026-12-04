@@ -636,7 +636,7 @@ A and B don't depend on each other; within C and D the order matters.
 **B3. The timer thread stops signalling itself** (problem 5).
 - **Work:** no `Set()` from the timer thread itself.
 - **Benefit:** about 19% of the game thread at load.
-- **Test:** the timer tests (TimerBurstTests among them) and a protocol sample.
+- **Test:** the timer tests (`TimerSchedulerTests`, `TimerWorkerTests`) and a protocol sample.
 - **Effort:** S. **Risk:** L.
 
 **B4. Range queries without LINQ** (problem 4, first part).
