@@ -10,7 +10,7 @@ internal static class Renderer {
 	internal static string Render(ScriptHolderModel model) {
 		var builder = new StringBuilder();
 		builder.AppendLine("namespace SteamEngine.CompiledScripts {");
-		builder.AppendLine($"\tpublic sealed class {model.GeneratedTypeName} : CompiledScriptHolder {{");
+		builder.AppendLine($"\tpublic sealed class {model.GeneratedTypeName} : global::SteamEngine.Scripting.SteamFunctions.CompiledScriptHolder {{");
 		builder.AppendLine($"\t\tpublic {model.GeneratedTypeName}()");
 		builder.AppendLine($"\t\t\t: base({ToCSharpStringLiteral(model.FunctionName)}, {ToCSharpStringLiteral(model.Description)}) {{");
 		builder.AppendLine("\t\t\tthis.RegisterAsFunction();");

@@ -1,8 +1,9 @@
 using System;
 using System.Collections.Generic;
 using SteamEngine.CompiledScripts;
+using SteamEngine.Orchestration;
 
-namespace SteamEngine.Orchestration {
+namespace SteamEngine.Scripting.SteamFunctions {
 	/// <summary>
 	/// The lookup of steam functions by name. Core code reads it. It registers the core's own compiled functions
 	/// for the whole process; the services of each script load add theirs and remove them when unloaded. It wraps

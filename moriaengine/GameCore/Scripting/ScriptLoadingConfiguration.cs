@@ -1,7 +1,7 @@
 using System.ComponentModel;
 using SteamEngine.Orchestration;
 
-namespace SteamEngine.CompiledScripts {
+namespace SteamEngine.Scripting {
 	[IniSection("scripts")]
 	internal sealed record ScriptLoadingConfiguration : ICoreSettings {
 		[Description("If this is false, Constants and fields of scripted defs (ThingDef,Skilldef, etc.) will be resolved from the text on demand (and probably at the first save). Otherwise, everything is resolved on the start. Leave this to false on your development server, but set it to true for a live shard, because it's more secure.")]

@@ -1,5 +1,6 @@
 using System.Linq;
 using SteamEngine.CompiledScripts;
+using SteamEngine.Scripting.SteamFunctions;
 using SteamEngine.Generators.CompiledScriptHolders;
 using Xunit;
 

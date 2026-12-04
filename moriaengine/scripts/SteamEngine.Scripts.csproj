@@ -10,6 +10,12 @@
 		<ImplicitUsings>disable</ImplicitUsings>
 	</PropertyGroup>
 
+	<!-- Every file imports the namespaces of GameCore/Scripting and its SteamFunctions folder. -->
+	<ItemGroup>
+		<Using Include="SteamEngine.Scripting" />
+		<Using Include="SteamEngine.Scripting.SteamFunctions" />
+	</ItemGroup>
+
 	<ItemGroup>
 		<PackageReference Include="SharpZipLib" Version="1.4.2" />
 		<PackageReference Include="MySql.Data" Version="9.7.0" />

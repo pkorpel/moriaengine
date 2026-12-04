@@ -2,7 +2,7 @@
 
 Work in progress. Every way code in `scripts/` plugs into GameCore: a class to subclass, an
 attribute to put on something, or a method with a special name. Most of it is picked up by
-`ClassManager` (`GameCore/CompiledScripts/ClassManager.cs`) when the scripts assembly loads,
+`ClassManager` (`GameCore/Scripting/ClassManager.cs`) when the scripts assembly loads,
 or by the Roslyn generators at compile time.
 
 Links point to the current docs where a page exists; otherwise to the code.

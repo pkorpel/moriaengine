@@ -16,6 +16,7 @@ namespace SteamEngine.Tests.Protocol {
 		private const string Start = "SCRIPT_GENERATION_SERVICE: started";
 		private const string Dispose = "SCRIPT_GENERATION_SERVICE: disposed";
 		private const string FunctionResult = "SCRIPT_GENERATION_FUNCTION: legacy=42";
+		private const string FilesLoaded = "*.def and *.scp script files (";
 		private readonly GameServerPairFixture fixture;
 
 		public ScriptGenerationTests(GameServerPairFixture fixture) {
@@ -26,9 +27,22 @@ namespace SteamEngine.Tests.Protocol {
 		public void ScriptGenerationsReplaceRecoverAndUnloadThroughTheLiveServer() {
 			string boot = this.fixture.GameOutputSnapshot();
 			Assert.Single(boot.Split('\n'), line => line.Contains(Start));
-			AssertInOrder(boot, Load, Start, "*.def and *.scp script files.");
+			AssertInOrder(boot, Load, Start, FilesLoaded);
+			string resyncFile = this.ResyncFilePath;
+			Assert.False(File.Exists(resyncFile), $"'{resyncFile}' is left over from an interrupted run and was loaded at boot; delete it.");
 			using var client = CommandPermissionTests.Connect(Account, "GenerationTester");
-			string oldFunction = CommandPermissionTests.Ask(this.fixture, client, ".TestScriptGenerationFunction", FunctionResult);
+			string oldFunction;
+			try {
+				oldFunction = CommandPermissionTests.Ask(this.fixture, client, ".TestScriptGenerationFunction",
+					FunctionResult + " resync=missing");
+				this.ResyncScriptFile(client, "[function f_test_script_generation_resync]\nreturn 11\n",
+					FunctionResult + " resync=11");
+				this.ResyncScriptFile(client, "[function f_test_script_generation_resync]\nreturn 123\n",
+					FunctionResult + " resync=123");
+				this.ResyncScriptFile(client, null, FunctionResult + " resync=unloaded");
+			} finally {
+				File.Delete(resyncFile);
+			}
 
 			int mark = this.fixture.GameOutputSnapshot().Length;
 			client.SendSpeech(".serv.recompile");
@@ -38,7 +52,7 @@ namespace SteamEngine.Tests.Protocol {
 			string newFunction = CommandPermissionTests.Ask(this.fixture, client, ".TestScriptGenerationFunction", FunctionResult);
 			Assert.NotEqual(oldFunction, newFunction);
 			string reload = this.fixture.GameOutputSnapshot().Substring(mark);
-			AssertInOrder(reload, Unload, Dispose, Load, Start, "*.def and *.scp script files.");
+			AssertInOrder(reload, Unload, Dispose, Load, Start, FilesLoaded);
 			Assert.DoesNotMatch(@"(?im)^.*f_test_script_generation.*already exists", reload);
 
 			this.FailGenerationAndRetry(client, newFunction);
@@ -49,6 +63,21 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.Equal(0, this.fixture.GameProcessExitCode);
 			AssertInOrder(this.fixture.GameOutputSnapshot().Substring(mark), Unload, Dispose, "Stopping core services...");
 		}
+
+		private void ResyncScriptFile(TestGameClient client, string contents, string expectedFunctionResult) {
+			string filename = this.ResyncFilePath;
+			if (contents == null) File.Delete(filename);
+			else File.WriteAllText(filename, contents);
+
+			int mark = this.fixture.GameOutputSnapshot().Length;
+			client.SendSpeech(".TestScriptGenerationResync");
+			Assert.True(this.fixture.WaitForGameOutputSince("SCRIPT_GENERATION_RESYNC: complete", mark, TimeSpan.FromSeconds(30)),
+				"The live server did not complete script-file resync.");
+			CommandPermissionTests.Ask(this.fixture, client, ".TestScriptGenerationFunction", expectedFunctionResult);
+		}
+
+		// Gitignored, so an interrupted run can't commit it.
+		private string ResyncFilePath => Path.Combine(this.fixture.RepoRoot, "scripts", "Tests", "ScriptGenerationResync.scp");
 
 		private void FailGenerationAndRetry(TestGameClient client, string previousFunction) {
 			// Log in before pausing the game; the same session must still be able to issue retry.
@@ -75,7 +104,7 @@ namespace SteamEngine.Tests.Protocol {
 				string failed = this.fixture.GameOutputSnapshot().Substring(mark);
 				AssertInOrder(failed, Unload, Dispose, Load, "SCRIPT_GENERATION_SERVICE: forced failure", Dispose, paused);
 				Assert.DoesNotContain(Start, failed);
-				Assert.DoesNotContain("*.def and *.scp script files.", failed);
+				Assert.DoesNotContain(FilesLoaded, failed);
 				Assert.False(this.fixture.GameProcessHasExited);
 			} finally {
 				File.Delete(failureFile);
@@ -89,12 +118,12 @@ namespace SteamEngine.Tests.Protocol {
 			request.WriteTo(stream);
 			Assert.True(this.fixture.WaitForGameOutputSince("Compiling scripts...", mark, TimeSpan.FromSeconds(15)),
 				"The console did not deliver retry to the paused game server.");
-			Assert.True(this.fixture.WaitForGameOutputSince("*.def and *.scp script files.", mark, TimeSpan.FromSeconds(120)),
+			Assert.True(this.fixture.WaitForGameOutputSince(FilesLoaded, mark, TimeSpan.FromSeconds(120)),
 				"Retry did not start a fresh script generation.");
 			string recovered = CommandPermissionTests.Ask(this.fixture, client, ".TestScriptGenerationFunction", FunctionResult);
 			Assert.NotEqual(previousFunction, recovered);
 			string retry = this.fixture.GameOutputSnapshot().Substring(mark);
-			AssertInOrder(retry, Load, Start, "*.def and *.scp script files.", FunctionResult);
+			AssertInOrder(retry, Load, Start, FilesLoaded, FunctionResult);
 			Assert.DoesNotContain("Starting core services...", retry);
 		}
 

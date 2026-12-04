@@ -110,7 +110,7 @@ A saved plugin writes its def as a name (`def=#p_paralyze`), and so does a saved
 `Plugin.LoadingFinished` logs `No PluginDef reference loaded ... Deleting.` and the plugin is dropped together with its
 effect.
 
-Defs from `.def`/`.scp` files are registered by `ScriptLoader.Load`, before the world loads. A def made in code must
+Defs from `.def`/`.scp` files are registered by `ScriptFilesService` before the world loads. A def made in code must
 exist by then too. The engine's pattern is a static field of the def's own class:
 
 ```csharp

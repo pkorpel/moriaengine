@@ -135,7 +135,7 @@ namespace SteamEngine.Regions {
 				}
 			}
 			foreach (KeyValuePair<string, List<string>> source in sources) {
-				ScriptLoader.ReloadSections(source.Value, source.Key);
+				Service<IScriptSectionLoader>.Instance.ReloadSections(source.Value, source.Key);
 			}
 			Logger.WriteDebug("Reloaded " + byDefname.Count + " static regions from scripts.");
 		}

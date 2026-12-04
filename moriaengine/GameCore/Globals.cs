@@ -329,7 +329,7 @@ namespace SteamEngine {
 
 		public static void Resync() {
 			if (!MainClass.TryResyncCompiledScripts()) {//can block for some time
-				ScriptLoader.Resync();
+				MainClass.ResyncScriptFiles();
 				MainClass.CollectGarbage();
 			}
 		}
@@ -424,11 +424,6 @@ namespace SteamEngine {
 			instance.LoadSectionLines(input);
 		}
 
-
-		public static void Load(string filename) {
-			ScriptLoader.LoadNewFile(filename);
-			Src.WriteLine("Script file loaded.");
-		}
 
 		//public static void NetStats() {
 		//    GameConn.NetStats();

@@ -143,22 +143,6 @@ namespace SteamEngine.LScript {
 			return null;
 		}
 
-		internal static LScriptHolder LoadAsFunction(TriggerSection input) {
-			string name = input.TriggerName;
-			LScriptHolder sc = ScriptHolder.GetFunction(name) as LScriptHolder;
-			if (sc == null) {
-				sc = new LScriptHolder(input);
-				sc.RegisterAsFunction();
-			} else {
-				if (sc.unloaded) {
-					sc.Compile(input);
-				} else {
-					throw new ScriptException("Function " + LogStr.Ident(name) + " already exists!");
-				}
-			}
-			return sc;
-		}
-
 		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
 		internal static OpNode TryCompile(LScriptHolder parent, TextReader stream, int startLine) {
 			try {
