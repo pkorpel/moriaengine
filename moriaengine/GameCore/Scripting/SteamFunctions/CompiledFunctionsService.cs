@@ -8,7 +8,7 @@ namespace SteamEngine.Scripting.SteamFunctions {
 	/// Constructs and registers the compiled function holders in the loaded script assemblies, and removes only
 	/// those holders when the scripts unload. The core's holders belong to <see cref="FunctionRegistry"/> and stay.
 	/// </summary>
-	internal sealed class CompiledFunctionsService(ScriptsClassManager classes, IFunctionRegistry registry, ILogger log) : IScriptService {
+	internal sealed class CompiledFunctionsService(IScriptsClassManager classes, IFunctionRegistry registry, ILogger log) : IScriptService {
 		private readonly List<ScriptHolder> holders = [];
 
 		/// <summary>

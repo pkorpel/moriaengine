@@ -151,7 +151,7 @@ sections through an immutable route table. `LegacyScriptSectionHandler` keeps th
 built-in sections and `ScriptLoader.RegisterScriptType` registrations behind that table; the
 registrations are frozen after class initialization. Full load and resync keep their separate
 finalization hooks. The orchestrator injects these services by their interfaces.
-`ScriptFilesService` and `ScriptSectionLoader` are also published on `Service<T>` as
+The orchestrator publishes `ScriptFilesService` and `ScriptSectionLoader` on `Service<T>` as
 `IScriptFilesService` and `IScriptSectionLoader`, for the static callers (`Main`'s resync and
 the static-region recovery).
 

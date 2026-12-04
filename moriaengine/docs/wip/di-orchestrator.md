@@ -223,15 +223,16 @@ external loggers or observers. `PlanFor` on the host also throws, because it is 
 | [`CharDataCatalog`](../../GameCore/UoData/CharDataCatalog.cs) | Body models from `Bodyconv.def` |
 | [`MapDataCatalog`](../../GameCore/UoData/MapDataCatalog.cs) | Cached facet sectors and mapped map/statics files |
 
-Catalogs own their loading lifecycle. The tile, multi and body-model catalogs load their files in `Init`
-and publish themselves only after loading and optional report writing succeed. The map catalog publishes
-itself in `Init` and opens files on first sector access. `Dispose` removes each catalog's registration and
-releases its data and file mappings.
+Catalogs own their loading lifecycle. The tile, multi and body-model catalogs load their files in `Init`;
+the map catalog opens files on first sector access. `Dispose` releases their data and file mappings.
 `Main` starts them through the orchestrator after the settings have been loaded and published through
 `Conf<T>`. The script- and GM-facing `Globals` properties delegate to their corresponding settings.
 
-Transitional callers use `Service<T>.Instance` or `.I` for instance lookups, for example
-`Service<ITileDataCatalog>.I.GetTileFlags`. An unpopulated locator or a second active
-registration throws `SEBugException` (a fatal composition error).
-Only the registered owner can remove its entry. New service consumers should use constructor injection
-instead of the locator.
+Transitional callers use `Service<T>.Instance` or `.I` for interface lookups, for example
+`Service<ITileDataCatalog>.I.GetTileFlags`. The orchestrator publishes a service after successful `Init`
+and withdraws it before disposal, including during rollback. The bootstrap logger is published in phase
+zero before planning. The host excludes `ICoreService`, `IScriptService`, `IDisposable` and any interface
+shared by multiple services in the same plan. Later plans do not publish interfaces implemented by an
+already-running service. Concrete type arguments, unpopulated slots
+and duplicate active registrations throw `SEBugException`. Constructor dependencies on service classes
+are rejected during planning; new consumers must inject service interfaces rather than use the locator.

@@ -38,7 +38,7 @@ namespace SteamEngine.Tests.Orchestration {
 				settingsCandidates: [typeof(StandaloneSettings), typeof(LoggerConfiguration)], trace, sink, new RecordingObserver(trace));
 			Assert.Throws<SEBugException>(() => Conf<TrackedSettings>.I);
 
-			var root = Running(host.Start<Root<TrackedDependent<int>, ILogger>>(store, allCandidates));
+			var root = Running(host.Start<Root<ITrackedDependent<int>, ILogger>>(store, allCandidates));
 			var dependent = root.First;
 			Assert.Same(innerStore.Read(typeof(TrackedSettings)), dependent.Settings);
 			Assert.Same(dependent.Settings, Conf<TrackedSettings>.Instance);
@@ -62,7 +62,7 @@ namespace SteamEngine.Tests.Orchestration {
 			}
 
 			// A second start is refused, and repeated disposal must not dispose anything twice.
-			Assert.Throws<InvalidOperationException>(() => host.Start<Root<TrackedDependent<int>>>(store, allCandidates: false));
+			Assert.Throws<InvalidOperationException>(() => host.Start<Root<ITrackedDependent<int>>>(store, allCandidates: false));
 			trace.Events.Clear();
 			host.Dispose();
 			host.Dispose();
@@ -80,15 +80,15 @@ namespace SteamEngine.Tests.Orchestration {
 			var store = ConfiguredStore(trace);
 			store.Exists = false;
 			using (var first = CreateHost(trace, new RecordingLogger())) {
-				Assert.IsType<StartupResult<Root<TrackedDependent<int>>>.DefaultsWritten>(
-					first.Start<Root<TrackedDependent<int>>>(new TrackingStore(store, trace), allCandidates: false));
+				Assert.IsType<StartupResult<Root<ITrackedDependent<int>>>.DefaultsWritten>(
+					first.Start<Root<ITrackedDependent<int>>>(new TrackingStore(store, trace), allCandidates: false));
 				Assert.Equal(new[] { "store.load", "store.read LoggerConfiguration", "logger.ready", "store.read TrackedSettings",
 					"settings.validate", "store.save" }, trace.Events);
 			}
 
 			trace.Events.Clear();
 			using var second = CreateHost(trace, new RecordingLogger());
-			Running(second.Start<Root<TrackedDependent<int>>>(store, allCandidates: false));
+			Running(second.Start<Root<ITrackedDependent<int>>>(store, allCandidates: false));
 			Assert.Contains("TrackedDependent.init", trace.Events);
 		}
 
@@ -103,7 +103,7 @@ namespace SteamEngine.Tests.Orchestration {
 				[typeof(Downstream<int>), typeof(TrackedDependent<int>), typeof(TrackedDependency<int>)], trace, sink,
 				new RecordingObserver(trace, phases: true));
 
-			var error = Assert.Single(Failed(host.Start<Root<Downstream<int>>>(ConfiguredStore(trace), allCandidates: false)));
+			var error = Assert.Single(Failed(host.Start<Root<IDownstream<int>>>(ConfiguredStore(trace), allCandidates: false)));
 			// The failed step and its phase are reported as failed; only successfully constructed instances are then
 			// disposed, in reverse order, and downstream never starts.
 			var expected = new List<string> { "logger.ready", "Planning starting", "Planning done", "Settings starting",
@@ -121,24 +121,42 @@ namespace SteamEngine.Tests.Orchestration {
 			Print(sink);
 		}
 
-		/// <summary>A rejected second owner cannot remove settings registered by the running host.</summary>
+		/// <summary>The initialized bootstrap logger is published before planning and withdrawn at shutdown.</summary>
 		[Fact]
-		public void ConfRegistrationRejectsAnotherHostWithoutUnregisteringTheOwner() {
+		public void PublishesLoggerBeforeReportingItReady() {
+			var observer = new LoggerPublicationObserver();
+			using var host = new ServiceOrchestrator([], observer, new RecordingLogger());
+
+			var root = Running(host.Start<Root<ILogger>>(LoggerOnlyStore(), allCandidates: false));
+			Assert.Same(root.Service, observer.PublishedAtReady);
+			host.Dispose();
+			Assert.Throws<SEBugException>(() => Service<ILogger>.I);
+		}
+
+		private sealed class LoggerPublicationObserver : IOrchestrationObserver {
+			internal ILogger PublishedAtReady { get; private set; }
+
+			public void LoggerReady(ILogger logger) => PublishedAtReady = Service<ILogger>.I;
+		}
+
+		/// <summary>A startup that collides with an existing setting cannot withdraw that owner's setting.</summary>
+		[Fact]
+		public void ConfRegistrationPreservesTheExistingOwnerOnStartupFailure() {
 			var trace = new StartupTrace();
-			using var first = CreateHost(trace, new RecordingLogger());
-			var store = ConfiguredStore(trace);
-			var settings = (TrackedSettings) store.Read(typeof(TrackedSettings));
-			Running(first.Start<Root<TrackedSettings>>(store, allCandidates: false));
-			Assert.Same(settings, Conf<TrackedSettings>.Instance);
+			var settings = new TrackedSettings(trace);
+			// Publish only the colliding setting so startup can get past logger publication.
+			ConfigurationRegistry.Register(typeof(TrackedSettings), settings);
+			try {
+				using var host = CreateHost(trace, new RecordingLogger());
+				var result = host.Start<Root<TrackedSettings>>(ConfiguredStore(trace), allCandidates: false);
 
-			using var second = CreateHost(new StartupTrace(), new RecordingLogger());
-			var result = second.Start<Root<TrackedSettings>>(ConfiguredStore(new StartupTrace()), allCandidates: false);
-			var error = Assert.Single(Failed(result));
-			Assert.Equal("settings registration", error.Source);
-			Assert.Same(settings, Conf<TrackedSettings>.I);
-
-			second.Dispose();
-			Assert.Same(settings, Conf<TrackedSettings>.Instance);
+				var error = Assert.Single(Failed(result));
+				Assert.Equal("settings registration", error.Source);
+				Assert.Same(settings, Conf<TrackedSettings>.I);
+				Assert.Throws<SEBugException>(() => Service<ILogger>.I);
+			} finally {
+				ConfigurationRegistry.Unregister(typeof(TrackedSettings), settings);
+			}
 		}
 
 		/// <summary>Shutdown must continue through dependencies after logging a consumer's disposal failure.</summary>
@@ -147,7 +165,7 @@ namespace SteamEngine.Tests.Orchestration {
 			var trace = new StartupTrace { Failure = Failure.Dispose };
 			var sink = new RecordingLogger();
 			using var host = CreateHost(trace, sink);
-			Running(host.Start<Root<TrackedDependent<int>>>(ConfiguredStore(trace), allCandidates: false));
+			Running(host.Start<Root<ITrackedDependent<int>>>(ConfiguredStore(trace), allCandidates: false));
 
 			// The logger must remain available while the host reports the disposal failure.
 			host.Dispose();
@@ -174,7 +192,7 @@ namespace SteamEngine.Tests.Orchestration {
 			store.WriteDefaults(new TrackedSettings(trace));
 			using var host = CreateHost(trace, sink);
 
-			var error = Assert.Single(Failed(host.Start<Root<TrackedDependent<int>>>(
+			var error = Assert.Single(Failed(host.Start<Root<ITrackedDependent<int>>>(
 				new TrackingStore(store, trace), allCandidates: false)));
 			Assert.Throws<SEBugException>(() => Conf<TrackedSettings>.I);
 			Assert.Throws<SEBugException>(() => Conf<LoggerConfiguration>.I);
@@ -199,7 +217,7 @@ namespace SteamEngine.Tests.Orchestration {
 			var sink = new RecordingLogger();
 			using var host = CreateHost(trace, sink);
 
-			var error = Assert.Single(Failed(host.Start<Root<TrackedDependent<int>>>(new TrackingStore(store, trace), allCandidates: false)));
+			var error = Assert.Single(Failed(host.Start<Root<ITrackedDependent<int>>>(new TrackingStore(store, trace), allCandidates: false)));
 			Assert.Equal(nameof(LoggerConfiguration), error.Source);
 			// The logger still writes to the console, so it is reported ready.
 			Assert.Equal(new[] { "store.load", "store.read LoggerConfiguration", "logger.ready" }, trace.Events);
@@ -215,7 +233,7 @@ namespace SteamEngine.Tests.Orchestration {
 			using var host = new ServiceOrchestrator(
 				[typeof(DependsOn<IBackend>), typeof(FirstBackend<int>), typeof(SecondBackend<int>)], sink);
 
-			var error = Assert.Single(Failed(host.Start<Root<DependsOn<IBackend>>>(new TrackingStore(LoggerOnlyStore(), trace), allCandidates: false)));
+			var error = Assert.Single(Failed(host.Start<Root<IDependsOn<IBackend>>>(new TrackingStore(LoggerOnlyStore(), trace), allCandidates: false)));
 			Assert.Equal("plan", error.Source);
 			Assert.Contains("more than one", error.Exception.Message);
 			Assert.Equal(new[] { "store.load", "store.read LoggerConfiguration" }, trace.Events);
@@ -232,7 +250,7 @@ namespace SteamEngine.Tests.Orchestration {
 			using var host = new ServiceOrchestrator(
 				[typeof(DependsOn<IBackend>), typeof(FirstBackend<int>), typeof(SecondBackend<int>)], external, sink);
 
-			Assert.Same(external, Running(host.Start<Root<DependsOn<IBackend>>>(LoggerOnlyStore(), allCandidates: false)).Service.Dependency);
+			Assert.Same(external, Running(host.Start<Root<IDependsOn<IBackend>>>(LoggerOnlyStore(), allCandidates: false)).Service.Dependency);
 			host.Dispose();
 			Assert.False(external.Disposed);
 			Print(sink);
@@ -260,16 +278,31 @@ namespace SteamEngine.Tests.Orchestration {
 			var service = Assert.IsType<MultiRoleService<int>>(root.Roles.First);
 			Assert.Same(service, root.Roles.Second);
 			Assert.Same(service, Assert.Single(root.RoleCollection));
+			Assert.True(service.UnpublishedInInit);
+			Assert.Same(service, Service<IFirstRole>.I);
+			Assert.Same(service, Service<ISecondRole>.I);
+			Assert.Throws<SEBugException>(() => Service<IBackend>.I);
+			Assert.Throws<SEBugException>(() => Service<ICoreService>.I);
+			Assert.Throws<SEBugException>(() => Service<IDisposable>.I);
 			Assert.Single(trace.Events, "MultiRoleService.construct");
 			Assert.Single(trace.Events, "MultiRoleService.init");
 
 			host.Dispose();
+			Assert.True(service.UnpublishedInDispose);
+			Assert.Throws<SEBugException>(() => Service<ISecondRole>.I);
 			Assert.Single(trace.Events, "MultiRoleService.dispose");
 			Print(sink);
 		}
 
-		private sealed record DependencyRoot(UsesBackends<int> Backends, IEnumerable<IBackend> BackendCollection,
-			UsesBothRoles<int> Roles, IEnumerable<ISecondRole> RoleCollection);
+		private sealed record DependencyRoot(IUsesBackends Backends, IEnumerable<IBackend> BackendCollection,
+			IUsesBothRoles Roles, IEnumerable<ISecondRole> RoleCollection);
+
+		/// <summary>A concrete type is rejected as a locator argument, not treated as an inactive interface.</summary>
+		[Fact]
+		public void ServiceLocatorRequiresAnInterface() {
+			var error = Assert.Throws<SEBugException>(() => Service<MultiRoleService<int>>.I);
+			Assert.Contains("must be an interface", error.Message);
+		}
 
 		/// <summary>
 		/// A faulty observer (a presentation bug, say) must not stop the server from starting, loading scripts or
@@ -281,9 +314,9 @@ namespace SteamEngine.Tests.Orchestration {
 			var sink = new RecordingLogger();
 			using (var host = new ServiceOrchestrator([typeof(TrackedDependent<int>), typeof(TrackedDependency<int>)], trace, sink,
 					new ThrowingObserver(trace))) {
-				Running(host.Start<Root<TrackedDependent<int>>>(ConfiguredStore(trace), allCandidates: false));
-				Assert.IsType<ScriptLoadResult<Root<ScriptHelper<int>>>.Loaded>(
-					host.LoadScripts<Root<ScriptHelper<int>>>([typeof(ScriptHelper<int>)], allCandidates: false));
+				Running(host.Start<Root<ITrackedDependent<int>>>(ConfiguredStore(trace), allCandidates: false));
+				Assert.IsType<ScriptLoadResult<Root<IScriptHelper<int>>>.Loaded>(
+					host.LoadScripts<Root<IScriptHelper<int>>>([typeof(ScriptHelper<int>)], allCandidates: false));
 			}
 
 			Assert.Equal(new[] { "settings.validate", "TrackedDependency.construct", "TrackedDependency.init",

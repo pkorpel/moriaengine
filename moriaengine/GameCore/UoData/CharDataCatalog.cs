@@ -26,7 +26,7 @@ namespace SteamEngine.UoData {
 		}
 
 		/// <summary>
-		/// Reads the body models when the ReadBodyDefs setting is on, then publishes the catalog. A missing file is
+		/// Reads the body models when the ReadBodyDefs setting is on. A missing file is
 		/// logged and leaves the catalog empty.
 		/// </summary>
 		public void Init() {
@@ -34,7 +34,6 @@ namespace SteamEngine.UoData {
 			if (bodyModels != null) throw new SEBugException("CharDataCatalog has already been initialized.");
 
 			bodyModels = Load();
-			Service<ICharDataCatalog>.Register(this);
 		}
 
 		/// <summary>Each body model of Bodyconv.def once, in file order.</summary>
@@ -80,9 +79,8 @@ namespace SteamEngine.UoData {
 			}
 		}
 
-		/// <summary>Unpublishes the catalog without disposing the injected logger.</summary>
+		/// <summary>Releases the body models without disposing the injected logger.</summary>
 		public void Dispose() {
-			Service<ICharDataCatalog>.Unregister(this);
 			disposed = true;
 			bodyModels = null;
 		}

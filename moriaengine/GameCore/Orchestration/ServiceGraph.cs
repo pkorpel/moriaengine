@@ -158,17 +158,21 @@ namespace SteamEngine.Orchestration {
 				}
 				return new SettingsDependency(type);
 			}
-			if (type.IsInstanceOfType(logger)) return new InstanceDependency(logger);
 			// Core outlives every script load, so it can never hold a script service.
 			if (marker == typeof(ICoreService) && typeof(IScriptService).IsAssignableFrom(type)) {
 				throw new InvalidOperationException(
 					$"{consumer} needs script service {type} ({parameter.Name}); core never depends on script services.");
 			}
+			RequireServiceInterface(consumer, parameter, type);
+			if (type.IsInstanceOfType(logger)) return new InstanceDependency(logger);
+			if (TryGetEnumerableElementType(type, out var elementType)) {
+				RequireServiceInterface(consumer, parameter, elementType);
+			}
 
 			var external = Single(externals.Where(type.IsInstanceOfType), consumer, parameter, "externals");
 			if (external != null) return new InstanceDependency(external);
 
-			if (TryGetEnumerableElementType(type, out var elementType)) {
+			if (elementType != null) {
 				// Every matching service must start before the consumer. An empty collection is almost certainly
 				// a missing candidate, so it fails startup early.
 				var services = FindServices(elementType).ToList();
@@ -194,6 +198,14 @@ namespace SteamEngine.Orchestration {
 			}
 			visit(candidate[0]);
 			return new ServiceDependency(candidate[0]);
+		}
+
+		/// <summary>Rejects a dependency naming a service class, including a collection element, rather than its interface.</summary>
+		private static void RequireServiceInterface(Type consumer, ParameterInfo parameter, Type type) {
+			if (!type.IsInterface && (typeof(ICoreService).IsAssignableFrom(type) || typeof(IScriptService).IsAssignableFrom(type))) {
+				throw new InvalidOperationException(
+					$"{consumer} needs concrete service {type} ({parameter.Name}); depend on a service interface instead.");
+			}
 		}
 
 		private static T Single<T>(IEnumerable<T> matches, Type consumer, ParameterInfo parameter, string kind) where T : class {

@@ -15,11 +15,11 @@ namespace SteamEngine.Tests.Orchestration {
 		/// </summary>
 		[Fact]
 		public void PlansOnlyTheRootClosureInDependencyOrder() {
-			var plan = Plan<Root<DependsOn<FirstBackend<int>>>>(
-				typeof(CycleA<int>), typeof(CycleB<int>), typeof(MultipleConstructors<int>), typeof(SecondBackend<int>),
-				typeof(DependsOn<FirstBackend<int>>), typeof(FirstBackend<int>));
+			var plan = Plan<Root<IDependsOn<IBackend>>>(
+				typeof(CycleA<int>), typeof(CycleB<int>), typeof(MultipleConstructors<int>),
+				typeof(DependsOn<IBackend>), typeof(FirstBackend<int>));
 
-			Assert.Equal(new[] { typeof(FirstBackend<int>), typeof(DependsOn<FirstBackend<int>>) }, plan);
+			Assert.Equal(new[] { typeof(FirstBackend<int>), typeof(DependsOn<IBackend>) }, plan);
 		}
 
 		/// <summary>Open generic service definitions cannot be activated and are skipped during assembly discovery.</summary>
@@ -34,7 +34,7 @@ namespace SteamEngine.Tests.Orchestration {
 		[Fact]
 		public void ListsEachClosureSettingsTypeOnceAndLeavesLoggerToPhaseZero() {
 			var plan = Create(typeof(NeedsSettings<int>), typeof(NeedsSettings<string>), typeof(LoggerService))
-				.PlanFor(typeof(Root<NeedsSettings<int>, NeedsSettings<string>>), allCandidates: false);
+				.PlanFor(typeof(Root<INeedsSettings<int>, INeedsSettings<string>>), allCandidates: false);
 
 			Assert.Equal(new[] { typeof(SharedSettings) }, plan.SettingsTypes);
 			Assert.DoesNotContain(plan.Services, service => service.Type == typeof(LoggerService));
@@ -52,7 +52,7 @@ namespace SteamEngine.Tests.Orchestration {
 				[typeof(UsesBackends<int>), typeof(SecondBackend<int>), typeof(FirstBackend<int>)],
 				logger, [supplyCollection ? collection : external]);
 
-			var plan = graph.PlanFor(typeof(Root<UsesBackends<int>, IEnumerable<ILogger>>), allCandidates: false);
+			var plan = graph.PlanFor(typeof(Root<IUsesBackends, IEnumerable<ILogger>>), allCandidates: false);
 			var consumer = plan.Services.Single(service => service.Type == typeof(UsesBackends<int>));
 			if (supplyCollection) {
 				Assert.Same(collection, Assert.IsType<InstanceDependency>(Assert.Single(consumer.Arguments)).Value);
@@ -77,7 +77,7 @@ namespace SteamEngine.Tests.Orchestration {
 				[typeof(DependsOn<IBackend>), typeof(FirstBackend<int>), typeof(SecondBackend<int>)],
 				new RecordingLogger(), [external]);
 
-			var plan = graph.PlanFor(typeof(Root<DependsOn<IBackend>>), allCandidates: false);
+			var plan = graph.PlanFor(typeof(Root<IDependsOn<IBackend>>), allCandidates: false);
 			var consumer = Assert.Single(plan.Services);
 			Assert.Equal(typeof(DependsOn<IBackend>), consumer.Type);
 			Assert.Same(external, Assert.IsType<InstanceDependency>(Assert.Single(consumer.Arguments)).Value);
@@ -89,8 +89,8 @@ namespace SteamEngine.Tests.Orchestration {
 		[InlineData(true)]
 		public void RejectsMissingDependencies(bool collection) {
 			var error = Assert.Throws<InvalidOperationException>(() => {
-				if (collection) Plan<Root<UsesBackends<int>>>(typeof(UsesBackends<int>));
-				else Plan<Root<DependsOn<string>>>(typeof(DependsOn<string>));
+				if (collection) Plan<Root<IUsesBackends>>(typeof(UsesBackends<int>));
+				else Plan<Root<IDependsOn<string>>>(typeof(DependsOn<string>));
 			});
 			Assert.Contains(collection ? "(dependencies), but no service implements" : "which no service implements",
 				error.Message);
@@ -99,7 +99,7 @@ namespace SteamEngine.Tests.Orchestration {
 		/// <summary>A singular dependency with several matching candidates or externals requires an explicit choice.</summary>
 		[Fact]
 		public void RejectsAmbiguousDependencies() {
-			var services = Assert.Throws<InvalidOperationException>(() => Plan<Root<DependsOn<IBackend>>>(
+			var services = Assert.Throws<InvalidOperationException>(() => Plan<Root<IDependsOn<IBackend>>>(
 				typeof(DependsOn<IBackend>), typeof(FirstBackend<int>), typeof(SecondBackend<int>)));
 			Assert.Contains("more than one of the services", services.Message);
 
@@ -115,8 +115,8 @@ namespace SteamEngine.Tests.Orchestration {
 		[InlineData(true)]
 		public void RejectsCycles(bool throughCollection) {
 			var error = Assert.Throws<InvalidOperationException>(() => {
-				if (throughCollection) Plan<Root<EnumerableCycle<int>>>(typeof(EnumerableCycle<int>));
-				else Plan<Root<CycleA<int>>>(typeof(CycleA<int>), typeof(CycleB<int>));
+				if (throughCollection) Plan<Root<IBackend>>(typeof(EnumerableCycle<int>));
+				else Plan<Root<ICycleA<int>>>(typeof(CycleA<int>), typeof(CycleB<int>));
 			});
 			Assert.Contains("Dependency cycle", error.Message);
 		}
@@ -125,11 +125,21 @@ namespace SteamEngine.Tests.Orchestration {
 		[Fact]
 		public void RejectsServicesWithMultipleConstructorsAndServiceRoots() {
 			var constructors = Assert.Throws<ArgumentException>(() =>
-				Plan<Root<MultipleConstructors<int>>>(typeof(MultipleConstructors<int>)));
+				Plan<Root<IMultipleConstructors>>(typeof(MultipleConstructors<int>)));
 			Assert.Contains("exactly one constructor", constructors.Message);
 
 			var root = Assert.Throws<ArgumentException>(() => Plan<FirstBackend<int>>(typeof(FirstBackend<int>)));
 			Assert.Contains("not a root", root.Message);
+		}
+
+		/// <summary>Dependencies must name service interfaces, including when asking for a collection.</summary>
+		[Theory]
+		[InlineData(typeof(Root<FirstBackend<int>>))]
+		[InlineData(typeof(Root<IEnumerable<FirstBackend<int>>>))]
+		public void RejectsConcreteServiceDependencies(Type root) {
+			var graph = Create(typeof(FirstBackend<int>));
+			var error = Assert.Throws<InvalidOperationException>(() => graph.PlanFor(root, allCandidates: false));
+			Assert.Contains("depend on a service interface", error.Message);
 		}
 
 		private static ServiceGraph Create(params Type[] candidates) => new(candidates, new RecordingLogger(), []);
@@ -142,18 +152,23 @@ namespace SteamEngine.Tests.Orchestration {
 		}
 
 		// Closed types are supplied to the graph; assembly discovery skips these open generic definitions.
-		private sealed class NeedsSettings<T> : ICoreService {
+		private interface INeedsSettings<T> { }
+
+		private sealed class NeedsSettings<T> : ICoreService, INeedsSettings<T> {
 			public NeedsSettings(SharedSettings settings, LoggerConfiguration loggerSettings) { }
 			public void Init() { }
 		}
 
-		private sealed class CycleA<T> : ICoreService {
-			public CycleA(CycleB<T> dependency) { }
+		private interface ICycleA<T> { }
+		private interface ICycleB<T> { }
+
+		private sealed class CycleA<T> : ICoreService, ICycleA<T> {
+			public CycleA(ICycleB<T> dependency) { }
 			public void Init() { }
 		}
 
-		private sealed class CycleB<T> : ICoreService {
-			public CycleB(CycleA<T> dependency) { }
+		private sealed class CycleB<T> : ICoreService, ICycleB<T> {
+			public CycleB(ICycleA<T> dependency) { }
 			public void Init() { }
 		}
 
@@ -163,7 +178,9 @@ namespace SteamEngine.Tests.Orchestration {
 			public void Init() { }
 		}
 
-		private sealed class MultipleConstructors<T> : ICoreService {
+		private interface IMultipleConstructors { }
+
+		private sealed class MultipleConstructors<T> : ICoreService, IMultipleConstructors {
 			public MultipleConstructors() { }
 			public MultipleConstructors(int value) { }
 			public void Init() { }
@@ -182,15 +199,24 @@ namespace SteamEngine.Tests.Orchestration {
 			public void Dispose() => Disposed = true;
 		}
 
-		internal sealed class DependsOn<T> : ICoreService {
-			internal T Dependency { get; }
+		internal interface IDependsOn<T> {
+			T Dependency { get; }
+		}
+
+		internal sealed class DependsOn<T> : ICoreService, IDependsOn<T> {
+			public T Dependency { get; }
 			public DependsOn(T dependency) => Dependency = dependency;
 			public void Init() { }
 		}
 
-		internal sealed class UsesBackends<T> : ICoreService {
-			internal IBackend[] Dependencies { get; }
-			internal bool DependenciesWereInitialized { get; }
+		internal interface IUsesBackends {
+			IBackend[] Dependencies { get; }
+			bool DependenciesWereInitialized { get; }
+		}
+
+		internal sealed class UsesBackends<T> : ICoreService, IUsesBackends {
+			public IBackend[] Dependencies { get; }
+			public bool DependenciesWereInitialized { get; }
 
 			/// <summary>Captures dependency readiness during construction, before this consumer starts.</summary>
 			public UsesBackends(IEnumerable<IBackend> dependencies) {

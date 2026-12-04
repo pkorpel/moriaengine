@@ -21,16 +21,12 @@ namespace SteamEngine.AuxiliaryLink {
 		public void Init() {
 			logs.SetCapacity(settings.ConsoleLogEntries);
 			client.Start();
-			Service<IAuxiliaryLink>.Register(this);
 		}
 
 		public void AnnounceReady() => client.AnnounceReady();
 		public void SendConsoleLine(int consoleId, string line) => client.SendConsoleLine(consoleId, line);
 
-		/// <summary>Stops connection work and removes only this service's transitional registration.</summary>
-		public void Dispose() {
-			Service<IAuxiliaryLink>.Unregister(this);
-			client.Dispose();
-		}
+		/// <summary>Stops background connection work.</summary>
+		public void Dispose() => client.Dispose();
 	}
 }

@@ -9,7 +9,7 @@ namespace SteamEngine.Tests.UoData {
 	public sealed class CharDataCatalogTests {
 		/// <summary>
 		/// Only 4-column lines name a model; comments, blank and 2-column lines are skipped and repeats read once.
-		/// Disposal unpublishes the catalog.
+		/// Reading the catalog after it is disposed throws.
 		/// </summary>
 		[Fact]
 		public void LoadsEachBodyconvModelOnceUntilDisposed() {
@@ -25,11 +25,9 @@ namespace SteamEngine.Tests.UoData {
 			catalog.Init();
 
 			Assert.Equal(new[] { 400, 1001 }, catalog.BodyModels);
-			Assert.Same(catalog, Service<ICharDataCatalog>.I);
 
 			catalog.Dispose();
 			Assert.Throws<ObjectDisposedException>(() => catalog.BodyModels);
-			Assert.Throws<SEBugException>(() => Service<ICharDataCatalog>.I);
 		}
 
 		/// <summary>A missing Bodyconv.def is reported and leaves the catalog empty, so no chardefs are generated.</summary>

@@ -45,22 +45,27 @@ Property names are the INI keys. A settings class may cover only part of a secti
 ## A service
 
 ```csharp
-internal sealed class ExampleCatalog(ExampleCatalogConfiguration settings, ILogger log) : ICoreService {
-	internal int EntryCount => settings.EntryCount;
+internal interface IExampleCatalog {
+	int EntryCount { get; }
+}
+
+internal sealed class ExampleCatalog(ExampleCatalogConfiguration settings, ILogger log) : ICoreService, IExampleCatalog {
+	public int EntryCount => settings.EntryCount;
 
 	public void Init() => log.WriteLine($"Example catalog: {EntryCount} entries.");
 }
 ```
 
 `ILogger` is satisfied by `LoggerService`, which implements it. Another service can depend on
-`ExampleCatalog` the same way. A core service that holds resources also implements `IDisposable`.
+`IExampleCatalog` the same way. Consumers must request service interfaces, not implementation classes.
+A core service that holds resources also implements `IDisposable`.
 
 ## Starting it
 
 ```csharp
 // The root receives what the caller uses. The host owns and disposes the services, so keep it alive
 // for as long as the root is used.
-internal sealed record ServerRoot(ExampleCatalog Catalog);
+internal sealed record ServerRoot(IExampleCatalog Catalog);
 ```
 
 ```csharp
@@ -87,7 +92,7 @@ work, not the relay's lifetime; tests supply a unique pipe endpoint instead of c
 
 ```csharp
 // A script service reuses a running core service and settings core already loaded.
-internal sealed class ExampleScript(ExampleCatalog catalog, ExampleCatalogConfiguration settings, ILogger log) : IScriptService {
+internal sealed class ExampleScript(IExampleCatalog catalog, ExampleCatalogConfiguration settings, ILogger log) : IScriptService {
 	public void Init() => log.WriteLine($"Example script sees {catalog.EntryCount} entries.");
 
 	public void Dispose() => log.WriteLine($"Example script unloaded ({settings.EntryCount} entries).");
@@ -110,7 +115,7 @@ host.UnloadScripts();
 var data = Service<IMultiDataCatalog>.I.GetByModel(model);
 ```
 
-The UO data catalogs register in `Service<T>` after loading and unregister in `Dispose()`. Reading
-`Service<T>.Instance` (or `.I`) while nothing is registered throws `SEBugException`: it is a composition
-bug. `Service<T>` is transitional; code built inside the orchestrator takes its dependencies through its
-constructor instead.
+The host publishes services after successful initialization and withdraws them before disposal. The locator
+only accepts interfaces. Lifecycle interfaces and interfaces shared by multiple services in the same plan are
+not published. Reading `Service<T>.Instance` (or `.I`) while nothing is published throws `SEBugException`.
+`Service<T>` is transitional; code built inside the orchestrator must take its dependencies through its constructor instead.

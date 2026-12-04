@@ -37,7 +37,7 @@ namespace SteamEngine.Timers {
 		internal TimeSpan period = negativeOneSecond;//if this is > -1, it will be repeated.
 
 		//the core service every timer queues its changes to; it exists from core startup, before any world load
-		private static TimerScheduler Scheduler => Service<TimerScheduler>.I;
+		private static ITimerScheduler Scheduler => Service<ITimerScheduler>.I;
 
 		internal void Fire() => this.OnTimeout();
 

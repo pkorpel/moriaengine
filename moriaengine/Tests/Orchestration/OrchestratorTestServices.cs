@@ -64,9 +64,14 @@ namespace SteamEngine.Tests.Orchestration {
 			}
 		}
 
-		internal sealed class TrackedDependency<T> : ICoreService, IDisposable {
-			internal TrackedSettings Settings { get; }
-			internal bool Initialized { get; private set; }
+		internal interface ITrackedDependency<T> {
+			TrackedSettings Settings { get; }
+			bool Initialized { get; }
+		}
+
+		internal sealed class TrackedDependency<T> : ICoreService, IDisposable, ITrackedDependency<T> {
+			public TrackedSettings Settings { get; }
+			public bool Initialized { get; private set; }
 
 			/// <summary>Retains the settings for identity assertions; they must already be published.</summary>
 			public TrackedDependency(TrackedSettings settings) {
@@ -82,13 +87,18 @@ namespace SteamEngine.Tests.Orchestration {
 			public void Dispose() { }
 		}
 
-		internal sealed class TrackedDependent<T> : ICoreService, IDisposable {
+		internal interface ITrackedDependent<T> {
+			TrackedSettings Settings { get; }
+			ILogger Logger { get; }
+		}
+
+		internal sealed class TrackedDependent<T> : ICoreService, IDisposable, ITrackedDependent<T> {
 			private readonly StartupTrace trace;
-			internal TrackedSettings Settings { get; }
-			internal ILogger Logger { get; }
+			public TrackedSettings Settings { get; }
+			public ILogger Logger { get; }
 
 			/// <summary>Requires an initialized dependency and can simulate a constructor failure.</summary>
-			public TrackedDependent(TrackedDependency<T> dependency, TrackedSettings settings, StartupTrace trace, ILogger logger) {
+			public TrackedDependent(ITrackedDependency<T> dependency, TrackedSettings settings, StartupTrace trace, ILogger logger) {
 				// Checking readiness here catches ordering errors before the consumer can initialize.
 				if (!dependency.Initialized) throw new InvalidOperationException("Dependency not initialized.");
 				this.trace = trace;
@@ -128,8 +138,10 @@ namespace SteamEngine.Tests.Orchestration {
 			public void Init() { }
 		}
 
-		internal sealed class Downstream<T> : ICoreService {
-			public Downstream(TrackedDependent<T> dependency) { }
+		internal interface IDownstream<T> { }
+
+		internal sealed class Downstream<T> : ICoreService, IDownstream<T> {
+			public Downstream(ITrackedDependent<T> dependency) { }
 			public void Init() { }
 		}
 
@@ -137,13 +149,31 @@ namespace SteamEngine.Tests.Orchestration {
 		internal interface ISecondRole { }
 
 		internal sealed class MultiRoleService<T> : ICoreService, IDisposable, IFirstRole, ISecondRole {
-			public void Init() { }
-			public void Dispose() { }
+			internal bool UnpublishedInInit { get; private set; }
+			internal bool UnpublishedInDispose { get; private set; }
+
+			public void Init() => UnpublishedInInit = IsUnpublished();
+			public void Dispose() => UnpublishedInDispose = IsUnpublished();
+
+			/// <summary>Checks whether the instance's first role is unavailable at this lifecycle step.</summary>
+			private static bool IsUnpublished() {
+				try {
+					_ = Service<IFirstRole>.I;
+					return false;
+				} catch (SEBugException) {
+					return true;
+				}
+			}
 		}
 
-		internal sealed class UsesBothRoles<T> : ICoreService {
-			internal IFirstRole First { get; }
-			internal ISecondRole Second { get; }
+		internal interface IUsesBothRoles {
+			IFirstRole First { get; }
+			ISecondRole Second { get; }
+		}
+
+		internal sealed class UsesBothRoles<T> : ICoreService, IUsesBothRoles {
+			public IFirstRole First { get; }
+			public ISecondRole Second { get; }
 
 			/// <summary>Retains both interfaces so the test can check they refer to one instance.</summary>
 			public UsesBothRoles(IFirstRole first, ISecondRole second) {
@@ -155,8 +185,10 @@ namespace SteamEngine.Tests.Orchestration {
 		}
 
 		// Script services; generic so assembly discovery never finds them.
-		internal sealed class ScriptHelper<T>(TrackedDependency<T> core) : IScriptService, GraphTestServices.IBackend {
-			internal TrackedDependency<T> Core { get; } = core;
+		internal interface IScriptHelper<T> : IScriptService, GraphTestServices.IBackend { }
+
+		internal sealed class ScriptHelper<T>(ITrackedDependency<T> core) : IScriptHelper<T> {
+			internal ITrackedDependency<T> Core { get; } = core;
 			public bool Initialized { get; private set; }
 
 			public void Init() => Initialized = true;
@@ -164,14 +196,20 @@ namespace SteamEngine.Tests.Orchestration {
 			public void Dispose() { }
 		}
 
-		internal sealed class ScriptConsumer<T> : IScriptService {
+		internal interface IScriptConsumer<T> {
+			IScriptHelper<T> Helper { get; }
+			ITrackedDependency<T> Core { get; }
+			TrackedSettings Settings { get; }
+		}
+
+		internal sealed class ScriptConsumer<T> : IScriptService, IScriptConsumer<T> {
 			private readonly StartupTrace trace;
-			internal ScriptHelper<T> Helper { get; }
-			internal TrackedDependency<T> Core { get; }
-			internal TrackedSettings Settings { get; }
+			public IScriptHelper<T> Helper { get; }
+			public ITrackedDependency<T> Core { get; }
+			public TrackedSettings Settings { get; }
 
 			/// <summary>Takes another script service, a running core service and core-loaded settings.</summary>
-			public ScriptConsumer(ScriptHelper<T> helper, TrackedDependency<T> core, TrackedSettings settings, StartupTrace trace) {
+			public ScriptConsumer(IScriptHelper<T> helper, ITrackedDependency<T> core, TrackedSettings settings, StartupTrace trace) {
 				if (!helper.Initialized) throw new InvalidOperationException("Helper not initialized.");
 				this.trace = trace;
 				Helper = helper;
@@ -187,7 +225,9 @@ namespace SteamEngine.Tests.Orchestration {
 			public void Dispose() { }
 		}
 
-		internal sealed class ScriptNeedsSettings<T> : IScriptService {
+		internal interface IScriptNeedsSettings<T> { }
+
+		internal sealed class ScriptNeedsSettings<T> : IScriptService, IScriptNeedsSettings<T> {
 			public ScriptNeedsSettings(UnrelatedSettings settings) { }
 			public void Init() { }
 			public void Dispose() { }

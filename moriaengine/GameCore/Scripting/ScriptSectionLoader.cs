@@ -72,7 +72,6 @@ namespace SteamEngine.Scripting {
 		private readonly Dictionary<string, IScriptSectionHandler> handlersByType = new(StringComparer.OrdinalIgnoreCase);
 		private readonly IReadOnlyList<IScriptSectionHandler> handlers;
 		private readonly ILogger log;
-		private bool published;
 
 		/// <summary>Maps each section type to its handler; two handlers of one type are a composition error.</summary>
 		public ScriptSectionLoader(IEnumerable<IScriptSectionHandler> handlers, ILogger log) {
@@ -99,11 +98,7 @@ namespace SteamEngine.Scripting {
 			return new ParsedScriptFile(fullName, sections);
 		}
 
-		/// <summary>Publishes the loader for static callers (region recovery).</summary>
-		public void Init() {
-			Service<IScriptSectionLoader>.Register(this);
-			this.published = true;
-		}
+		public void Init() { }
 
 		/// <summary>Loads a full set of parsed files with the route's lifecycle hooks.</summary>
 		public void LoadFiles(IEnumerable<ParsedScriptFile> files, ScriptLoadingRoute route) {
@@ -197,13 +192,7 @@ namespace SteamEngine.Scripting {
 			foreach (var handler in this.handlers) handler.LoadingFinished(route);
 		}
 
-		/// <summary>Removes the static registration. The handlers are services of the same load and are disposed by the orchestrator.</summary>
-		public void Dispose() {
-			if (this.published) {
-				Service<IScriptSectionLoader>.Unregister(this);
-				this.published = false;
-			}
-		}
+		public void Dispose() { }
 
 		/// <summary>
 		/// Loads one section through its handler, normally or for recovery. A failing section is logged with its file and

@@ -34,7 +34,6 @@ namespace SteamEngine.Scripting {
 		private readonly IScriptSectionLoader sectionLoader;
 		private readonly ILogger log;
 		private readonly ScriptFileCollection files;
-		private bool published;
 
 		public ScriptFilesService(ScriptFilesLoadContext context, IScriptSectionLoader sectionLoader,
 				ILogger log) {
@@ -44,8 +43,7 @@ namespace SteamEngine.Scripting {
 		}
 
 		/// <summary>
-		/// Loads every script file below the scripts directory as a full load, records their stamps, and then publishes
-		/// the service for static callers (<c>Globals.Resync</c>).
+		/// Loads every script file below the scripts directory as a full load and records their stamps.
 		/// </summary>
 		public void Init() {
 			// The inventory is empty, so every file found is reported as added.
@@ -54,10 +52,6 @@ namespace SteamEngine.Scripting {
 				+ LogStr.Number(addedFiles.Sum(file => file.Length)) + " bytes).");
 			this.sectionLoader.LoadFiles(this.ReadFiles(addedFiles), ScriptLoadingRoute.FullLoad);
 			this.files.Commit(addedFiles, []);
-
-			// Published last, so a static caller never sees a half-loaded inventory.
-			Service<IScriptFilesService>.Register(this);
-			this.published = true;
 		}
 
 		/// <summary>
@@ -104,13 +98,7 @@ namespace SteamEngine.Scripting {
 			this.files.Commit(resync.Loaded, resync.Deleted);
 		}
 
-		/// <summary>Removes the static registration. What the files loaded is unloaded by the section handlers' own disposal.</summary>
-		public void Dispose() {
-			if (this.published) {
-				Service<IScriptFilesService>.Unregister(this);
-				this.published = false;
-			}
-		}
+		public void Dispose() { }
 
 		/// <summary>
 		/// Reads the given files in their order and shows the share of bytes read in the console title. A file deleted

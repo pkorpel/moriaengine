@@ -3,7 +3,8 @@
 These APIs bridge existing static callers to the orchestrator while code moves to constructor injection:
 
 - `Conf<T>` exposes validated settings to callers that cannot receive them through a constructor.
-- `Service<T>` exposes initialized services to legacy callers.
+- `Service<T>` exposes initialized services under their interfaces to legacy callers. Only the orchestrator
+  publishes and withdraws them.
 - `LegacyIniCompatibility` reads the existing `steamengine.ini` format.
 - `ProcessSettingsBootstrap` seeds static values that GMs can change at runtime (the NPC activity window and
   performance counters) from their settings.
