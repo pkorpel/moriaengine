@@ -17,27 +17,17 @@
 
 using System;
 using System.Diagnostics.CodeAnalysis;
-using System.Threading;
 using SteamEngine.Common;
 using SteamEngine.Persistence;
 
 namespace SteamEngine.Timers {
 
 	public abstract class Timer : IDeletable {
-		//written by whoever changes a timer, read by the timer thread. #960 - changesLock is the only thing guarding it, as each
-		//side otherwise holds just its own timer: a burst grew the array under the reader, which got null and killed the thread.
-		//Taken last and held for the one queue operation, so nothing waits for another lock inside it (#17, #798).
-		private static SimpleQueue<Timer> changes = new SimpleQueue<Timer>();
-		private static readonly object changesLock = new object();
+		//the one scheduler every timer queues its changes to
+		internal static readonly TimerScheduler scheduler = new TimerScheduler();
 
-		private static TimerPriorityQueue priorityQueue = new TimerPriorityQueue();
-		//#1187 - sets its event only while the timer thread sleeps (no timer scheduled at all); a Set on every change was a
-		//syscall on every re-arm, though the thread is nearly always awake, polling every 5 ms
-		private static readonly WakeSignal wakeSignal = new WakeSignal();
-		private static readonly Func<bool> hasChanges = HasChanges;
-
-		private bool isDeleted;
-		private bool isInChangesQueue;
+		internal bool isDeleted; //the scheduler's, as are isInChangesQueue and period; do not touch
+		internal bool isInChangesQueue;
 
 		internal int index = -1; //index in the Priorityqueue. do not touch!
 		internal TimeSpan fireAt = negativeOneSecond;//internal (instead of private) because of the priorityqueue. do not touch!
@@ -46,201 +36,18 @@ namespace SteamEngine.Timers {
 		//key until that change came, and a due timer could sit below a later one. Written only in Enqueue: by the timer
 		//thread, or at a load before that thread starts.
 		internal TimeSpan queuedAt;
-		private TimeSpan period = negativeOneSecond;//if this is > -1, it will be repeated.
+		internal TimeSpan period = negativeOneSecond;//if this is > -1, it will be repeated.
 
-		private static Thread timerThread;
-
-		internal static void StartTimerThread() {
-			timerThread = new Thread(TimerThread);
-			timerThread.IsBackground = true;
-			timerThread.Start();
-		}
-
-		private static void TimerThread() {
-			while (true) {
-				wakeSignal.Wait();
-				bool cutShort;
-				try {
-					cutShort = Cycle();
-				} catch (Exception e) {
-					//this dedicated thread has no other protection - an exception escaping
-					//here (e.g. a rethrown FatalException from ProcessTimingOut) kills it
-					//silently otherwise, taking down every timer-driven system (decay,
-					//regen, skill-gain delays, NPC AI...) with nothing in the log to explain
-					//why. Log loudly, then let it keep propagating - same end behavior,
-					//just no longer silent.
-					Logger.WriteFatal("Timer thread dying, CurrentTimer=" + currentTimer, e);
-					throw;
-				}
-
-				if (cutShort) {
-					continue; //#1194 - more is due: the next round takes in the changes first, then goes on, no pause
-				}
-				if (priorityQueue.Count == 0) {
-					wakeSignal.Sleep(hasChanges); //it re-checks the changes after its reset: checking first lost a change made between
-				}
-
-				Thread.Sleep(5);
-			}
-		}
-
-		/// <summary>One round; true if it stopped with timers still due (see ProcessTimingOut).</summary>
-		private static bool Cycle() {
-			ProcessChanges();
-			return ProcessTimingOut();
-		}
+		internal static void StartTimerThread() => scheduler.StartTimerThread();
 
 		/// <summary>#1452 - for tests: how many changes wait for the timer thread.</summary>
-		internal static int PendingChangesCount {
-			get {
-				lock (changesLock) {
-					return changes.Count;
-				}
-			}
-		}
+		internal static int PendingChangesCount => scheduler.PendingChangesCount;
 
-		private static bool HasChanges() {
-			lock (changesLock) {
-				return changes.Count > 0;
-			}
-		}
+		public static Timer CurrentTimer => scheduler.CurrentTimer;
 
-		private static void QueueChange(Timer timer) {
-			lock (changesLock) {
-				changes.Enqueue(timer);
-			}
-		}
+		public static void Clear() => scheduler.Clear();
 
-		//#1188 - Clear() with the timer thread running bumps this instead of touching priorityQueue, which only that thread may
-		//touch (Clear from the recompiling thread nulled the heap under its Peek, and the thread died). Its own heap belongs to
-		//seenGeneration, which only it reads and writes once it runs.
-		private static volatile int generation;
-		private static int seenGeneration;
-
-		/// <summary>The next change, and whether a Clear came since the last one: then the heap goes before this change goes in,
-		/// as the changes queued before that Clear were dropped with it.</summary>
-		private static Timer NextChange(out bool cleared) {
-			lock (changesLock) {
-				cleared = (generation != seenGeneration);
-				seenGeneration = generation;
-				return (changes.Count > 0) ? changes.Dequeue() : null;
-			}
-		}
-
-		private static void ProcessChanges() {
-			while (true) {
-				Timer timer = NextChange(out bool cleared);
-				if (cleared) {
-					priorityQueue.Clear();
-				}
-				if (timer == null) {
-					return;
-				}
-				lock (timer) {
-					timer.isInChangesQueue = false;
-
-					priorityQueue.Remove(timer);
-					if (!timer.isDeleted && timer.fireAt >= TimeSpan.Zero) {
-						priorityQueue.Enqueue(timer);
-					}
-				}
-			}
-		}
-
-		private static Timer currentTimer;
-		public static Timer CurrentTimer {
-			get { return currentTimer; }
-		}
-
-		//#1194 - a round of due timers stops after this long and lets the next round take in new and re-armed timers first.
-		//Before, it ran until none was due: overloaded, it never ended, and a new timer (a skill stroke, a spell) or a re-armed
-		//one waited in the change queue for the whole backlog, so the world froze in multi-second rounds instead of slowing down.
-		private static readonly long roundBudgetTicks = System.Diagnostics.Stopwatch.Frequency / 50; //20 ms
-
-		/// <summary>Runs the due timers; true if it stopped at the round's budget with more still due.</summary>
-		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
-		private static bool ProcessTimingOut() {
-			TimeSpan now = Globals.TimeAsSpan;
-			long roundStart = System.Diagnostics.Stopwatch.GetTimestamp();
-			while (priorityQueue.Count > 0) {
-				Timer timer = priorityQueue.Peek();
-				//Console.WriteLine("TimingOut timer "+timer);
-
-				if (timer.queuedAt < now) {
-					timer = priorityQueue.Dequeue();
-					TimeSpan fireAt = timer.queuedAt; //fireAt itself while no change is pending, and one pending skips it below
-					if ((!timer.isInChangesQueue) && (!timer.isDeleted)) {
-						//#798 - globalLock first, then the timer (lock order #17, see Main.cs). This used to
-						//lock the timer and wait for globalLock inside it, while a packet handler holding
-						//globalLock deleted the timer's owner and waited for the same timer in Timer.Delete -
-						//a deadlock that hung the server whenever the timer came due at that moment.
-						long perfW0 = PerfCounters.Now(); //#1179
-						lock (MainClass.globalLock) {
-							long perfT0 = PerfCounters.Acquired(perfW0);
-							try {
-								if (generation != seenGeneration) {
-									//#1188 - the world was cleared (a recompile) while this waited for globalLock: the timer is the
-									//old world's, and things aren't deleted by a clear, only forgotten. Fired, it would run for that
-									//world, and a periodic one would keep doing so from the new heap. The next round clears the rest.
-									return true;
-								}
-								lock (timer) {
-									//re-check: it may have been deleted or rescheduled while this waited for globalLock
-									if ((!timer.isInChangesQueue) && (!timer.isDeleted)) {
-										if (timer.period >= TimeSpan.Zero) {
-											timer.fireAt = fireAt + timer.period;
-											timer.isInChangesQueue = true; //#1452 - before the queue, so a Clear in between leaves it consistent
-											QueueChange(timer); //the timer thread itself: the next round takes it, no signal needed
-										}
-										currentTimer = timer;
-										//#1502 - a timer has no sender: Globals.Src was the last packet's (a random, maybe long gone player),
-										//which killers, messages and LScript's src read. Null while it runs, as Sphere's timers (and
-										//TriggerTimer), then back for whatever runs on this thread next.
-										ISrc packetSrc = Globals.Src;
-										Globals.SetSrc(null);
-										try {
-											timer.OnTimeout();
-										} catch (FatalException) {
-											throw;
-										} catch (Exception e) {
-											Logger.WriteError(e);
-										} finally {
-											Globals.SetSrc(packetSrc);
-										}
-									}
-								}
-							} finally {
-								PerfCounters.Held(timer.GetType(), perfT0);
-							}
-						}
-						currentTimer = null;
-						if (System.Diagnostics.Stopwatch.GetTimestamp() - roundStart >= roundBudgetTicks) {
-							return (priorityQueue.Count > 0) && (priorityQueue.Peek().queuedAt < now);
-						}
-					}
-				} else {
-					return false;
-				}
-			}
-			return false;
-		}
-
-		public static void Clear() {
-			lock (changesLock) {
-				//#1452 - a dropped change's timer isn't queued any more: one that outlives the clear (made before a recompile's
-				//load) would otherwise never queue a change again, its re-arm or delete silently doing nothing. The enqueuers
-				//set the flag before QueueChange (under the timer's lock), so a clear landing between the two leaves it
-				//queued and flagged, or dropped and unflagged.
-				while (changes.Count > 0) {
-					changes.Dequeue().isInChangesQueue = false;
-				}
-				if (timerThread != null) {
-					generation++; //#1188 - the timer thread clears its own heap, see NextChange
-					return;
-				}
-			}
-			priorityQueue.Clear(); //no timer thread yet: nothing else touches it
-		}
+		internal void Fire() => this.OnTimeout();
 
 		protected abstract void OnTimeout();
 
@@ -328,8 +135,7 @@ namespace SteamEngine.Timers {
 				this.fireAt = value;
 				if (!this.isInChangesQueue) {
 					this.isInChangesQueue = true; //#1452 - before the queue, so a Clear in between leaves it consistent
-					QueueChange(this);
-					wakeSignal.Signal();
+					scheduler.Changed(this);
 				}
 			}
 		}
@@ -339,8 +145,7 @@ namespace SteamEngine.Timers {
 				this.isDeleted = true;
 				if (!this.isInChangesQueue) {
 					this.isInChangesQueue = true; //#1452 - before the queue, so a Clear in between leaves it consistent
-					QueueChange(this);
-					wakeSignal.Signal();
+					scheduler.Changed(this);
 				}
 			}
 		}
@@ -393,21 +198,7 @@ namespace SteamEngine.Timers {
 			}
 		}
 
-		internal static void LoadingFinished() {
-			if (timerThread != null) {
-				//#1187 - a recompile's reload, with the timer thread running: the loaded timers wait in changes for its next round
-				//(taking them into priorityQueue here raced that thread and its sleep, and the swap below could drop one queued meanwhile)
-				Logger.WriteDebug("Loaded timers, the timer thread takes them in.");
-				wakeSignal.Signal();
-				return;
-			}
-			Logger.WriteDebug("Loaded " + priorityQueue.Count + " timers.");
-
-			ProcessChanges();
-			lock (changesLock) {
-				changes = new SimpleQueue<Timer>();//it could have been unnecessary big...
-			}
-		}
+		internal static void LoadingFinished() => scheduler.LoadingFinished();
 		#endregion save/load
 	}
 }
