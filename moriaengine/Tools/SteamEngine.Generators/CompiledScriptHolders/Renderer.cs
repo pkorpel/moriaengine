@@ -12,9 +12,7 @@ internal static class Renderer {
 		builder.AppendLine("namespace SteamEngine.CompiledScripts {");
 		builder.AppendLine($"\tpublic sealed class {model.GeneratedTypeName} : global::SteamEngine.Scripting.SteamFunctions.CompiledScriptHolder {{");
 		builder.AppendLine($"\t\tpublic {model.GeneratedTypeName}()");
-		builder.AppendLine($"\t\t\t: base({ToCSharpStringLiteral(model.FunctionName)}, {ToCSharpStringLiteral(model.Description)}) {{");
-		builder.AppendLine("\t\t\tthis.RegisterAsFunction();");
-		builder.AppendLine("\t\t}");
+		builder.AppendLine($"\t\t\t: base({ToCSharpStringLiteral(model.FunctionName)}, {ToCSharpStringLiteral(model.Description)}) {{ }}");
 		builder.AppendLine();
 		builder.AppendLine("\t\tpublic override object Run(object self, global::SteamEngine.ScriptArgs sa) {");
 		if (model.NeedsArgvArray) {

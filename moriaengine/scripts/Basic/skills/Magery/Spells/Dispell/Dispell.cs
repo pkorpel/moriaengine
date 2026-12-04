@@ -18,6 +18,7 @@
 using System;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -60,7 +61,7 @@ namespace SteamEngine.CompiledScripts {
 		public static ScriptHolder F_dispellEffect_char {
 			get {
 				if (f_dispellEffect_char == null) {
-					f_dispellEffect_char = ScriptHolder.GetFunction("f_dispellEffect_char");
+					f_dispellEffect_char = Service<IFunctionRegistry>.I.Find("f_dispellEffect_char");
 				}
 				return f_dispellEffect_char;
 			}
@@ -69,7 +70,7 @@ namespace SteamEngine.CompiledScripts {
 		public static ScriptHolder F_dispellEffect_item {
 			get {
 				if (f_dispellEffect_item == null) {
-					f_dispellEffect_item = ScriptHolder.GetFunction("f_dispellEffect_item");
+					f_dispellEffect_item = Service<IFunctionRegistry>.I.Find("f_dispellEffect_item");
 				}
 				return f_dispellEffect_item;
 			}

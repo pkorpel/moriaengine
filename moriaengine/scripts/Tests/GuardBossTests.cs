@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Globalization;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 using SteamEngine.Timers;
 
 namespace SteamEngine.CompiledScripts {
@@ -35,7 +36,7 @@ namespace SteamEngine.CompiledScripts {
 			Item[] gems = new Item[3];
 			for (int i = 0; i < 3; i++) {
 				Point4D at = new Point4D(self.X + 1 + (i * 4), self.Y, self.Z, self.M);
-				ScriptHolder.GetFunction("f_spawninit").Run(at, new SpawnInfo(1, (IThingFactory) ThingDef.GetByDefname("c_bear_grizzly"), 30, 60, 0));
+				Service<IFunctionRegistry>.I.Find("f_spawninit").Run(at, new SpawnInfo(1, (IThingFactory) ThingDef.GetByDefname("c_bear_grizzly"), 30, 60, 0));
 				foreach (AbstractItem item in self.GetMap().GetItemsInRange(at.X, at.Y, 0)) {
 					if (item.GetTag(spawnInfoTK) != null) {
 						gems[i] = (Item) item;

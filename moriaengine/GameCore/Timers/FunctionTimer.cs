@@ -19,6 +19,7 @@
 //this runs scripted methods - functional ScriptHolders
 
 using System.Diagnostics.CodeAnalysis;
+using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
 
 namespace SteamEngine.Timers {
@@ -65,7 +66,7 @@ namespace SteamEngine.Timers {
 		[SuppressMessage("Microsoft.Design", "CA1062:ValidateArgumentsOfPublicMethods"), LoadLine]
 		public override void LoadLine(string filename, int line, string name, string value) {
 			if (name.Equals("function")) {
-				this.function = ScriptHolder.GetFunction((string) ObjectSaver.OptimizedLoad_String(value));
+				this.function = Service<IFunctionRegistry>.I.Find((string) ObjectSaver.OptimizedLoad_String(value));
 				if (this.function == null) {
 					throw new SEException("There is no function " + value);
 				}

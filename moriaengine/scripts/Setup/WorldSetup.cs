@@ -18,6 +18,7 @@
 using System;
 using System.Collections.Generic;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 using SteamEngine.Regions;
 using SteamEngine.Timers;
 
@@ -190,7 +191,7 @@ namespace SteamEngine.CompiledScripts {
 				this.kept++;
 				return;
 			}
-			ScriptHolder.GetFunction("f_spawninit").Run(new Point4D(at[0], at[1], at[2], m), info);
+			Service<IFunctionRegistry>.I.Find("f_spawninit").Run(new Point4D(at[0], at[1], at[2], m), info);
 			this.TryAdoptGem(id, at, m, 0);
 			this.added++;
 		}

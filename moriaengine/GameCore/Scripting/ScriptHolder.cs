@@ -16,30 +16,19 @@
 */
 
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.Scripting {
 	public abstract class ScriptHolder {
-		private static ConcurrentDictionary<string, ScriptHolder> functionsByName = new ConcurrentDictionary<string, ScriptHolder>(StringComparer.OrdinalIgnoreCase);
-
-		[ThreadStatic]
-		private static List<ScriptHolder> constructingFunctions;
-
 		private readonly string name;
 		internal bool unloaded;
 		internal TriggerGroup contTriggerGroup;
 
 		internal bool lastRunSuccesful;
 		internal Exception lastRunException;
-
-		public static ScriptHolder GetFunction(string name) {
-			ScriptHolder sh;
-			functionsByName.TryGetValue(name, out sh);
-			return sh;
-		}
 
 		protected ScriptHolder(string name) {
 			if (string.IsNullOrEmpty(name)) {
@@ -62,47 +51,7 @@ namespace SteamEngine.Scripting {
 			throw new SEException("This should not happen");
 		}
 
-		internal sealed class FunctionAlreadyExistsException(string name)
-			: ServerException("ScriptHolder '" + name + "' already exists; Cannot create a new one with the same name.");
-
-		protected internal void RegisterAsFunction() {
-			if (!functionsByName.TryAdd(this.name, this)) {
-				throw new FunctionAlreadyExistsException(this.name);
-			}
-			constructingFunctions?.Add(this);
-		}
-
-		/// <summary>Tracks synchronous constructor registrations, including those made before a constructor throws.</summary>
-		internal static void ConstructFunction(Action construct, List<ScriptHolder> owned) {
-			var previous = constructingFunctions;
-			var registered = new List<ScriptHolder>();
-			constructingFunctions = registered;
-			bool succeeded = false;
-			try {
-				construct();
-				owned.AddRange(registered);
-				succeeded = true;
-			} finally {
-				constructingFunctions = previous;
-				if (!succeeded) {
-					foreach (var holder in registered) {
-						UnregisterFunction(holder);
-					}
-				}
-			}
-		}
-
-		/// <summary>Removes this exact holder from the functions; another holder registered under its name stays.</summary>
-		internal static void UnregisterFunction(ScriptHolder holder) {
-			functionsByName.TryRemove(new KeyValuePair<string, ScriptHolder>(holder.name, holder));
-		}
-
-		/// <summary>Return enumerable containing all functions</summary>
-		public static IEnumerable<ScriptHolder> AllFunctions {
-			get {
-				return functionsByName.Values;
-			}
-		}
+		public static IEnumerable<ScriptHolder> AllFunctions => Service<IFunctionRegistry>.I.All;
 
 		public abstract string Description {
 			get;

@@ -283,7 +283,7 @@ namespace SteamEngine {
 		}
 
 		public static ScriptHolder CreateGameAccountFunction =>
-			ScriptHolder.GetFunction("f_createGameAccount")
+			Service<IFunctionRegistry>.I.Find("f_createGameAccount")
 			?? throw new SEException("f_createGameAccount function not declared! It needs to have 1 string parameter - the acc name, and return an AbstractAccount instance");
 
 		private static AbstractAccount CreateAccount(string username, string password) {

@@ -18,9 +18,6 @@ namespace SteamEngine {
 		[Description("Skip the area-size tie-break when sorting regions at the same hierarchy level. For testing, not production.")]
 		public bool fastStartUp { get; init; }
 
-		[Description("If set to true, some parts of startup will run multi-threaded. Not recommended for production.")]
-		public bool parallelStartUp { get; init; }
-
 		public void Validate() { }
 	}
 }

@@ -65,7 +65,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		private static ScriptFilesService Start(string scripts, RecordingSectionLoader loader, RecordingLogger logger) {
 			var service = new ScriptFilesService(
 				new ScriptFilesLoadContext(scripts, new Dictionary<string, LegacyScriptBinding>(StringComparer.OrdinalIgnoreCase)),
-				loader, new BootConfiguration(), logger);
+				loader, logger);
 			service.Init();
 			return service;
 		}

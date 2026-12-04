@@ -139,6 +139,24 @@ namespace SteamEngine.Scripting {
 			supplySubclassInstanceDelegs.Add(new SupplySubclassInstanceTuple<T>(deleg, sealedOnly, throwIfNoCtor));
 		}
 
+		/// <summary>
+		/// Constructs the supplied types through their public parameterless constructors.
+		/// Yields each instance before constructing the next; constructor exceptions propagate without reflection wrapping.
+		/// </summary>
+		/// <exception cref="SEException">A supplied type has no public parameterless constructor.</exception>
+		internal static IEnumerable<T> ConstructInstances<T>(IEnumerable<Type> types) {
+			// Let the consumer process each instance before another constructor can fail.
+			foreach (var type in types) {
+				var instance = ConstructInstance(type, BindingFlags.DoNotWrapExceptions)
+					?? throw new SEException($"Type '{type.FullName ?? type.Name}' has no public parameterless constructor.");
+				yield return (T) instance;
+			}
+		}
+
+		/// <summary>Invokes a public parameterless constructor, or returns null if the type has none.</summary>
+		private static object ConstructInstance(Type type, BindingFlags invokeFlags) =>
+			type.GetConstructor(Type.EmptyTypes)?.Invoke(invokeFlags, null, null, null);
+
 		private class TypeDelegPair {
 			internal readonly Type type;
 			internal readonly SupplyType deleg;
@@ -327,11 +345,10 @@ namespace SteamEngine.Scripting {
 							((entry.sealedOnly) && (!type.IsSealed))) {
 							continue;
 						}
+						// Supply the same instance to all matching callbacks.
 						if (instance == null) {
-							ConstructorInfo ci = type.GetConstructor(Type.EmptyTypes);
-							if (ci != null) {
-								instance = ci.Invoke(null);
-							} else if (entry.throwIfNoCtor) {
+							instance = ConstructInstance(type, BindingFlags.Default);
+							if (instance == null && entry.throwIfNoCtor) {
 								throw new SEException("No proper constructor.");
 							}
 						}

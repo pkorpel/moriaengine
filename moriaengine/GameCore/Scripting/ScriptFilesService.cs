@@ -32,15 +32,13 @@ namespace SteamEngine.Scripting {
 	/// </summary>
 	internal sealed class ScriptFilesService : IScriptFilesService {
 		private readonly IScriptSectionLoader sectionLoader;
-		private readonly BootConfiguration boot;
 		private readonly ILogger log;
 		private readonly ScriptFileCollection files;
 		private bool published;
 
 		public ScriptFilesService(ScriptFilesLoadContext context, IScriptSectionLoader sectionLoader,
-				BootConfiguration boot, ILogger log) {
+				ILogger log) {
 			this.sectionLoader = sectionLoader;
-			this.boot = boot;
 			this.log = log;
 			this.files = CreateFileCollection(context.ScriptsDirectory);
 		}
@@ -116,31 +114,26 @@ namespace SteamEngine.Scripting {
 
 		/// <summary>
 		/// Reads the given files in their order and shows the share of bytes read in the console title. A file deleted
-		/// since it was listed is skipped. With <c>parallelStartUp</c>, files are read in parallel in batches of one per
-		/// processor and yielded in their original order; the caller still loads their sections one at a time, because
-		/// LScript compiling keeps static state.
+		/// since it was listed is skipped. Files are parsed in parallel and yielded in their original order; the caller
+		/// still loads their sections one at a time, because LScript compiling keeps static state.
 		/// </summary>
 		private IEnumerable<ParsedScriptFile> ReadFiles(IReadOnlyList<ScriptFileSnapshot> files) {
 			var present = files.Where(file => File.Exists(file.FullName)).ToArray();
 			long totalBytes = Math.Max(1, present.Sum(file => file.Length));
 			long readBytes = 0;
 
-			// A batch is read (in parallel when it has more than one file), then yielded in order before the next batch
-			// starts, so at most one batch of parsed files is held in memory.
-			int batchSize = this.boot.parallelStartUp ? Math.Max(1, Environment.ProcessorCount) : 1;
+			// Keep file order while allowing PLINQ to parse later files as earlier results are consumed.
+			IEnumerable<(ScriptFileSnapshot File, ParsedScriptFile Parsed)> parsedFiles = present.AsParallel().AsOrdered()
+				.Select(file => (File: file, Parsed: this.sectionLoader.ReadFile(file.FullName)));
 			try {
-				foreach (var batch in present.Chunk(batchSize)) {
-					ParsedScriptFile[] parsed = batch.Length == 1
-						? [this.sectionLoader.ReadFile(batch[0].FullName)]
-						: batch.AsParallel().AsOrdered().Select(file => this.sectionLoader.ReadFile(file.FullName)).ToArray();
-					for (int i = 0; i < batch.Length; i++) {
-						this.log.WriteDebug("Loading " + Path.GetFileName(batch[i].FullName));
-						readBytes += batch[i].Length;
-						this.log.SetTitle("Loading scripts: " + (readBytes * 100 / totalBytes) + " %");
-						yield return parsed[i];
-					}
+				foreach (var (file, parsed) in parsedFiles) {
+					this.log.WriteDebug("Loading " + Path.GetFileName(file.FullName));
+					readBytes += file.Length;
+					this.log.SetTitle("Loading scripts: " + (readBytes * 100 / totalBytes) + " %");
+					yield return parsed;
 				}
 			} finally {
+				// Clear the progress title whether parsing succeeds or the load stops early.
 				this.log.SetTitle("");
 			}
 		}

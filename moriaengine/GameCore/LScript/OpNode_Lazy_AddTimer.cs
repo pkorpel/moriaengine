@@ -22,6 +22,7 @@ using System.Reflection;
 using System.Text;
 using PerCederberg.Grammatica.Parser;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 using SteamEngine.Timers;
 
 namespace SteamEngine.LScript {
@@ -99,7 +100,7 @@ namespace SteamEngine.LScript {
 					goto runit;
 				}
 				//as function
-				ScriptHolder function = ScriptHolder.GetFunction(this.funcName);//no, this is not unreachable, whatever the mono compjiler says...
+				ScriptHolder function = Service<IFunctionRegistry>.I.Find(this.funcName);//no, this is not unreachable, whatever the mono compjiler says...
 				if (function != null) {
 					finalOpNode = new OpNode_AddFunctionTimer(this.parent, this.filename, this.line, this.column, this.OrigNode, this.name, function, this.formatString, this.secondsNode, this.args);
 					goto runit;
