@@ -87,7 +87,7 @@ Not ported (not loot): combat-type tags, spawn bookkeeping.
 | `magicItemRichGold` | 500 | |
 | `rareExtras` | true | the gold-scaled rare extras |
 
-Tests: `Tests/MonsterLootFormulaTests.cs` (fast tier - formulas), `Tests/Protocol/MonsterLootTests.cs`
+Tests: `Tests/Gameplay/MonsterLootFormulaTests.cs` (fast tier - formulas), `Tests/Protocol/MonsterLootTests.cs`
 (real `c_orc`/`c_cyclops`/`c_ogre`: gold matches the formula, loot reaches the corpse, nested
 templates keep the backpack, no zero-amount stacks), `Tests/Protocol/NpcGearEliteTests.cs`
 (`c_h_banker` dressed, everything newbie, nothing on its corpse, `RANDOM_LIGHT` resolved;

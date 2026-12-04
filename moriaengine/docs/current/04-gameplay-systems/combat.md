@@ -180,7 +180,7 @@ correctly respects a real placed wall.
 
 These mirror Erebor's `combat.scp`, integer rounding included (`RoundLikeSphere`). Pure parts
 are in `CombatCalculator` (`CalculateDamageCust`, `CalculateDamageMvP`, `CalculateSwingDelay`)
-and are tested in `Tests/EreborDamageFormulaTests.cs`.
+and are tested in `Tests/Gameplay/EreborDamageFormulaTests.cs`.
 
 **Attack.** A player's is `weapon attack * (tactics, anatomy, armslore and Str parts) * ammo
 multiplier`, then `* weapAttack` (1.1), then `* weapAttackPvP` (0.9) vs a player or

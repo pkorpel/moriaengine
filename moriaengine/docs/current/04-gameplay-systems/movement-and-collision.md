@@ -125,7 +125,7 @@ last tile reached, and the victim lands on that tile's real Z.
 Before #781, both only looked at the terrain tile under each step and ignored statics: a
 knockback could push someone into a house through its wall, and the pull teleported its victim
 straight next to the monster. The walk itself is the pure `MonsterSpecialAttacks.WalkForced`
-(step delegate), tested in `Tests/KnockbackPushDistanceTests.cs`.
+(step delegate), tested in `Tests/Gameplay/KnockbackPushDistanceTests.cs`.
 
 ## Floors between levels (#1148)
 
@@ -206,5 +206,5 @@ sets `kolik_ran` to 4, each later one takes one off while it's above 0, and the 
 - Erebor's "GM step" detection script (#777, closed): the server enforces full stamina itself now.
 
 Tests: `Tests/Protocol/CharCollisionTests.cs`, which drives `scripts/Tests/CharCollisionTests.cs`
-through real `WalkRunOrFly` steps; `Tests/MovementStaminaTests.cs` (fast tier) for the #779 math and the
+through real `WalkRunOrFly` steps; `Tests/Gameplay/MovementStaminaTests.cs` (fast tier) for the #779 math and the
 #778 hold rules.
