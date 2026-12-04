@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Generators.Abstractions;
+using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
 
 namespace SteamEngine.CompiledScripts {
@@ -439,7 +440,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private object RunFunction(Character ch, VarGateEntry entry) {
 			SplitFunction(entry.name, out string name, out string argument);
-			ScriptHolder function = ScriptHolder.GetFunction(name);
+			ScriptHolder function = Service<IFunctionRegistry>.I.Find(name);
 			if (function == null) {
 				Logger.WriteWarning("VarGate " + this.FlaggedUid + ": no function " + entry.name);
 				return null;

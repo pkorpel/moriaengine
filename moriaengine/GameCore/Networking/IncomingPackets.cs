@@ -1006,7 +1006,7 @@ namespace SteamEngine.Networking {
 		}
 
 		public static ScriptHolder CreatePlayerCharacterFunction =>
-			ScriptHolder.GetFunction("f_createPlayerCharacter")
+			Service<IFunctionRegistry>.I.Find("f_createPlayerCharacter")
 			?? throw new SEException("f_createPlayerCharacter function not declared! It needs to have 1 parameter of type CreateCharArguments, and return an AbstractCharacter instance");
 
 		[SuppressMessage("Microsoft.Design", "CA1034:NestedTypesShouldNotBeVisible")]
@@ -1543,7 +1543,7 @@ namespace SteamEngine.Networking {
 		}
 
 		protected override void Handle(TcpConnection<GameState> conn, GameState state) {
-			var help = ScriptHolder.GetFunction("f_PlayerHelp");
+			var help = Service<IFunctionRegistry>.I.Find("f_PlayerHelp");
 			if (help == null) {
 				state.WriteLine("Sorry, there isn't a help menu yet.");
 				return;

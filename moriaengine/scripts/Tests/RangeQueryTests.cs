@@ -4,6 +4,7 @@ using System.Reflection;
 using System.Text;
 using SteamEngine.Communication.TCP;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 using SteamEngine.Regions;
 
 namespace SteamEngine.CompiledScripts {
@@ -67,7 +68,7 @@ namespace SteamEngine.CompiledScripts {
 				foreach (Thing t in map.GetThingsInRange(cx, cy, 5)) {
 					inCSharp++;
 				}
-				object inLScript = ScriptHolder.GetFunction("f_rangequery_lscript_count").Run(self, cx, cy); //RangeQueryTests.scp
+				object inLScript = Service<IFunctionRegistry>.I.Find("f_rangequery_lscript_count").Run(self, cx, cy); //RangeQueryTests.scp
 				if ((inCSharp == 0) || (Convert.ToInt32(inLScript) != inCSharp)) {
 					mismatches.Add("lscript found " + inLScript + " expected " + inCSharp);
 				}

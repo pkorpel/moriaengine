@@ -1,4 +1,5 @@
 using System;
+using System.Linq;
 using SteamEngine.CompiledScripts;
 using SteamEngine.Orchestration;
 using SteamEngine.Tests.Fixtures;
@@ -15,11 +16,10 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 
 		public TestCompiledFunction()
 			: base(FunctionName, "Test compiled function.") {
-			this.RegisterAsFunction();
 			if (FailConstruction) throw new InvalidOperationException("broken holder");
 		}
 
-		internal sealed class PrivateConstructorFunction : CompiledScriptHolder {
+		internal sealed class PrivateConstructorFunction<T> : CompiledScriptHolder {
 			private PrivateConstructorFunction() : base("di_private_function", "Not eligible for discovery.") =>
 				throw new InvalidOperationException("The private constructor must not run.");
 
@@ -43,7 +43,8 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Loaded>(loaded);
 			var function = registry.Find(TestCompiledFunction.FunctionName);
 			Assert.IsType<TestCompiledFunction>(function);
-			Assert.Same(function, ScriptHolder.GetFunction(TestCompiledFunction.FunctionName.ToUpperInvariant()));
+			Assert.Same(function, Service<IFunctionRegistry>.I.Find(TestCompiledFunction.FunctionName.ToUpperInvariant()));
+			Assert.Contains(function, ScriptHolder.AllFunctions);
 			Assert.Equal("ran", function.Run(null));
 
 			host.UnloadScripts();
@@ -64,7 +65,21 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			Assert.Same(function, registry.Find(TestCompiledFunction.FunctionName));
 
 			host.Dispose();
-			Assert.Null(ScriptHolder.GetFunction(TestCompiledFunction.FunctionName));
+			Assert.Null(registry.Find(TestCompiledFunction.FunctionName));
+			Assert.Throws<SEBugException>(() => Service<IFunctionRegistry>.I.Find(TestCompiledFunction.FunctionName));
+		}
+
+		/// <summary>Entries added to an isolated registry do not appear in the host or its legacy lookups.</summary>
+		[Fact]
+		public void EntriesBelongToTheirRegistryInstance() {
+			using var host = Host();
+			Start(host);
+			using var isolated = new FunctionRegistry(new CoreClassManager(new CoreAssemblies([])), new RecordingLogger());
+			var holder = new TestCompiledFunction();
+
+			Assert.True(isolated.TryAdd(holder));
+			Assert.Same(holder, isolated.Find(holder.Name));
+			Assert.Null(Service<IFunctionRegistry>.I.Find(holder.Name));
 		}
 
 		/// <summary>A duplicate is logged and skipped without failing the load or removing the earlier function.</summary>
@@ -75,17 +90,25 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 				new CoreAssemblies([typeof(ScriptHolder).Assembly]), logger);
 			var registry = Start(host);
 			var earlier = new TestCompiledFunction();
-			try {
-				var result = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, ScriptsOfThisAssembly());
+			Assert.True(registry.TryAdd(earlier));
 
-				Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Loaded>(result);
-				Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Error
-					&& entry.Display.Contains("already exists"));
-				host.UnloadScripts();
-				Assert.Same(earlier, registry.Find(TestCompiledFunction.FunctionName));
-			} finally {
-				registry.Remove(earlier);
-			}
+			var result = host.LoadScripts<Root<CompiledFunctionsService>>(Scripts, allCandidates: false, ScriptsOfThisAssembly());
+
+			Assert.IsType<ScriptLoadResult<Root<CompiledFunctionsService>>.Loaded>(result);
+			Assert.Contains(logger.Entries, entry => entry.Kind == LogKind.Error
+				&& entry.Display.Contains(TestCompiledFunction.FunctionName) && entry.Display.Contains("already exists"));
+			host.UnloadScripts();
+			Assert.Same(earlier, registry.Find(TestCompiledFunction.FunctionName));
+		}
+
+		/// <summary>A requested type without a public parameterless constructor reports which type is invalid.</summary>
+		[Fact]
+		public void MissingPublicConstructorIsAnError() {
+			// Assembly discovery excludes the open generic; pass a closed type to construction explicitly.
+			var type = typeof(TestCompiledFunction.PrivateConstructorFunction<int>);
+			var error = Assert.Throws<SEException>(() => ClassManager.ConstructInstances<CompiledScriptHolder>([type]).ToArray());
+			Assert.Contains(type.FullName, error.Message);
+			Assert.Contains("public parameterless constructor", error.Message);
 		}
 
 		/// <summary>A holder failing for another reason fails the load without preventing a retry.</summary>
@@ -113,11 +136,11 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			new([typeof(CoreClassManager), typeof(FunctionRegistry)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly, .. extraCore]), new RecordingLogger());
 
-		private static FunctionRegistry Start(ServiceOrchestrator host) {
+		private static IFunctionRegistry Start(ServiceOrchestrator host) {
 			var store = new InMemoryConfigStore();
 			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });
-			var result = host.Start<Root<FunctionRegistry>>(store, allCandidates: true);
-			return Assert.IsType<StartupResult<Root<FunctionRegistry>>.Running>(result).Root.Service;
+			var result = host.Start<Root<IFunctionRegistry>>(store, allCandidates: true);
+			return Assert.IsType<StartupResult<Root<IFunctionRegistry>>.Running>(result).Root.Service;
 		}
 
 		private static ScriptAssemblies ScriptsOfThisAssembly() => new([typeof(TestCompiledFunction).Assembly]);

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -313,7 +314,7 @@ namespace SteamEngine.CompiledScripts {
 		private static string Problem(VarGateEntry entry, VarGateList list) {
 			if (list == VarGateList.Function) {
 				VarGate.SplitFunction(entry.name, out string name, out _);
-				return (ScriptHolder.GetFunction(name) == null) ? "Takova funkce neexistuje!" : null;
+				return (Service<IFunctionRegistry>.I.Find(name) == null) ? "Takova funkce neexistuje!" : null;
 			}
 			int kinds = (list == VarGateList.Remove) ? 2 : 1;
 			if ((entry.kind < 0) || (entry.kind > kinds)) {

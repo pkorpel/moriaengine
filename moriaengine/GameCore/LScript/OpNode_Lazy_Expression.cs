@@ -24,6 +24,7 @@ using System.Text;
 using PerCederberg.Grammatica.Parser;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts;
+using SteamEngine.Orchestration;
 using SteamEngine.Regions;
 
 namespace SteamEngine.LScript {
@@ -352,7 +353,7 @@ namespace SteamEngine.LScript {
 				}
 
 				//#916 - a function can share a name with a class, as .party does with Party
-				if (ScriptHolder.GetFunction(this.name) == null) {
+				if (Service<IFunctionRegistry>.I.Find(this.name) == null) {
 					throw new NameRefException(this.line, this.column, this.filename,
 						new ClassNameRef(this.name), this.ParentScriptHolder.GetDecoratedName());
 				}
@@ -371,7 +372,7 @@ namespace SteamEngine.LScript {
 				}
 			}
 			//function
-			ScriptHolder function = ScriptHolder.GetFunction(this.name);
+			ScriptHolder function = Service<IFunctionRegistry>.I.Find(this.name);
 			if (function != null) {
 				finalOpNode = new OpNode_Function(this.parent, this.filename, this.line, this.column, this.OrigNode,
 					function, this.args, this.formatString);

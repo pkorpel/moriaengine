@@ -119,14 +119,14 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			public void Dispose() { }
 		}
 
-		private static ServiceOrchestrator Host(out FunctionRegistry registry, out RecordingLogger logger) {
+		private static ServiceOrchestrator Host(out IFunctionRegistry registry, out RecordingLogger logger) {
 			logger = new RecordingLogger();
 			var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly]), logger);
 			var store = new InMemoryConfigStore();
 			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });
-			registry = Assert.IsType<StartupResult<Root<FunctionRegistry>>.Running>(
-				host.Start<Root<FunctionRegistry>>(store, allCandidates: true)).Root.Service;
+			registry = Assert.IsType<StartupResult<Root<IFunctionRegistry>>.Running>(
+				host.Start<Root<IFunctionRegistry>>(store, allCandidates: true)).Root.Service;
 			return host;
 		}
 

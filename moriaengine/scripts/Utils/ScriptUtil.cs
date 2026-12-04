@@ -4,6 +4,7 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	public static class ScriptUtil {
@@ -143,7 +144,7 @@ namespace SteamEngine.CompiledScripts {
 		private static ScriptHolder PeriodicSaveInformationFunction {
 			get {
 				if (periodicSaveInformationFunction == null) {
-					periodicSaveInformationFunction = ScriptHolder.GetFunction("nextsave"); //#1173 - scripts/Basic/PeriodicSave.scp
+					periodicSaveInformationFunction = Service<IFunctionRegistry>.I.Find("nextsave"); //#1173 - scripts/Basic/PeriodicSave.scp
 				}
 				if (periodicSaveInformationFunction != null) {
 					if (!periodicSaveInformationFunction.IsUnloaded) {

@@ -82,8 +82,6 @@ namespace SteamEngine.Scripting {
 	public abstract class ScriptHolder {
 		protected ScriptHolder(string name) { }
 
-		protected internal void RegisterAsFunction() { }
-
 		public abstract string Description { get; }
 		public abstract object Run(object self, global::SteamEngine.ScriptArgs sa);
 	}

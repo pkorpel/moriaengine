@@ -160,8 +160,9 @@ Keep template names unique and suffix class names with "Plugin" / "PluginDef" (b
 ## 2. Compiled ScriptHolder: expose a named script function
 
 **Use this when** LScript or the command infrastructure should be able to invoke a C# method
-by name. The generator creates and registers the function holder, so you do not write a
-wrapper class for each function.
+by name. The generator emits the function holder class, so you do not write a wrapper class
+for each function. The engine constructs and registers the holder when it loads the assembly's
+functions.
 
 ### Example: report the caller's position
 

@@ -117,11 +117,20 @@ A boot runs, in order (`MainClass.Init`, `CompilerInvoker.CompileScripts`), afte
    assembly and an allowlist of generation services defined in GameCore. It supplies the assembly to
    `ScriptsClassManager`;
 4. `CompiledFunctionsService` constructs the generation's compiled function holders
-   with public parameterless constructors. `ScriptFilesService` then loads `.def` and
-   `.scp` files through `ScriptSectionLoader` before `WorldSaver.Load`.
+   with public parameterless constructors and adds them to `IFunctionRegistry`.
+   `ScriptFilesService` then loads `.def` and `.scp` files through `ScriptSectionLoader`
+   before `WorldSaver.Load`.
 
 So a new `[ViewableClass]` member is picked up by the next Scripts compilation, and
 compiled functions are owned by the same generation as that assembly.
+
+The core `FunctionRegistry` owns the shared, case-insensitive name table for compiled and
+LScript functions. Holders do not register themselves. Every discovered compiled holder must
+have a public parameterless constructor: a missing one fails the script generation's load, or
+server startup for a core holder. The registry
+loads its core compiled holders at startup; each generation's function services register their
+own holders and remove those same holders on disposal. Static callers look up functions through
+`Service<IFunctionRegistry>.I.Find(name)`; `ScriptHolder.AllFunctions` forwards to that registry's `All`.
 
 On recompile, `Main` saves the world and clears the old world and its timers, unloads
 the current generation, then clears the static script registries. It compiles and loads
@@ -166,8 +175,8 @@ replacements, commits their stamps and finalizes once. The `.resync` command hol
 so nothing else runs meanwhile; the boot call doesn't take it, and runs before the timers start
 dispatching. A failed read logs a warning and keeps the previous content
 and stamp for another resync; unchanged paths are left loaded. Applying sections is serial.
-When `parallelStartUp` is enabled, startup parses bounded batches of files in parallel before
-applying their sections. `CompilerInvoker` uses the same catalog class for C# source change
+Startup parses files through an ordered parallel pipeline while applying their sections
+serially. `CompilerInvoker` uses the same catalog class for C# source change
 detection.
 
 `LScriptFunctionsService` owns `[function]` sections. A function holder keeps its identity

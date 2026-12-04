@@ -24,6 +24,7 @@ using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.LScript;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine {
 	public static class Commands {
@@ -321,7 +322,7 @@ namespace SteamEngine {
 					argIsNumber = ConvertTools.TryParseAnyNumber(arg, out argAsNumber);
 				}
 
-				ScriptHolder func = ScriptHolder.GetFunction(name);
+				ScriptHolder func = Service<IFunctionRegistry>.I.Find(name);
 				if (func != null) {
 					if (argIsNumber) {
 						func.TryRun(self, new ScriptArgs(argAsNumber));

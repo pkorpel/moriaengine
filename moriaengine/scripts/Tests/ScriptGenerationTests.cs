@@ -7,8 +7,8 @@ namespace SteamEngine.CompiledScripts {
 	public static class ScriptGenerationTests {
 		[SteamFunction]
 		public static void TestScriptGenerationFunction(Character self) {
-			var legacy = ScriptHolder.GetFunction("f_test_script_generation");
-			var resynced = ScriptHolder.GetFunction("f_test_script_generation_resync");
+			var legacy = Service<IFunctionRegistry>.I.Find("f_test_script_generation");
+			var resynced = Service<IFunctionRegistry>.I.Find("f_test_script_generation_resync");
 			string resyncedValue = resynced == null ? "missing" : resynced.IsUnloaded ? "unloaded" : resynced.Run(self)?.ToString();
 			Console.WriteLine("SCRIPT_GENERATION_FUNCTION: legacy=" + legacy?.Run(self) + " resync=" + resyncedValue +
 				" assembly=" + typeof(ScriptGenerationTests).Assembly.GetName().Name + " |");
