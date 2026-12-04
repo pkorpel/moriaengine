@@ -16,9 +16,11 @@ subfolders:
   [Regions](../02-engine-core/regions.md).
 - `GameCore/Timers/` - `Timer`/`BoundTimer`. See
   [Tags & timers](../02-engine-core/tags-and-timers.md).
-- `GameCore/CompiledScripts/` - the runtime script-compilation pipeline (`CompilerInvoker`,
-  `ClassManager` and friends). See
+- `GameCore/Scripting/` - script compilation, type discovery, and script-file loading.
+  `Scripting/SteamFunction/` holds the function registry and the compiled and LScript function
+  loaders. See
   [Scripting & code generation pipeline](../02-engine-core/scripting-pipeline.md).
+- `GameCore/CompiledScripts/` - the C# base types for dialogs, speech, and trigger groups.
 - `Tools/SteamEngine.Generators/` - Roslyn source generators, including Thing/Plugin class
   template generation. See
   [Scripting generators](../02-engine-core/code%20generators/scripting-generators.md).

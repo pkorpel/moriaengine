@@ -53,7 +53,7 @@ Scripts → Common) are left out.
   see [Scripting & code generation pipeline](../../current/02-engine-core/scripting-pipeline.md).
 - **The thick arrow** is not a project reference. At boot GameCore builds
   `scripts/SteamEngine.Scripts.csproj` with MSBuild (or reuses the last build if nothing
-  changed) and loads the resulting assembly (`GameCore/CompiledScripts/CompilerInvoker.cs`).
+  changed) and loads the resulting assembly (`GameCore/Scripting/CompilerInvoker.cs`).
 - **NuGet packages:** Scripts uses SharpZipLib and System.Management (`BackupsManager`) and
   MySql.Data; Generators uses Microsoft.CodeAnalysis.CSharp; the test projects use xUnit.
 - **Not in the solution:** `tools/perf/stmbench` (a standalone benchmark) and the archived

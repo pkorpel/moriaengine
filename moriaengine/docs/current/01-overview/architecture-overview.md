@@ -92,7 +92,7 @@ Typed settings are grouped by their consumers, independently of their INI sectio
 forwards its compatibility getters to the process settings. Clearing the world or recompiling
 scripts does not reread the INI or reset live overrides of process settings.
 
-`GameCore/CompiledScripts/CompilerInvoker.cs`'s `CompileScripts` method:
+`GameCore/Scripting/CompilerInvoker.cs`'s `CompileScripts` method:
 
 1. Initializes the core classes on the first compilation (`ClassManager.InitClasses`).
 2. Builds `scripts/SteamEngine.Scripts.csproj` with MSBuild when needed, or reuses the last
