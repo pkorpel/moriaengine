@@ -46,7 +46,9 @@ Only on code the diff touches:
 - protocol: packet layouts and lengths, client-version differences, encryption;
 - security: commands or GM functions reachable by a normal player, unchecked
   client input (sizes, indexes, serials);
-- fit: names, structure and comment density like the surrounding code; no dead code;
+- fit: names and structure like the surrounding code; comments as `.claude/rules/engine-patterns.md`
+  requires (a docstring on every nontrivial method, a comment on every nontrivial block; a missing one
+  the diff adds is blocking); no dead code;
 - history in comments (#1613): a comment or docstring the diff adds or changes that says what was
   fixed, what changed, what used to happen or since when it works, instead of what the code does now, is
   blocking. So is a

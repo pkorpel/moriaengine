@@ -18,8 +18,10 @@ files, and typed def fields over tags.
 
 ## Comments
 
-Give public and internal methods longer than a few lines docstrings. Comment each logical chunk of a larger
-method to clarify its purpose.
+Every nontrivial method, whatever its visibility, must have a docstring that says what it does and what it
+returns or changes. Inside a nontrivial method, each nontrivial block (a loop, a branch, a staged step) must have
+an inline comment that says what it is for. Only trivial members (a one-line getter, a forwarding call) and
+trivial blocks (a one-line guard) go without.
 
 A comment or docstring describes what the code does now (doc pages: `.claude/rules/docs.md`). It never says
 what was fixed, what changed, what used to happen or since when it works ("fixes X", "used to crash", "before
