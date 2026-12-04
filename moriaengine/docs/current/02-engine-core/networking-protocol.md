@@ -36,6 +36,15 @@ live may see some of those lines again at login. In `steamengine.ini`, `[auxilia
 The protocol and reconnecting client are in the `SteamEngine.AuxiliaryLink` project; the generic
 named-pipe transport is in `Communication`.
 
+## Game listener ownership
+
+The game port (`[ports] game`, default 2595) belongs to a core service, `GameListenerService`.
+It owns the `TcpServer<GameState>` and its outgoing-packet worker. GameCore starts listening after
+the world loads, before `Map.Init`, and stops listening at the start of shutdown, before `@shutdown`
+runs. Script recompiles keep the listener and its connections. A failed bind leaves nothing running
+and stops the boot. `GameServer` holds the connected clients, the broadcast helpers and the
+character links kept across a recompile.
+
 ## Disconnect, lingering, and the logout delay (#261)
 
 A TCP close (abrupt network loss or a client-initiated `0x01` disconnect packet) only

@@ -40,7 +40,7 @@ namespace SteamEngine {
 		//Lock ordering (#17): globalLock must always be acquired BEFORE any other lock that's
 		//also held nested with it (e.g. MovementState.queue) - never the reverse. This matters
 		//because globalLock is taken implicitly by every incoming packet handler
-		//(GameCore/Networking/GameServer.cs passes it to AsyncCore as its per-connection lock),
+		//(GameCore/Networking/GameListenerService.cs passes it to AsyncCore as its per-connection lock),
 		//so any code path that's reachable from packet handling and also takes a second lock
 		//fixes that second lock's position as "nested inside globalLock" for every other caller
 		//of that same lock to stay consistent with. See MovementState.Cycle for a concrete case
@@ -61,9 +61,11 @@ namespace SteamEngine {
 			typeof(MultiDataCatalog),
 			typeof(CharDataCatalog),
 			typeof(MapDataCatalog),
+			typeof(GameListenerService),
 		];
 
-		internal sealed record CoreRoot(ITileDataCatalog TileData, ICharDataCatalog CharData, IAuxiliaryLink AuxiliaryLink);
+		internal sealed record CoreRoot(ITileDataCatalog TileData, ICharDataCatalog CharData, IAuxiliaryLink AuxiliaryLink,
+			IGameListener GameListener);
 
 		/// <summary>Starts the production core services using the shard's INI and first-run defaults.</summary>
 		internal static StartupResult<CoreRoot> StartCoreServices(string iniPath, AuxiliaryLinkEndpoint auxiliaryEndpoint = null) {
@@ -231,7 +233,7 @@ namespace SteamEngine {
 				//}
 
 				//Server.Init();
-				GameServer.Init();
+				coreRoot.GameListener.StartListening();
 
 				//Region.ResolveLoadedRegions();
 				Map.Init();   //Sectors are created and items sorted on startup.
@@ -498,7 +500,7 @@ namespace SteamEngine {
 				Logger.WriteError(e); //the rest of the shutdown must run
 			}
 			RunLevelManager.SetShutdown();
-			GameServer.Exit();
+			coreRoot?.GameListener.StopListening();
 			Console.WriteLine("Shutdown...");
 			if (Globals.Instance != null) { //is null when first run (and writing steamengine.ini)
 				Logger.WriteDebug("triggering @shutdown");

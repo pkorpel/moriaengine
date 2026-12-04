@@ -54,8 +54,6 @@ namespace SteamEngine.Communication.TCP {
 				this.listener.Bind(ipep);
 				this.listener.Listen(8);
 
-				Console.WriteLine("Listening on port " + ipep.Port);
-
 				this.listener.BeginAccept(this.onAccept, this.listener);
 			} catch (Exception e) {
 				throw new FatalException("Server socket bind failed.", e);
@@ -115,9 +113,6 @@ namespace SteamEngine.Communication.TCP {
 		}
 
 		public void UnBind() {
-			if (this.IsBound) {
-				Console.WriteLine("Stopped listening on port " + this.BoundTo.Port);
-			}
 			try {
 				this.listener.Close();
 			} catch { }

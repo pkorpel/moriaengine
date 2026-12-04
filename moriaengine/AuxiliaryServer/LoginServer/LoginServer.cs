@@ -1,5 +1,7 @@
 
+using System;
 using System.Diagnostics.CodeAnalysis;
+using System.Net;
 using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.AuxiliaryServer.LoginServer {
@@ -14,10 +16,15 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 
 		internal static void Init() {
 			instance.Bind(Settings.LoginServerEndpoint);
+			Console.WriteLine("Listening on port " + instance.BoundTo.Port);
 		}
 
 		internal static void Exit() {
+			IPEndPoint bound = instance.BoundTo;
 			instance.Dispose();
+			if (bound != null) {
+				Console.WriteLine("Stopped listening on port " + bound.Port);
+			}
 		}
 	}
 }
