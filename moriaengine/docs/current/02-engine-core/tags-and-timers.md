@@ -50,18 +50,21 @@ base class, check for an existing same-named property on any subclass first.
 
 ## Timer and BoundTimer
 
-`Timer` (`GameCore/Timers/Timer.cs`) is the engine's scheduling primitive: a background
-thread (`TimerThread`) drains a priority queue ordered by absolute fire time (`fireAt`, a
-`TimeSpan` since server start) and calls `OnTimeout()` under `MainClass.globalLock` when due.
+`Timer` (`GameCore/Timers/Timer.cs`) is the engine's scheduling primitive. Its entries are run
+by `TimerScheduler` (`GameCore/Timers/TimerScheduler.cs`), a core service whose worker thread
+drains a priority queue ordered by absolute fire time (`fireAt`, a `TimeSpan` since server
+start) and calls `OnTimeout()` under `MainClass.globalLock` when due.
 The timer thread takes `globalLock` first and only then the timer's own lock, which is the
 engine-wide lock order (#17, `Main.cs`). Packet handlers already hold `globalLock`, and
 deleting a Thing locks each of its timers in `Timer.Delete`. Before #798 the timer thread took
 those two locks the other way round, so deleting an NPC whose timer was just coming due (a
 fresh NPC's AI timer, a newly owned pet's hunger timer) deadlocked the server.
-Changes to timers reach the timer thread through one queue guarded by `Timer.changesLock`
-(static). It is taken last and held only briefly (one queue operation, or `Timer.Clear` draining the
+Changes to timers reach the timer thread through one queue guarded by the scheduler's
+`changesLock`. It is taken last and held only briefly (one queue operation, or `Clear` draining the
 queue), never around another lock (#17, #798).
-Two knobs control it:
+The worker checks for changes every 5 ms, including when no timers are scheduled.
+
+Two knobs control a timer:
 
 - `DueInSeconds` - delay before the *next* firing. Negative pauses the timer (removes it from
   the active queue without deleting it); this is why `ScheduleOrCancel`-style helpers often
@@ -76,6 +79,27 @@ periodic and has no future `DueInSeconds` pending (i.e. it just fired once and i
 repeat), it removes itself from the owning `TagHolder` before calling the subclass's
 `protected abstract void OnTimeout(TagHolder cont)`. A periodic timer skips this because its
 `fireAt` was already bumped into the future by the time that check runs.
+
+### The scheduler's lifecycle
+
+The scheduler follows the host:
+
+- **Core startup** (`Init`) publishes it as `Service<TimerScheduler>`, which every `Timer` queues
+  its changes to. From then on timers can be armed and loaded from the save. Before `Init` and
+  after the service is disposed, arming, pausing or deleting a timer throws.
+- **The boot load** (`WorldSaver.Load`, then `ITimerScheduler.LoadingFinished`) takes the loaded timers into
+  the heap. None runs yet.
+- **`StartDispatch`**, called by `Main` after `@startup` and the startup script resync, starts the
+  worker. A recompile during that resync clears the heap directly, as the worker isn't running yet.
+- **A GM recompile** calls `Clear` under `globalLock`. A due timer of the old world that the worker
+  holds while it waits for `globalLock` is dropped, never run (#1188). The reloaded timers wait in
+  the change queue, and the same worker takes them in and runs them.
+- **Shutdown**: `Main` calls `Stop` after closing the game listener and before `@shutdown`, outside
+  `globalLock`, since the worker may be waiting for it. No timer runs during `@shutdown`, and one
+  it arms never fires. Called from another thread while the worker runs, `Stop` refuses to run
+  under `globalLock`. The worker exits without running a timer it was waiting to run, and `Stop`
+  waits for it (up to 10 s, then warns). Since the worker polls every 5 ms, shutdown needs no
+  separate wake signal. Disposing the service stops it the same way and unpublishes it.
 
 ### Timers live in the same table as tags - which means they're saved for free
 

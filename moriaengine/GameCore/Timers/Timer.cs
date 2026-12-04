@@ -18,14 +18,12 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
 
 namespace SteamEngine.Timers {
 
 	public abstract class Timer : IDeletable {
-		//the one scheduler every timer queues its changes to
-		internal static readonly TimerScheduler scheduler = new TimerScheduler();
-
 		internal bool isDeleted; //the scheduler's, as are isInChangesQueue and period; do not touch
 		internal bool isInChangesQueue;
 
@@ -38,14 +36,8 @@ namespace SteamEngine.Timers {
 		internal TimeSpan queuedAt;
 		internal TimeSpan period = negativeOneSecond;//if this is > -1, it will be repeated.
 
-		internal static void StartTimerThread() => scheduler.StartTimerThread();
-
-		/// <summary>#1452 - for tests: how many changes wait for the timer thread.</summary>
-		internal static int PendingChangesCount => scheduler.PendingChangesCount;
-
-		public static Timer CurrentTimer => scheduler.CurrentTimer;
-
-		public static void Clear() => scheduler.Clear();
+		//the core service every timer queues its changes to; it exists from core startup, before any world load
+		private static TimerScheduler Scheduler => Service<TimerScheduler>.I;
 
 		internal void Fire() => this.OnTimeout();
 
@@ -135,7 +127,7 @@ namespace SteamEngine.Timers {
 				this.fireAt = value;
 				if (!this.isInChangesQueue) {
 					this.isInChangesQueue = true; //#1452 - before the queue, so a Clear in between leaves it consistent
-					scheduler.Changed(this);
+					Scheduler.Changed(this);
 				}
 			}
 		}
@@ -145,7 +137,7 @@ namespace SteamEngine.Timers {
 				this.isDeleted = true;
 				if (!this.isInChangesQueue) {
 					this.isInChangesQueue = true; //#1452 - before the queue, so a Clear in between leaves it consistent
-					scheduler.Changed(this);
+					Scheduler.Changed(this);
 				}
 			}
 		}
@@ -198,7 +190,6 @@ namespace SteamEngine.Timers {
 			}
 		}
 
-		internal static void LoadingFinished() => scheduler.LoadingFinished();
 		#endregion save/load
 	}
 }

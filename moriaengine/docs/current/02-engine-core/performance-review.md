@@ -414,21 +414,19 @@ Release.
 - **Expected impact:** ~2× faster queries and almost no allocation from them. **Effort:** S (define), M (split lists and
   struct enumerators). **Risk:** L–M (a list split touches `Sector.Add/Remove` and every mover).
 
-### 5. The timer thread signals itself on every re-arm — Medium-High (cheap)
+### 5. Timer worker wakeups — Medium-High (cheap)
 
-**Status: fixed by B3 (#1187).** `Common/WakeSignal` sets the timer thread's event only while that thread sleeps (nothing
-scheduled at all); the thread's own `Set` calls are gone. It also fixed a lost wakeup in the old sleep (check for changes, then
-`Reset`, which wiped a `Set` made between the two), and a script recompile's reload no longer takes the loaded timers into the
-heap from the loading thread while the timer thread runs (it left them in the change queue for that thread instead).
+**Current implementation:** the worker polls the timer change queue every 5 ms
+(`GameCore/Timers/TimerScheduler.cs`). It does not wait on a wake event. The profile below measured an earlier
+implementation, where `manualResetEvent.Set()` ran from `Timer.ProcessChanges`, `ProcessTimingOut`,
+`PrivateSetFireAt` and `Delete`. Every periodic timer re-arm, and every timer an NPC rescheduled from inside its own
+think, signalled the event although the worker was already awake.
 
-- **Where:** `manualResetEvent.Set()` in `Timer.ProcessChanges`, `ProcessTimingOut` (`GameCore/Timers/Timer.cs:106, 139`)
-  and `PrivateSetFireAt` / `Delete` (`:254, 265`). Every periodic timer re-arm, and every timer an NPC reschedules from
-  inside its own think, signals the event the timer thread waits on, although that thread is already awake.
 - **Why:** on Linux each `Set` is a syscall.
 - **How it scales:** with **timer firings**: today, every NPC think.
 - **Evidence:** profile, 19% of the timer thread at P5. Part of the prototype that was measured.
-- **Proposal:** don't `Set` from the timer thread itself (the prototype's change), or only `Set` when the event is reset.
-  **Effort:** S. **Risk:** L.
+- **Trade-off:** polling avoids event setup and signalling, at the cost of checking the queue every 5 ms, even when it is
+  empty. Sleeping until the next due timer would be a separate optimization.
 
 ### 6. An overloaded timer thread starves new and re-armed timers — Medium
 

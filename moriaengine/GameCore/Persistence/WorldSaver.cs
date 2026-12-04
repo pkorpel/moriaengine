@@ -414,10 +414,10 @@ namespace SteamEngine.Persistence {
 		// to clear, then fail loudly instead of spinning silently.
 		private const int MaxLoadAttempts = 3;
 
-		public static void Load() {
+		internal static void Load(ITimerScheduler timers) {
 			using (StopWatch.StartAndDisplay("Loading world data...")) {
 				for (int attempt = 1; attempt <= MaxLoadAttempts; attempt++) {
-					if (TryLoad()) {
+					if (TryLoad(timers)) {
 						return;
 					}
 					if (attempt < MaxLoadAttempts) {
@@ -431,7 +431,7 @@ namespace SteamEngine.Persistence {
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
-		private static bool TryLoad() {
+		private static bool TryLoad(ITimerScheduler timers) {
 			loadedBytes = 0;
 			Timer.StartingLoading();
 			ObjectSaver.StartingLoading();
@@ -492,7 +492,7 @@ namespace SteamEngine.Persistence {
 
 			ObjectSaver.LoadingFinished();
 			//GameAccount.LoadingFinished();
-			Timer.LoadingFinished();
+			timers.LoadingFinished();
 			//#1360 - the next save is about as big as what was loaded; outside the load's try, as a failure here
 			//mustn't throw away a good world, and after the load's own temporary data is gone
 			try {

@@ -2,48 +2,158 @@ using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SteamEngine.Common;
+using SteamEngine.Orchestration;
 using SteamEngine.Tests.Fixtures;
 using SteamEngine.Timers;
 using Xunit;
 using Timer = SteamEngine.Timers.Timer;
 
 namespace SteamEngine.Tests.Timers {
-	/// <summary>The timer thread's parts that run without it: the change queue, the heap and the wake signal. The thread
-	/// itself, with a real world, is covered by Protocol.TimerWorkerTests.</summary>
+	/// <summary>The timer scheduler service and its parts: the change queue, the heap, and the worker's start, reset and stop.
+	/// The worker with a real world is covered by Protocol.TimerWorkerTests.</summary>
 	[Collection(EngineCollection.Name)]
 	public class TimerSchedulerTests {
 		private static readonly TimeSpan Limit = TimeSpan.FromSeconds(5);
 
-		private sealed class ProbeTimer : Timer {
-			protected override void OnTimeout() {
-			}
+		private sealed class ProbeTimer(Action onTimeout = null) : Timer {
+			protected override void OnTimeout() => onTimeout?.Invoke();
 		}
 
-		/// <summary>#1452 - a recompile's Timer.Clear drops the queued changes while their timers can outlive it. Clear unflags
+		/// <summary>A scheduler published to the timers, as core startup does; disposing it stops and unpublishes it.</summary>
+		private static TimerScheduler NewScheduler() {
+			var scheduler = new TimerScheduler(new RecordingLogger());
+			scheduler.Init();
+			return scheduler;
+		}
+
+		/// <summary>#1452 - a recompile's Clear drops the queued changes while their timers can outlive it. Clear unflags
 		/// each dropped timer, so its next re-arm and its delete each queue a change again.</summary>
 		[Fact]
 		public void ATimerWhoseChangeAClearDroppedQueuesItsNextChange() {
-			Timer.Clear();
-			try {
-				// Pausing is a change without a clock; the fast tier has no timer thread, so the change stays queued.
-				var timer = new ProbeTimer();
-				timer.DueInSpan = TimeSpan.FromSeconds(-1);
-				Assert.Equal(1, Timer.PendingChangesCount);
-				Timer.Clear();
-				Assert.Equal(0, Timer.PendingChangesCount);
+			// Dispatch isn't started, so each change stays queued. Pausing is a change without a clock.
+			using var scheduler = NewScheduler();
+			var timer = new ProbeTimer();
+			timer.DueInSpan = TimeSpan.FromSeconds(-1);
+			Assert.Equal(1, scheduler.PendingChangesCount);
+			scheduler.Clear();
+			Assert.Equal(0, scheduler.PendingChangesCount);
 
-				// A re-arm after the clear.
-				timer.DueInSpan = TimeSpan.FromSeconds(-1);
-				Assert.Equal(1, Timer.PendingChangesCount);
+			// A re-arm after the clear.
+			timer.DueInSpan = TimeSpan.FromSeconds(-1);
+			Assert.Equal(1, scheduler.PendingChangesCount);
 
-				// And a delete after another clear: Delete has its own copy of the queued check.
-				Timer.Clear();
-				timer.Delete();
-				Assert.Equal(1, Timer.PendingChangesCount);
-			} finally {
-				Timer.Clear();
+			// And a delete after another clear: Delete has its own copy of the queued check.
+			scheduler.Clear();
+			timer.Delete();
+			Assert.Equal(1, scheduler.PendingChangesCount);
+		}
+
+		/// <summary>#1633 - the world loads its timers before dispatch starts. The load hands them to the heap, none runs until
+		/// StartDispatch, and then they run on the worker thread.</summary>
+		[Fact]
+		public void TimersLoadedBeforeDispatchRunOnTheWorkerOnceItStarts() {
+			using var scheduler = NewScheduler();
+			using var fired = new ManualResetEventSlim();
+			Thread firedOn = null;
+			var timer = new ProbeTimer(() => {
+				firedOn = Thread.CurrentThread;
+				fired.Set();
+			});
+			timer.DueInSpan = TimeSpan.Zero;
+			((ITimerScheduler) scheduler).LoadingFinished();
+			Assert.Equal(0, scheduler.PendingChangesCount);
+			Assert.Equal(1, scheduler.ScheduledCount);
+			Assert.False(fired.Wait(100), "a timer ran before dispatch started");
+
+			scheduler.StartDispatch();
+			Assert.True(fired.Wait(Limit), "the started worker never ran the loaded timer");
+			Assert.NotSame(Thread.CurrentThread, firedOn);
+		}
+
+		/// <summary>#1188 - a recompile clears the timers under globalLock while the worker may be waiting for that lock with
+		/// an old world's due timer. That timer must not run once the lock is free, and a timer armed after the clear runs on
+		/// the same worker.</summary>
+		[Fact]
+		public void AClearDropsADueTimerWaitingForGlobalLock() {
+			using var scheduler = NewScheduler();
+			scheduler.StartDispatch();
+			int staleRuns = 0;
+			using var freshFired = new ManualResetEventSlim();
+			var stale = new ProbeTimer(() => Interlocked.Increment(ref staleRuns));
+			lock (MainClass.globalLock) {
+				stale.DueInSpan = TimeSpan.Zero;
+				WaitUntilTakenForRunning(scheduler, stale);
+				scheduler.Clear();
+				new ProbeTimer(freshFired.Set).DueInSpan = TimeSpan.Zero;
 			}
+
+			Assert.True(freshFired.Wait(Limit), "a timer armed after the clear never ran");
+			Assert.Equal(0, Volatile.Read(ref staleRuns));
+		}
+
+		/// <summary>#1633 - shutdown stops the worker while it may be waiting for globalLock with a due timer. Stop returns once
+		/// the worker has exited, and that timer never runs.</summary>
+		[Fact]
+		public async Task StopKeepsADueTimerWaitingForGlobalLockFromRunning() {
+			using var scheduler = NewScheduler();
+			scheduler.StartDispatch();
+			int runs = 0;
+			var timer = new ProbeTimer(() => Interlocked.Increment(ref runs));
+			Task stopped;
+			lock (MainClass.globalLock) {
+				timer.DueInSpan = TimeSpan.Zero;
+				WaitUntilTakenForRunning(scheduler, timer);
+				// Stop is refused under globalLock, so another thread stops it; it blocks until the worker exits.
+				stopped = Task.Run(scheduler.Stop);
+				WaitUntil(() => scheduler.StopRequested, "Stop never started");
+			}
+
+			await stopped.WaitAsync(Limit);
+			Assert.Equal(0, Volatile.Read(ref runs));
+		}
+
+		/// <summary>#1633 - the worker may be waiting for globalLock, so stopping it while holding that lock would never end.
+		/// Stop refuses then, and works once the lock is released.</summary>
+		[Fact]
+		public void StopUnderGlobalLockIsRefused() {
+			var logger = new RecordingLogger();
+			using var scheduler = new TimerScheduler(logger);
+			scheduler.Init();
+			scheduler.StartDispatch();
+			lock (MainClass.globalLock) {
+				Assert.Throws<SEBugException>(scheduler.Stop);
+			}
+			Assert.False(scheduler.StopRequested);
+
+			scheduler.Stop();
+			Assert.DoesNotContain(logger.Entries, entry => entry.Kind == LogKind.Warning);
+		}
+
+		/// <summary>#1633 - a timer queued after dispatch starts is eventually run by the worker.</summary>
+		[Fact]
+		public void WorkerRunsATimerQueuedAfterDispatchStarts() {
+			using var scheduler = NewScheduler();
+			scheduler.StartDispatch();
+			using var fired = new ManualResetEventSlim();
+			var timer = new ProbeTimer(fired.Set);
+
+			timer.DueInSpan = TimeSpan.Zero;
+
+			Assert.True(fired.Wait(Limit), "the idle worker never picked up the new timer");
+		}
+
+		/// <summary>#1633 - an idle worker polls every 5 ms, so Stop joins it promptly.</summary>
+		[Fact]
+		public void IdleWorkerStopsPromptly() {
+			var logger = new RecordingLogger();
+			using var scheduler = new TimerScheduler(logger);
+			scheduler.Init();
+			scheduler.StartDispatch();
+
+			scheduler.Stop();
+
+			Assert.False(scheduler.WorkerIsAlive);
+			Assert.DoesNotContain(logger.Entries, entry => entry.Kind == LogKind.Warning);
 		}
 
 		/// <summary>#1451 - a game thread moves a queued timer's fireAt in place and only queues a change, while the timer
@@ -101,103 +211,27 @@ namespace SteamEngine.Tests.Timers {
 			}
 		}
 
-		/// <summary>#1187 - the timer thread is nearly always awake, and setting an event is a system call. Signal sets the
-		/// event only while the consumer sleeps, and a sleeping consumer stays blocked until signalled.</summary>
-		[Fact]
-		public async Task SignalSetsTheEventOnlyWhileTheConsumerSleeps() {
-			var signal = new WakeSignal();
-			signal.Signal(); // a new signal starts asleep
-			Assert.Equal(1, signal.SetCount);
-			signal.Wait();
-			for (int i = 0; i < 1000; i++) {
-				signal.Signal(); // awake: nothing to set
-			}
-			Assert.Equal(1, signal.SetCount);
-
-			// Asleep again: the next Wait blocks until a Signal.
-			signal.Sleep(() => false);
-			Task waiting = Task.Run(signal.Wait);
-			Assert.NotSame(waiting, await Task.WhenAny(waiting, Task.Delay(200)));
-			signal.Signal();
-			Assert.Equal(2, signal.SetCount);
-			await waiting.WaitAsync(Limit);
-		}
-
-		/// <summary>#1187 - work can be queued after the consumer's last look and before it resets the event. Sleep checks for
-		/// work after its reset, and finding some, the next Wait must not block.</summary>
-		[Fact]
-		public async Task SleepThatFindsWorkLeavesTheNextWaitOpen() {
-			var signal = new WakeSignal();
-			signal.Signal();
-			signal.Wait();
-			signal.Sleep(() => true);
-			await Task.Run(signal.Wait).WaitAsync(Limit);
-		}
-
-		/// <summary>#1187 - the race Sleep's check guards against, run for real: the consumer goes to sleep as soon as the
-		/// queue is empty, and the producer posts one item at a time, so nearly every item arrives while it goes to sleep. A
-		/// lost signal leaves an item waiting for a consumer that sleeps through it.</summary>
-		[Fact]
-		public void NoWorkIsLostWhileTheConsumerGoesToSleep() {
-			const int Items = 20000;
-			const int Stop = -1;
-			var signal = new WakeSignal();
-			var queue = new Queue<int>();
-			var taken = new SemaphoreSlim(0);
-			bool HasWork() {
-				lock (queue) {
-					return queue.Count > 0;
-				}
-			}
-
-			// The consumer: drain everything queued, then sleep, as the timer thread does.
-			var consumer = new Thread(() => {
-				while (true) {
-					signal.Wait();
-					while (true) {
-						int item;
-						lock (queue) {
-							if (queue.Count == 0) {
-								break;
-							}
-							item = queue.Dequeue();
-						}
-						if (item == Stop) {
-							return;
-						}
-						taken.Release();
-					}
-					signal.Sleep(HasWork);
-				}
-			}) { IsBackground = true };
-			consumer.Start();
-
-			// The producer: post an item and wait until it's taken before the next. The stop item goes even on a failure, so
-			// the consumer thread ends.
-			try {
-				for (int i = 0; i < Items; i++) {
-					Post(queue, signal, i);
-					Assert.True(taken.Wait(Limit), "item " + i + " waited for a consumer that slept through its signal");
-				}
-			} finally {
-				Post(queue, signal, Stop);
-			}
-			Assert.True(consumer.Join(Limit), "the consumer never took the stop item");
-		}
-
-		private static void Post(Queue<int> queue, WakeSignal signal, int item) {
-			lock (queue) {
-				queue.Enqueue(item);
-			}
-			signal.Signal();
-		}
-
 		private static void TakeIn(TimerPriorityQueue heap, List<ProbeTimer> moved) {
 			foreach (ProbeTimer timer in moved) {
 				heap.Remove(timer);
 				heap.Enqueue(timer);
 			}
 			moved.Clear();
+		}
+
+		/// <summary>Waits until the worker has taken a due timer out of the heap to run it, so it now waits for the
+		/// globalLock the caller holds. The worker clears the timer's queued flag under the timer's lock as it moves the
+		/// change into the heap, so a timer still on its way from the change queue to the heap doesn't count as taken.</summary>
+		private static void WaitUntilTakenForRunning(TimerScheduler scheduler, Timer timer) {
+			WaitUntil(() => {
+				lock (timer) {
+					return !timer.isInChangesQueue && (scheduler.PendingChangesCount == 0) && (scheduler.ScheduledCount == 0);
+				}
+			}, "the worker never took the timer");
+		}
+
+		private static void WaitUntil(Func<bool> condition, string failure) {
+			Assert.True(SpinWait.SpinUntil(condition, Limit), failure);
 		}
 
 		private static TimeSpan Ms(int ms) {
