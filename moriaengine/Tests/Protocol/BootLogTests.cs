@@ -16,7 +16,10 @@ namespace SteamEngine.Tests.Protocol {
 		private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
 		private static readonly Regex ProblemRE = new Regex(@"\b(ERROR|WARNING|CRITICAL|FATAL):");
 
-		/// <summary>A GameCore started without an INI writes defaults and exits before script compilation.</summary>
+		/// <summary>
+		/// A GameCore started without an INI writes defaults and exits before script compilation. The banner comes once,
+		/// before the settings are loaded, so even this run shows which build wrote the file.
+		/// </summary>
 		[Fact]
 		public async Task FirstBootWritesDefaultsAndExitsBeforeCompiling() {
 			using var folder = new TempDirectory();
@@ -34,6 +37,9 @@ namespace SteamEngine.Tests.Protocol {
 			string output = await stdout + await stderr;
 			Assert.True(game.ExitCode == 0, output);
 			Assert.Contains("has written a default 'steamengine.ini'", output);
+			int banner = output.IndexOf("Starting SteamEngine (", StringComparison.Ordinal);
+			Assert.True(banner >= 0 && banner < output.IndexOf("Loading settings...", StringComparison.Ordinal), output);
+			Assert.Equal(banner, output.LastIndexOf("Starting SteamEngine (", StringComparison.Ordinal));
 			Assert.DoesNotContain("Compiling scripts...", output);
 			Assert.DoesNotContain("Init done.", output);
 			Assert.DoesNotMatch(ProblemRE, output);
