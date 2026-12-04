@@ -159,7 +159,7 @@ namespace SteamEngine.Communication {
 			length += this.receivedDataLength;
 			int offset = 0;
 
-			if (this.useEncryption && !this.encryptionInitialised) {
+			if (this.useEncryption && !this.encryptionInitialised && this.State.Encryption != null) {
 				// Raw, pre-decryption dump of the very first bytes on a new connection - the
 				// only way to see exactly what a real client sent on the wire, since everything
 				// after this point is either plaintext-by-design (no-encryption fast path) or
