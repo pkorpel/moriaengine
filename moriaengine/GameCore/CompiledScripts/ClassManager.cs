@@ -247,14 +247,21 @@ namespace SteamEngine.CompiledScripts {
 					//the class has a static constructor of its own, so it's run here.
 					try {
 						System.Runtime.CompilerServices.RuntimeHelpers.RunClassConstructor(types[i].TypeHandle);
+						m.Invoke(null, null);
 					} catch (TypeInitializationException e) when (e.InnerException is FatalException) {
 						throw e.InnerException;
+					} catch (TargetInvocationException e) when (e.InnerException is FatalException) {
+						System.Runtime.ExceptionServices.ExceptionDispatchInfo.Throw(e.InnerException);
+						throw;
+					} catch (TargetInvocationException e) when (e.InnerException != null) {
+						Logger.WriteError(assemblyName, Tools.TypeToString(types[i]), e.InnerException);
+						success = false;
+					} catch (FatalException) {
+						throw;
 					} catch (Exception e) {
 						Logger.WriteError(assemblyName, Tools.TypeToString(types[i]), e);
 						success = false;
-						continue;
 					}
-					m.Invoke(null, null);
 				}
 			}
 			//then Initialize the classes as needed

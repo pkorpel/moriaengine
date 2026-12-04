@@ -7,9 +7,10 @@ namespace SteamEngine.Orchestration {
 		void Init();
 	}
 
-	// A service of the loaded scripts, disposed when the scripts are unloaded. It may depend on core services,
-	// on core settings already loaded for them, and on other script services of the same load.
-	internal interface IScriptService : IDisposable {
+	/// <summary>A service of one script generation, disposed when that generation is unloaded.
+	/// It may depend on running core services, loaded core settings, and services of the same generation.
+	/// Lifecycle methods may run under the game lock and must not wait on work that needs it.</summary>
+	public interface IScriptService : IDisposable {
 		void Init();
 	}
 

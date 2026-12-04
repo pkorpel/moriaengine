@@ -25,6 +25,9 @@ namespace SteamEngine {
 	public abstract class ScriptHolder {
 		private static ConcurrentDictionary<string, ScriptHolder> functionsByName = new ConcurrentDictionary<string, ScriptHolder>(StringComparer.OrdinalIgnoreCase);
 
+		[ThreadStatic]
+		private static List<ScriptHolder> constructingFunctions;
+
 		private readonly string name;
 		internal bool unloaded;
 		internal TriggerGroup contTriggerGroup;
@@ -66,15 +69,32 @@ namespace SteamEngine {
 			if (!functionsByName.TryAdd(this.name, this)) {
 				throw new FunctionAlreadyExistsException(this.name);
 			}
+			constructingFunctions?.Add(this);
+		}
+
+		/// <summary>Tracks synchronous constructor registrations, including those made before a constructor throws.</summary>
+		internal static void ConstructFunction(Action construct, List<ScriptHolder> owned) {
+			var previous = constructingFunctions;
+			var registered = new List<ScriptHolder>();
+			constructingFunctions = registered;
+			bool succeeded = false;
+			try {
+				construct();
+				owned.AddRange(registered);
+				succeeded = true;
+			} finally {
+				constructingFunctions = previous;
+				if (!succeeded) {
+					foreach (var holder in registered) {
+						UnregisterFunction(holder);
+					}
+				}
+			}
 		}
 
 		/// <summary>Removes this exact holder from the functions; another holder registered under its name stays.</summary>
 		internal static void UnregisterFunction(ScriptHolder holder) {
 			functionsByName.TryRemove(new KeyValuePair<string, ScriptHolder>(holder.name, holder));
-		}
-
-		internal static void ForgetAllFunctions() {
-			functionsByName.Clear();
 		}
 
 		/// <summary>Return enumerable containing all functions</summary>

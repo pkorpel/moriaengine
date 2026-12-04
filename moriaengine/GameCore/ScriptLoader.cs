@@ -361,8 +361,13 @@ namespace SteamEngine {
 			}
 		}
 
-		//forgets stuff that come from scripts.
+		/// <summary>Forgets file-loaded scripts and resets the loader for the next full load.</summary>
 		internal static void ForgetScripts() {
+			// A resync can leave unloaded holders registered even after their files are gone.
+			foreach (var function in ScriptHolder.AllFunctions.OfType<LScriptHolder>()) {
+				function.Unload();
+				ScriptHolder.UnregisterFunction(function);
+			}
 			allFiles.Clear();
 			StaticRegion.ForgetScriptSources(); //#1190 - the next load records them anew
 
