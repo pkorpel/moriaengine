@@ -137,67 +137,44 @@ namespace SteamEngine.CompiledScripts {
 	/// loading finishes, under the names no real speech (compiled or LScript) has taken, so a stub never stands in
 	/// the way of a real speech. Each stub keeps its identity across resync, as the defs hold on to it.
 	/// </summary>
-	public sealed class SpeechStubLoader(ITriggerGroupCatalog catalog) : IScriptService, IScriptSectionHandler {
+	public sealed class SpeechStubLoader(ITriggerGroupCatalog catalog) : ScriptSectionHandler<SpeechStub> {
 		private readonly Dictionary<string, SpeechStub> stubs = new(StringComparer.OrdinalIgnoreCase);
-		private readonly Dictionary<string, HashSet<SpeechStub>> stubsByFile = new(StringComparer.Ordinal);
-		private readonly HashSet<SpeechStub> registered = [];
 
-		public IReadOnlyCollection<string> SectionTypes { get; } = ["speechstub"];
+		public override IReadOnlyCollection<string> SectionTypes { get; } = ["speechstub"];
 
-		public bool StartsAsScript(string sectionType) => false;
-
-		public void Init() { }
-
-		/// <summary>Creates or refills the stub named by the section; a second section of a loaded stub's name throws.</summary>
-		public void Load(string file, PropsSection section) {
-			string name = section.HeaderName;
-			if (this.stubs.TryGetValue(name, out var stub)) {
-				if (!stub.IsUnloaded) throw new SEException("A speech stub called " + LogStr.Ident(name) + " already exists!");
-			} else {
-				stub = new SpeechStub(name);
-				this.stubs.Add(name, stub);
-			}
-			stub.LoadTriggers(section);
-			stub.UnUnload();
-
-			// Remember the file, so a resync of it empties the stub first.
-			if (!this.stubsByFile.TryGetValue(file, out var inFile)) {
-				inFile = [];
-				this.stubsByFile.Add(file, inFile);
-			}
-			inFile.Add(stub);
+		/// <summary>Withdraws every stub, so real speech loaded now finds its name free.</summary>
+		public override void LoadingStarted(ScriptLoadingRoute route) {
+			foreach (var stub in this.stubs.Values) catalog.Remove(stub);
 		}
-
-		public void LoadForRecovery(string file, PropsSection section) =>
-			throw new NotSupportedException("Speech stub sections are not reloaded for recovery.");
-
-		/// <summary>Empties the stubs of a file; they stay known by name, to be refilled if the file comes back.</summary>
-		public void Unload(string file) {
-			if (!this.stubsByFile.Remove(file, out var inFile)) return;
-			foreach (var stub in inFile) stub.Unload();
-		}
-
-		/// <summary>Withdraws every registered stub, so real speech loaded now finds its name free.</summary>
-		public void LoadingStarted(ScriptLoadingRoute route) => this.Withdraw();
 
 		/// <summary>Registers each loaded stub whose name no real speech holds.</summary>
-		public void LoadingFinished(ScriptLoadingRoute route) {
-			foreach (var stub in this.stubs.Values) {
-				if (!stub.IsUnloaded && catalog.TryAdd(stub)) this.registered.Add(stub);
-			}
+		public override void LoadingFinished(ScriptLoadingRoute route) {
+			foreach (var stub in this.Claimed) catalog.TryAdd(stub);
 		}
 
-		/// <summary>Withdraws and empties every stub of this generation.</summary>
-		public void Dispose() {
-			this.Withdraw();
-			foreach (var stub in this.stubs.Values) stub.Unload();
-			this.stubs.Clear();
-			this.stubsByFile.Clear();
+		// Stubs are looked up among themselves; the catalog is checked only when loading finishes.
+		protected override object Find(string name) => this.stubs.GetValueOrDefault(name);
+
+		protected override SpeechStub Create(string name, PropsSection section) {
+			var stub = new SpeechStub(name);
+			this.Refill(stub, section);
+			return stub;
 		}
 
-		private void Withdraw() {
-			foreach (var stub in this.registered) catalog.Remove(stub);
-			this.registered.Clear();
+		protected override void Refill(SpeechStub stub, PropsSection section) {
+			stub.LoadTriggers(section);
+			stub.UnUnload();
 		}
+
+		protected override bool TryRegister(SpeechStub stub) => this.stubs.TryAdd(stub.Defname, stub);
+
+		protected override void Withdraw(SpeechStub stub) {
+			catalog.Remove(stub);
+			this.stubs.Remove(stub.Defname);
+		}
+
+		protected override void Empty(SpeechStub stub) => stub.Unload();
+
+		protected override LogStr DuplicateMessage(string name) => "A speech stub called " + LogStr.Ident(name) + " already exists!";
 	}
 }
