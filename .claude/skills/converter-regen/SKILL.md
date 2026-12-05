@@ -30,7 +30,7 @@ Rules first: `.claude/rules/converter.md`. Never hand-edit the output. Full refe
    references to it; the converter uses entries as inheritance anchors.
 5. **Copy whole regenerated files** with plain `cp` (no delete, never `rsync --delete`), only the files
    that changed. A regen of unchanged sources must diff to 0.
-6. **Verify**: `BootLogTests` (no new boot ERROR/WARNING), `SpeechStubTests`, plus the area's classes
+6. **Verify**: `BootLogTests` (no new boot ERROR/WARNING), plus the area's classes
    (see the `protocol-tests` skill). The PR lists the regenerated files and how many lines changed in each.
 
 Grep the archive with `-a` (`--binary-files=text`): it's cp1250 with CRLF, and plain grep silently finds

@@ -22,7 +22,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.Regions;
+using SteamEngine.Scripting;
 using SteamEngine.Scripting.Speech;
+using SteamEngine.Scripting.TriggerGroups;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -32,7 +34,7 @@ namespace SteamEngine.CompiledScripts {
 	/// speech shows on the def. It does nothing for players: when someone says a phrase matching one of its
 	/// patterns, GMs near the listening NPC get a hint naming the speech, so live testing shows what is unported.
 	/// A real speech of the same name (a C# AbstractSpeech like BankerSpeech, or an LScript [Speech] section)
-	/// replaces it - the stub section is then skipped.</summary>
+	/// takes precedence: <see cref="SpeechStubLoader"/> registers the stub only if the name is still free.</summary>
 	public sealed class SpeechStub : AbstractSpeech {
 		private static readonly Dictionary<string, Regex> regexes = new Dictionary<string, Regex>(StringComparer.OrdinalIgnoreCase);
 
@@ -63,10 +65,6 @@ namespace SteamEngine.CompiledScripts {
 			base.Unload();
 			this.patterns = [];
 			this.matchers = [];
-		}
-
-		public override bool IsPlaceholder {
-			get { return true; }
 		}
 
 		/// <summary>The archive's ON= patterns, in order.</summary>
@@ -134,17 +132,72 @@ namespace SteamEngine.CompiledScripts {
 
 	}
 
-	/// <summary>Supplies the generation's file-backed speech handler with converted speech placeholders.</summary>
-	internal sealed class SpeechStubLoader : IScriptService, ISpeechPlaceholderLoader {
+	/// <summary>
+	/// Loads the converted [SpeechStub] sections. Stubs are collected while the files load and registered only when
+	/// loading finishes, under the names no real speech (compiled or LScript) has taken, so a stub never stands in
+	/// the way of a real speech. Each stub keeps its identity across resync, as the defs hold on to it.
+	/// </summary>
+	public sealed class SpeechStubLoader(ITriggerGroupCatalog catalog) : IScriptService, IScriptSectionHandler {
+		private readonly Dictionary<string, SpeechStub> stubs = new(StringComparer.OrdinalIgnoreCase);
+		private readonly Dictionary<string, HashSet<SpeechStub>> stubsByFile = new(StringComparer.Ordinal);
+		private readonly HashSet<SpeechStub> registered = [];
+
+		public IReadOnlyCollection<string> SectionTypes { get; } = ["speechstub"];
+
+		public bool StartsAsScript(string sectionType) => false;
+
 		public void Init() { }
 
-		/// <summary>Refills the placeholder when resync supplies one, otherwise creates it under the section name.</summary>
-		public AbstractSpeech Load(PropsSection section, AbstractSpeech existing) {
-			var stub = (SpeechStub) existing ?? new SpeechStub(section.HeaderName);
+		/// <summary>Creates or refills the stub named by the section; a second section of a loaded stub's name throws.</summary>
+		public void Load(string file, PropsSection section) {
+			string name = section.HeaderName;
+			if (this.stubs.TryGetValue(name, out var stub)) {
+				if (!stub.IsUnloaded) throw new SEException("A speech stub called " + LogStr.Ident(name) + " already exists!");
+			} else {
+				stub = new SpeechStub(name);
+				this.stubs.Add(name, stub);
+			}
 			stub.LoadTriggers(section);
-			return stub;
+			stub.UnUnload();
+
+			// Remember the file, so a resync of it empties the stub first.
+			if (!this.stubsByFile.TryGetValue(file, out var inFile)) {
+				inFile = [];
+				this.stubsByFile.Add(file, inFile);
+			}
+			inFile.Add(stub);
 		}
 
-		public void Dispose() { }
+		public void LoadForRecovery(string file, PropsSection section) =>
+			throw new NotSupportedException("Speech stub sections are not reloaded for recovery.");
+
+		/// <summary>Empties the stubs of a file; they stay known by name, to be refilled if the file comes back.</summary>
+		public void Unload(string file) {
+			if (!this.stubsByFile.Remove(file, out var inFile)) return;
+			foreach (var stub in inFile) stub.Unload();
+		}
+
+		/// <summary>Withdraws every registered stub, so real speech loaded now finds its name free.</summary>
+		public void LoadingStarted(ScriptLoadingRoute route) => this.Withdraw();
+
+		/// <summary>Registers each loaded stub whose name no real speech holds.</summary>
+		public void LoadingFinished(ScriptLoadingRoute route) {
+			foreach (var stub in this.stubs.Values) {
+				if (!stub.IsUnloaded && catalog.TryAdd(stub)) this.registered.Add(stub);
+			}
+		}
+
+		/// <summary>Withdraws and empties every stub of this generation.</summary>
+		public void Dispose() {
+			this.Withdraw();
+			foreach (var stub in this.stubs.Values) stub.Unload();
+			this.stubs.Clear();
+			this.stubsByFile.Clear();
+		}
+
+		private void Withdraw() {
+			foreach (var stub in this.registered) catalog.Remove(stub);
+			this.registered.Clear();
+		}
 	}
 }

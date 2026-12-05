@@ -13,56 +13,22 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 	[Collection(EngineCollection.Name)]
 	public sealed class LScriptSpeechServiceTests {
 		private const string Name = "spk_di_speech";
-		private const string StubFile = "stub.def";
 		private const string SpeechFile = "speech.scp";
 
-		/// <summary>Both speech kinds keep their identity on edit and deletion, and unregister when their generation unloads.</summary>
+		/// <summary>Text speech keeps its identity on edit and deletion, and unregisters when its generation unloads.</summary>
 		[Fact]
 		public void TextSpeechKeepsItsIdentityOnResyncAndGoesOnUnload() {
 			using var host = Start(out var loader, out _);
-			const string stubName = Name + "_stub";
-			loader.LoadFiles([
-				Parse(SpeechFile, $"[Speech {Name}]\nON=*hello*\nreturn 1"),
-				Parse(StubFile, $"[SpeechStub {stubName}]\nON=*hello*")
-			], ScriptLoadingRoute.FullLoad);
+			loader.LoadFiles([Parse(SpeechFile, $"[Speech {Name}]\nON=*hello*\nreturn 1")], ScriptLoadingRoute.FullLoad);
 			var speech = Assert.IsType<ScriptedSpeech>(AbstractSpeech.GetByDefname(Name));
-			var stub = Assert.IsType<SpeechStub>(AbstractSpeech.GetByDefname(stubName));
-			Assert.Equal("*hello*", stub.FindMatchingPattern("hello"));
 
-			loader.Resync([
-				Parse(SpeechFile, $"[SpeechDef {Name.ToUpperInvariant()}]\nON=*bye*\nreturn 0"),
-				Parse(StubFile, $"[SpeechStub {stubName}]\nON=*bye*")
-			], []);
+			loader.Resync([Parse(SpeechFile, $"[SpeechDef {Name.ToUpperInvariant()}]\nON=*bye*\nreturn 0")], []);
 			Assert.Same(speech, AbstractSpeech.GetByDefname(Name));
 			Assert.False(speech.IsUnloaded);
-			Assert.Same(stub, AbstractSpeech.GetByDefname(stubName));
-			Assert.Null(stub.FindMatchingPattern("hello"));
-			Assert.Equal("*bye*", stub.FindMatchingPattern("bye"));
 
-			loader.Resync([], [SpeechFile, StubFile]);
+			loader.Resync([], [SpeechFile]);
 			Assert.Same(speech, AbstractSpeech.GetByDefname(Name));
-			Assert.Same(stub, AbstractSpeech.GetByDefname(stubName));
 			Assert.True(speech.IsUnloaded);
-			Assert.True(stub.IsUnloaded);
-			Assert.Null(stub.FindMatchingPattern("bye"));
-
-			host.UnloadScripts();
-			Assert.Null(AbstractSpeech.GetByDefname(Name));
-			Assert.Null(AbstractSpeech.GetByDefname(stubName));
-		}
-
-		/// <summary>Real text speech wins against a placeholder in either load order.</summary>
-		[Theory]
-		[InlineData(true)]
-		[InlineData(false)]
-		public void RealSpeechWinsAgainstPlaceholder(bool stubFirst) {
-			using var host = Start(out var loader, out var log);
-			var stub = Parse(StubFile, $"[SpeechStub {Name}]\nON=*hello*");
-			var speech = Parse(SpeechFile, $"[Speech {Name}]\nON=*hello*\nreturn 1");
-			loader.LoadFiles(stubFirst ? [stub, speech] : [speech, stub], ScriptLoadingRoute.FullLoad);
-
-			Assert.DoesNotContain(log.Entries, entry => entry.Kind == LogKind.Error);
-			Assert.IsType<ScriptedSpeech>(AbstractSpeech.GetByDefname(Name));
 
 			host.UnloadScripts();
 			Assert.Null(AbstractSpeech.GetByDefname(Name));
@@ -83,7 +49,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			Assert.Same(compiled, AbstractSpeech.GetByDefname(compiled.Defname));
 		}
 
-		/// <summary>Starts the handler and the production placeholder loader with empty core catalogs.</summary>
+		/// <summary>Starts the speech handler with empty core catalogs.</summary>
 		private static ServiceOrchestrator Start(out IScriptSectionLoader loader, out RecordingLogger log) {
 			log = new RecordingLogger();
 			var host = new ServiceOrchestrator([typeof(ScriptCatalog), typeof(TriggerGroupCatalog)], log);
@@ -91,9 +57,8 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });
 			Assert.IsType<StartupResult<object>.Running>(host.Start<object>(store, allCandidates: true));
 
-			var candidates = ServiceOrchestrator.DiscoverScripts(typeof(SpeechStub).Assembly);
 			loader = Assert.IsType<ScriptLoadResult<Root<IScriptSectionLoader>>.Loaded>(
-				host.LoadScripts<Root<IScriptSectionLoader>>([typeof(ScriptSectionLoader), typeof(LScriptSpeechService), .. candidates],
+				host.LoadScripts<Root<IScriptSectionLoader>>([typeof(ScriptSectionLoader), typeof(LScriptSpeechService)],
 					allCandidates: false)).Root.Service;
 			return host;
 		}

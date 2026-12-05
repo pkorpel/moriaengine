@@ -158,7 +158,8 @@ registered by name.
 
 Speech (`GameCore/Scripting/Speech/`) uses the same catalog and compiled scanners. The scanners
 construct every `AbstractSpeech` subclass that has a public parameterless constructor.
-`LScriptSpeechService` owns `[Speech]`, `[SpeechDef]` and `[SpeechStub]` sections. Text resync
+`LScriptSpeechService` owns `[Speech]` and `[SpeechDef]` sections; the converted `[SpeechStub]`
+sections belong to the scripts' `SpeechStubLoader` (see [NPC speech](../04-gameplay-systems/npc-speech.md)). Text resync
 empties and refills the same object; a deleted section stays registered but empty. Each service
 withdraws its registrations when disposed. `AbstractSpeech.GetByDefname` remains a typed lookup
 through `IScriptCatalog`.

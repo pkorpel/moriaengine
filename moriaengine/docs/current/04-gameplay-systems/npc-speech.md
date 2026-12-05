@@ -51,16 +51,21 @@ script bodies can't be converted mechanically.
 
 The converter turns every archive `[SPEECH x]` into a `[SpeechStub x]` section (`ConvertedSpeech`): the `ON=`
 patterns stay as they are and the Sphere script under them is kept as comments, ready for porting.
-`LScriptSpeechService` loads these sections using the script assembly's `SpeechStubLoader`
-(`scripts/Basic/Speech/SpeechStub.cs`). It owns both scripted speech and placeholders:
+The script assembly's `SpeechStubLoader` (`scripts/Basic/Speech/SpeechStub.cs`), a section handler of the
+script generation, loads these sections. It collects the stubs while the files load and registers them only in
+its `LoadingFinished` step, under the names no real speech has taken:
 
 - every `TSPEECH` reference to an archive block resolves, so the speech shows on the def (no boot warning);
 - players notice nothing. When a phrase matches one of the patterns, GMs within speech distance of the NPC get
   `[unported speech spk_guard on <NPC>: *guard*]`, so live testing shows which unported speech it hit;
-- a real speech of the same name wins whichever loads first: a stub section is skipped when the name is
-  already taken by a real speech, and the section handler replaces a stub that loaded before it;
-- text resync refills the same speech object if the section is still present. Unloading the generation
-  withdraws its C# and text speech registrations.
+- a real speech of the same name (C# or LScript `[Speech]`) always wins: compiled speech registers before the
+  files load and LScript speech while they load, both before the stubs. At the start of every load or resync the
+  loader withdraws its stubs, and puts back those whose name is still free when it finishes;
+- the defs resolve their `TSPEECH` names after every handler has finished (`ScriptFilesService`), so they see the
+  stubs. A def that resolved to a stub keeps it until the def's own file is resynced, even if a real speech of
+  that name is added by the same resync;
+- text resync refills the same stub object if the section is still present. Unloading the generation
+  withdraws its C# speech, text speech and stub registrations.
 
 **Porting one**: write the C# `AbstractSpeech` (or an LScript `[Speech]`) under the archive name, using the
 commented Sphere body in `scripts/converted` as the reference. Nothing in the converted content changes.
@@ -171,5 +176,6 @@ utterance (not the whole of it), stops at the first matching `ON=` (Sphere goes 
 treats a body with no return as not handled (Sphere treats it as handled). `SpeechStub` uses Sphere's
 whole-utterance matching.
 
-Tests: `SpeechStubTests` (protocol: real speech from a real client to a converted guard; GM gets the hint,
-a player doesn't, ported speeches win) and `LScriptSpeechServiceTests` (fast tier: load order and resync).
+Tests: `LScriptSpeechServiceTests` (fast tier: resync identity and name collisions) and `BootLogTests`
+(protocol: every converted `TSPEECH` reference resolves without a boot warning). The stubs themselves have no
+tests.
