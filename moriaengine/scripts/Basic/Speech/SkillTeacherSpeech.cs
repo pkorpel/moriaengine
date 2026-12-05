@@ -122,12 +122,8 @@ namespace SteamEngine.CompiledScripts {
 			new Lesson(SkillRank.Expert, 250, 300, "EXPERTEM"),
 		};
 
-		public new static void Bootstrap() {
-			new SkillTeacherSpeech("spk_mistr").Register();
-		}
-
-		private SkillTeacherSpeech(string defname)
-			: base(defname) {
+		public SkillTeacherSpeech()
+			: base("spk_mistr") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

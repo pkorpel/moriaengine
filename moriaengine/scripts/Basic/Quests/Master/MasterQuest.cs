@@ -174,12 +174,8 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly string[] yeses = { "yes", "ano" };
 		private static readonly string[] questions = { "teleport", "najdu", "kde", "klic" };
 
-		public new static void Bootstrap() {
-			new MasterQuestSpeech("Lenastirovarec").Register();
-		}
-
-		private MasterQuestSpeech(string defname)
-			: base(defname) {
+		public MasterQuestSpeech()
+			: base("Lenastirovarec") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

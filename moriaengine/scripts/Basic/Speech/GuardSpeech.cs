@@ -35,22 +35,17 @@ namespace SteamEngine.CompiledScripts {
 	/// Not ported: the guard's temporary karma (guardkarma_*, i_memory_cleaner), only its name colour. The guard it sends
 	/// runs at its target as Erebor's e_tele_to_target (#1100, GuardPursuit).</summary>
 	public sealed class GuardSpeech : AbstractSpeech {
-		private static readonly string[] keywords = { "guard", "straz" };
-
-		public new static void Bootstrap() {
-			instance = new GuardSpeech("spk_guard");
-			instance.Register();
-		}
-
 		private static GuardSpeech instance;
+		private static readonly string[] keywords = { "guard", "straz" };
 
 		/// <summary>#962 - a guard is what answers to spk_guard.</summary>
 		public static bool IsGuard(NPC npc) {
 			return ((AbstractDefTriggerGroupHolder) npc.Def).HasTriggerGroup(instance);
 		}
 
-		private GuardSpeech(string defname)
-			: base(defname) {
+		public GuardSpeech()
+			: base("spk_guard") {
+			instance = this;
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

@@ -39,22 +39,28 @@ script bodies can't be converted mechanically.
   `On_Hear` (pet commands, vendors).
 - A speech returns `SpeechResult.ActedUponExclusively` to stop the dispatch, or `IgnoredOrActedUpon` to let
   others hear it too.
-- Real speeches come in two shapes: a C# `AbstractSpeech` subclass registered in `Bootstrap()` (`BankerSpeech`
-  is spk_jobbanker, `ShopkeeperSpeech` is spk_shopkeep), or an LScript `[Speech name]` section with the same
-  `ON=*pattern*` triggers (`ScriptedSpeech`, e.g. spk_vendor_custom in `scripts/Optional/PlayerVendor`).
+- Real speeches come in two shapes: a C# `AbstractSpeech` subclass, constructed by the compiled scanner when
+  it has a public parameterless constructor (`BankerSpeech` is spk_jobbanker, `GuardSpeech` is spk_guard) or
+  registered from its `IScriptBootstrap.Bootstrap` when one class serves several names (`Q007Speech`), or an LScript
+  `[Speech name]` or `[SpeechDef name]` section (`ScriptedSpeech`, e.g. spk_vendor_custom in
+  `scripts/Optional/PlayerVendor`). Both share `TriggerGroupCatalog`; `AbstractSpeech.GetByDefname`
+  looks up the speech by name. See [the scripting pipeline](../02-engine-core/scripting-pipeline.md)
+  for both C# conventions.
 
 ## Placeholders for unported speeches
 
 The converter turns every archive `[SPEECH x]` into a `[SpeechStub x]` section (`ConvertedSpeech`): the `ON=`
 patterns stay as they are and the Sphere script under them is kept as comments, ready for porting.
-`SpeechStub` (`scripts/Basic/Speech/SpeechStub.cs`) loads it:
+`LScriptSpeechService` loads these sections using the script assembly's `SpeechStubLoader`
+(`scripts/Basic/Speech/SpeechStub.cs`). It owns both scripted speech and placeholders:
 
 - every `TSPEECH` reference to an archive block resolves, so the speech shows on the def (no boot warning);
 - players notice nothing. When a phrase matches one of the patterns, GMs within speech distance of the NPC get
   `[unported speech spk_guard on <NPC>: *guard*]`, so live testing shows which unported speech it hit;
 - a real speech of the same name wins whichever loads first: a stub section is skipped when the name is
-  already taken by a real speech, and `ScriptedSpeech` replaces a stub that loaded before it
-  (`AbstractSpeech.IsPlaceholder`).
+  already taken by a real speech, and the section handler replaces a stub that loaded before it;
+- text resync refills the same speech object if the section is still present. Unloading the generation
+  withdraws its C# and text speech registrations.
 
 **Porting one**: write the C# `AbstractSpeech` (or an LScript `[Speech]`) under the archive name, using the
 commented Sphere body in `scripts/converted` as the reference. Nothing in the converted content changes.
@@ -166,4 +172,4 @@ treats a body with no return as not handled (Sphere treats it as handled). `Spee
 whole-utterance matching.
 
 Tests: `SpeechStubTests` (protocol: real speech from a real client to a converted guard; GM gets the hint,
-a player doesn't, ported speeches win) and `SpeechPlaceholderTests` (fast tier: load order).
+a player doesn't, ported speeches win) and `LScriptSpeechServiceTests` (fast tier: load order and resync).

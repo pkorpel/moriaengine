@@ -503,12 +503,8 @@ namespace SteamEngine.CompiledScripts {
 		internal static readonly TagKey OfferTK = TagKey.Acquire("_q017CollectorOffer_");
 		internal const double OfferSeconds = 30;
 
-		public new static void Bootstrap() {
-			new Q017CollectorSpeech("spk_q017_sberatel").Register();
-		}
-
-		private Q017CollectorSpeech(string defname)
-			: base(defname) {
+		public Q017CollectorSpeech()
+			: base("spk_q017_sberatel") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

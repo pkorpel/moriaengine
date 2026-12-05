@@ -22,6 +22,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.Regions;
+using SteamEngine.Scripting.Speech;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -38,40 +39,30 @@ namespace SteamEngine.CompiledScripts {
 		private string[] patterns = new string[0];
 		private Regex[] matchers = new Regex[0];
 
-		private SpeechStub(string defname)
+		internal SpeechStub(string defname)
 			: base(defname) {
 		}
 
-		public new static void Bootstrap() {
-			ScriptLoader.RegisterScriptType("SpeechStub", LoadFromScripts, false);
-		}
-
-		private static IUnloadable LoadFromScripts(PropsSection input) {
-			string name = input.HeaderName;
-			AbstractScript existing = Service<IScriptCatalog>.I.Find(name);
-			SpeechStub stub = existing as SpeechStub;
-			if (existing is AbstractSpeech && stub == null) {
-				return SkippedStub.instance; //ported - the real speech wins (and replaces the stub if it loads later)
-			}
-			if (existing != null && stub == null) {
-				throw new SEException(input.Filename, input.HeaderLine, "A script called " + LogStr.Ident(name) + " already exists, the speech placeholder can't use its name.");
-			}
-			if (stub == null) {
-				stub = new SpeechStub(name);
-				stub.Register();
-			} else {
-				stub.UnUnload(); //a resync re-reading the same section
-			}
-
+		/// <summary>Replaces this placeholder's patterns and matchers with those in the section.</summary>
+		internal void LoadTriggers(PropsSection input) {
 			int n = input.TriggerCount;
-			stub.patterns = new string[n];
-			stub.matchers = new Regex[n];
+			var loadedPatterns = new string[n];
+			var loadedMatchers = new Regex[n];
+			// Keep the pattern and its matcher at the same index to report the matched text to GMs.
 			for (int i = 0; i < n; i++) {
 				string pattern = input.GetTrigger(i).TriggerName;
-				stub.patterns[i] = pattern;
-				stub.matchers[i] = GetRegex(pattern);
+				loadedPatterns[i] = pattern;
+				loadedMatchers[i] = GetRegex(pattern);
 			}
-			return stub;
+			this.patterns = loadedPatterns;
+			this.matchers = loadedMatchers;
+		}
+
+		/// <summary>Clears the patterns so a listener holding this unloaded placeholder receives no hints.</summary>
+		public override void Unload() {
+			base.Unload();
+			this.patterns = [];
+			this.matchers = [];
 		}
 
 		public override bool IsPlaceholder {
@@ -141,10 +132,19 @@ namespace SteamEngine.CompiledScripts {
 			return "SpeechStub " + this.Defname;
 		}
 
-		private sealed class SkippedStub : IUnloadable {
-			internal static readonly SkippedStub instance = new SkippedStub();
-			public void Unload() { }
-			public bool IsUnloaded { get { return false; } }
+	}
+
+	/// <summary>Supplies the generation's file-backed speech handler with converted speech placeholders.</summary>
+	internal sealed class SpeechStubLoader : IScriptService, ISpeechPlaceholderLoader {
+		public void Init() { }
+
+		/// <summary>Refills the placeholder when resync supplies one, otherwise creates it under the section name.</summary>
+		public AbstractSpeech Load(PropsSection section, AbstractSpeech existing) {
+			var stub = (SpeechStub) existing ?? new SpeechStub(section.HeaderName);
+			stub.LoadTriggers(section);
+			return stub;
 		}
+
+		public void Dispose() { }
 	}
 }

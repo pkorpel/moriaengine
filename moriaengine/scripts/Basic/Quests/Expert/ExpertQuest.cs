@@ -429,12 +429,8 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>#833 - the quest master's speech (Erebor's spk_quest_expert): greeting it opens its gump, for the
 	/// player on its quest, within 4 tiles.</summary>
 	public sealed class ExpertQuestMasterSpeech : AbstractSpeech {
-		public new static void Bootstrap() {
-			new ExpertQuestMasterSpeech("spk_quest_expert").Register();
-		}
-
-		private ExpertQuestMasterSpeech(string defname)
-			: base(defname) {
+		public ExpertQuestMasterSpeech()
+			: base("spk_quest_expert") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

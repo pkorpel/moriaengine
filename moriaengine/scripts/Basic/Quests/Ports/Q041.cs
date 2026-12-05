@@ -632,12 +632,8 @@ namespace SteamEngine.CompiledScripts {
 	public sealed class Q041Speech : AbstractSpeech {
 		private static readonly string[] greetings = { "ukol", "prace", "zdravim", "ahoj", "hi" };
 
-		public new static void Bootstrap() {
-			new Q041Speech("spk_q041_paserak").Register();
-		}
-
-		private Q041Speech(string defname)
-			: base(defname) {
+		public Q041Speech()
+			: base("spk_q041_paserak") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {
@@ -657,12 +653,8 @@ namespace SteamEngine.CompiledScripts {
 	public sealed class Q041BorekSpeech : AbstractSpeech {
 		private static readonly string[] greetings = { "ahoj", "radlice", "pluh", "ukol", "prace", "den" };
 
-		public new static void Bootstrap() {
-			new Q041BorekSpeech("spk_mq002_borek").Register();
-		}
-
-		private Q041BorekSpeech(string defname)
-			: base(defname) {
+		public Q041BorekSpeech()
+			: base("spk_mq002_borek") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

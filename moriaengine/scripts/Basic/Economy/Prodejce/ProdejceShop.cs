@@ -131,12 +131,8 @@ namespace SteamEngine.CompiledScripts {
 	public sealed class ProdejceSpeech : AbstractSpeech {
 		private static readonly string[] words = { "hi", "dobry", "ahoj", "zdravi", "buy", "koupit", "nakup" };
 
-		public new static void Bootstrap() {
-			new ProdejceSpeech("spk_drazitel").Register();
-		}
-
-		private ProdejceSpeech(string defname)
-			: base(defname) {
+		public ProdejceSpeech()
+			: base("spk_drazitel") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

@@ -304,14 +304,14 @@ namespace SteamEngine.CompiledScripts {
 
 	/// <summary>#1264 - spk_q006_eriol, spk_q023_ShamanQworet and spk_q023_CarodejUnas: their greetings, from close enough. The
 	/// innkeeper's spk_q007_hospodsky is Q007Speech's.</summary>
-	public sealed class Q006Speech : AbstractSpeech {
+	public sealed class Q006Speech : AbstractSpeech, IScriptBootstrap {
 		private static readonly string[] greetings = { "ahoj", "zdravi", "dobry", "ukol" };
 		private readonly string[] patterns;
 
-		public new static void Bootstrap() {
-			new Q006Speech("spk_q006_eriol", greetings).Register();
-			new Q006Speech("spk_q023_ShamanQworet", greetings).Register();
-			new Q006Speech("spk_q023_CarodejUnas", greetings).Register();
+		public static void Bootstrap(IScriptRegistrar registrar) {
+			registrar.TryAddTriggerGroup(new Q006Speech("spk_q006_eriol", greetings));
+			registrar.TryAddTriggerGroup(new Q006Speech("spk_q023_ShamanQworet", greetings));
+			registrar.TryAddTriggerGroup(new Q006Speech("spk_q023_CarodejUnas", greetings));
 		}
 
 		private Q006Speech(string defname, string[] patterns)
