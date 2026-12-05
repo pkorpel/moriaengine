@@ -51,7 +51,6 @@ namespace SteamEngine.Scripting {
 			this.log.WriteLine("Loading " + LogStr.Number(addedFiles.Count) + " *.def and *.scp script files ("
 				+ LogStr.Number(addedFiles.Sum(file => file.Length)) + " bytes).");
 			this.sectionLoader.LoadFiles(this.ReadFiles(addedFiles), ScriptLoadingRoute.FullLoad);
-			AbstractDefTriggerGroupHolder.LoadingFinished();
 			this.files.Commit(addedFiles, []);
 		}
 
@@ -96,7 +95,6 @@ namespace SteamEngine.Scripting {
 				Console.WriteLine("Resyncing file '" + LogStr.File(filename) + "'.");
 			}
 			this.sectionLoader.Resync(resync.Replacements, resync.Deleted);
-			AbstractDefTriggerGroupHolder.LoadingFinished();
 			this.files.Commit(resync.Loaded, resync.Deleted);
 		}
 

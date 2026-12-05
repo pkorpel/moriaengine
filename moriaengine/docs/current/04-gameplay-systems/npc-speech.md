@@ -61,9 +61,9 @@ its `LoadingFinished` step, under the names no real speech has taken:
 - a real speech of the same name (C# or LScript `[Speech]`) always wins: compiled speech registers before the
   files load and LScript speech while they load, both before the stubs. At the start of every load or resync the
   loader withdraws its stubs, and puts back those whose name is still free when it finishes;
-- the defs resolve their `TSPEECH` names after every handler has finished (`ScriptFilesService`), so they see the
-  stubs. A def that resolved to a stub keeps it until the def's own file is resynced, even if a real speech of
-  that name is added by the same resync;
+- after a full load, the defs resolve their `TSPEECH` names once every handler has finished
+  (`DefTriggerGroupLinker`), so they see the stubs. A resync is not supported for stubs: a def resynced while a
+  stub is withdrawn doesn't find it, and a def keeps a stub it found even if a real speech of that name is added;
 - text resync refills the same stub object if the section is still present. Unloading the generation
   withdraws its C# speech, text speech and stub registrations.
 
