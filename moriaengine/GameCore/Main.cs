@@ -224,6 +224,7 @@ namespace SteamEngine {
 				yield return candidate;
 			}
 			yield return typeof(ScriptFilesService);
+			yield return typeof(DefTriggerGroupLinker);
 		}
 
 		private static bool LoadScriptGeneration() {
