@@ -20,6 +20,9 @@ namespace SteamEngine.Scripting {
 	}
 
 	internal interface IScriptsClassManager {
+		/// <summary>All types of this script load's assemblies, without the core types.</summary>
+		IReadOnlyList<Type> ScriptTypes { get; }
+
 		/// <summary>Returns the concrete, non-generic types derived from <typeparamref name="T"/> in this script load.</summary>
 		IEnumerable<Type> ConcreteScriptSubclassesOf<T>();
 	}

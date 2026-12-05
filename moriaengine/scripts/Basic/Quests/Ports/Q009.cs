@@ -269,12 +269,8 @@ namespace SteamEngine.CompiledScripts {
 	public sealed class Q009Speech : AbstractSpeech {
 		private static readonly string[] greetings = { "ahoj", "zdrav", "ukol" };
 
-		public new static void Bootstrap() {
-			new Q009Speech("spk_q009_krejci").Register();
-		}
-
-		private Q009Speech(string defname)
-			: base(defname) {
+		public Q009Speech()
+			: base("spk_q009_krejci") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

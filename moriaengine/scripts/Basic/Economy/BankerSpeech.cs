@@ -34,13 +34,8 @@ namespace SteamEngine.CompiledScripts {
 	/// matching doesn't need LScript's pattern-trigger machinery anyway.
 	/// </summary>
 	public sealed class BankerSpeech : AbstractSpeech {
-		public new static void Bootstrap() {
-			new BankerSpeech("spk_jobbanker").Register();
-			new BankerOkSpeech("spk_banker_ok").Register();
-		}
-
-		private BankerSpeech(string defname)
-			: base(defname) {
+		public BankerSpeech()
+			: base("spk_jobbanker") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {
@@ -184,8 +179,8 @@ namespace SteamEngine.CompiledScripts {
 		private const int MaxDistance = 5;
 		private static readonly string[] patterns = { "*bank*", "*sek*", "*hi*", "*zdravym*", "*ahoj*", "*dobry*" };
 
-		internal BankerOkSpeech(string defname)
-			: base(defname) {
+		public BankerOkSpeech()
+			: base("spk_banker_ok") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

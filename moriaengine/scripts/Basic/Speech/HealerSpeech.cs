@@ -25,12 +25,8 @@ namespace SteamEngine.CompiledScripts {
 	/// ghost speech; here an NPC doesn't see a ghost), so ghosts are resurrected by clicking the healer (e_healer,
 	/// MonsterSpecialAttacks.TryHealerClick). Replaces the converted [SpeechStub spk_healer].</summary>
 	public sealed class HealerSpeech : AbstractSpeech {
-		public new static void Bootstrap() {
-			new HealerSpeech("spk_healer").Register();
-		}
-
-		private HealerSpeech(string defname)
-			: base(defname) {
+		public HealerSpeech()
+			: base("spk_healer") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

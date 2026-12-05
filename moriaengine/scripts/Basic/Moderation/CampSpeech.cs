@@ -9,12 +9,8 @@ namespace SteamEngine.CompiledScripts {
 	/// patterns in Erebor's order, the first that matches answers: hi/ahoj/buy, vymena, sekera, svetlo, jidlo, propustit.
 	/// Replaces the converted [SpeechStub spk_strazcelagru].</summary>
 	public sealed class CampSpeech : AbstractSpeech {
-		public new static void Bootstrap() {
-			new CampSpeech("spk_strazcelagru").Register();
-		}
-
-		private CampSpeech(string defname)
-			: base(defname) {
+		public CampSpeech()
+			: base("spk_strazcelagru") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

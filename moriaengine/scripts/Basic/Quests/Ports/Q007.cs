@@ -367,17 +367,17 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>#1266 - the speeches of q007's NPCs (Erebor's spk_q007_*), from close enough.</summary>
-	public sealed class Q007Speech : AbstractSpeech {
+	public sealed class Q007Speech : AbstractSpeech, IScriptBootstrap {
 		private readonly string[] patterns;
 
-		public new static void Bootstrap() {
-			new Q007Speech("spk_q007_haradir", new[] { "hi", "dobry", "ahoj", "hospodsky", "selatko" }).Register();
-			new Q007Speech("spk_q007_hospodsky", new[] { "hi", "dobry", "ahoj", "selatko", "haradir", "eriol" }).Register();
-			new Q007Speech("spk_q007_Carodejnice", new[] { "hi", "dobry", "ahoj", "selatko", "haradir", "rachel" }).Register();
-			new Q007Speech("spk_q007_kovar", new[] { "hi", "dobry", "ahoj", "haradir", "mithril" }).Register();
-			new Q007Speech("spk_q007_maginscript", new[] { "hi", "dobry", "ahoj", "haradir", "mithril" }).Register();
-			new Q007Speech("spk_q007_divous", new[] { "hi", "buy", "ahoj" }).Register();
-			new Q007Speech("spk_q007_rodrigo", new[] { "hi", "buy", "ahoj" }).Register();
+		public static void Bootstrap(IScriptRegistrar registrar) {
+			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_haradir", new[] { "hi", "dobry", "ahoj", "hospodsky", "selatko" }));
+			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_hospodsky", new[] { "hi", "dobry", "ahoj", "selatko", "haradir", "eriol" }));
+			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_Carodejnice", new[] { "hi", "dobry", "ahoj", "selatko", "haradir", "rachel" }));
+			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_kovar", new[] { "hi", "dobry", "ahoj", "haradir", "mithril" }));
+			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_maginscript", new[] { "hi", "dobry", "ahoj", "haradir", "mithril" }));
+			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_divous", new[] { "hi", "buy", "ahoj" }));
+			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_rodrigo", new[] { "hi", "buy", "ahoj" }));
 		}
 
 		private Q007Speech(string defname, string[] patterns)
