@@ -26,6 +26,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.Persistence {
 
@@ -520,7 +521,7 @@ namespace SteamEngine.Persistence {
 					return true;
 				}
 
-				AbstractScript script = AbstractScript.GetByDefname(defname);
+				AbstractScript script = Service<IScriptCatalog>.I.Find(defname);
 				if (script != null) {
 					retVal = script;
 					return true;

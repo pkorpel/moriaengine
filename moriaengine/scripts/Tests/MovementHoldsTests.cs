@@ -1,4 +1,5 @@
 using System;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1409 - the movement holds as plugins answering @denyStep: a GM's freeze (the client's real step is refused
@@ -51,7 +52,7 @@ namespace SteamEngine.CompiledScripts {
 			Check("lootHeld", (hold != null) && (hold.Timer > 0.8) && MovementHoldsTests.IsHeld(self) && !CorpseLooting.CheckCanMove(self));
 
 			//a strangler vine on the player's tile
-			StranglerVineAbilityDef def = (StranglerVineAbilityDef) AbstractScript.GetByDefname("a_tevent_e_ovinovac");
+			StranglerVineAbilityDef def = (StranglerVineAbilityDef) Service<IScriptCatalog>.I.Find("a_tevent_e_ovinovac");
 			vine = (NPC) ((NPCDef) ThingDef.GetByDefname("c_sheep_woolly")).Create(self.X, self.Y, self.Z, self.M);
 			NPCAiTimer.Freeze(vine, 300);
 			vine.MaxHits = 30000;
@@ -76,7 +77,7 @@ namespace SteamEngine.CompiledScripts {
 				vine.Hits = vine.MaxHits;
 				swings++;
 			}
-			StranglerVineAbilityDef def = (StranglerVineAbilityDef) AbstractScript.GetByDefname("a_tevent_e_ovinovac");
+			StranglerVineAbilityDef def = (StranglerVineAbilityDef) Service<IScriptCatalog>.I.Find("a_tevent_e_ovinovac");
 			Console.WriteLine("HOLDS_SWINGS: " + swings + " hitsToBreak=" + def.HitsToBreak);
 			Check("blowsFree", (vine.GetPlugin(VineHoldPlugin.key) == null) && (self.GetPlugin(EntangledPlugin.key) == null)
 				&& (swings >= def.HitsToBreak) && !MovementHoldsTests.IsHeld(self));
@@ -142,7 +143,7 @@ namespace SteamEngine.CompiledScripts {
 			ParalyzeEffectPluginDef.Paralyze(self, gmTestParalysisPK, TimeSpan.FromSeconds(30)); //a trap or a monster's freeze: no source
 			Check("gmNotParalysed", !ParalyzeEffectPluginDef.IsParalyzed(self) && !MovementHoldsTests.IsHeld(self));
 
-			StranglerVineAbilityDef def = (StranglerVineAbilityDef) AbstractScript.GetByDefname("a_tevent_e_ovinovac");
+			StranglerVineAbilityDef def = (StranglerVineAbilityDef) Service<IScriptCatalog>.I.Find("a_tevent_e_ovinovac");
 			NPC gmVine = (NPC) ((NPCDef) ThingDef.GetByDefname("c_sheep_woolly")).Create(self.X, self.Y, self.Z, self.M);
 			NPCAiTimer.Freeze(gmVine, 300);
 			gmVine.SetRealAbilityPoints(def, 1);

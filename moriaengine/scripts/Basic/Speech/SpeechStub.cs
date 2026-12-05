@@ -48,7 +48,7 @@ namespace SteamEngine.CompiledScripts {
 
 		private static IUnloadable LoadFromScripts(PropsSection input) {
 			string name = input.HeaderName;
-			AbstractScript existing = AbstractScript.GetByDefname(name);
+			AbstractScript existing = Service<IScriptCatalog>.I.Find(name);
 			SpeechStub stub = existing as SpeechStub;
 			if (existing is AbstractSpeech && stub == null) {
 				return SkippedStub.instance; //ported - the real speech wins (and replaces the stub if it loads later)

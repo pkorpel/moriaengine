@@ -16,6 +16,8 @@
 */
 
 
+using SteamEngine.Orchestration;
+
 namespace SteamEngine.CompiledScripts {
 
 	public abstract class AbstractSpeech : TriggerGroup {
@@ -74,7 +76,7 @@ namespace SteamEngine.CompiledScripts {
 		protected abstract SpeechResult TryHandle(AbstractCharacter listener, SpeechArgs speechArgs);
 
 		public new static AbstractSpeech GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as AbstractSpeech;
+			return Service<IScriptCatalog>.I.Find(defname) as AbstractSpeech;
 		}
 	}
 }

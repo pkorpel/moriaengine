@@ -19,6 +19,7 @@ using System;
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -51,7 +52,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static AutoReflectAbilityDef AutoReflectDef {
 			get {
 				if (autoReflectAbilityDef == null) {
-					autoReflectAbilityDef = AbstractScript.GetByDefname("a_tevent_e_autoreflect") as AutoReflectAbilityDef;
+					autoReflectAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_autoreflect") as AutoReflectAbilityDef;
 				}
 				return autoReflectAbilityDef;
 			}

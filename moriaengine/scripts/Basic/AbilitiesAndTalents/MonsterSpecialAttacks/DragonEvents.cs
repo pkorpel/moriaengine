@@ -21,6 +21,7 @@ using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Persistence;
 using SteamEngine.Timers;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -318,7 +319,7 @@ namespace SteamEngine.CompiledScripts {
 	public static partial class MonsterSpecialAttacks {
 		private static T DefOf<T>(string defname, ref T cache) where T : AbilityDef {
 			if (cache == null) {
-				cache = AbstractScript.GetByDefname(defname) as T;
+				cache = Service<IScriptCatalog>.I.Find(defname) as T;
 			}
 			return cache;
 		}

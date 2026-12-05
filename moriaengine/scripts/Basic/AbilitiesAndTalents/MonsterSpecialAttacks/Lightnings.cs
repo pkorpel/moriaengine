@@ -18,6 +18,7 @@
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -65,7 +66,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static LightningsAbilityDef LightningsDef {
 			get {
 				if (lightningsAbilityDef == null) {
-					lightningsAbilityDef = AbstractScript.GetByDefname("a_tevent_e_lightnings") as LightningsAbilityDef;
+					lightningsAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_lightnings") as LightningsAbilityDef;
 				}
 				return lightningsAbilityDef;
 			}

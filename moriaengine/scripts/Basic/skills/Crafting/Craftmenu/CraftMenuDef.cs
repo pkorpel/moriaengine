@@ -1,5 +1,6 @@
 using System;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -13,7 +14,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public static CraftMenuDef ForMenu(string menuName) {
-			return AbstractScript.GetByDefname("craftmenu_" + menuName) as CraftMenuDef;
+			return Service<IScriptCatalog>.I.Find("craftmenu_" + menuName) as CraftMenuDef;
 		}
 
 		public override void LoadScriptLines(PropsSection ps) {

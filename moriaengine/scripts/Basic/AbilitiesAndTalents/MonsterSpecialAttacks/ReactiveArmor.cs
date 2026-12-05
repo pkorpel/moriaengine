@@ -18,6 +18,7 @@
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -57,7 +58,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static ReactiveArmorAbilityDef ReactiveArmorDef {
 			get {
 				if (reactiveArmorAbilityDef == null) {
-					reactiveArmorAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_reactivearmor") as ReactiveArmorAbilityDef;
+					reactiveArmorAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_reactivearmor") as ReactiveArmorAbilityDef;
 				}
 				return reactiveArmorAbilityDef;
 			}

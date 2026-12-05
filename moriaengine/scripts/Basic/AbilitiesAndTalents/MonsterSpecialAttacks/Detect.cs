@@ -19,6 +19,7 @@ using SteamEngine.Common;
 using SteamEngine.Persistence;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -60,7 +61,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static DetectAbilityDef DetectDef {
 			get {
 				if (detectAbilityDef == null) {
-					detectAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_detect") as DetectAbilityDef;
+					detectAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_detect") as DetectAbilityDef;
 				}
 				return detectAbilityDef;
 			}

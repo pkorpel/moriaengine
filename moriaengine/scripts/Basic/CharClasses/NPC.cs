@@ -26,6 +26,7 @@ using SteamEngine.LScript;
 using SteamEngine.Networking;
 using SteamEngine.Persistence;
 using SteamEngine.Generators.Abstractions;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -1042,7 +1043,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		protected override bool TryResolveUnknownTriggerGroupName(string tgName) {
-			AbilityDef stubDef = AbstractScript.GetByDefname(TeventAbilityDefname(tgName)) as AbilityDef;
+			AbilityDef stubDef = Service<IScriptCatalog>.I.Find(TeventAbilityDefname(tgName)) as AbilityDef;
 			if (stubDef == null) {
 				return false; //not one of our known stubs (e.g. a spk_* speech trigger) - warn as before
 			}

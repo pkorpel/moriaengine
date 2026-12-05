@@ -21,15 +21,13 @@ namespace SteamEngine.Scripting.SteamFunctions {
 	}
 
 	/// <summary>
-	/// Owns the case-insensitive name table for compiled and LScript functions. Core holders live for the process;
-	/// script services add their own holders and remove them when their generation unloads.
+	/// Owns the case-insensitive name table for compiled and LScript functions. The services that make the holders add
+	/// them and remove them again: the core's compiled holders for the process, script holders for their generation.
 	/// </summary>
-	internal sealed class FunctionRegistry(ICoreClassManager classes, ILogger log) : ICoreService, IFunctionRegistry, IDisposable {
+	internal sealed class FunctionRegistry : ICoreService, IFunctionRegistry, IDisposable {
 		private readonly ConcurrentDictionary<string, ScriptHolder> functionsByName = new(StringComparer.OrdinalIgnoreCase);
 
-		/// <summary>Registers the core's compiled holders.</summary>
-		public void Init() =>
-			CompiledHolders.Register(classes.ConcreteSubclassesOf<CompiledScriptHolder>(), this, log);
+		public void Init() { }
 
 		public ScriptHolder Find(string name) => this.functionsByName.GetValueOrDefault(name);
 

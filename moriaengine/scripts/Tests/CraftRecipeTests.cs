@@ -1,5 +1,6 @@
 using System;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -10,7 +11,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestRecipesParse(Character self) {
 			int recipes = 0, broken = 0;
 			string names = "";
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				ItemDef def = script as ItemDef;
 				if (def != null) {
 					try {

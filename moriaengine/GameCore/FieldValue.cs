@@ -22,6 +22,7 @@ using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts;
 using SteamEngine.LScript;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine {
 	enum FieldValueType : byte {
@@ -315,7 +316,7 @@ namespace SteamEngine {
 
 		internal static bool TryResolveAsScript(string value, ref object retVal) {
 			value = value.Trim().TrimStart('#');
-			AbstractScript script = AbstractScript.GetByDefname(value);
+			AbstractScript script = Service<IScriptCatalog>.I.Find(value);
 			if (script != null) {
 				retVal = script;
 				return true;
@@ -540,7 +541,7 @@ namespace SteamEngine {
 				if (typeof(AbstractScript).IsAssignableFrom(type) && valueAsString != null) {
 					valueAsString = valueAsString.Trim();
 					valueAsString = valueAsString.TrimStart('#');
-					AbstractScript script = AbstractScript.GetByDefname(valueAsString);
+					AbstractScript script = Service<IScriptCatalog>.I.Find(valueAsString);
 					if (script != null) {
 						return script;
 					}

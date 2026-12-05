@@ -13,7 +13,7 @@ internal static class MetadataNames {
 		internal const string ScriptArgs = "SteamEngine.ScriptArgs";
 		internal const string Plugin = "SteamEngine.Plugin";
 		internal const string CompiledScriptHolder = "SteamEngine.Scripting.SteamFunctions.CompiledScriptHolder";
-		internal const string CompiledTriggerGroup = "SteamEngine.CompiledScripts.CompiledTriggerGroup";
+		internal const string CompiledTriggerGroup = "SteamEngine.Scripting.TriggerGroups.CompiledTriggerGroup";
 		internal const string DeepCopyFactory = "SteamEngine.DeepCopyFactory";
 		internal const string IDeepCopyImplementor = "SteamEngine.IDeepCopyImplementor";
 		internal const string PropsSection = "SteamEngine.PropsSection";

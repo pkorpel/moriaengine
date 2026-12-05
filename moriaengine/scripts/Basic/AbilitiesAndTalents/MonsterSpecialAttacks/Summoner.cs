@@ -22,6 +22,7 @@ using SteamEngine.Persistence;
 using SteamEngine.Timers;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -71,7 +72,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static SummonerAbilityDef SummonerDef {
 			get {
 				if (summonerAbilityDef == null) {
-					summonerAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_summoning") as SummonerAbilityDef;
+					summonerAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_summoning") as SummonerAbilityDef;
 				}
 				return summonerAbilityDef;
 			}

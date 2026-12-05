@@ -18,6 +18,7 @@
 using SteamEngine.Persistence;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -51,7 +52,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static BleedAbilityDef BleedDef {
 			get {
 				if (bleedAbilityDef == null) {
-					bleedAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_bleed") as BleedAbilityDef;
+					bleedAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_bleed") as BleedAbilityDef;
 				}
 				return bleedAbilityDef;
 			}

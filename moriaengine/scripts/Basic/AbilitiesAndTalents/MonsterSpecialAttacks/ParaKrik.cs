@@ -20,6 +20,7 @@ using SteamEngine.Common;
 using SteamEngine.Persistence;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -71,7 +72,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static ParaKrikAbilityDef ParaKrikDef {
 			get {
 				if (paraKrikAbilityDef == null) {
-					paraKrikAbilityDef = AbstractScript.GetByDefname("a_tevent_e_parakrik") as ParaKrikAbilityDef;
+					paraKrikAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_parakrik") as ParaKrikAbilityDef;
 				}
 				return paraKrikAbilityDef;
 			}

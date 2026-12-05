@@ -18,8 +18,9 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
-namespace SteamEngine.CompiledScripts {
+namespace SteamEngine.Scripting.TriggerGroups {
 
 	/*
 		Class: CompiledTriggerGroup
@@ -46,11 +47,6 @@ namespace SteamEngine.CompiledScripts {
 		protected override string InternalFirstGetDefname() {
 			return this.GetType().Name;
 		}
-
-		//public override void Unload() {
-		//    //we do nothing. Throwing exception is rude to AbstractScript.UnloadAll
-		//    //and doing base.Unload() would be a lie cos we can't really unload.
-		//}
 	}
 
 	//Implemented by the types which can represent map tiles
@@ -60,7 +56,7 @@ namespace SteamEngine.CompiledScripts {
 	public abstract class GroundTileType : CompiledTriggerGroup {
 
 		public new static GroundTileType GetByDefname(string name) {
-			return AbstractScript.GetByDefname(name) as GroundTileType;
+			return Service<IScriptCatalog>.I.Find(name) as GroundTileType;
 		}
 
 		public static bool IsMapTileInRange(int tileId, int aboveOrEqualTo, int below) {

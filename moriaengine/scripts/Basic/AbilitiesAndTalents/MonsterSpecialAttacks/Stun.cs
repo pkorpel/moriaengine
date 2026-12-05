@@ -20,6 +20,7 @@ using SteamEngine.Common;
 using SteamEngine.Persistence;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -90,7 +91,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static StunAbilityDef StunDef {
 			get {
 				if (stunAbilityDef == null) {
-					stunAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_stun") as StunAbilityDef;
+					stunAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_stun") as StunAbilityDef;
 				}
 				return stunAbilityDef;
 			}

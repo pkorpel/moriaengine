@@ -1,5 +1,6 @@
 using System;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -12,7 +13,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestFigurineIcons(Character self) {
 			int ok = 0, none = 0, broken = 0;
 			string brokenNames = "";
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				NPCDef def = script as NPCDef;
 				if (def != null) {
 					try {
@@ -47,7 +48,7 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>No ICON: still a figurine, with the old picture.</summary>
 		[SteamFunction]
 		public static void TestFigurineNoIcon(Character self) {
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				NPCDef def = script as NPCDef;
 				if ((def != null)) {
 					try {

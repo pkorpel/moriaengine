@@ -17,6 +17,7 @@
 
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -58,7 +59,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static SummonEaterVampAbilityDef SummonEaterVampDef {
 			get {
 				if (summonEaterVampAbilityDef == null) {
-					summonEaterVampAbilityDef = AbstractScript.GetByDefname("a_tevent_e_summoneater_vamp") as SummonEaterVampAbilityDef;
+					summonEaterVampAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_summoneater_vamp") as SummonEaterVampAbilityDef;
 				}
 				return summonEaterVampAbilityDef;
 			}
@@ -68,7 +69,7 @@ namespace SteamEngine.CompiledScripts {
 		private static SummonEaterAbilityDef SummonEaterDef {
 			get {
 				if (summonEaterAbilityDef == null) {
-					summonEaterAbilityDef = AbstractScript.GetByDefname("a_tevent_e_summoneater") as SummonEaterAbilityDef;
+					summonEaterAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_summoneater") as SummonEaterAbilityDef;
 				}
 				return summonEaterAbilityDef;
 			}

@@ -21,6 +21,7 @@ using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Generators.Abstractions;
 using SteamEngine.Persistence;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -54,7 +55,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static StranglerVineAbilityDef StranglerVineDef {
 			get {
 				if (stranglerVineAbilityDef == null) {
-					stranglerVineAbilityDef = AbstractScript.GetByDefname("a_tevent_e_ovinovac") as StranglerVineAbilityDef;
+					stranglerVineAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_ovinovac") as StranglerVineAbilityDef;
 				}
 				return stranglerVineAbilityDef;
 			}

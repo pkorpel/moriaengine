@@ -44,7 +44,7 @@ instance-scoped `TagKey` in `Construct`, read it back by the same key in `OnResp
 `CompiledGumpDef`/`CompiledTargetDef` subclasses are registered once as `AbstractScript`
 instances at boot and never need per-call instantiation - `SingletonScript<T>.Instance`
 (`scripts/Utils/SingletonScript.cs`) finds and caches that one instance via a linear scan
-over `AbstractScript.AllScripts`, throwing a `FatalException` if the type either has no
+over `Service<IScriptCatalog>.I.All`, throwing a `FatalException` if the type either has no
 instance or (a real safety check) has more than one. Every `viewer.Dialog(...)` or
 `self.Target(...)` call in this codebase reaches its target class through this helper
 rather than `new`-ing anything.

@@ -21,6 +21,7 @@ using System.Diagnostics;
 using System.Globalization;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	[ViewableClass]
@@ -42,7 +43,7 @@ namespace SteamEngine.CompiledScripts {
 		private FieldValue effectDuration;
 
 		public new static AbilityDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as AbilityDef;
+			return Service<IScriptCatalog>.I.Find(defname) as AbilityDef;
 		}
 
 		public static AbilityDef GetByName(string key) {
@@ -215,7 +216,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static readonly TriggerKey tkDenyActivateAbility = TriggerKey.Acquire("denyActivateAbility");
 		internal static readonly TriggerKey tkDenyActivate = TriggerKey.Acquire("denyActivate");
 
-		private TriggerGroup scriptedTriggers;
+		private ScriptedTriggerGroup scriptedTriggers;
 
 		/// <summary>
 		/// LScript based @activate triggers
@@ -404,7 +405,7 @@ namespace SteamEngine.CompiledScripts {
 
 			if (ps.TriggerCount > 0) {
 				ps.HeaderName = "t__" + this.Defname + "__";
-				this.scriptedTriggers = ScriptedTriggerGroup.Load(ps);
+				this.scriptedTriggers = ScriptedTriggerGroup.LoadOwned(this.scriptedTriggers, ps);
 			}
 		}
 

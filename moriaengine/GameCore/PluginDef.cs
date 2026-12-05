@@ -19,6 +19,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine {
 	public abstract class PluginDef : AbstractDef {
@@ -31,7 +32,7 @@ namespace SteamEngine {
 			: base(defname, filename, headerLine) {
 		}
 
-		internal TriggerGroup scriptedTriggers;
+		internal ScriptedTriggerGroup scriptedTriggers;
 
 		protected abstract Plugin CreateImpl();
 
@@ -42,7 +43,7 @@ namespace SteamEngine {
 		}
 
 		public new static PluginDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as PluginDef;
+			return Service<IScriptCatalog>.I.Find(defname) as PluginDef;
 		}
 
 		//this should be typically called by the Bootstrap methods of scripted PluginDef
@@ -65,7 +66,7 @@ namespace SteamEngine {
 			//now do load the trigger code. 
 			if (ps.TriggerCount > 0) {
 				ps.HeaderName = "t__" + this.Defname + "__";
-				this.scriptedTriggers = ScriptedTriggerGroup.Load(ps);
+				this.scriptedTriggers = ScriptedTriggerGroup.LoadOwned(this.scriptedTriggers, ps);
 			}
 		}
 
@@ -76,7 +77,7 @@ namespace SteamEngine {
 			base.Unload();
 		}
 
-		internal new static void ForgetAll() {
+		internal static void ForgetAll() {
 			pluginDefTypesByPluginType.Clear();
 			pluginTypesByPluginDefType.Clear();//we can assume that inside core there are no non-abstract plugindefs
 			//pluginDefTypesByName.Clear();

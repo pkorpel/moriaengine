@@ -19,6 +19,7 @@ using SteamEngine.Common;
 using SteamEngine.Persistence;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -64,7 +65,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static PushallAbilityDef PushallDef {
 			get {
 				if (pushallAbilityDef == null) {
-					pushallAbilityDef = AbstractScript.GetByDefname("a_tevent_e_pushall") as PushallAbilityDef;
+					pushallAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_pushall") as PushallAbilityDef;
 				}
 				return pushallAbilityDef;
 			}

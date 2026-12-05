@@ -21,6 +21,7 @@ using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
 using SteamEngine.Communication.TCP;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
 using SteamEngine.Regions;
 
@@ -38,7 +39,6 @@ namespace SteamEngine {
 	public abstract partial class AbstractItem : Thing, ICorpseEquipInfo {
 
 		private static int instances;
-		private static readonly List<TriggerGroup> registeredTGs = new List<TriggerGroup>();
 
 
 		public static int Instances {
@@ -463,16 +463,9 @@ namespace SteamEngine {
 			}
 		}
 
-		public new static void RegisterTriggerGroup(TriggerGroup tg) {
-			if (!registeredTGs.Contains(tg)) {
-				registeredTGs.Add(tg);
-			}
-		}
-
 		public override void Trigger(TriggerKey tk, ScriptArgs sa) {
 			this.ThrowIfDeleted();
-			for (int i = 0, n = registeredTGs.Count; i < n; i++) {
-				TriggerGroup tg = registeredTGs[i];
+			foreach (TriggerGroup tg in Service<ITriggerGroupCatalog>.I.ForAll(TriggerGroupScope.Items)) {
 				tg.Run(this, tk, sa);
 			}
 			base.Trigger(tk, sa); //#1372 - was base.TryTrigger: its trigger groups, plugins and def swallowed exceptions
@@ -483,8 +476,7 @@ namespace SteamEngine {
 
 		public override void TryTrigger(TriggerKey tk, ScriptArgs sa) {
 			this.ThrowIfDeleted();
-			for (int i = 0, n = registeredTGs.Count; i < n; i++) {
-				TriggerGroup tg = registeredTGs[i];
+			foreach (TriggerGroup tg in Service<ITriggerGroupCatalog>.I.ForAll(TriggerGroupScope.Items)) {
 				tg.TryRun(this, tk, sa);
 			}
 			base.TryTrigger(tk, sa);
@@ -495,8 +487,7 @@ namespace SteamEngine {
 
 		public override TriggerResult CancellableTrigger(TriggerKey tk, ScriptArgs sa) {
 			this.ThrowIfDeleted();
-			for (int i = 0, n = registeredTGs.Count; i < n; i++) {
-				TriggerGroup tg = registeredTGs[i];
+			foreach (TriggerGroup tg in Service<ITriggerGroupCatalog>.I.ForAll(TriggerGroupScope.Items)) {
 				if (TagMath.Is1(tg.Run(this, tk, sa))) {
 					return TriggerResult.Cancel;
 				}
@@ -516,8 +507,7 @@ namespace SteamEngine {
 
 		public override TriggerResult TryCancellableTrigger(TriggerKey tk, ScriptArgs sa) {
 			this.ThrowIfDeleted();
-			for (int i = 0, n = registeredTGs.Count; i < n; i++) {
-				TriggerGroup tg = registeredTGs[i];
+			foreach (TriggerGroup tg in Service<ITriggerGroupCatalog>.I.ForAll(TriggerGroupScope.Items)) {
 				if (TagMath.Is1(tg.TryRun(this, tk, sa))) {
 					return TriggerResult.Cancel;
 				}

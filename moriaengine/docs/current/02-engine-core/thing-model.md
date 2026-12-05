@@ -49,8 +49,8 @@ find the same object again.
 
 ## Def names
 
-- `AbstractScript.GetByDefname` looks a name up case-insensitively (`byDefname`, `OrdinalIgnoreCase`,
-  `GameCore/AbstractScript.cs`).
+- `Service<IScriptCatalog>.I.Find` looks a name up case-insensitively (`OrdinalIgnoreCase`,
+  `GameCore/Scripting/ScriptCatalog.cs`).
 - A ThingDef's name is stored lowercased as its section loads (`ThingDef.cs`, `HeaderName.ToLowerInvariant()`):
   `[CharDef c_Haradir]` is the def `c_haradir`.
 - A numeric header (`[ItemDef 0x19b7]`) is parsed as an unsigned 32-bit id and reinterpreted as an `int`

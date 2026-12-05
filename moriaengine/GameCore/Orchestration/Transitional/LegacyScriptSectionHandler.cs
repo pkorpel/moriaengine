@@ -9,9 +9,8 @@ using SteamEngine.Regions;
 
 namespace SteamEngine.Orchestration {
 	/// <summary>
-	/// Routes the section types that still load into the static script registries: trigger groups, constants,
-	/// localisation, dialogs, and every type registered with <c>ScriptLoader.RegisterScriptType</c> (defs and the
-	/// rest). It records what each file loaded, so a resync can unload it, and runs the static registries' start
+	/// Routes the section types that still load into the static script registries: constants, localisation,
+	/// dialogs, and every type registered with <c>ScriptLoader.RegisterScriptType</c> (defs and the rest). It records what each file loaded, so a resync can unload it, and runs the static registries' start
 	/// and finish steps for each loading route.
 	/// </summary>
 	internal sealed class LegacyScriptSectionHandler(ScriptFilesLoadContext context, ScriptLoadingConfiguration settings) :
@@ -45,14 +44,6 @@ namespace SteamEngine.Orchestration {
 		/// </summary>
 		private void LoadSection(string file, PropsSection section, bool trackOwnership) {
 			string type = section.HeaderType;
-			// Trigger groups and typedefs.
-			if (type.Equals("typedef", StringComparison.OrdinalIgnoreCase)
-					|| type.Equals("triggergroup", StringComparison.OrdinalIgnoreCase)
-					|| type.Equals("events", StringComparison.OrdinalIgnoreCase)
-					|| type.Equals("event", StringComparison.OrdinalIgnoreCase)) {
-				this.Add(file, ScriptedTriggerGroup.Load(section), trackOwnership);
-				return;
-			}
 			// Constants: one section holds many, each owned by the file.
 			if (type.Equals("defname", StringComparison.OrdinalIgnoreCase)
 					|| type.Equals("defnames", StringComparison.OrdinalIgnoreCase)
@@ -85,14 +76,13 @@ namespace SteamEngine.Orchestration {
 		}
 
 		/// <summary>
-		/// Prepares the static registries for a route: a full load resets the def, trigger group, constant, map and
+		/// Prepares the static registries for a route: a full load resets the def, constant, map and
 		/// skill registries; a resync starts the object loader's delayed-resolution phase.
 		/// </summary>
 		public void LoadingStarted(ScriptLoadingRoute route) {
 			switch (route) {
 				case ScriptLoadingRoute.FullLoad:
 					ThingDef.StartingLoading();
-					ScriptedTriggerGroup.StartingLoading();
 					Constant.StartingLoading();
 					Map.StartingLoading();
 					AbstractSkillDef.StartingLoading();
@@ -113,7 +103,6 @@ namespace SteamEngine.Orchestration {
 				case ScriptLoadingRoute.FullLoad:
 					Constant.LoadingFinished();
 					ThingDef.LoadingFinished();
-					ScriptedTriggerGroup.LoadingFinished();
 					Map.LoadingFinished();
 					AbstractSkillDef.LoadingFinished();
 					AbstractDef.LoadingFinished();
@@ -172,10 +161,6 @@ namespace SteamEngine.Orchestration {
 		/// </summary>
 		private static IReadOnlyDictionary<string, bool> CreateBuiltInTypes() {
 			var types = new Dictionary<string, bool>(StringComparer.OrdinalIgnoreCase) {
-				["typedef"] = false,
-				["triggergroup"] = false,
-				["events"] = false,
-				["event"] = false,
 				["defname"] = true,
 				["defnames"] = true,
 				["constants"] = true,

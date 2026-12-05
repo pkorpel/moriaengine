@@ -91,7 +91,7 @@ namespace SteamEngine.Regions {
 	public class Region { }
 }
 
-namespace SteamEngine.CompiledScripts {
+namespace SteamEngine.Scripting.TriggerGroups {
 	public abstract class CompiledTriggerGroup {
 		public virtual object Run(object self, global::SteamEngine.TriggerKey tk, global::SteamEngine.ScriptArgs sa) => null;
 		protected virtual string InternalFirstGetDefname() => "";

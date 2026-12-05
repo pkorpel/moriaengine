@@ -19,6 +19,7 @@ using SteamEngine.Persistence;
 using SteamEngine.Timers;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -97,7 +98,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static SelfReserAbilityDef SelfReserDef {
 			get {
 				if (selfReserAbilityDef == null) {
-					selfReserAbilityDef = AbstractScript.GetByDefname("a_tevent_e_selfreser") as SelfReserAbilityDef;
+					selfReserAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_selfreser") as SelfReserAbilityDef;
 				}
 				return selfReserAbilityDef;
 			}

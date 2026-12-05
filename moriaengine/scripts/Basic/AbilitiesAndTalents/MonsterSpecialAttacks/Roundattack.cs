@@ -21,6 +21,7 @@ using SteamEngine.Persistence;
 using SteamEngine.Regions;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -98,7 +99,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static RoundattackAbilityDef RoundattackDef {
 			get {
 				if (roundattackAbilityDef == null) {
-					roundattackAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_roundattack") as RoundattackAbilityDef;
+					roundattackAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_roundattack") as RoundattackAbilityDef;
 				}
 				return roundattackAbilityDef;
 			}
@@ -108,7 +109,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static RoundattackPullAbilityDef RoundattackPullDef {
 			get {
 				if (roundattackPullAbilityDef == null) {
-					roundattackPullAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_roundattack_pullall") as RoundattackPullAbilityDef;
+					roundattackPullAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_roundattack_pullall") as RoundattackPullAbilityDef;
 				}
 				return roundattackPullAbilityDef;
 			}

@@ -18,6 +18,7 @@
 using System.Collections.Generic;
 using SteamEngine.Common;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -34,7 +35,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public new static AbstractMenuDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as AbstractMenuDef;
+			return Service<IScriptCatalog>.I.Find(defname) as AbstractMenuDef;
 		}
 
 		internal void Assign(Player self, object parameter) {

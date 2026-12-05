@@ -18,6 +18,7 @@
 using SteamEngine.Persistence;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -55,7 +56,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static LeaperAbilityDef LeaperDef {
 			get {
 				if (leaperAbilityDef == null) {
-					leaperAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_leaper") as LeaperAbilityDef;
+					leaperAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_leaper") as LeaperAbilityDef;
 				}
 				return leaperAbilityDef;
 			}

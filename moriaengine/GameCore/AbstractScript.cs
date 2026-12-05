@@ -15,85 +15,44 @@
 	Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
-using System;
-using System.Collections.Concurrent;
-using System.Collections.Generic;
-using System.Linq;
 using SteamEngine.Common;
-using SteamEngine.CompiledScripts;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine {
 	public abstract class AbstractScript : IUnloadable {
 
-		private static readonly ConcurrentDictionary<string, AbstractScript> byDefname = new ConcurrentDictionary<string, AbstractScript>(StringComparer.OrdinalIgnoreCase);
-
 		private string defname;
 		private bool unloaded;
 
+		/// <summary>
+		/// Has ClassManager construct and register every concrete script class with a public parameterless constructor,
+		/// except compiled trigger groups, which the trigger-group services construct and register.
+		/// </summary>
 		public static void Bootstrap() {
+			// A type a SupplySubclasses delegate claims (returns true for) gets no instance from the supply below, so this
+			// no-op claim keeps ClassManager from constructing and registering a second copy of each compiled trigger group.
+			// Trigger groups have their own registration mechanism - see TriggerGroupCatalog and the compiled trigger group services.
+			ClassManager.RegisterSupplySubclasses<CompiledTriggerGroup>(_ => true);
 			ClassManager.RegisterSupplySubclassInstances<AbstractScript>(null, false, false);
 		}
 
-		public static AbstractScript GetByDefname(string defname) {
-			AbstractScript script;
-			byDefname.TryGetValue(defname, out script);
-			return script;
-		}
-
-		public static void ForgetAll() {
-			foreach (AbstractScript gs in byDefname.Values.ToList()) {
-				gs.Unregister();
-			}
-			Sanity.IfTrueThrow(byDefname.Count != 0, "byDefname.Count > 0 after UnloadAll");
-		}
-
-		//register with static dictionaries and lists. 
+		//register with the script catalog, under the defname and any other names an override adds.
 		//Can be called multiple times without harm
 		//Returns self for easier usage 
 		public virtual AbstractScript Register() {
-			if (!string.IsNullOrEmpty(this.defname)) {
-				var previous = byDefname.GetOrAdd(this.defname, this);
-				if (previous != this) {
-					throw new SEException("previous != this when registering AbstractScript '" + this.defname + "'");
-				}
-			}
+			Service<IScriptCatalog>.I.Register(this.defname, this);
 			return this;
 		}
 
-		//unregister from static dictionaries and lists. 
+		//unregister from the script catalog, and from whatever an override registered with.
 		//Can be called multiple times without harm
-		protected virtual void Unregister() {
-			if (!string.IsNullOrEmpty(this.defname)) {
-				AbstractScript previous;
-				if (byDefname.TryRemove(this.defname, out previous)) {
-					if (previous != this) {
-						if (!byDefname.TryAdd(this.defname, previous)) {
-							throw new FatalException("Parallel loading fucked up.");
-						}
-						throw new SEException("previous != this when unregistering AbstractScript '" + this.defname + "'");
-					}
-				}
-			}
-		}
-
-		internal static ConcurrentDictionary<string, AbstractScript> AllScriptsByDefname {
-			get {
-				return byDefname;
-			}
-		}
-
-		public static ICollection<AbstractScript> AllScripts {
-			get {
-				return byDefname.Values;
-			}
+		protected internal virtual void Unregister() {
+			Service<IScriptCatalog>.I.Unregister(this.defname, this);
 		}
 
 		protected AbstractScript()
 		{
 			this.defname = this.InternalFirstGetDefname();
-			if (byDefname.ContainsKey(this.defname)) {
-				throw new SEException("AbstractScript called " + LogStr.Ident(this.defname) + " already exists!");
-			}
 		}
 
 		protected AbstractScript(string defname)
@@ -102,9 +61,6 @@ namespace SteamEngine {
 				this.defname = this.InternalFirstGetDefname();
 			} else {
 				this.defname = defname;
-			}
-			if (byDefname.ContainsKey(this.defname)) {
-				throw new SEException("AbstractScript called " + LogStr.Ident(this.defname) + " already exists!");
 			}
 		}
 

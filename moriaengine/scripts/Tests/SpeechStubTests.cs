@@ -17,6 +17,7 @@
 
 using System;
 using System.Linq;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -26,8 +27,8 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void TestSpeechStubReport(Character self) {
-			int stubs = AbstractScript.AllScripts.OfType<SpeechStub>().Count();
-			SpeechStub chatter = AbstractScript.GetByDefname("spk_kecy_a_drby") as SpeechStub;
+			int stubs = Service<IScriptCatalog>.I.All.OfType<SpeechStub>().Count();
+			SpeechStub chatter = Service<IScriptCatalog>.I.Find("spk_kecy_a_drby") as SpeechStub;
 			string chatterPatterns = (chatter == null) ? "none" : (chatter.Patterns.Count + " first=" + chatter.Patterns[0]);
 			NPCDef def = (NPCDef) ThingDef.GetByDefname(ListenerDef);
 			bool defHasIt = def.GetAllTriggerGroups().Any(tg => tg.Defname.Equals("spk_kecy_a_drby", StringComparison.OrdinalIgnoreCase));
@@ -37,7 +38,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		private static string TypeOf(string defname) {
-			AbstractScript s = AbstractScript.GetByDefname(defname);
+			AbstractScript s = Service<IScriptCatalog>.I.Find(defname);
 			return (s == null) ? "none" : s.GetType().Name;
 		}
 

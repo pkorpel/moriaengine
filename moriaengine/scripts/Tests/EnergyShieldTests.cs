@@ -1,4 +1,5 @@
 using System;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1401 - Erebor's energy shield: the command's checks in their order, 59 mana and an amethyst, 45 s and half
@@ -86,7 +87,7 @@ namespace SteamEngine.CompiledScripts {
 			self.SetRealSkillValue((int) SkillName.Magery, 1000);
 			self.MaxHits = 500;
 			self.MaxMana = 1000;
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				if ((script is ItemDef def) && def.PrettyDefname.StartsWith("i_reag_", StringComparison.OrdinalIgnoreCase)) {
 					((Item) def.Create(self.Backpack)).Amount = 50;
 				}
@@ -161,7 +162,7 @@ namespace SteamEngine.CompiledScripts {
 			self.Hits = self.MaxHits;
 			Check("standcastRefusedUnderIt", RefusesStandcast(self));
 			//with a mana shield too: the energy shield first (20 -> 15), the mana shield takes the 15 (damage_final's order)
-			self.AddPlugin(DamageManager.manaShieldKey, ((PluginDef) AbstractScript.GetByDefname("p_mana_shield")).Create());
+			self.AddPlugin(DamageManager.manaShieldKey, ((PluginDef) Service<IScriptCatalog>.I.Find("p_mana_shield")).Create());
 			self.Mana = 100;
 			int manaLost = MonsterHit(self);
 			Console.WriteLine("STANDCAST_SHIELD: mana shield lost=" + manaLost + " mana=" + self.Mana + " energy=" + up.EffectPower + " hits=" + self.Hits + "/" + self.MaxHits);

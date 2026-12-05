@@ -2,6 +2,7 @@ using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Persistence;
 using SteamEngine.Timers;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -195,7 +196,7 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly TagKey attackedByPlayerTK = TagKey.Acquire("_npcAttackedByPlayer_");
 
 		private static T Lookup<T>(string defname) where T : class {
-			return AbstractScript.GetByDefname(defname) as T;
+			return Service<IScriptCatalog>.I.Find(defname) as T;
 		}
 
 		internal static GoldDropAbilityDef GoldDropDef { get { return Lookup<GoldDropAbilityDef>("a_tevent_e_npc_golddrop"); } }

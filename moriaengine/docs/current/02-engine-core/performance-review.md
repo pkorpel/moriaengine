@@ -374,7 +374,7 @@ Release.
 - **Where:** `Globals.Save` (`GameCore/Globals.cs:749`) pauses server time and calls `WorldSaver.Save`
   (`GameCore/Persistence/WorldSaver.cs:31`), which writes every object as text on the game thread.
   - **The autosave:** `scripts/Basic/PeriodicSave.scp`, trigger group `e_periodicsave_global`, attached to `Globals` like
-    every `_global` group (`GameCore/TriggerGroup.cs:53`). It arms a timer at `@startup` and again after every save, every
+    every `_global` group (`GameCore/Scripting/TriggerGroups/TriggerGroupCatalog.cs`). It arms a timer at `@startup` and again after every save, every
     `periodicSave_Interval` = 60×60 s, a constant in that file. Verified in a local log: a boot at 15:44:30 on 10-15, a
     save at 16:44:45. *The first pass of this review missed it and said there was none.*
   - **Other callers:** the GM `.save` command and the save before a script recompile.

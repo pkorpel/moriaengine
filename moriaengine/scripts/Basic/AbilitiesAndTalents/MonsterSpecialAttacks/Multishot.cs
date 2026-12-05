@@ -18,6 +18,7 @@
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -41,7 +42,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static MultishotAbilityDef MultishotDef {
 			get {
 				if (multishotAbilityDef == null) {
-					multishotAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_multishot") as MultishotAbilityDef;
+					multishotAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_multishot") as MultishotAbilityDef;
 				}
 				return multishotAbilityDef;
 			}

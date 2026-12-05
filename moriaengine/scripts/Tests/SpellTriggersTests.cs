@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SteamEngine.Persistence;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1419 - the caster's @spellPower (before the target's defense, a change reaches the effect) and
@@ -47,7 +48,7 @@ namespace SteamEngine.CompiledScripts {
 				VerificationTestUtils.CleanupNearbyNpcs(self, 10);
 				self.SetRealSkillValue((int) SkillName.Magery, 1000);
 				self.MaxMana = 1000;
-				foreach (AbstractScript script in AbstractScript.AllScripts) {
+				foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 					if ((script is ItemDef def) && def.PrettyDefname.StartsWith("i_reag_", StringComparison.OrdinalIgnoreCase)) {
 						((Item) def.Create(self.Backpack)).Amount = 50;
 					}

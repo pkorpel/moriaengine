@@ -1,5 +1,6 @@
 using System;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1384 - EquippableDef's tool type and skill are typed .ct def fields, read from the same .def lines the
@@ -31,7 +32,7 @@ namespace SteamEngine.CompiledScripts {
 			Check("explicitSkill", (test.ToolType == ToolType.Pickaxe) && (test.AssociatedSkill == SkillName.Tailoring) && (test.UseSkill == SkillName.Tailoring));
 
 			int defs = 0, oldTags = 0, unreadable = 0;
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				if (script is EquippableDef def) {
 					defs++;
 					try { //an unparseable line resolves lazily and would throw at every use of the item

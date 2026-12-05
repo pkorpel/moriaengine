@@ -16,15 +16,18 @@
 */
 
 using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
 using SteamEngine.LScript;
 
-namespace SteamEngine {
+namespace SteamEngine.Scripting.TriggerGroups {
+	/// <summary>
+	/// A trigger group whose triggers are LScript code from a script section. The same instance is filled again when
+	/// its section is reloaded, so whatever holds it sees the new triggers.
+	/// </summary>
 	public sealed class ScriptedTriggerGroup : TriggerGroup {
-		private Dictionary<TriggerKey, ScriptHolder> triggers = new Dictionary<TriggerKey, ScriptHolder>();
+		private readonly Dictionary<TriggerKey, ScriptHolder> triggers = new Dictionary<TriggerKey, ScriptHolder>();
 
-		private ScriptedTriggerGroup(string defname)
+		internal ScriptedTriggerGroup(string defname)
 			: base(defname) {
 		}
 
@@ -48,9 +51,9 @@ namespace SteamEngine {
 			return null;	//This triggerGroup does not contain that trigger
 		}
 
+		/// <summary>Adds one compiled trigger; a second trigger of the same name is logged and skipped.</summary>
 		private void AddTrigger(ScriptHolder sd) {
 			string name = sd.Name;
-			//Console.WriteLine("Adding trigger {0} to tg {1}", name, this);
 			TriggerKey tk = TriggerKey.Acquire(name);
 			if (this.triggers.ContainsKey(tk)) {
 				Logger.WriteError("Attempted to declare triggers of the same name (" + LogStr.Ident(name) + ") in trigger-group " + LogStr.Ident(this.Defname) + "!");
@@ -60,45 +63,30 @@ namespace SteamEngine {
 			this.triggers[tk] = sd;
 		}
 
-		public override string ToString() {
-			return "TriggerGroup " + this.Defname;
-		}
-
-		public new static TriggerGroup GetByDefname(string name) {
-			return AbstractScript.GetByDefname(name) as TriggerGroup;
-		}
-
-		private static ScriptedTriggerGroup GetNewOrCleared(string defname) {
-			TriggerGroup tg = GetByDefname(defname);
-			if (tg == null) {
-				ScriptedTriggerGroup stg = new ScriptedTriggerGroup(defname);
-				stg.Register();
-				return stg;
-			}
-			if (tg.IsUnloaded) {
-				return (ScriptedTriggerGroup) tg;
-			}
-			throw new OverrideNotAllowedException("TriggerGroup " + LogStr.Ident(defname) + " defined multiple times.");
-		}
-
-		internal static void StartingLoading() {
-		}
-
-		[SuppressMessage("Microsoft.Design", "CA1062:ValidateArgumentsOfPublicMethods")]
-		public static TriggerGroup Load(PropsSection input) {
-			ScriptedTriggerGroup group = GetNewOrCleared(input.HeaderName);
+		/// <summary>
+		/// Replaces the triggers with the compiled triggers of <paramref name="input"/> and marks the group loaded.
+		/// A trigger that fails to compile is left out.
+		/// </summary>
+		internal void LoadTriggers(PropsSection input) {
+			this.triggers.Clear();
 			for (int i = 0, n = input.TriggerCount; i < n; i++) {
 				ScriptHolder sc = new LScriptHolder(input.GetTrigger(i));
-				if (!sc.unloaded) {//in case the compilation failed, we do not add the trigger
-					group.AddTrigger(sc);
+				if (!sc.unloaded) {
+					this.AddTrigger(sc);
 				}
 			}
-			group.UnUnload();
-			return group;
+			this.UnUnload();
 		}
 
-		internal static void LoadingFinished() {
-			//dump the number of groups loaded?
+		/// <summary>
+		/// Loads the triggers of a def's own section into the def's trigger group: <paramref name="existing"/> when
+		/// the def already has one, otherwise a new group named after the section header. The group belongs to the
+		/// def and is not registered by name.
+		/// </summary>
+		public static ScriptedTriggerGroup LoadOwned(ScriptedTriggerGroup existing, PropsSection input) {
+			ScriptedTriggerGroup group = existing ?? new ScriptedTriggerGroup(input.HeaderName);
+			group.LoadTriggers(input);
+			return group;
 		}
 
 		public override void Unload() {

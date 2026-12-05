@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>Chain probes for a cast: a trigger group on the caster and its target records which triggers a cast's start
@@ -42,7 +43,7 @@ namespace SteamEngine.CompiledScripts {
 			self.MaxMana = 1000;
 			self.Mana = 1000;
 			self.Hits = self.MaxHits;
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				if ((script is ItemDef def) && def.PrettyDefname.StartsWith("i_reag_", StringComparison.OrdinalIgnoreCase)) {
 					((Item) def.Create(self.Backpack)).Amount = 50;
 				}

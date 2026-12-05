@@ -18,6 +18,7 @@
 using System;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -49,7 +50,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static HealerAbilityDef HealerDef {
 			get {
 				if (healerAbilityDef == null) {
-					healerAbilityDef = AbstractScript.GetByDefname("a_tevent_e_healer") as HealerAbilityDef;
+					healerAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_healer") as HealerAbilityDef;
 				}
 				return healerAbilityDef;
 			}

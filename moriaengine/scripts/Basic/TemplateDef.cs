@@ -21,6 +21,7 @@ using System.Text;
 using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.LScript;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -34,7 +35,7 @@ namespace SteamEngine.CompiledScripts {
 
 		#region Accessors
 		public new static TemplateDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as TemplateDef;
+			return Service<IScriptCatalog>.I.Find(defname) as TemplateDef;
 		}
 
 
@@ -105,7 +106,7 @@ namespace SteamEngine.CompiledScripts {
 							} else {
 								string altdefname = gc["value"].Value;
 								altdefname = string.Intern(ConvertTools.LoadSimpleQuotedString(altdefname));
-								AbstractScript def = AbstractScript.GetByDefname(altdefname);
+								AbstractScript def = Service<IScriptCatalog>.I.Find(altdefname);
 								TemplateDef t = def as TemplateDef;
 								if (t == null) { //is null or isnt TeplateDef
 									if (def != null) {//it isnt TemplateDef

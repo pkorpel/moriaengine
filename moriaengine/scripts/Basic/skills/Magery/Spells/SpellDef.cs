@@ -23,6 +23,7 @@ using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Networking;
 using SteamEngine.Regions;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -58,7 +59,7 @@ namespace SteamEngine.CompiledScripts {
 
 		//private static Dictionary<int, SpellDef> byId = new Dictionary<int, SpellDef>();
 
-		private TriggerGroup scriptedTriggers;
+		private ScriptedTriggerGroup scriptedTriggers;
 
 		//private int id;
 		#region Accessors
@@ -78,7 +79,7 @@ namespace SteamEngine.CompiledScripts {
 		private string runeWords;
 
 		public new static SpellDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as SpellDef;
+			return Service<IScriptCatalog>.I.Find(defname) as SpellDef;
 		}
 
 		public static SpellDef GetById(int key) {
@@ -384,7 +385,7 @@ namespace SteamEngine.CompiledScripts {
 
 			if (ps.TriggerCount > 0) {
 				ps.HeaderName = "t__" + this.Defname + "__";
-				this.scriptedTriggers = ScriptedTriggerGroup.Load(ps);
+				this.scriptedTriggers = ScriptedTriggerGroup.LoadOwned(this.scriptedTriggers, ps);
 			}
 		}
 

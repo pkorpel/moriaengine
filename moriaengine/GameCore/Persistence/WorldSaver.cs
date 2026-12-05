@@ -477,7 +477,7 @@ namespace SteamEngine.Persistence {
 				Logger.WriteWarning("No proper save files or backups found; Starting with a blank worldfile, no accounts, etc. The first account to log in will be set as admin.");
 				MainClass.ClearWorld();
 				StaticRegion.ReloadFromScripts(); //#1190 - the clear took the regions the scripts made
-				TriggerGroup.ReAddGlobals();
+				Service<ITriggerGroupCatalog>.I.ReAddGlobals();
 			} catch (FatalException) {
 				throw;
 			} catch (Exception e) {
@@ -485,7 +485,7 @@ namespace SteamEngine.Persistence {
 				Logger.WriteCritical("Loading failed.");
 				MainClass.ClearWorld();
 				StaticRegion.ReloadFromScripts(); //#1190 - the clear took the regions the scripts made, the next save tried needs them
-				TriggerGroup.ReAddGlobals();
+				Service<ITriggerGroupCatalog>.I.ReAddGlobals();
 				Globals.Instance.TryTrigger(TriggerKey.afterLoad, new ScriptArgs(path, false));
 				return false;
 			}

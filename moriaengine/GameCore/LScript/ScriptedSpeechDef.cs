@@ -21,6 +21,7 @@ using System.IO;
 using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.LScript;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -46,7 +47,7 @@ namespace SteamEngine.CompiledScripts {
 
 		internal static IUnloadable LoadFromScripts(PropsSection input) {
 			string name = input.HeaderName.ToLower();
-			AbstractScript s = AbstractScript.GetByDefname(name);
+			AbstractScript s = Service<IScriptCatalog>.I.Find(name);
 			AbstractSpeech placeholder = s as AbstractSpeech;
 			if (placeholder != null && placeholder.IsPlaceholder) {
 				placeholder.UnregisterPlaceholder(); //#825 - the real speech replaces the converted stub

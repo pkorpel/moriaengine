@@ -19,6 +19,7 @@ using System;
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -93,7 +94,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static EyeAbilityDef EyeDef {
 			get {
 				if (eyeAbilityDef == null) {
-					eyeAbilityDef = AbstractScript.GetByDefname("a_tevent_e_eye") as EyeAbilityDef;
+					eyeAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_eye") as EyeAbilityDef;
 				}
 				return eyeAbilityDef;
 			}

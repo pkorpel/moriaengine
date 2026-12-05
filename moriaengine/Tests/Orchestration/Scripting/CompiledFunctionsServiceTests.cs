@@ -74,7 +74,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		public void EntriesBelongToTheirRegistryInstance() {
 			using var host = Host();
 			Start(host);
-			using var isolated = new FunctionRegistry(new CoreClassManager(new CoreAssemblies([])), new RecordingLogger());
+			using var isolated = new FunctionRegistry();
 			var holder = new TestCompiledFunction();
 
 			Assert.True(isolated.TryAdd(holder));
@@ -86,7 +86,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		[Fact]
 		public void DuplicateNameIsLoggedAndKeepsTheEarlierFunction() {
 			var logger = new RecordingLogger();
-			using var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry)],
+			using var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry), typeof(CoreCompiledFunctionsService)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly]), logger);
 			var registry = Start(host);
 			var earlier = new TestCompiledFunction();
@@ -133,7 +133,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		}
 
 		private static ServiceOrchestrator Host(params System.Reflection.Assembly[] extraCore) =>
-			new([typeof(CoreClassManager), typeof(FunctionRegistry)],
+			new([typeof(CoreClassManager), typeof(FunctionRegistry), typeof(CoreCompiledFunctionsService)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly, .. extraCore]), new RecordingLogger());
 
 		private static IFunctionRegistry Start(ServiceOrchestrator host) {

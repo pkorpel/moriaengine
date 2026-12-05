@@ -18,6 +18,7 @@
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -71,7 +72,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static PhoenixFireAbilityDef PhoenixFireDef {
 			get {
 				if (phoenixFireAbilityDef == null) {
-					phoenixFireAbilityDef = AbstractScript.GetByDefname("a_tevent_e_phoenix_fire") as PhoenixFireAbilityDef;
+					phoenixFireAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_phoenix_fire") as PhoenixFireAbilityDef;
 				}
 				return phoenixFireAbilityDef;
 			}

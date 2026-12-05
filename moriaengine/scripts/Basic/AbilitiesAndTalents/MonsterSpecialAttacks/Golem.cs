@@ -18,6 +18,7 @@
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -92,7 +93,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static GolemAbilityDef GolemDef {
 			get {
 				if (golemAbilityDef == null) {
-					golemAbilityDef = AbstractScript.GetByDefname("a_tevent_e_golem") as GolemAbilityDef;
+					golemAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_golem") as GolemAbilityDef;
 				}
 				return golemAbilityDef;
 			}

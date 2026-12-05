@@ -14,6 +14,7 @@
 	<ItemGroup>
 		<Using Include="SteamEngine.Scripting" />
 		<Using Include="SteamEngine.Scripting.SteamFunctions" />
+		<Using Include="SteamEngine.Scripting.TriggerGroups" />
 	</ItemGroup>
 
 	<ItemGroup>

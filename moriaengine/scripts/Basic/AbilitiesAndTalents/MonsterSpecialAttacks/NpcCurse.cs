@@ -20,6 +20,7 @@ using SteamEngine.Common;
 using SteamEngine.Persistence;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -124,7 +125,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static NpcCurseAbilityDef NpcCurseDef {
 			get {
 				if (npcCurseAbilityDef == null) {
-					npcCurseAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_curse") as NpcCurseAbilityDef;
+					npcCurseAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_curse") as NpcCurseAbilityDef;
 				}
 				return npcCurseAbilityDef;
 			}
@@ -134,7 +135,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static NpcCurseManaAbilityDef NpcCurseManaDef {
 			get {
 				if (npcCurseManaAbilityDef == null) {
-					npcCurseManaAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_curse_mana") as NpcCurseManaAbilityDef;
+					npcCurseManaAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_curse_mana") as NpcCurseManaAbilityDef;
 				}
 				return npcCurseManaAbilityDef;
 			}
@@ -144,7 +145,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static NpcCurseStamAbilityDef NpcCurseStamDef {
 			get {
 				if (npcCurseStamAbilityDef == null) {
-					npcCurseStamAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_curse_stam") as NpcCurseStamAbilityDef;
+					npcCurseStamAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_curse_stam") as NpcCurseStamAbilityDef;
 				}
 				return npcCurseStamAbilityDef;
 			}

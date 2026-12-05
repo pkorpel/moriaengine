@@ -121,7 +121,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 
 		private static ServiceOrchestrator Host(out IFunctionRegistry registry, out RecordingLogger logger) {
 			logger = new RecordingLogger();
-			var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry)],
+			var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry), typeof(CoreCompiledFunctionsService)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly]), logger);
 			var store = new InMemoryConfigStore();
 			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });

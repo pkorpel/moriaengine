@@ -1,6 +1,7 @@
 using System;
 using System.Reflection;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1375 - NPCDef's single values are typed .ct def fields now, read by FieldValue from the same script lines the
@@ -72,7 +73,7 @@ namespace SteamEngine.CompiledScripts {
 			//every NPCDef's 16 values read: a script value the field can't parse throws on read
 			int defs = 0, unreadable = 0;
 			System.Diagnostics.Stopwatch readAll = System.Diagnostics.Stopwatch.StartNew();
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				NPCDef def = script as NPCDef;
 				if (def == null) {
 					continue;

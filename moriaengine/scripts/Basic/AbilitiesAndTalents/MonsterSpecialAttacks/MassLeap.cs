@@ -20,6 +20,7 @@ using System.Runtime.CompilerServices;
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -76,7 +77,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static MassLeapAbilityDef MassLeapDef {
 			get {
 				if (massLeapAbilityDef == null) {
-					massLeapAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_massleap") as MassLeapAbilityDef;
+					massLeapAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_massleap") as MassLeapAbilityDef;
 				}
 				return massLeapAbilityDef;
 			}

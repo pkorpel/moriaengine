@@ -21,6 +21,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.IO;
 using System.Text;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.LScript {
 
@@ -139,7 +140,7 @@ namespace SteamEngine.LScript {
 		}
 
 		internal static void LoadingFinished() {
-			foreach (AbstractScript script in AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				ScriptedGumpDef sgd = script as ScriptedGumpDef;
 				if (sgd != null) {
 					sgd.CheckValidity();

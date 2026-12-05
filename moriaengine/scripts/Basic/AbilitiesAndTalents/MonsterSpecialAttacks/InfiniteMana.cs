@@ -16,6 +16,7 @@
 */
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -35,7 +36,7 @@ namespace SteamEngine.CompiledScripts {
 		private static InfiniteManaAbilityDef InfiniteManaDef {
 			get {
 				if (infiniteManaAbilityDef == null) {
-					infiniteManaAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_infinitemana") as InfiniteManaAbilityDef;
+					infiniteManaAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_infinitemana") as InfiniteManaAbilityDef;
 				}
 				return infiniteManaAbilityDef;
 			}

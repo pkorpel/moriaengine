@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using SteamEngine.Regions;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1386 - Standcast as Erebor's lasting toggle doing its work in its plugin: real casts (PhaseSelect with the
@@ -59,7 +60,7 @@ namespace SteamEngine.CompiledScripts {
 			ThingDef.GetByDefname("i_sconce_lit").Create(self.X, self.Y, self.Z, self.M);
 			self.SetRealSkillValue((int) SkillName.Magery, 1000);
 			self.MaxMana = 1000;
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				if ((script is ItemDef def) && def.PrettyDefname.StartsWith("i_reag_", StringComparison.OrdinalIgnoreCase)) {
 					((Item) def.Create(self.Backpack)).Amount = 50;
 				}
@@ -238,7 +239,7 @@ namespace SteamEngine.CompiledScripts {
 			ThingDef.GetByDefname("i_sconce_lit").Create(self.X, self.Y, self.Z, self.M);
 			self.SetRealSkillValue((int) SkillName.Magery, 1000);
 			self.MaxMana = 1000;
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				if ((script is ItemDef def) && def.PrettyDefname.StartsWith("i_reag_", StringComparison.OrdinalIgnoreCase)) {
 					((Item) def.Create(self.Backpack)).Amount = 50;
 				}

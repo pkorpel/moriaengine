@@ -5,7 +5,7 @@
 //granting one of these to an NPC on creation is what makes its real TEVENTS intent
 //inspectable via .info's Abilities view instead of a silently-dropped load warning.
 //Names are canonicalized to lowercase (defname lookup is case-insensitive throughout
-//this engine, AbstractScript.AllScriptsByDefname uses StringComparer.OrdinalIgnoreCase -
+//this engine, IScriptCatalog uses StringComparer.OrdinalIgnoreCase -
 //3 pairs in the raw survey, e.g. e_Acid_Damage/e_acid_damage, were the same name with
 //different casing and would have collided as separate stubs otherwise).
 //Same minimal shape as the pre-existing unimplementedAbilities.scp stubs - zero real

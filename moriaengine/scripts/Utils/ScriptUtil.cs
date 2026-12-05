@@ -119,7 +119,7 @@ namespace SteamEngine.CompiledScripts {
 
 			Regex re = new Regex(testString);
 
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				string defname = script.Defname;
 				if ((defname != null) && re.IsMatch(defname)) {
 					Globals.SrcWriteLine(script.ToString());
