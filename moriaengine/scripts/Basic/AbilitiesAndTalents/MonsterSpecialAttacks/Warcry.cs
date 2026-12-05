@@ -18,6 +18,7 @@
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -58,7 +59,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static WarcryAbilityDef WarcryDef {
 			get {
 				if (warcryAbilityDef == null) {
-					warcryAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_warcry") as WarcryAbilityDef;
+					warcryAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_warcry") as WarcryAbilityDef;
 				}
 				return warcryAbilityDef;
 			}

@@ -19,6 +19,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
 using SteamEngine.LScript;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine {
 	public sealed class ScriptedTriggerGroup : TriggerGroup {
@@ -65,7 +66,7 @@ namespace SteamEngine {
 		}
 
 		public new static TriggerGroup GetByDefname(string name) {
-			return AbstractScript.GetByDefname(name) as TriggerGroup;
+			return Service<IScriptCatalog>.I.Find(name) as TriggerGroup;
 		}
 
 		private static ScriptedTriggerGroup GetNewOrCleared(string defname) {

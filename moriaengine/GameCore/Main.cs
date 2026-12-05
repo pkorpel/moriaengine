@@ -58,6 +58,7 @@ namespace SteamEngine {
 		private static readonly Type[] coreServiceCandidates = [
 			typeof(CoreClassManager),
 			typeof(FunctionRegistry),
+			typeof(ScriptCatalog),
 			typeof(ProcessSettingsBootstrap),
 			typeof(AuxiliaryLinkService),
 			typeof(TileDataCatalog),
@@ -429,7 +430,7 @@ namespace SteamEngine {
 			ThingDef.ForgetAll();//clear thingdef constructors etc.
 			PluginDef.ForgetAll();//clear plugindef constructors etc.
 								  //GroundTileType.ForgetScripts();			//unload all the Script objects which Script itself keeps (for getting scripts by name - used by Map for asking t_rock, etc, if it is the type of a specific map tileID).
-			AbstractScript.ForgetAll();//all abstractscripts go bye-bye. This includes triggergroups, gumps, etc.
+			Service<IScriptCatalog>.I.ForgetAll();//the self-registered scripts (defs, gumps, speech, trigger groups) go
 			Constant.ForgetAll();
 			TestSuite.ForgetAll();
 			ObjectSaver.ForgetScripts();

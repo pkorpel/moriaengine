@@ -18,6 +18,7 @@
 using System;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -60,7 +61,7 @@ namespace SteamEngine.CompiledScripts {
 	public abstract class GroundTileType : CompiledTriggerGroup {
 
 		public new static GroundTileType GetByDefname(string name) {
-			return AbstractScript.GetByDefname(name) as GroundTileType;
+			return Service<IScriptCatalog>.I.Find(name) as GroundTileType;
 		}
 
 		public static bool IsMapTileInRange(int tileId, int aboveOrEqualTo, int below) {

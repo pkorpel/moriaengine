@@ -4,6 +4,7 @@ using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Text;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1405 - NPCDef's add-up lists as typed def fields. TestDumpNpcDefLists writes what every NPCDef's lists
@@ -15,7 +16,7 @@ namespace SteamEngine.CompiledScripts {
 			string path = sa.Args.Trim().Trim('"');
 			HashSet<NPCDef> seen = new HashSet<NPCDef>(); //AllScripts holds a def under each of its names
 			List<NPCDef> defs = new List<NPCDef>();
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				if ((script is NPCDef def) && seen.Add(def)) {
 					defs.Add(def);
 				}

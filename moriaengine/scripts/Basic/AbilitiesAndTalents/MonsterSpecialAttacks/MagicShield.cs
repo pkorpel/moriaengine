@@ -19,6 +19,7 @@ using System;
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -58,7 +59,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static MagicShieldAbilityDef MagicShieldDef {
 			get {
 				if (magicShieldAbilityDef == null) {
-					magicShieldAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_magicshield") as MagicShieldAbilityDef;
+					magicShieldAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_magicshield") as MagicShieldAbilityDef;
 				}
 				return magicShieldAbilityDef;
 			}

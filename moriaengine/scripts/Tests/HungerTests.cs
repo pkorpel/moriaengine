@@ -1,5 +1,6 @@
 using System;
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	public static class HungerTests {
@@ -141,7 +142,7 @@ namespace SteamEngine.CompiledScripts {
 			self.SetRealSkillValue((int) SkillName.Magery, 1000);
 			self.MaxMana = 1000;
 			self.Mana = 1000;
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				if ((script is ItemDef def) && def.PrettyDefname.StartsWith("i_reag_", System.StringComparison.OrdinalIgnoreCase)) {
 					((Item) def.Create(self.Backpack)).Amount = 20;
 				}

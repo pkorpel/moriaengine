@@ -20,6 +20,7 @@ using System.Runtime.CompilerServices;
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -52,7 +53,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static ExplodeAbilityDef ExplodeDef {
 			get {
 				if (explodeAbilityDef == null) {
-					explodeAbilityDef = AbstractScript.GetByDefname("a_tevent_e_explode") as ExplodeAbilityDef;
+					explodeAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_explode") as ExplodeAbilityDef;
 				}
 				return explodeAbilityDef;
 			}

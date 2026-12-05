@@ -26,6 +26,7 @@ using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts;
 using SteamEngine.Persistence;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine {
 	public abstract class AbstractDef : AbstractScript, ITagHolder {
@@ -104,8 +105,8 @@ namespace SteamEngine {
 			return this.uid;
 		}
 
-		public new static AbstractDef GetByDefname(string name) {
-			return AbstractScript.GetByDefname(name) as AbstractDef;
+		public static AbstractDef GetByDefname(string name) {
+			return Service<IScriptCatalog>.I.Find(name) as AbstractDef;
 		}
 		#endregion Accessors
 
@@ -254,8 +255,8 @@ namespace SteamEngine {
 			Logger.WriteDebug("Saving defs.");
 			output.WriteComment("Defs");
 
-			//#1360 - one snapshot: each AllScripts read copies the whole dictionary
-			ICollection<AbstractScript> allScripts = AllScripts;
+			//#1360 - one snapshot: each IScriptCatalog.All read copies the whole dictionary
+			ICollection<AbstractScript> allScripts = Service<IScriptCatalog>.I.All;
 			foreach (AbstractScript script in allScripts) {
 				AbstractDef def = script as AbstractDef;
 				if (def != null) {
@@ -403,9 +404,9 @@ namespace SteamEngine {
 			defname = string.Intern(string.Concat(defname));
 			altdefname = string.Intern(string.Concat(altdefname));
 
-			AbstractScript def = AbstractScript.GetByDefname(defname);
+			AbstractScript def = Service<IScriptCatalog>.I.Find(defname);
 			if (!string.IsNullOrEmpty(altdefname)) {
-				AbstractScript defByAltdefname = AbstractScript.GetByDefname(altdefname);
+				AbstractScript defByAltdefname = Service<IScriptCatalog>.I.Find(altdefname);
 				if (defByAltdefname != null) {
 					if (def == null) {
 						def = defByAltdefname;
@@ -498,12 +499,7 @@ namespace SteamEngine {
 		//Can be called multiple times without harm
 		public override AbstractScript Register() {
 			try {
-				if (!string.IsNullOrEmpty(this.altdefname)) {
-					var previous = AllScriptsByDefname.GetOrAdd(this.altdefname, this);
-					if (previous != this) {
-						throw new SEException("previous != this when registering AbstractScript '" + this.altdefname + "'");
-					}
-				}
+				Service<IScriptCatalog>.I.Register(this.altdefname, this);
 			} finally {
 				base.Register();
 			}
@@ -512,20 +508,9 @@ namespace SteamEngine {
 
 		//unregister from static dictionaries and lists. 
 		//Can be called multiple times without harm
-		protected override void Unregister() {
+		protected internal override void Unregister() {
 			try {
-				if (!string.IsNullOrEmpty(this.altdefname)) {
-
-					AbstractScript previous;
-					if (AllScriptsByDefname.TryRemove(this.altdefname, out previous)) {
-						if (previous != this) {
-							if (!AllScriptsByDefname.TryAdd(this.altdefname, previous)) {
-								throw new FatalException("Parallel loading fucked up.");
-							}
-							throw new SEException("previous != this when unregistering AbstractScript '" + this.altdefname + "'");
-						}
-					}
-				}
+				Service<IScriptCatalog>.I.Unregister(this.altdefname, this);
 			} finally {
 				base.Unregister();
 			}
@@ -598,7 +583,7 @@ namespace SteamEngine {
 			//load postponed lines. That are those which are not initialised by the start of the loading.
 			//this is so scripts can load dynamically named defnames, where the dynamic names can depend on not-yet-loaded other scripts
 			//this way, for example ProfessionDef definition can list skills and abilities
-			foreach (AbstractScript script in AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				AbstractDef def = script as AbstractDef;
 				if (def != null) {
 					def.LoadPostponedScriptLines();
@@ -651,13 +636,13 @@ namespace SteamEngine {
 		/// </remarks>
 		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
 		public static void ResolveAll() {
-			int count = AllScripts.Count;
+			int count = Service<IScriptCatalog>.I.All.Count;
 			Logger.WriteDebug("Resolving " + count + " defs");
 
 			DateTime before = DateTime.Now;
 			int a = 0;
 			int countPerCent = count / 100;
-			foreach (AbstractScript script in AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				AbstractDef def = script as AbstractDef;
 				if (def != null) {
 					if ((a % countPerCent) == 0) {
@@ -695,7 +680,7 @@ namespace SteamEngine {
 
 		//unloads instances that come from scripts.
 		internal static void ForgetScripts() {
-			ForgetAll(); //just to be sure - unregister everything. Should be called by Main anyway
+			Service<IScriptCatalog>.I.ForgetAll(); //just to be sure - unregister the self-registered scripts. Should be called by Main anyway
 
 			constructorsByTypeName.Clear();//we assume that inside core there are no non-abstract defs
 

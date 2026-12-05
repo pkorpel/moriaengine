@@ -19,6 +19,7 @@ using System;
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -56,7 +57,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static DragonRegenerationAbilityDef DragonRegenerationDef {
 			get {
 				if (dragonRegenerationAbilityDef == null) {
-					dragonRegenerationAbilityDef = AbstractScript.GetByDefname("a_tevent_e_dragon_regeneration") as DragonRegenerationAbilityDef;
+					dragonRegenerationAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_dragon_regeneration") as DragonRegenerationAbilityDef;
 				}
 				return dragonRegenerationAbilityDef;
 			}

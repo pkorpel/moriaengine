@@ -19,6 +19,7 @@ using System;
 using System.Collections.Generic;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>Def listing fields necessary for all professions. Actual profession-elated active code is in ProfessionPlugin class</summary>
@@ -26,7 +27,7 @@ namespace SteamEngine.CompiledScripts {
 	public class TalentTreeBranchDef : AbstractIndexedDef<TalentTreeBranchDef, string> {
 		#region Accessors
 		public new static TalentTreeBranchDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as TalentTreeBranchDef;
+			return Service<IScriptCatalog>.I.Find(defname) as TalentTreeBranchDef;
 		}
 
 		public static TalentTreeBranchDef GetByName(string key) {

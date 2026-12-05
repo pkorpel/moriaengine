@@ -19,6 +19,7 @@ using System;
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -46,7 +47,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static InexhaustibleAbilityDef InexhaustibleDef {
 			get {
 				if (inexhaustibleAbilityDef == null) {
-					inexhaustibleAbilityDef = AbstractScript.GetByDefname("a_tevent_e_inexhaustible") as InexhaustibleAbilityDef;
+					inexhaustibleAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_inexhaustible") as InexhaustibleAbilityDef;
 				}
 				return inexhaustibleAbilityDef;
 			}

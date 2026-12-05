@@ -20,6 +20,7 @@ using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.Text;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine {
 	public abstract class GumpDef : AbstractScript {
@@ -31,8 +32,8 @@ namespace SteamEngine {
 			: base(name) {
 		}
 
-		public new static GumpDef GetByDefname(string name) {
-			return AbstractScript.GetByDefname(name) as GumpDef;
+		public static GumpDef GetByDefname(string name) {
+			return Service<IScriptCatalog>.I.Find(name) as GumpDef;
 		}
 
 		internal abstract Gump InternalConstruct(Thing focused, AbstractCharacter sendTo, DialogArgs args);

@@ -1,6 +1,7 @@
 using System;
 using SteamEngine.Common;
 using SteamEngine.LScript;
+using SteamEngine.Orchestration;
 /*
     This program is free software; you can redistribute it and/or modify
     it under the terms of the GNU General Public License as published by
@@ -34,7 +35,7 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 
 		/// <summary>Static 'factory' method for getting the instance of an existing input def.</summary>
 		public new static AbstractInputDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as AbstractInputDef;
+			return Service<IScriptCatalog>.I.Find(defname) as AbstractInputDef;
 		}
 
 		/// <summary>Label of the input dialog</summary>
@@ -117,7 +118,7 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 			string typeName = input.HeaderType.ToLowerInvariant();
 			string defname = input.HeaderName.ToLowerInvariant();
 
-			AbstractScript def = AbstractScript.GetByDefname(defname);
+			AbstractScript def = Service<IScriptCatalog>.I.Find(defname);
 
 			ScriptedInputDialogDef id = def as ScriptedInputDialogDef;
 			if (id == null)
@@ -169,16 +170,6 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 			newPars[0] = filledText; //filled text will be 0th                        
 			this.on_response.Run(focus, newPars); //pass the filled text value
 		}
-
-		///// <summary>Unregister the input dialog def from the other defs</summary>
-		//private static void UnRegisterInputDialogDef(ScriptedInputDialogDef id) {
-		//    AllScriptsByDefname.Remove(id.Defname);
-		//}
-
-		///// <summary>Register the input dialog def among the other defs</summary>
-		//private static void RegisterInputDialogDef(ScriptedInputDialogDef id) {
-		//    AllScriptsByDefname[id.Defname] = id;
-		//}
 
 		public new static void Bootstrap() {
 			ScriptLoader.RegisterScriptType(new[] { "InputDef" },

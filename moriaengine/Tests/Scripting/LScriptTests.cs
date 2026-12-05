@@ -5,7 +5,11 @@ using SteamEngine.Tests.Fixtures;
 
 namespace SteamEngine.Tests.Scripting {
 	[Collection(EngineCollection.Name)]
-	public class LScriptTests {
+	public class LScriptTests : IDisposable {
+		private readonly PublishedScriptCatalogs catalogs = new();
+
+		public void Dispose() => this.catalogs.Dispose();
+
 		[Fact]
 		public void TrivialScript() {
 			var result = LScriptMain.TryRunSnippet(null, @"return ""abc""");

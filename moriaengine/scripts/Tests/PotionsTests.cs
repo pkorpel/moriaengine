@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -66,7 +67,7 @@ namespace SteamEngine.CompiledScripts {
 			Ready(self);
 
 			//every potion in the game does something
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				if ((script is PotionDef def) && !(script is PoisonPotionDef) && def.PrettyDefname.StartsWith("i_potion_", StringComparison.OrdinalIgnoreCase)) {
 					Potion potion = null;
 					try {

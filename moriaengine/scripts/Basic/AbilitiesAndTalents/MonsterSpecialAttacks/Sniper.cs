@@ -18,6 +18,7 @@
 using SteamEngine.Persistence;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -58,7 +59,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static SniperAbilityDef SniperDef {
 			get {
 				if (sniperAbilityDef == null) {
-					sniperAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_sniper") as SniperAbilityDef;
+					sniperAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_sniper") as SniperAbilityDef;
 				}
 				return sniperAbilityDef;
 			}

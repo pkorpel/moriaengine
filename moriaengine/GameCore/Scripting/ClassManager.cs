@@ -20,6 +20,7 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.Scripting {
 
@@ -419,7 +420,7 @@ namespace SteamEngine.Scripting {
 					} else if ((def is PluginDef) && (type.GetMethod("Bootstrap", BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly) == null)) { //a saved plugin names its def
 						Logger.WriteError(Tools.TypeToString(type) + "." + field.Name + " makes the def '" + def.Defname +
 							"', but " + Tools.TypeToString(type) + " has no Bootstrap(), so it exists only once that field is first read: give the class one.");
-					} else if (AbstractScript.GetByDefname(def.Defname) != def) {
+					} else if (Service<IScriptCatalog>.I.Find(def.Defname) != def) {
 						Logger.WriteError(Tools.TypeToString(type) + "." + field.Name + " holds the def '" + def.Defname +
 							"', which isn't registered under that name: a saved plugin or role using it can't load. Register() it.");
 					}

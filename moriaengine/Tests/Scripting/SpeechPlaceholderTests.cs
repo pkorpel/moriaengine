@@ -1,3 +1,4 @@
+using System;
 using System.IO;
 using System.Linq;
 using System.Text;
@@ -5,13 +6,18 @@ using SteamEngine.Common;
 using SteamEngine.CompiledScripts;
 using SteamEngine.Tests.Fixtures;
 using Xunit;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.Tests.Scripting {
 	/// <summary>#825 - a real LScript [Speech] replaces a placeholder speech (scripts' SpeechStub, converted from an
 	/// unported archive block) of the same name even when the placeholder was loaded first; a real speech is never
 	/// replaced that way.</summary>
 	[Collection(EngineCollection.Name)]
-	public class SpeechPlaceholderTests {
+	public class SpeechPlaceholderTests : IDisposable {
+		private readonly PublishedScriptCatalogs catalogs = new();
+
+		public void Dispose() => this.catalogs.Dispose();
+
 		private sealed class Placeholder : AbstractSpeech {
 			private readonly bool isPlaceholder;
 
@@ -47,7 +53,7 @@ namespace SteamEngine.Tests.Scripting {
 
 			ScriptedSpeech.LoadFromScripts(SpeechSection(name));
 
-			Assert.IsType<ScriptedSpeech>(AbstractScript.GetByDefname(name));
+			Assert.IsType<ScriptedSpeech>(Service<IScriptCatalog>.I.Find(name));
 		}
 
 		[Fact]
@@ -57,7 +63,7 @@ namespace SteamEngine.Tests.Scripting {
 			real.Register();
 
 			Assert.Throws<SEException>(() => ScriptedSpeech.LoadFromScripts(SpeechSection(name)));
-			Assert.Same(real, AbstractScript.GetByDefname(name));
+			Assert.Same(real, Service<IScriptCatalog>.I.Find(name));
 		}
 	}
 }

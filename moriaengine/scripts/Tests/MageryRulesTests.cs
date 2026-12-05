@@ -1,5 +1,6 @@
 using System;
 using System.Globalization;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -28,7 +29,7 @@ namespace SteamEngine.CompiledScripts {
 			self.MaxMana = 200;
 			self.Mana = 200;
 			dummy = (NPC) ((NPCDef) ThingDef.GetByDefname("c_a_jackrabbit")).Create(self.X + 1, self.Y, self.Z, self.M);
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				if ((script is ItemDef def) && def.PrettyDefname.StartsWith("i_reag_", StringComparison.OrdinalIgnoreCase)) {
 					((Item) def.Create(self.Backpack)).Amount = 20;
 				}

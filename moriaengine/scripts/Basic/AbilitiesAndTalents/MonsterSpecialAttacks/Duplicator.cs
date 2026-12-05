@@ -18,6 +18,7 @@
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -48,7 +49,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static DuplicatorAbilityDef DuplicatorDef {
 			get {
 				if (duplicatorAbilityDef == null) {
-					duplicatorAbilityDef = AbstractScript.GetByDefname("a_tevent_e_duplicator") as DuplicatorAbilityDef;
+					duplicatorAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_duplicator") as DuplicatorAbilityDef;
 				}
 				return duplicatorAbilityDef;
 			}

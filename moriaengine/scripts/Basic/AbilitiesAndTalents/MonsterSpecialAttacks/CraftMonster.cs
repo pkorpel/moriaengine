@@ -18,6 +18,7 @@
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -63,7 +64,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static CraftMonsterAbilityDef CraftMonsterDef {
 			get {
 				if (craftMonsterAbilityDef == null) {
-					craftMonsterAbilityDef = AbstractScript.GetByDefname("a_tevent_e_craft_monster") as CraftMonsterAbilityDef;
+					craftMonsterAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_craft_monster") as CraftMonsterAbilityDef;
 				}
 				return craftMonsterAbilityDef;
 			}

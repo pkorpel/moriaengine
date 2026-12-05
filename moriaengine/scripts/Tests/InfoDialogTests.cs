@@ -18,6 +18,7 @@
 using System;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Regions;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -79,7 +80,7 @@ namespace SteamEngine.CompiledScripts {
 		/// same way.</summary>
 		[SteamFunction]
 		public static void TestCheckAbilitiesDataView(Character self) {
-			AbilityDef dodgeDef = (AbilityDef) AbstractScript.GetByDefname("a_weapon_dodge");
+			AbilityDef dodgeDef = (AbilityDef) Service<IScriptCatalog>.I.Find("a_weapon_dodge");
 			self.SetRealAbilityPoints(dodgeDef, 10);
 
 			IDataView viewCls = DataViewProvider.FindDataViewByType(self.GetType());
@@ -135,7 +136,7 @@ namespace SteamEngine.CompiledScripts {
 				}
 			}
 
-			AbilityDef dodgeDef = (AbilityDef) AbstractScript.GetByDefname("a_weapon_dodge");
+			AbilityDef dodgeDef = (AbilityDef) Service<IScriptCatalog>.I.Find("a_weapon_dodge");
 			self.SetRealAbilityPoints(dodgeDef, 10);
 			IDataView abilitiesViewCls = DataViewProvider.FindDataViewByType(self.Abilities.GetType());
 			bool abilityLabelHasDefname = false;

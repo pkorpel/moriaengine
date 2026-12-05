@@ -19,6 +19,7 @@ using System;
 using System.Collections.Concurrent;
 using System.Globalization;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine {
 	public abstract class AbstractSkillDef : AbstractIndexedDef<AbstractSkillDef, int> /*TriggerGroupHolder*/ {
@@ -38,7 +39,7 @@ namespace SteamEngine {
 
 		#region Accessors
 		public new static AbstractSkillDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as AbstractSkillDef;
+			return Service<IScriptCatalog>.I.Find(defname) as AbstractSkillDef;
 		}
 
 		public static AbstractSkillDef GetByKey(string key) {
@@ -116,7 +117,7 @@ namespace SteamEngine {
 			return this;
 		}
 
-		protected override void Unregister() {
+		protected internal override void Unregister() {
 			try {
 				string key = this.Key;
 
@@ -160,10 +161,10 @@ namespace SteamEngine {
 			}
 		}
 
-		internal new static void ForgetAll() {
-			AbstractScript.ForgetAll(); //just to be sure
+		internal static void ForgetAll() {
+			Service<IScriptCatalog>.I.ForgetAll(); //just to be sure
 
-			Sanity.IfTrueThrow(byKey.Count > 0, "byKey.Count > 0 after AbstractScript.ForgetAll");
+			Sanity.IfTrueThrow(byKey.Count > 0, "byKey.Count > 0 after IScriptCatalog.ForgetAll");
 
 			//byId.Clear();
 			//skillDefCtorsByName.Clear();

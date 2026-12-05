@@ -18,6 +18,7 @@
 using System;
 using System.Text.RegularExpressions;
 using SteamEngine.CompiledScripts;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine {
 	public abstract class TriggerGroup : AbstractScript {
@@ -65,12 +66,12 @@ namespace SteamEngine {
 			return "TriggerGroup " + this.Defname;
 		}
 
-		public new static TriggerGroup GetByDefname(string name) {
-			return AbstractScript.GetByDefname(name) as TriggerGroup;
+		public static TriggerGroup GetByDefname(string name) {
+			return Service<IScriptCatalog>.I.Find(name) as TriggerGroup;
 		}
 
 		internal static void ReAddGlobals() {
-			foreach (AbstractScript script in AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				TriggerGroup tg = script as TriggerGroup;
 				if (tg != null) {
 					if (tg.Defname.ToLowerInvariant().EndsWith("_global")) {

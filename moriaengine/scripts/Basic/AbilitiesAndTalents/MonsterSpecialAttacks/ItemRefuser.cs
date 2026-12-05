@@ -19,6 +19,7 @@ using System;
 using System.Globalization;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -49,7 +50,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static ItemRefuserAbilityDef ItemRefuserDef {
 			get {
 				if (itemRefuserAbilityDef == null) {
-					itemRefuserAbilityDef = AbstractScript.GetByDefname("a_tevent_e_item_refuser") as ItemRefuserAbilityDef;
+					itemRefuserAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_item_refuser") as ItemRefuserAbilityDef;
 				}
 				return itemRefuserAbilityDef;
 			}

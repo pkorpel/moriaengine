@@ -20,6 +20,7 @@ using System.Runtime.CompilerServices;
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -86,7 +87,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static DispelBombAbilityDef DispelBombDef {
 			get {
 				if (dispelBombAbilityDef == null) {
-					dispelBombAbilityDef = AbstractScript.GetByDefname("a_tevent_e_explosiondispell") as DispelBombAbilityDef;
+					dispelBombAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_explosiondispell") as DispelBombAbilityDef;
 				}
 				return dispelBombAbilityDef;
 			}

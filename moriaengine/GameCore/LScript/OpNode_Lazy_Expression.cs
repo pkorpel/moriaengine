@@ -234,7 +234,7 @@ namespace SteamEngine.LScript {
 			}
 
 			//scripts
-			AbstractScript ad = AbstractScript.GetByDefname(this.name);
+			AbstractScript ad = Service<IScriptCatalog>.I.Find(this.name);
 			if (ad != null) {
 				finalOpNode = OpNode_Object.Construct(this.parent, ad);
 				goto runit;

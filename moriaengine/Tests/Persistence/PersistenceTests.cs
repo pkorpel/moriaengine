@@ -12,7 +12,11 @@ namespace SteamEngine.Tests.Persistence {
 	/// was no way to detect a save file written by an incompatible future version.
 	/// </summary>
 	[Collection(EngineCollection.Name)]
-	public class PersistenceTests {
+	public class PersistenceTests : IDisposable {
+		private readonly PublishedScriptCatalogs catalogs = new();
+
+		public void Dispose() => this.catalogs.Dispose();
+
 		[Fact]
 		public void SaveGlobalsWritesCurrentSaveFormatVersion() {
 			using var settings = new ShardSettingsScope();

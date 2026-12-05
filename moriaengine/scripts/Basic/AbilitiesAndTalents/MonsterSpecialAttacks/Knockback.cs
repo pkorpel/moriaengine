@@ -20,6 +20,7 @@ using SteamEngine.Persistence;
 using SteamEngine.Regions;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -68,7 +69,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static KnockbackAbilityDef KnockbackDef {
 			get {
 				if (knockbackAbilityDef == null) {
-					knockbackAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_knockback") as KnockbackAbilityDef;
+					knockbackAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_knockback") as KnockbackAbilityDef;
 				}
 				return knockbackAbilityDef;
 			}

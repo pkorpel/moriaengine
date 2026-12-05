@@ -18,6 +18,7 @@
 using SteamEngine.Persistence;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -52,7 +53,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static CriticAbilityDef CriticDef {
 			get {
 				if (criticAbilityDef == null) {
-					criticAbilityDef = AbstractScript.GetByDefname("a_tevent_e_npc_critic") as CriticAbilityDef;
+					criticAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_npc_critic") as CriticAbilityDef;
 				}
 				return criticAbilityDef;
 			}

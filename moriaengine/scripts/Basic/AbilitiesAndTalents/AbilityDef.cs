@@ -21,6 +21,7 @@ using System.Diagnostics;
 using System.Globalization;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	[ViewableClass]
@@ -42,7 +43,7 @@ namespace SteamEngine.CompiledScripts {
 		private FieldValue effectDuration;
 
 		public new static AbilityDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as AbilityDef;
+			return Service<IScriptCatalog>.I.Find(defname) as AbilityDef;
 		}
 
 		public static AbilityDef GetByName(string key) {

@@ -19,6 +19,7 @@ using System;
 using System.Collections.Generic;
 using SteamEngine.Common;
 using SteamEngine.Persistence;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts.Dialogs {
 	public interface IMassSettings {
@@ -34,7 +35,7 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 		static MassSettings_ByClass() {
 			if (defs == null) {
 				defs = new List<DefType>();
-				foreach (AbstractScript scp in AbstractScript.AllScripts) {
+				foreach (AbstractScript scp in Service<IScriptCatalog>.I.All) {
 					DefType def = scp as DefType;
 					if (def != null) {
 						defs.Add(def);
@@ -158,7 +159,7 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 		static MassSettings_ByModel() {
 			if (models == null) {
 				HashSet<int> modelsSet = new HashSet<int>();
-				foreach (AbstractScript scp in AbstractScript.AllScripts) {
+				foreach (AbstractScript scp in Service<IScriptCatalog>.I.All) {
 					DefType weap = scp as DefType;
 					if (weap != null) {
 						modelsSet.Add(weap.Model);
@@ -186,7 +187,7 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 					ushort model = models[i];
 					List<DefType> list = new List<DefType>();
 					this.defs[i] = list;
-					foreach (AbstractScript scp in AbstractScript.AllScripts) {
+					foreach (AbstractScript scp in Service<IScriptCatalog>.I.All) {
 						DefType def = scp as DefType;
 						if ((def != null) &&
 								(def.Model == model) && this.CheckIfApplies(def)) {
@@ -366,7 +367,7 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 						defSets[i, j] = new List<DefType>();
 					}
 				}
-				foreach (AbstractScript scp in AbstractScript.AllScripts) {
+				foreach (AbstractScript scp in Service<IScriptCatalog>.I.All) {
 					DefType def = scp as DefType;
 					if (def != null) {
 						Material mat = def.Material;

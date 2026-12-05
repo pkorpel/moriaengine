@@ -19,6 +19,7 @@ using System;
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -79,7 +80,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static LifeLeechAbilityDef LifeLeechDef {
 			get {
 				if (lifeLeechAbilityDef == null) {
-					lifeLeechAbilityDef = AbstractScript.GetByDefname("a_tevent_e_lifeleech") as LifeLeechAbilityDef;
+					lifeLeechAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_lifeleech") as LifeLeechAbilityDef;
 				}
 				return lifeLeechAbilityDef;
 			}

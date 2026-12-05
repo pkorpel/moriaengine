@@ -18,6 +18,7 @@
 using System;
 using System.Collections.Generic;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts.Dialogs {
 
@@ -66,7 +67,7 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 			where ColoredType : ItemDef, BaseType, IObjectWithMaterial {
 
 			Dictionary<int, BaseType> dict = new Dictionary<int, BaseType>();
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				ColoredType def = script as ColoredType;
 				if (def != null) {
 					BaseType baseDef = (BaseType) ThingDef.FindItemDef(def.Model);
@@ -88,7 +89,7 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 
 			if (arrOfType == null) {
 				Dictionary<int, WearableDef> dict = new Dictionary<int, WearableDef>();
-				foreach (AbstractScript script in AbstractScript.AllScripts) {
+				foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 					ColoredArmorDef def = script as ColoredArmorDef;
 					if ((def != null) && (def.WearableType == type)) {
 						WearableDef baseDef = (WearableDef) ThingDef.FindItemDef(def.Model);
@@ -129,7 +130,7 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 
 			ItemDef retVal;
 			if (!dict.TryGetValue(model, out retVal)) {
-				foreach (AbstractScript script in AbstractScript.AllScripts) {
+				foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 					T def = script as T;
 					if ((def != null) && (def.Model == model) && (def.Material == material)) {
 						//if (retVal == null) {
@@ -157,7 +158,7 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 			ColoredArmorDef[] retVal;
 			if (!dict.TryGetValue(model, out retVal)) {
 				retVal = new ColoredArmorDef[Tools.GetEnumLength<WearableType>()]; //most will be empty but we don't care. Probably only ring/chain stuff will have 2 entries cos they share the same models
-				foreach (AbstractScript script in AbstractScript.AllScripts) {
+				foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 					ColoredArmorDef def = script as ColoredArmorDef;
 					if ((def != null) && (def.Model == model) && (def.Material == material)) {
 						if (retVal[(int) def.WearableType] == null) {

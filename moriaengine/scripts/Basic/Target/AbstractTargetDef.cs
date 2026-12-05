@@ -16,6 +16,7 @@
 */
 
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -32,7 +33,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public new static AbstractTargetDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as AbstractTargetDef;
+			return Service<IScriptCatalog>.I.Find(defname) as AbstractTargetDef;
 		}
 
 		internal void Assign(Player self, object parameter) {

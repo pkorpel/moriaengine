@@ -1,5 +1,6 @@
 using System;
 using SteamEngine.Timers;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -14,7 +15,7 @@ namespace SteamEngine.CompiledScripts {
 			monster.MaxHits = 1000;
 			monster.Hits = 1000;
 			if (ability != null) {
-				monster.SetRealAbilityPoints((AbilityDef) AbstractScript.GetByDefname(ability), 1);
+				monster.SetRealAbilityPoints((AbilityDef) Service<IScriptCatalog>.I.Find(ability), 1);
 			}
 			return monster;
 		}

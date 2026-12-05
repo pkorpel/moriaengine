@@ -18,6 +18,7 @@
 using System.Collections.Generic;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	[ViewableClass]
@@ -65,7 +66,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public new static RoleDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as RoleDef;
+			return Service<IScriptCatalog>.I.Find(defname) as RoleDef;
 		}
 
 		#region Loading from scripts
@@ -117,7 +118,7 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Return enumerable containing all roles (copying the values from the main dictionary)</summary>
 		public static IEnumerable<RoleDef> AllRoles {
 			get {
-				foreach (AbstractScript script in AllScripts) {
+				foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 					RoleDef roleDef = script as RoleDef;
 					if (roleDef != null) {
 						yield return roleDef;

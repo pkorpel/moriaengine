@@ -1,4 +1,6 @@
 
+using SteamEngine.Orchestration;
+
 namespace SteamEngine.CompiledScripts {
 
 	/// <summary>Generic-based store for singleton AbstractScript descendants, for easy access in C# scripts.</summary>
@@ -15,7 +17,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		private static T FindSingletonInstance() {
-			foreach (AbstractScript script in AbstractScript.AllScripts) {
+			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
 				T castScript = script as T;
 				if (castScript != null) {
 					if (instance != null) {

@@ -16,6 +16,7 @@
 */
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -38,7 +39,7 @@ namespace SteamEngine.CompiledScripts {
 		private static LooterAbilityDef LooterDef {
 			get {
 				if (looterAbilityDef == null) {
-					looterAbilityDef = AbstractScript.GetByDefname("a_tevent_e_looter") as LooterAbilityDef;
+					looterAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_looter") as LooterAbilityDef;
 				}
 				return looterAbilityDef;
 			}

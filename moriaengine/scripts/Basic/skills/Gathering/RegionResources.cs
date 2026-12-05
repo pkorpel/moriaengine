@@ -21,6 +21,7 @@ using System.Globalization;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Regions;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -40,7 +41,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public static new RegionResourceDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as RegionResourceDef;
+			return Service<IScriptCatalog>.I.Find(defname) as RegionResourceDef;
 		}
 
 		public int SkillMin { get { return this.skillMin; } }
@@ -122,7 +123,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		public static new RegionTypeDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as RegionTypeDef;
+			return Service<IScriptCatalog>.I.Find(defname) as RegionTypeDef;
 		}
 
 		/// <summary>t_rock / t_tree / t_water / t_grass</summary>

@@ -97,7 +97,7 @@ namespace SteamEngine {
 			This does NOT check Constants (and must not, or it would trigger infinite recursion from Constant.EvaluateToDef(string)).
 		*/
 		public new static ThingDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as ThingDef;
+			return Service<IScriptCatalog>.I.Find(defname) as ThingDef;
 		}
 
 		/**
@@ -501,12 +501,13 @@ namespace SteamEngine {
 			Logger.WriteDebug("Highest itemdef model #: " + highestItemModel + " (0x" + highestItemModel.ToString("x", CultureInfo.InvariantCulture) + ")");
 			Logger.WriteDebug("Highest chardef model #: " + highestCharModel + " (0x" + highestCharModel.ToString("x", CultureInfo.InvariantCulture) + ")");
 
-			int count = AllScriptsByDefname.Count;
+			ICollection<AbstractScript> allScripts = Service<IScriptCatalog>.I.All;
+			int count = allScripts.Count;
 			using (StopWatch.StartAndDisplay("Resolving dupelists and multidata...")) {
 				int a = 0;
 				int countPerCent = count / 200;
 				List<AbstractItemDef> dupes = new List<AbstractItemDef>(); //#938
-				foreach (AbstractScript td in AllScripts) {
+				foreach (AbstractScript td in allScripts) {
 					if ((a % countPerCent) == 0) {
 						Logger.SetTitle("Resolving dupelists and multidata: " + ((a * 100) / count) + " %");
 					}
@@ -535,7 +536,7 @@ namespace SteamEngine {
 					}
 					a++;
 				}
-				//#938 - AllScripts is in hash order, a flip group is in the order of the scripts: uids count up as defs load
+				//#938 - IScriptCatalog.All is in hash order, a flip group is in the order of the scripts: uids count up as defs load
 				dupes.Sort((x, y) => x.GetHashCode().CompareTo(y.GetHashCode()));
 				foreach (AbstractItemDef idef in dupes) {
 					idef.DupeItem.AddFlipModel(idef.Model);
@@ -544,7 +545,7 @@ namespace SteamEngine {
 			Logger.SetTitle("");
 		}
 
-		internal new static void ForgetAll() {
+		internal static void ForgetAll() {
 			thingDefTypesByThingType.Clear();//we can assume that inside core there are no non-abstract thingdefs
 			thingTypesByThingDefType.Clear();//we can assume that inside core there are no non-abstract thingdefs
 			//thingDefTypesByName.Clear();

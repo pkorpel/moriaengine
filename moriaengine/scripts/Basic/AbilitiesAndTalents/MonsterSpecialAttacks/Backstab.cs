@@ -19,6 +19,7 @@ using System;
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -82,7 +83,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static BackstabAbilityDef BackstabDef {
 			get {
 				if (backstabAbilityDef == null) {
-					backstabAbilityDef = AbstractScript.GetByDefname("a_tevent_e_backstub") as BackstabAbilityDef;
+					backstabAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_backstub") as BackstabAbilityDef;
 				}
 				return backstabAbilityDef;
 			}

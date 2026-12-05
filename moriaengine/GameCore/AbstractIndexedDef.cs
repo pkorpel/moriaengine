@@ -78,7 +78,7 @@ namespace SteamEngine {
 			return this;
 		}
 
-		protected override void Unregister() {
+		protected internal override void Unregister() {
 			try {
 
 				TDef previous;

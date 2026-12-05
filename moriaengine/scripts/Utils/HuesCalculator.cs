@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SteamEngine.Common;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	public static class HuesCalculator {
@@ -22,7 +23,7 @@ namespace SteamEngine.CompiledScripts {
 			woodHues.Clear();
 			metalHues.Clear();
 			oreHues.Clear();
-			foreach (AbstractScript scp in AbstractScript.AllScripts) {
+			foreach (AbstractScript scp in Service<IScriptCatalog>.I.All) {
 				IObjectWithMaterial materialObj = scp as IObjectWithMaterial;
 				ThingDef def = scp as ThingDef;
 				if ((materialObj != null) && (def != null)) {

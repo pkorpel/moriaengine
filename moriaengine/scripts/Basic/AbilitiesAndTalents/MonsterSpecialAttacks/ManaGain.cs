@@ -19,6 +19,7 @@ using System;
 using SteamEngine.Common;
 
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -55,7 +56,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static ManaGainAbilityDef ManaGainDef {
 			get {
 				if (manaGainAbilityDef == null) {
-					manaGainAbilityDef = AbstractScript.GetByDefname("a_tevent_e_managain") as ManaGainAbilityDef;
+					manaGainAbilityDef = Service<IScriptCatalog>.I.Find("a_tevent_e_managain") as ManaGainAbilityDef;
 				}
 				return manaGainAbilityDef;
 			}

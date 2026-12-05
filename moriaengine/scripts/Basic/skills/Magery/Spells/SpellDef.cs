@@ -23,6 +23,7 @@ using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Networking;
 using SteamEngine.Regions;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -78,7 +79,7 @@ namespace SteamEngine.CompiledScripts {
 		private string runeWords;
 
 		public new static SpellDef GetByDefname(string defname) {
-			return AbstractScript.GetByDefname(defname) as SpellDef;
+			return Service<IScriptCatalog>.I.Find(defname) as SpellDef;
 		}
 
 		public static SpellDef GetById(int key) {
