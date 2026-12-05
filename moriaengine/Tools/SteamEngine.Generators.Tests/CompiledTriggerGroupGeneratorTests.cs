@@ -11,7 +11,7 @@ public sealed class CompiledTriggerGroupGeneratorTests {
 	public void ValidCompiledTriggerGroup_GeneratesDispatch() {
 		const string source = """
 using SteamEngine;
-using SteamEngine.CompiledScripts;
+using SteamEngine.Scripting.TriggerGroups;
 
 namespace ScriptSandbox;
 
@@ -49,7 +49,7 @@ public partial class ArenaTriggerGroup : BaseTriggerGroup {
 	[Fact]
 	public void SealedAndAbstractTypes_AreNotGenerated() {
 		const string source = """
-using SteamEngine.CompiledScripts;
+using SteamEngine.Scripting.TriggerGroups;
 
 namespace ScriptSandbox;
 
@@ -68,7 +68,7 @@ public sealed class SealedTriggerGroup : CompiledTriggerGroup {
 	[Fact]
 	public void DuplicateTriggerNames_ReportDiagnostic() {
 		const string source = """
-using SteamEngine.CompiledScripts;
+using SteamEngine.Scripting.TriggerGroups;
 
 namespace ScriptSandbox;
 
@@ -89,7 +89,7 @@ public partial class ArenaTriggerGroup : CompiledTriggerGroup {
 	[Fact]
 	public void NonPartialCompiledTriggerGroup_ReportsDiagnostic() {
 		const string source = """
-using SteamEngine.CompiledScripts;
+using SteamEngine.Scripting.TriggerGroups;
 
 namespace ScriptSandbox;
 
@@ -107,7 +107,7 @@ public class ArenaTriggerGroup : CompiledTriggerGroup {
 	[Fact]
 	public void NestedCompiledTriggerGroup_WithPartialContainingType_ReportsDiagnostic() {
 		const string source = """
-using SteamEngine.CompiledScripts;
+using SteamEngine.Scripting.TriggerGroups;
 
 namespace ScriptSandbox;
 
@@ -127,7 +127,7 @@ public static partial class Outer {
 	[Fact]
 	public void NestedCompiledTriggerGroup_WithNonPartialContainingType_ReportsDiagnostic() {
 		const string source = """
-using SteamEngine.CompiledScripts;
+using SteamEngine.Scripting.TriggerGroups;
 
 namespace ScriptSandbox;
 
@@ -147,7 +147,7 @@ public static class Outer {
 	[Fact]
 	public void DuplicateShortTypeNames_ReportDiagnostic() {
 		const string source = """
-using SteamEngine.CompiledScripts;
+using SteamEngine.Scripting.TriggerGroups;
 
 namespace ScriptSandbox.A {
 	public partial class SharedNameTriggerGroup : CompiledTriggerGroup {
@@ -172,7 +172,7 @@ namespace ScriptSandbox.B {
 	[Fact]
 	public void PartialDeclarations_IncludeMethodsFromEveryPart() {
 		const string source = """
-using SteamEngine.CompiledScripts;
+using SteamEngine.Scripting.TriggerGroups;
 public partial class ArenaTriggerGroup : CompiledTriggerGroup { }
 public partial class ArenaTriggerGroup {
 	public void on_Click(object self) { }

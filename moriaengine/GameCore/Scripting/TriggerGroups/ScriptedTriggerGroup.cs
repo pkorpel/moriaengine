@@ -21,7 +21,7 @@ using SteamEngine.Common;
 using SteamEngine.LScript;
 using SteamEngine.Orchestration;
 
-namespace SteamEngine {
+namespace SteamEngine.Scripting.TriggerGroups {
 	public sealed class ScriptedTriggerGroup : TriggerGroup {
 		private Dictionary<TriggerKey, ScriptHolder> triggers = new Dictionary<TriggerKey, ScriptHolder>();
 

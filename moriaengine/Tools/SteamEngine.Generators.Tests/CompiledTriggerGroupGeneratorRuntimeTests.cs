@@ -1,4 +1,4 @@
-using SteamEngine.CompiledScripts;
+using SteamEngine.Scripting.TriggerGroups;
 using SteamEngine.Generators.CompiledTriggerGroups;
 using Xunit;
 
@@ -11,7 +11,7 @@ public sealed class CompiledTriggerGroupGeneratorRuntimeTests {
 	public void Run_CallsTheTriggerMethodWithConvertedArguments() {
 		const string source = """
 using SteamEngine;
-using SteamEngine.CompiledScripts;
+using SteamEngine.Scripting.TriggerGroups;
 
 namespace TriggerGroupSandbox;
 

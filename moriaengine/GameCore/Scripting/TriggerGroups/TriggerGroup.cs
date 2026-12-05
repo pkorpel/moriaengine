@@ -20,7 +20,7 @@ using System.Text.RegularExpressions;
 using SteamEngine.CompiledScripts;
 using SteamEngine.Orchestration;
 
-namespace SteamEngine {
+namespace SteamEngine.Scripting.TriggerGroups {
 	public abstract class TriggerGroup : AbstractScript {
 		protected TriggerGroup()
 		{

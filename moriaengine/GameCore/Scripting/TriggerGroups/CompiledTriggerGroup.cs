@@ -20,7 +20,7 @@ using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
 using SteamEngine.Orchestration;
 
-namespace SteamEngine.CompiledScripts {
+namespace SteamEngine.Scripting.TriggerGroups {
 
 	/*
 		Class: CompiledTriggerGroup
