@@ -11,7 +11,7 @@ namespace SteamEngine.Scripting {
 	internal sealed record ParsedScriptFile(string Filename, IReadOnlyList<PropsSection> Sections);
 
 	/// <summary>The two ways script files are loaded; each runs its own handler hooks.</summary>
-	internal enum ScriptLoadingRoute {
+	public enum ScriptLoadingRoute {
 		FullLoad,
 		Resync
 	}
@@ -20,7 +20,7 @@ namespace SteamEngine.Scripting {
 	/// A service that loads one or more section types of the <c>.scp</c>/<c>.def</c> script files. The loader parses
 	/// each file once and hands every section to the handler of its type.
 	/// </summary>
-	internal interface IScriptSectionHandler {
+	public interface IScriptSectionHandler {
 		/// <summary>The header types this handler loads, such as <c>function</c>; they are matched ignoring case.</summary>
 		IReadOnlyCollection<string> SectionTypes { get; }
 
