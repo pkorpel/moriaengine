@@ -47,7 +47,7 @@ namespace SteamEngine {
 
 		internal MultiData multiData;
 
-		private TriggerGroup defaultTriggerGroup;
+		private ScriptedTriggerGroup defaultTriggerGroup;
 
 		private static Dictionary<Type, Type> thingDefTypesByThingType = new Dictionary<Type, Type>();
 		private static Dictionary<Type, Type> thingTypesByThingDefType = new Dictionary<Type, Type>();
@@ -483,7 +483,7 @@ namespace SteamEngine {
 			//now do load the trigger code. 
 			if (ps.TriggerCount > 0) {
 				ps.HeaderName = "t__" + defname + "__";
-				this.defaultTriggerGroup = ScriptedTriggerGroup.Load(ps);
+				this.defaultTriggerGroup = ScriptedTriggerGroup.LoadOwned(this.defaultTriggerGroup, ps);
 				this.AddTriggerGroup(this.defaultTriggerGroup);
 			}
 		}

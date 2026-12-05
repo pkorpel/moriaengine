@@ -6,9 +6,10 @@ using SteamEngine.Tests.Fixtures;
 namespace SteamEngine.Tests.Scripting {
 	[Collection(EngineCollection.Name)]
 	public class LScriptTests : IDisposable {
-		private readonly PublishedScriptCatalogs catalogs = new();
+		/// <summary>Supplies an empty script catalog for name resolution when LScript snippets run.</summary>
+		private readonly PublishedScriptCatalogs catalogs = PublishedScriptCatalogs.PublishEmpty();
 
-		public void Dispose() => this.catalogs.Dispose();
+		public void Dispose() => this.catalogs.Withdraw();
 
 		[Fact]
 		public void TrivialScript() {

@@ -128,6 +128,48 @@ namespace SteamEngine {
 			}
 		}
 
+		/// <summary>The <c>*_allplayers</c> groups for a character with an account, otherwise the <c>*_allnpcs</c> groups.</summary>
+		private ReadOnlySpan<TriggerGroup> ScopedTriggerGroups =>
+			Service<ITriggerGroupCatalog>.I.ForAll(this.IsPlayer ? TriggerGroupScope.Players : TriggerGroupScope.Npcs);
+
+		public override void Trigger(TriggerKey tk, ScriptArgs sa) {
+			this.ThrowIfDeleted();
+			foreach (TriggerGroup tg in this.ScopedTriggerGroups) {
+				tg.Run(this, tk, sa);
+			}
+			base.Trigger(tk, sa);
+		}
+
+		public override void TryTrigger(TriggerKey tk, ScriptArgs sa) {
+			this.ThrowIfDeleted();
+			foreach (TriggerGroup tg in this.ScopedTriggerGroups) {
+				tg.TryRun(this, tk, sa);
+			}
+			base.TryTrigger(tk, sa);
+		}
+
+		/// <summary>Runs the player or NPC groups, then the Thing chain; the first group returning 1 cancels.</summary>
+		public override TriggerResult CancellableTrigger(TriggerKey tk, ScriptArgs sa) {
+			this.ThrowIfDeleted();
+			foreach (TriggerGroup tg in this.ScopedTriggerGroups) {
+				if (TagMath.Is1(tg.Run(this, tk, sa))) {
+					return TriggerResult.Cancel;
+				}
+			}
+			return base.CancellableTrigger(tk, sa);
+		}
+
+		/// <summary>Like <see cref="CancellableTrigger"/>, but a group's exception is logged and the rest still run.</summary>
+		public override TriggerResult TryCancellableTrigger(TriggerKey tk, ScriptArgs sa) {
+			this.ThrowIfDeleted();
+			foreach (TriggerGroup tg in this.ScopedTriggerGroups) {
+				if (TagMath.Is1(tg.TryRun(this, tk, sa))) {
+					return TriggerResult.Cancel;
+				}
+			}
+			return base.TryCancellableTrigger(tk, sa);
+		}
+
 		/// <summary>In the world with its account offline (#1487: the account's client, not GameState, which is now only the
 		/// client playing this character).</summary>
 		public bool IsLingering {

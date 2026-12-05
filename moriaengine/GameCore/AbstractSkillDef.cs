@@ -35,7 +35,7 @@ namespace SteamEngine {
 		//private int id;
 		private FieldValue startByMacroEnabled;
 
-		private TriggerGroup scriptedTriggers;
+		private ScriptedTriggerGroup scriptedTriggers;
 
 		#region Accessors
 		public new static AbstractSkillDef GetByDefname(string defname) {
@@ -185,7 +185,7 @@ namespace SteamEngine {
 			//now do load the trigger code. 
 			if (ps.TriggerCount > 0) {
 				ps.HeaderName = "t__" + this.Defname + "__";
-				this.scriptedTriggers = ScriptedTriggerGroup.Load(ps);
+				this.scriptedTriggers = ScriptedTriggerGroup.LoadOwned(this.scriptedTriggers, ps);
 			}
 		}
 

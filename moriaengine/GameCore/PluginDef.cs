@@ -32,7 +32,7 @@ namespace SteamEngine {
 			: base(defname, filename, headerLine) {
 		}
 
-		internal TriggerGroup scriptedTriggers;
+		internal ScriptedTriggerGroup scriptedTriggers;
 
 		protected abstract Plugin CreateImpl();
 
@@ -66,7 +66,7 @@ namespace SteamEngine {
 			//now do load the trigger code. 
 			if (ps.TriggerCount > 0) {
 				ps.HeaderName = "t__" + this.Defname + "__";
-				this.scriptedTriggers = ScriptedTriggerGroup.Load(ps);
+				this.scriptedTriggers = ScriptedTriggerGroup.LoadOwned(this.scriptedTriggers, ps);
 			}
 		}
 

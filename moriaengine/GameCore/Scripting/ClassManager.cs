@@ -24,8 +24,6 @@ using SteamEngine.Orchestration;
 
 namespace SteamEngine.Scripting {
 
-	public delegate void RegisterTGDeleg(TriggerGroup tg);
-
 	public delegate bool SupplyType(Type type);
 
 	public delegate bool SupplyDecoratedType<T>(Type type, T attr) where T : Attribute;
@@ -35,8 +33,6 @@ namespace SteamEngine.Scripting {
 	public static class ClassManager {
 		[SuppressMessage("Microsoft.Naming", "CA1709:IdentifiersShouldBeCasedCorrectly", MessageId = "Member")]
 		private static readonly Dictionary<string, Type> allTypesbyName = new Dictionary<string, Type>(StringComparer.OrdinalIgnoreCase);
-
-		private static readonly Dictionary<string, RegisterTGDeleg> registerTGmethods = new Dictionary<string, RegisterTGDeleg>(StringComparer.OrdinalIgnoreCase);
 
 		private static List<SupplyDecoratedTypeBase> supplyDecoratedTypesDelegs = new List<SupplyDecoratedTypeBase>();
 
@@ -117,12 +113,6 @@ namespace SteamEngine.Scripting {
 			Type type;
 			allTypesbyName.TryGetValue(name, out type);
 			return type;
-		}
-
-		internal static RegisterTGDeleg GetRegisterTGmethod(string name) {
-			RegisterTGDeleg mi;
-			registerTGmethods.TryGetValue(name, out mi);
-			return mi;
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1004:GenericMethodsShouldProvideTypeParameter")]
@@ -303,15 +293,6 @@ namespace SteamEngine.Scripting {
 			foreach (MethodInfo meth in type.GetMethods(BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly)) {
 				if (Attribute.IsDefined(meth, typeof(RegisterWithRunTestsAttribute))) {
 					TestSuite.AddTest(meth);
-				}
-			}
-
-			if (type.IsSubclassOf(typeof(TagHolder))) {
-				MethodInfo rtgmi = type.GetMethod("RegisterTriggerGroup",
-					BindingFlags.Public | BindingFlags.Static, null, new[] { typeof(TriggerGroup) }, null);
-				if (rtgmi != null) {
-					RegisterTGDeleg rtgd = (RegisterTGDeleg) Delegate.CreateDelegate(typeof(RegisterTGDeleg), rtgmi);
-					registerTGmethods[type.Name] = rtgd;
 				}
 			}
 

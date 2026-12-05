@@ -120,9 +120,13 @@ Both TG and Plugins contain 1 to n `On_*` handlers.
 ### TriggerGroup
 - shared reusable behavior bundle attached by reference
 - good for broad policy/cross-cutting event logic
-- supports auto-scope conventions:
-  - `*_all<types>` auto-register by class
-  - `*_global` auto-register to `Globals`
+- supports auto-scope conventions, applied by `TriggerGroupCatalog` when a group is registered:
+  - `*_allthings`, `*_allitems` and `*_allaccounts` run for every `Thing`, `AbstractItem` and
+    `AbstractAccount`, before the instance's own groups
+  - `*_allplayers` runs for every character with an account (`IsPlayer`), `*_allnpcs` for every
+    character without one, before the `*_allthings` groups
+  - no other `*_all<x>s` name has a scope
+  - `*_global` is added to `Globals`, and added again after the world is cleared
 
 **Examples from this repo**
 

@@ -47,11 +47,6 @@ namespace SteamEngine.Scripting.TriggerGroups {
 		protected override string InternalFirstGetDefname() {
 			return this.GetType().Name;
 		}
-
-		//public override void Unload() {
-		//    //we do nothing. Throwing exception is rude to AbstractScript.UnloadAll
-		//    //and doing base.Unload() would be a lie cos we can't really unload.
-		//}
 	}
 
 	//Implemented by the types which can represent map tiles

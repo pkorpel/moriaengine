@@ -14,9 +14,10 @@ namespace SteamEngine.Tests.Scripting {
 	/// replaced that way.</summary>
 	[Collection(EngineCollection.Name)]
 	public class SpeechPlaceholderTests : IDisposable {
-		private readonly PublishedScriptCatalogs catalogs = new();
+		/// <summary>Supplies the script name table that speech uses to register and replace placeholders.</summary>
+		private readonly PublishedScriptCatalogs catalogs = PublishedScriptCatalogs.PublishEmpty();
 
-		public void Dispose() => this.catalogs.Dispose();
+		public void Dispose() => this.catalogs.Withdraw();
 
 		private sealed class Placeholder : AbstractSpeech {
 			private readonly bool isPlaceholder;

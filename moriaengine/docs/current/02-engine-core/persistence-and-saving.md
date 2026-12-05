@@ -106,7 +106,7 @@ constructor the loader calls to reconstruct an instance before populating its sa
 ## Defs made in code, and what a save refers to by name
 
 A saved plugin writes its def as a name (`def=#p_paralyze`), and so does a saved role. Loading resolves the name with
-`AbstractScript.GetByDefname`, so the def has to be registered **before** `WorldSaver.Load` runs. Otherwise
+`Service<IScriptCatalog>.I.Find`, so the def has to be registered **before** `WorldSaver.Load` runs. Otherwise
 `Plugin.LoadingFinished` logs `No PluginDef reference loaded ... Deleting.` and the plugin is dropped together with its
 effect.
 

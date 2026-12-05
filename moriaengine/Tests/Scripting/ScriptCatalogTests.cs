@@ -6,9 +6,10 @@ using Xunit;
 namespace SteamEngine.Tests.Scripting {
 	[Collection(EngineCollection.Name)]
 	public sealed class ScriptCatalogTests : IDisposable {
-		private readonly PublishedScriptCatalogs catalogs = new();
+		/// <summary>Publishes the catalog used by both self-registering scripts and test assertions.</summary>
+		private readonly PublishedScriptCatalogs catalogs = PublishedScriptCatalogs.PublishEmpty();
 
-		public void Dispose() => this.catalogs.Dispose();
+		public void Dispose() => this.catalogs.Withdraw();
 
 		private sealed class TestScript(string defname) : AbstractScript(defname);
 

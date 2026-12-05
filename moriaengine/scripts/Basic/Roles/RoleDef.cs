@@ -34,7 +34,7 @@ namespace SteamEngine.CompiledScripts {
 
 		//private static Dictionary<string, ConstructorInfo> roleDefCtorsByName = new Dictionary<string, ConstructorInfo>(StringComparer.OrdinalIgnoreCase);
 
-		private TriggerGroup scriptedTriggers;
+		private ScriptedTriggerGroup scriptedTriggers;
 
 		/// <summary>
 		/// Method for instatiating Roles. Basic implementation is easy but the CreateImpl method should be overriden 
@@ -82,7 +82,7 @@ namespace SteamEngine.CompiledScripts {
 			//now do load the trigger code. 
 			if (ps.TriggerCount > 0) {
 				ps.HeaderName = "t__" + this.Defname + "__";
-				this.scriptedTriggers = ScriptedTriggerGroup.Load(ps);
+				this.scriptedTriggers = ScriptedTriggerGroup.LoadOwned(this.scriptedTriggers, ps);
 			}
 		}
 

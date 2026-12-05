@@ -1,8 +1,6 @@
 using System;
-using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.Linq;
-using System.Threading;
 using SteamEngine.Common;
 using SteamEngine.Orchestration;
 
@@ -51,22 +49,22 @@ namespace SteamEngine.Scripting {
 	/// <summary>
 	/// Owns the name table of the scripts. Kind-specific services add their scripts and remove them when their generation
 	/// unloads; kinds without a service of their own register themselves and are forgotten together when the scripts unload.
+	/// Not thread-safe: scripts are registered and removed one at a time while scripts load and unload.
 	/// </summary>
 	internal sealed class ScriptCatalog : ICoreService, IScriptCatalog, IDisposable {
-		private readonly ConcurrentDictionary<string, AbstractScript> scriptsByName = new(StringComparer.OrdinalIgnoreCase);
+		private readonly Dictionary<string, AbstractScript> scriptsByName = new(StringComparer.OrdinalIgnoreCase);
 		private readonly HashSet<AbstractScript> selfRegistered = [];
-		private readonly Lock selfRegisteredLock = new();
 
 		public void Init() { }
 
 		public AbstractScript Find(string name) => this.scriptsByName.GetValueOrDefault(name);
 
-		public ICollection<AbstractScript> All => this.scriptsByName.Values;
+		public ICollection<AbstractScript> All => this.scriptsByName.Values.ToArray();
 
-		public bool TryAdd(string name, AbstractScript script) => this.scriptsByName.GetOrAdd(name, script) == script;
+		public bool TryAdd(string name, AbstractScript script) => this.scriptsByName.TryAdd(name, script) || this.scriptsByName[name] == script;
 
 		public bool Remove(string name, AbstractScript script) =>
-			this.scriptsByName.TryRemove(new KeyValuePair<string, AbstractScript>(name, script));
+			((ICollection<KeyValuePair<string, AbstractScript>>) this.scriptsByName).Remove(new KeyValuePair<string, AbstractScript>(name, script));
 
 		/// <summary>Registers a self-registering script under one of its names and remembers it for <see cref="ForgetAll"/>.</summary>
 		public void Register(string name, AbstractScript script) {
@@ -74,9 +72,7 @@ namespace SteamEngine.Scripting {
 			if (!this.TryAdd(name, script)) {
 				throw new SEException("previous != this when registering AbstractScript '" + name + "'");
 			}
-			lock (this.selfRegisteredLock) {
-				this.selfRegistered.Add(script);
-			}
+			this.selfRegistered.Add(script);
 		}
 
 		/// <summary>Removes one name of a script; a name held by another script throws.</summary>
@@ -89,11 +85,8 @@ namespace SteamEngine.Scripting {
 
 		/// <summary>Lets each self-registered script unregister all its names and kind-specific entries.</summary>
 		public void ForgetAll() {
-			AbstractScript[] scripts;
-			lock (this.selfRegisteredLock) {
-				scripts = this.selfRegistered.ToArray();
-				this.selfRegistered.Clear();
-			}
+			AbstractScript[] scripts = this.selfRegistered.ToArray();
+			this.selfRegistered.Clear();
 			foreach (var script in scripts) {
 				script.Unregister();
 			}
@@ -102,9 +95,7 @@ namespace SteamEngine.Scripting {
 		/// <summary>Clears the process's remaining scripts.</summary>
 		public void Dispose() {
 			this.scriptsByName.Clear();
-			lock (this.selfRegisteredLock) {
-				this.selfRegistered.Clear();
-			}
+			this.selfRegistered.Clear();
 		}
 	}
 }

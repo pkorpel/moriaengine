@@ -631,30 +631,23 @@ namespace SteamEngine {
 			return true;
 		}
 
-		private static List<TriggerGroup> registeredTGs = new List<TriggerGroup>();
-		public static void RegisterTriggerGroup(TriggerGroup tg) {
-			if (!registeredTGs.Contains(tg)) {
-				registeredTGs.Add(tg);
-			}
-		}
-
 		public override void Trigger(TriggerKey tk, ScriptArgs sa) {
-			for (int i = 0, n = registeredTGs.Count; i < n; i++) {
-				registeredTGs[i].Run(this, tk, sa);
+			foreach (TriggerGroup tg in Service<ITriggerGroupCatalog>.I.ForAll(TriggerGroupScope.Accounts)) {
+				tg.Run(this, tk, sa);
 			}
 			base.Trigger(tk, sa); //#1372 - was base.TryTrigger, which swallowed exceptions
 		}
 
 		public override void TryTrigger(TriggerKey tk, ScriptArgs sa) {
-			for (int i = 0, n = registeredTGs.Count; i < n; i++) {
-				registeredTGs[i].TryRun(this, tk, sa);
+			foreach (TriggerGroup tg in Service<ITriggerGroupCatalog>.I.ForAll(TriggerGroupScope.Accounts)) {
+				tg.TryRun(this, tk, sa);
 			}
 			base.TryTrigger(tk, sa);
 		}
 
 		public override TriggerResult CancellableTrigger(TriggerKey tk, ScriptArgs sa) {
-			for (int i = 0, n = registeredTGs.Count; i < n; i++) {
-				if (TagMath.Is1(registeredTGs[i].Run(this, tk, sa))) {
+			foreach (TriggerGroup tg in Service<ITriggerGroupCatalog>.I.ForAll(TriggerGroupScope.Accounts)) {
+				if (TagMath.Is1(tg.Run(this, tk, sa))) {
 					return TriggerResult.Cancel;
 				}
 			}
@@ -662,8 +655,8 @@ namespace SteamEngine {
 		}
 
 		public override TriggerResult TryCancellableTrigger(TriggerKey tk, ScriptArgs sa) {
-			for (int i = 0, n = registeredTGs.Count; i < n; i++) {
-				if (TagMath.Is1(registeredTGs[i].TryRun(this, tk, sa))) {
+			foreach (TriggerGroup tg in Service<ITriggerGroupCatalog>.I.ForAll(TriggerGroupScope.Accounts)) {
+				if (TagMath.Is1(tg.TryRun(this, tk, sa))) {
 					return TriggerResult.Cancel;
 				}
 			}

@@ -118,10 +118,22 @@ functions as services. Its patterns should carry over to other registries (defs,
 - **Content errors don't stop the load.** A duplicate name or a bad section is logged and skipped (a script
   section with its file and line, a compiled holder with its type); only composition errors fail the load.
 - **Core must not cache reloadable entries in static fields.** Look them up when needed, or keep the name.
+- **Kinds that share a name space share one catalog.** Defs, trigger groups, gumps and speech share
+  names, so `ScriptCatalog` owns the one table; a kind's catalog (`TriggerGroupCatalog`) forwards its names
+  there and adds only the kind's own behaviour, such as naming conventions. Kinds not yet converted keep
+  self-registering through the shared catalog, and `ForgetAll` forgets only those.
+- **Scanners are separate from catalogs.** The core's compiled entries are made by a core scanner service
+  (`CoreCompiledFunctionsService`, `CoreCompiledTriggerGroupsService`) next to the generation's scanner, so a
+  catalog is only a table and core entries survive a recompile.
+- **Behaviour attached by name belongs to the catalog.** A group's `_global`/`_all…` subscription is
+  applied and withdrawn with its registration, not in its constructor, so unloading a generation also
+  unsubscribes its groups.
+- **ClassManager must not also construct a converted kind.** A no-op `RegisterSupplySubclasses` claim per
+  converted base type keeps ClassManager from supplying its instances, until every kind is converted.
 
 ## Risks and decisions
 
-- **Logical unload is not CLR unload.** `ClassManager.ForgetScripts` filters some discovery lists but doesn't clear `registerTGmethods`; `MemberWrapper` caches reflection objects. `DynamicAssemblyResolver` in Common resolves by simple name across loaded assemblies. Move or invalidate these references, including generated wrappers, rather than relying on `CollectGarbage`. `ActivityGrid.ForgetScripts` is an example of explicitly dropping script delegates.
+- **Logical unload is not CLR unload.** `ClassManager.ForgetScripts` filters some discovery lists; `MemberWrapper` caches reflection objects. `DynamicAssemblyResolver` in Common resolves by simple name across loaded assemblies. Move or invalidate these references, including generated wrappers, rather than relying on `CollectGarbage`. `ActivityGrid.ForgetScripts` is an example of explicitly dropping script delegates.
 - **A socket surviving does not mean its world binding is safe.** `GameState.BackupLinksToCharacters` saves a UID, not a detached session; `RelinkCharacter` gets the new character/account and clears gump dictionaries. The `-1` case has no character to relink, and pending target delegates are separate fields. Define what a logged-in client at character selection, or a client with a pending target, sees on rebuild. Do not accidentally dispatch into its previous world.
 - **Two apparent cycles have smaller cuts.** Persistence need not construct scripts: inject a populated codec/name lookup and supply hooks for that operation. Geometry need not construct `Map`: return multi descriptions; maps place live components later. Similarly, register timer entries before starting dispatch. These splits avoid forcing scripts, maps, timers and persistence into the same change.
 - **Decisions to make deliberately:** whether changing the INI during a world reset should still take effect; whether config defaults may come from reloadable scripts (first-run output currently precedes compiling them); whether physical assembly collection is required or logical replacement suffices. Preserve existing behavior until each change has a test and an explicit decision.

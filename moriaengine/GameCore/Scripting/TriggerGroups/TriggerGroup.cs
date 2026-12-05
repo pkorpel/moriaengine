@@ -15,45 +15,23 @@
 	Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
-using System;
-using System.Text.RegularExpressions;
-using SteamEngine.CompiledScripts;
 using SteamEngine.Orchestration;
 
 namespace SteamEngine.Scripting.TriggerGroups {
+	/// <summary>
+	/// A named set of triggers that can be attached to things, defs and other plugin holders. Trigger groups are
+	/// registered by <see cref="ITriggerGroupCatalog"/> and the trigger-group services, never by their constructors.
+	/// </summary>
 	public abstract class TriggerGroup : AbstractScript {
-		protected TriggerGroup()
-		{
-			this.Init(this.Defname);
+		private readonly TGRemover remover;
+
+		protected TriggerGroup() {
+			this.remover = new TGRemover(this);
 		}
 
 		protected TriggerGroup(string defname)
 			: base(defname) {
-			this.Init(defname);
-		}
-
-		private static Regex globalNameRE = new Regex(@"^.*_all(?<value>[a-z][0-9a-z]+)s\s*$",
-			RegexOptions.IgnoreCase | RegexOptions.CultureInvariant | RegexOptions.Compiled);
-
-		private void Init(string defname) {
 			this.remover = new TGRemover(this);
-
-			//register it as 'global' triggergroup for some class, like *_allitems gets sent to Item.RegisterTriggerGroup()
-			Match m = globalNameRE.Match(defname);
-			if (m.Success) {
-				string typeName = m.Groups["value"].Value;
-				if (StringComparer.OrdinalIgnoreCase.Equals(typeName, "account")) {
-					typeName = "GameAccount";
-				}
-
-				RegisterTGDeleg wrapper = ClassManager.GetRegisterTGmethod(typeName);
-				if (wrapper != null) {
-					wrapper(this);
-				}
-			}
-			if (defname.ToLowerInvariant().EndsWith("_global")) {
-				Globals.Instance.AddTriggerGroup(this);
-			}
 		}
 
 		//the first trigger that throws an exceptions terminates the other ones that way
@@ -70,24 +48,11 @@ namespace SteamEngine.Scripting.TriggerGroups {
 			return Service<IScriptCatalog>.I.Find(name) as TriggerGroup;
 		}
 
-		internal static void ReAddGlobals() {
-			foreach (AbstractScript script in Service<IScriptCatalog>.I.All) {
-				TriggerGroup tg = script as TriggerGroup;
-				if (tg != null) {
-					if (tg.Defname.ToLowerInvariant().EndsWith("_global")) {
-						Globals.Instance.AddTriggerGroup(tg);
-					}
-				}
-			}
-		}
-
 		//operators for simulation of spherescipt-like addition/removing of events. 
 		//Look at TagHolder`s Events() overloads
 		public static TriggerGroup operator +(TriggerGroup tg) {
 			return tg;
 		}
-
-		private TGRemover remover;
 
 		public static TGRemover operator -(TriggerGroup tg) {
 			return tg.remover;

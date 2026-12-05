@@ -13,9 +13,10 @@ namespace SteamEngine.Tests.Persistence {
 	/// </summary>
 	[Collection(EngineCollection.Name)]
 	public class PersistenceTests : IDisposable {
-		private readonly PublishedScriptCatalogs catalogs = new();
+		/// <summary>Supplies the empty script catalog that saving globals enumerates for registered defs.</summary>
+		private readonly PublishedScriptCatalogs catalogs = PublishedScriptCatalogs.PublishEmpty();
 
-		public void Dispose() => this.catalogs.Dispose();
+		public void Dispose() => this.catalogs.Withdraw();
 
 		[Fact]
 		public void SaveGlobalsWritesCurrentSaveFormatVersion() {

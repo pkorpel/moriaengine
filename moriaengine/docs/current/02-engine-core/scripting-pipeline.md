@@ -116,10 +116,11 @@ A boot runs, in order (`MainClass.Init`, `CompilerInvoker.CompileScripts`), afte
 3. `Main` loads a script generation with script services discovered in the compiled
    assembly and an allowlist of generation services defined in GameCore. It supplies the assembly to
    `ScriptsClassManager`;
-4. `CompiledFunctionsService` constructs the generation's compiled function holders
-   with public parameterless constructors and adds them to `IFunctionRegistry`.
-   `ScriptFilesService` then loads `.def` and `.scp` files through `ScriptSectionLoader`
-   before `WorldSaver.Load`.
+4. `CompiledFunctionsService` and `CompiledTriggerGroupsService` construct the generation's
+   compiled function holders and compiled trigger groups with public parameterless constructors
+   and add them to `IFunctionRegistry` and `ITriggerGroupCatalog`.
+   `ScriptFilesService`, listed after them, then loads `.def` and `.scp` files through
+   `ScriptSectionLoader` before `WorldSaver.Load`.
 
 So a new `[ViewableClass]` member is picked up by the next Scripts compilation, and
 compiled functions are owned by the same generation as that assembly.
@@ -127,19 +128,43 @@ compiled functions are owned by the same generation as that assembly.
 The core `FunctionRegistry` owns the shared, case-insensitive name table for compiled and
 LScript functions. Holders do not register themselves. Every discovered compiled holder must
 have a public parameterless constructor: a missing one fails the script generation's load, or
-server startup for a core holder. The registry
-loads its core compiled holders at startup; each generation's function services register their
+server startup for a core holder. The core service `CoreCompiledFunctionsService` registers the
+core's compiled holders at startup; each generation's function services register their
 own holders and remove those same holders on disposal. Static callers look up functions through
 `Service<IFunctionRegistry>.I.Find(name)`; `ScriptHolder.AllFunctions` forwards to that registry's `All`.
 
+The core `ScriptCatalog` (`IScriptCatalog`) owns the case-insensitive name table of every
+`AbstractScript`: defs, trigger groups, gumps and speech. A script can be registered under more than one
+name (a def's altdefname). Callers use `Service<IScriptCatalog>.I`: `Find(name)`, `All`. Two kinds of
+entries share the table:
+
+- **Service-owned:** a kind-specific service adds the script with `TryAdd` and removes it with `Remove`.
+  Trigger groups are added this way.
+- **Self-registered:** kinds without a service of their own call `AbstractScript.Register()`, which registers
+  through the catalog's `Register`. `ForgetAll` unregisters these on recompile, through each script's
+  own `Unregister`; service-owned entries stay until their service removes them.
+
+Trigger groups (`GameCore/Scripting/TriggerGroups/`) are added through the core `TriggerGroupCatalog`
+(`ITriggerGroupCatalog`), which forwards their names to `IScriptCatalog` and applies the naming
+conventions as a group is added and removed: `*_global` is added to `Globals`, and `*_allthings`,
+`*_allitems` and `*_allaccounts` run for every `Thing`, `AbstractItem` and `AbstractAccount`.
+`*_allplayers` and `*_allnpcs` run for every character with an account (`IsPlayer`) and every one without.
+`CoreCompiledTriggerGroupsService` registers the core's compiled groups for the process,
+`CompiledTriggerGroupsService` a generation's compiled groups, and `LScriptTriggerGroupsService` the
+`[typedef]`, `[triggergroup]`, `[events]` and `[event]` sections. Each removes its own groups on
+disposal. ClassManager does not construct compiled trigger groups. A def's own triggers form a
+`ScriptedTriggerGroup` that the def holds and refills (`ScriptedTriggerGroup.LoadOwned`); it is not
+registered by name.
+
 On recompile, `Main` saves the world and clears the old world and its timers, unloads
-the current generation, then clears the static script registries. It compiles and loads
+the current generation, then clears the static script registries and the self-registered scripts
+(`IScriptCatalog.ForgetAll`). It compiles and loads
 the replacement generation before loading its script files and the saved world. A failed
 generation load disposes its partially initialized services. A failed compile or generation
 load during recompile pauses the server for retry, which uses the same teardown and load path.
 The host disposes the generation before core services at shutdown. `Main` does not
 call into generation-owned services; the orchestrator owns their lifecycle. Any
-compiled functions owned by the core registry live across generation changes.
+compiled functions and trigger groups registered by the core services live across generation changes.
 
 Boot can write a sound report and stub files for missing defs. It starts the listener and
 registers the resx localization bridge. Recompile clears pending object-load jobs, re-adds global
@@ -162,7 +187,7 @@ What owns what during a resync:
 | Which files exist, and the stamp each had when it was loaded | `ScriptFilesService` (its `ScriptFileCollection`) |
 | Section type to handler, and whether a body is parsed as code | `ScriptSectionLoader` |
 | What each file loaded | each section handler |
-| The identity of a function, def or trigger group across a resync | its registry (`FunctionRegistry`, the static def, script and constant tables) |
+| The identity of a function, def or trigger group across a resync | its registry or service (`FunctionRegistry`, `LScriptTriggerGroupsService`, the def and constant tables) |
 | Choosing a C# recompile or a text resync, and pausing the game | `Main` |
 
 `Globals.Resync` (the `.resync` command, and once at boot after `@startup`) recompiles when a

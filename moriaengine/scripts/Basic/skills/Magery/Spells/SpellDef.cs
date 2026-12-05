@@ -59,7 +59,7 @@ namespace SteamEngine.CompiledScripts {
 
 		//private static Dictionary<int, SpellDef> byId = new Dictionary<int, SpellDef>();
 
-		private TriggerGroup scriptedTriggers;
+		private ScriptedTriggerGroup scriptedTriggers;
 
 		//private int id;
 		#region Accessors
@@ -385,7 +385,7 @@ namespace SteamEngine.CompiledScripts {
 
 			if (ps.TriggerCount > 0) {
 				ps.HeaderName = "t__" + this.Defname + "__";
-				this.scriptedTriggers = ScriptedTriggerGroup.Load(ps);
+				this.scriptedTriggers = ScriptedTriggerGroup.LoadOwned(this.scriptedTriggers, ps);
 			}
 		}
 
