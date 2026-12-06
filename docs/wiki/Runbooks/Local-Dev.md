@@ -9,6 +9,8 @@ Last reviewed: 2026-11-27
 - PowerShell 7 (`pwsh`): `build.ps1` needs it. macOS: `brew install powershell`.
 - `pre-commit` and `gitleaks` for the git hooks, then once per clone:
   `pre-commit install` (installs the pre-commit, commit-msg and pre-push hooks).
+  The devcontainer includes Python and pipx; its post-create command installs `pre-commit`,
+  all three Git hooks and their hook environments automatically.
 - GitHub token for the agents' MCP server and the session banner, one of:
   - `gh auth login` (the tooling falls back to `gh auth token`);
   - `export AGENT_GITHUB_TOKEN=…`;
