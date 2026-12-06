@@ -146,8 +146,10 @@ look identical from the outside (see [known testing gotchas](../07-testing/known
   doesn't desync the stream.
 
 Outgoing packets are built via pooled packet objects (`Pool<T>.Acquire()`) and often grouped
-into a `PacketGroup` for one atomic send, broadcast to every connection that can currently
-see the relevant object via `GameServer.SendToClientsWhoCanSee`.
+into a `PacketGroup` for one send. A broadcast such as `GameServer.SendToClientsWhoCanSee`
+shares the group among its recipients. The sender serializes the packets once and prepares
+wire bytes for each compression profile before enqueueing. Queues hold immutable bytes
+independently of the builder's lifetime; the writer applies encryption for its own connection.
 
 ### Worked example: `GumpMenuSelectionInPacket` (`0xB1`)
 

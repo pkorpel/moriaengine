@@ -68,11 +68,11 @@ namespace SteamEngine.Communication {
 
 		internal class OutgoingMessage {
 			internal readonly TConnection conn;
-			internal readonly PacketGroup group;
+			internal readonly PreparedPacketGroup payload;
 
-			internal OutgoingMessage(TConnection conn, PacketGroup group) {
+			internal OutgoingMessage(TConnection conn, PreparedPacketGroup payload) {
 				this.conn = conn;
-				this.group = group;
+				this.payload = payload;
 			}
 		}
 
@@ -87,12 +87,11 @@ namespace SteamEngine.Communication {
 			}
 		}
 
-		//from main loop
-		internal void EnqueueOutgoing(TConnection conn, PacketGroup group) {
-			group.Enqueued();
+		/// <summary>Queues bytes prepared by the sender, independently of the builder's lifetime.</summary>
+		internal void EnqueueOutgoing(TConnection conn, PreparedPacketGroup payload) {
 			lock (this.outgoingStateGate) {
 				this.outgoingPacketsSentEvent.Reset();
-				this.outgoingPackets.Add(new OutgoingMessage(conn, group));
+				this.outgoingPackets.Add(new OutgoingMessage(conn, payload));
 				this.outgoingPacketEnqueued.Set();
 			}
 		}
@@ -130,9 +129,7 @@ namespace SteamEngine.Communication {
 					Exception failure = null;
 					lock (msg.conn) {
 						if (!msg.conn.IsDisposed) {
-							failure = msg.conn.ProcessSending(msg.group);
-						} else {
-							msg.group.Dequeued();
+							failure = msg.conn.ProcessSending(msg.payload);
 						}
 					}
 					// Closing can take the factory lock; never take it while holding the connection monitor.

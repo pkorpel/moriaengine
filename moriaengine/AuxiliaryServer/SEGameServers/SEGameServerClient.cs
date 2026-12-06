@@ -94,11 +94,6 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 			this.conn.SendSinglePacket(packet);
 		}
 
-		public bool PacketGroupsJoiningAllowed {
-			get {
-				return false;
-			}
-		}
 
 		public override void SendCommand(ConsoleClient console, string cmd) {
 			ConsoleCommandLinePacket p = Pool<ConsoleCommandLinePacket>.Acquire();

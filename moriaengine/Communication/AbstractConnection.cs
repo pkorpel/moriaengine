@@ -16,7 +16,6 @@
 */
 
 using System;
-using System.Threading;
 using SteamEngine.Common;
 
 namespace SteamEngine.Communication {
@@ -48,7 +47,6 @@ namespace SteamEngine.Communication {
 			this.decryptBuffer = Pool<Buffer>.Acquire();
 			this.decompressBuffer = Pool<Buffer>.Acquire();
 			this.useEncryption = true;
-			this.joinedPGTimer = new Timer(this.JoinedPGTimerMethod, null, joinedPGintervalInMS, Timeout.Infinite);
 		}
 
 		public AsyncCore<TConnection, TState, TEndPoint> Core {
@@ -67,19 +65,8 @@ namespace SteamEngine.Communication {
 			this.Close("Dispose() called");
 		}
 
-		/// <summary>Releases the timer, buffers, and core association owned by this connection.</summary>
+		/// <summary>Releases the buffers and core association owned by this connection.</summary>
 		protected override void On_DisposeManagedResources() {
-			// The timer callback uses the same monitor while it flushes joined packets or rearms itself.
-			Timer timer = this.joinedPGTimer;
-			if (timer != null) {
-				lock (timer) {
-					if (this.joinedPGTimer == timer) {
-						timer.Dispose();
-						this.joinedPGTimer = null;
-					}
-				}
-			}
-
 			this.receivingBuffer.Dispose();
 			this.receivingBuffer = null;
 			this.decryptBuffer.Dispose();
@@ -286,70 +273,39 @@ namespace SteamEngine.Communication {
 
 		#region Sending data
 
-		const int joinedPGintervalInMS = 333;
-		//TimeSpan maxJoinedPGInterval = TimeSpan.FromMilliseconds(intervalInMS);
-		PacketGroup joinedPG;
-
-		Timer joinedPGTimer;
-
-		//called from main loop
+		/// <summary>Prepares the group's wire bytes for this recipient and queues the immutable payload.</summary>
 		public void SendPacketGroup(PacketGroup group) {
 			this.ThrowIfDisposed();
-
-			if (!group.IsEmpty) {
-				if (!this.state.PacketGroupsJoiningAllowed) {
-					this.core.EnqueueOutgoing((TConnection) this, group);
-				} else {
-					lock (this.joinedPGTimer) {
-						if (this.joinedPG == null) {//no last PG. This one will be the first
-							this.joinedPG = group;
-						} else if (!this.joinedPG.SafeAddGroup(group)) {//last PG too big already. We send it and mark the new one
-							this.SendJoinedPG();
-							this.joinedPG = group;
-						}
-					}
-				}
-			} else {
-				Logger.WriteWarning("Sending an empty PacketGroup? Ignoring."); //display stack trace?
-			}
-		}
-
-		/// <summary>Flushes joined packets and rearms or disposes the connection's packet timer.</summary>
-		private void JoinedPGTimerMethod(object ignored) {
-			Timer timer = this.joinedPGTimer;
-			if (timer == null) return;
-
+			PreparedPacketGroup payload;
 			try {
-				if ((this.state == null) || (this.state.PacketGroupsJoiningAllowed)) {
-					lock (timer) {
-						if (this.joinedPGTimer != timer) return;
-						if (this.joinedPG != null) {
-							this.SendJoinedPG();
-						}
-						timer.Change(joinedPGintervalInMS, Timeout.Infinite);
-					}
-				} else {
-					lock (timer) {
-						if (this.joinedPGTimer != timer) return;
-						timer.Dispose();
-						this.joinedPGTimer = null;
-					}
+				// Preparation belongs to the session failure boundary even though it runs on the producer.
+				payload = group.Prepare(this.state.Compression);
+			} catch (Exception error) {
+				Logger.WriteError("Exception preparing outgoing packets", error);
+				this.CloseAsynchronously(error.Message);
+				return;
+			}
+			if (payload.Bytes.IsEmpty) {
+				Logger.WriteWarning("Sending an empty PacketGroup? Ignoring.");
+				return;
+			}
+			this.core.EnqueueOutgoing((TConnection) this, payload);
+		}
+
+		/// <summary>Closes outside the producer's lock stack and observes any host teardown failure.</summary>
+		private void CloseAsynchronously(string reason) {
+			System.Threading.ThreadPool.QueueUserWorkItem(_ => {
+				try {
+					this.Close(reason);
+				} catch (Exception error) {
+					Logger.WriteError("Exception closing failed connection", error);
 				}
-			} catch (Exception e) {
-				Logger.WriteError("Unexpected error in timer callback method", e);
-			}
+			});
 		}
 
-		private void SendJoinedPG() {
-			PacketGroup group = this.joinedPG;
-			this.joinedPG = null;
-			if (this.IsConnected) {
-				this.core.EnqueueOutgoing((TConnection) this, group);
-			}
-		}
-
+		/// <summary>Queues one packet and releases its builder.</summary>
 		public void SendSinglePacket(OutgoingPacket packet) {
-			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+			using var pg = PacketGroup.AcquireSingleUsePG();
 			pg.AddPacket(packet);
 			this.SendPacketGroup(pg);
 		}
@@ -365,38 +321,28 @@ namespace SteamEngine.Communication {
 			}
 		}
 
-		//caled in worker thread
-		internal Exception ProcessSending(PacketGroup group) {
+		/// <summary>Transforms prepared bytes for this connection and gives the transport ownership of the send buffer.</summary>
+		internal Exception ProcessSending(PreparedPacketGroup payload) {
+			Buffer sendBuffer = null;
 			try {
-				byte[] unencrypted;
-				int unencryptedLen = group.GetFinalBytes(this.state.Compression, out unencrypted);
-
-				int encryptedLen;
-				Buffer encryptedBuffer = Pool<Buffer>.Acquire();
-
-				if (this.useEncryption) {
-					IEncryption encryption = this.state.Encryption;
-					if (encryption != null) {
-						if (this.encryptionInitialised) {
-							encryptedLen = encryption.Encrypt(unencrypted, 0, encryptedBuffer.bytes, 0, unencryptedLen);
-						} else {
-							throw new SEException("Sending failed - encryption not initialised. Closing.");
-						}
-					} else {
-						System.Buffer.BlockCopy(unencrypted, 0, encryptedBuffer.bytes, 0, unencryptedLen);
-						encryptedLen = unencryptedLen;
-					}
+				// Only the send buffer is mutable, so encryption cannot affect other recipients.
+				int length = payload.Bytes.Length;
+				sendBuffer = Pool<Buffer>.Acquire();
+				var encryption = this.useEncryption ? this.state.Encryption : null;
+				if (encryption != null) {
+					if (!this.encryptionInitialised) throw new SEException("Sending failed - encryption not initialised. Closing.");
+					length = payload.Encrypt(encryption, sendBuffer.bytes);
 				} else {
-					System.Buffer.BlockCopy(unencrypted, 0, encryptedBuffer.bytes, 0, unencryptedLen);
-					encryptedLen = unencryptedLen;
+					payload.Bytes.CopyTo(sendBuffer.bytes);
 				}
-				group.Dequeued();
 
-				BufferToSend toSend = new BufferToSend(encryptedBuffer, 0, encryptedLen);
-				this.BeginSend(toSend);
+				this.BeginSend(new BufferToSend(sendBuffer, 0, length));
+				sendBuffer = null;
 				return null;
 			} catch (Exception e) {
 				return e;
+			} finally {
+				sendBuffer?.Dispose();
 			}
 		}
 

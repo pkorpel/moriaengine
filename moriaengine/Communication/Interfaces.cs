@@ -69,8 +69,6 @@ namespace SteamEngine.Communication {
 		void On_Close(string reason);
 
 		void On_PacketBeingHandled(IncomingPacket<TConnection, TState, TEndPoint> packet);
-
-		bool PacketGroupsJoiningAllowed { get; }
 	}
 
 	public interface IEncryption {
