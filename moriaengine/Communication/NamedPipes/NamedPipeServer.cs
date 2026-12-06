@@ -35,33 +35,37 @@ namespace SteamEngine.Communication.NamedPipes {
 		private NamedPipeServerStream listener;
 
 		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject, CancellationToken cancelToken)
-			: base(protocol, lockObject, cancelToken) {
+			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject), cancelToken) { }
+
+		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol,
+				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, CancellationToken cancelToken,
+				ConnectionOptions options = null) : base(protocol, host, cancelToken, options) {
 			this.onAccept = this.OnAccept;
 		}
 
+		/// <summary>Starts accepting sessions under the same gate as owner disposal.</summary>
 		public void Bind(string pipeName) {
-			if (this.IsBound) {
-				throw new SEException("Already bound");
-			}
-
-			this.pipeName = pipeName;
-
-
-			try {
-				Console.WriteLine("Listening on named pipe " + pipeName);
-
-				this.NewBeginWaitForConnection();
-			} catch (Exception e) {
-				throw new FatalException("Server socket bind failed.", e);
+			lock (this.LockObject) {
+				this.ThrowIfDisposed();
+				if (this.IsBound) throw new SEException("Already bound");
+				this.pipeName = pipeName;
+				try {
+					Console.WriteLine("Listening on named pipe " + pipeName);
+					this.NewBeginWaitForConnection();
+				} catch (Exception e) {
+					throw new FatalException("Server socket bind failed.", e);
+				}
 			}
 		}
 
+		/// <summary>Creates one pending listener while the host gate protects its ownership.</summary>
 		private void NewBeginWaitForConnection() {
 			try {
 				this.listener = new NamedPipeServerStream(this.pipeName, PipeDirection.InOut, 100, //why is there a maximum is beyond me
 					PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 				this.listener.BeginWaitForConnection(this.onAccept, this.listener);
 			} catch {
+				this.listener?.Dispose();
 				this.listener = null;
 				throw;
 			}
@@ -75,44 +79,54 @@ namespace SteamEngine.Communication.NamedPipes {
 
 		public bool IsBound {
 			get {
-				return (this.listener != null);
+				lock (this.LockObject) return this.listener != null;
 			}
 		}
 
+		/// <summary>Transfers an accepted stream to a session and rearms only while this listener still owns acceptance.</summary>
 		private void OnAccept(IAsyncResult asyncResult) {
 			NamedPipeServerStream accepted = (NamedPipeServerStream) asyncResult.AsyncState;
 
 			try {
-				this.listener.EndWaitForConnection(asyncResult);
+				accepted.EndWaitForConnection(asyncResult);
 			} catch (ObjectDisposedException) {
 				return;
 			} catch (Exception e) {
 				Logger.WriteError(e);
+				accepted.Dispose();
+				return;
 			}
 
-			if (accepted != null) {
+			// Unbind/disposal and host callbacks cannot race a fresh listening stream into existence.
+			lock (this.LockObject) {
+				if (this.IsDisposed || this.listener != accepted) {
+					accepted.Dispose();
+					return;
+				}
 				NamedPipeConnection<TState> newConn = new NamedPipeConnection<TState>();
 				newConn.SetFields(this.pipeName, accepted);
 				this.InitNewConnection(newConn);
-			}
 
-			//continue in accepting
-			try {
-				this.NewBeginWaitForConnection();
-			} catch (ObjectDisposedException) {
-			} catch (Exception e) {
-				Logger.WriteError(e);
+				// Attachment can itself stop the owner, even though the gate is reentrant on this thread.
+				if (this.IsDisposed || this.listener != accepted) return;
+				try {
+					this.NewBeginWaitForConnection();
+				} catch (ObjectDisposedException) {
+				} catch (Exception e) {
+					Logger.WriteError(e);
+				}
 			}
 		}
 
+		/// <summary>Withdraws the pending listener and prevents its accept callback from rearming it.</summary>
 		public void UnBind() {
-			if (this.IsBound) {
+			lock (this.LockObject) {
+				var pending = this.listener;
+				if (pending == null) return;
+				this.listener = null;
 				Console.WriteLine("Stopped listening on named pipe " + this.pipeName);
+				pending.Dispose();
 			}
-			try {
-				this.listener.Close();
-			} catch { }
-			this.listener = null;
 		}
 
 		protected override void On_DisposeUnmanagedResources() {

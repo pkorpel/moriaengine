@@ -48,6 +48,28 @@ namespace SteamEngine.Tests.Networking {
 			}
 		}
 
+		/// <summary>Disposal during host attachment must not let the accept callback create another listener.</summary>
+		[Fact]
+		public async Task AcceptCallbackCannotRebindDisposedServer() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+			var host = new DisposeOnAttachHost();
+			using var server = new NamedPipeServer<PipeState>(new Protocol(), host, timeout.Token);
+			host.DisposeOwner = server.Dispose;
+			string name = "moria-dispose-accept-" + Guid.NewGuid().ToString("N");
+			server.Bind(name);
+
+			// A lifecycle callback can synchronously stop its owner while accept initialization holds the host gate.
+			using var first = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+			await first.ConnectAsync(timeout.Token);
+			await host.Attached.Task.WaitAsync(timeout.Token);
+
+			// A surviving/recreated listener would let the next peer connect despite disposal.
+			using var next = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
+			using var noListener = new CancellationTokenSource(TimeSpan.FromMilliseconds(500));
+			await Assert.ThrowsAnyAsync<OperationCanceledException>(() => next.ConnectAsync(noListener.Token));
+			Assert.False(server.IsBound);
+		}
+
 		private static NamedPipeServerStream NewPeer(string name) =>
 			new(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 
@@ -61,6 +83,21 @@ namespace SteamEngine.Tests.Networking {
 
 		private sealed class Protocol : IProtocol<NamedPipeConnection<PipeState>, PipeState, string> {
 			public IncomingPacket<NamedPipeConnection<PipeState>, PipeState, string> GetPacketImplementation(byte id) => null;
+		}
+
+		private sealed class DisposeOnAttachHost : IConnectionHost<NamedPipeConnection<PipeState>, PipeState, string> {
+			public object SyncRoot { get; } = new();
+			public Action DisposeOwner { get; set; }
+			public TaskCompletionSource Attached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			public PipeState CreateState() => new();
+			/// <summary>Stops the owner during its reentrant session attachment callback.</summary>
+			public void Attach(NamedPipeConnection<PipeState> connection, PipeState state) {
+				this.DisposeOwner();
+				this.Attached.TrySetResult();
+			}
+			public void Detach(PipeState state, string reason) { }
+			public void Dispatch(byte id, NamedPipeConnection<PipeState> connection, PipeState state,
+				IncomingPacket<NamedPipeConnection<PipeState>, PipeState, string> packet) => throw new NotSupportedException();
 		}
 
 		public sealed class MarkerPacket : OutgoingPacket {

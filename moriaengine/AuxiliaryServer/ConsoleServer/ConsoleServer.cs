@@ -4,13 +4,16 @@ using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using SteamEngine.AuxiliaryServer.SEGameServers;
 using SteamEngine.Common;
+using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 	[SuppressMessage("Microsoft.Naming", "CA1724:TypeNamesShouldNotMatchNamespaces")]
 	public class ConsoleServer : TcpServer<ConsoleClient> {
 		public ConsoleServer()
-			: base(ConsoleServerProtocol.instance, MainClass.GlobalLock, MainClass.ExitSignalToken) {
+			: base(ConsoleServerProtocol.instance,
+				new ConnectionHost<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint>(MainClass.GlobalLock),
+				MainClass.ExitSignalToken, new ConnectionOptions { OutputBatchDelay = TimeSpan.FromMilliseconds(333) }) {
 		}
 
 		private static ConsoleServer instance = new ConsoleServer();

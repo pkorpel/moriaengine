@@ -16,6 +16,11 @@
 */
 
 using System;
+using System.IO;
+using System.Net.Sockets;
+using System.Threading;
+using System.Threading.Channels;
+using System.Threading.Tasks;
 using SteamEngine.Common;
 
 namespace SteamEngine.Communication {
@@ -24,6 +29,17 @@ namespace SteamEngine.Communication {
 		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
 
 		private AsyncCore<TConnection, TState, TEndPoint> core;
+		private IDuplexTransport transport;
+		private CancellationTokenSource stop;
+		private readonly object codecGate = new();
+		private readonly object outgoingGate = new();
+		private readonly Channel<PreparedPacketGroup> outgoing = Channel.CreateUnbounded<PreparedPacketGroup>(
+			new UnboundedChannelOptions { SingleReader = true, AllowSynchronousContinuations = false });
+		private long pendingBytes;
+		private bool accepting = true;
+		private bool readerStarted;
+		private int closing;
+		public Task Completion { get; private set; } = Task.CompletedTask;
 
 		protected Buffer receivingBuffer;
 		private Buffer decryptBuffer;
@@ -38,6 +54,7 @@ namespace SteamEngine.Communication {
 
 		private TState state;
 
+		/// <summary>Allocates the reader's pooled buffers for a single-use connection of the declared self type.</summary>
 		public AbstractConnection() {
 			if (this.GetType() != typeof(TConnection)) {
 				throw new SEException("The type must be the same as the TConnection generic parameter");
@@ -65,58 +82,137 @@ namespace SteamEngine.Communication {
 			this.Close("Dispose() called");
 		}
 
-		/// <summary>Releases the buffers and core association owned by this connection.</summary>
+		/// <summary>Cancels I/O and abandons queued payloads. The reader releases its buffers on exit.</summary>
 		protected override void On_DisposeManagedResources() {
-			this.receivingBuffer.Dispose();
-			this.receivingBuffer = null;
-			this.decryptBuffer.Dispose();
-			this.decryptBuffer = null;
-			this.decompressBuffer.Dispose();
-			this.decompressBuffer = null;
-
-			// A disposed connection no longer participates in packet handling.
-			this.core = null;
-
+			// Complete admission before cancellation wakes either pump.
+			lock (this.outgoingGate) {
+				this.accepting = false;
+				this.outgoing.Writer.TryComplete();
+			}
+			this.stop?.Cancel();
+			// Before startup there is no reader finally block to return its buffers.
+			if (!this.readerStarted) {
+				this.ReleaseReceiveBuffers();
+				this.stop?.Dispose();
+			}
 			base.On_DisposeManagedResources();
 		}
 
-		/// <summary>Closes this connection and releases its session state and transport resources.</summary>
+		/// <summary>Closes the underlying transport, interrupting any outstanding I/O.</summary>
+		protected override void On_DisposeUnmanagedResources() {
+			this.transport?.Dispose();
+			base.On_DisposeUnmanagedResources();
+		}
+
+		/// <summary>Closes the session once, serializing host detachment with dispatch.</summary>
 		public void Close(string reason) {
-			while (true) {
-				var owner = this.core;
-				lock (owner?.LockObject ?? this) {
-					lock (this) {
-						if (this.IsDisposed) return;
-						// Retry if disposal changed the lock owner before both locks were acquired.
-						if (owner != this.core) continue;
+			var owner = this.core;
+			// Match host dispatch's lock order before entering the one-time disposal monitor.
+			lock (owner?.LockObject ?? this) {
+				lock (this) {
+					if (this.IsDisposed || Interlocked.Exchange(ref this.closing, 1) != 0) return;
+					try {
 						if (owner != null && this.state != null) owner.host.Detach(this.state, reason);
+					} finally {
+						// A failing host callback must not leave the transport or owner registry alive.
+						owner?.RemoveConnection((TConnection) this);
 						base.Dispose();
-						return;
 					}
 				}
 			}
 		}
 
-		//public virtual void On_Close(string reason) {
-
-		//}
+		/// <summary>Returns receive buffers only after the reader has stopped using them.</summary>
+		private void ReleaseReceiveBuffers() {
+			this.receivingBuffer?.Dispose();
+			this.decryptBuffer?.Dispose();
+			this.decompressBuffer?.Dispose();
+			this.receivingBuffer = this.decryptBuffer = this.decompressBuffer = null;
+		}
 
 		public abstract bool IsConnected { get; }
 
 		public abstract TEndPoint EndPoint { get; }
 
 
+		/// <summary>Installs the connected duplex byte stream before the host attaches the session.</summary>
+		internal void SetTransport(IDuplexTransport transport) {
+			this.transport = transport ?? throw new ArgumentNullException(nameof(transport));
+		}
+
+		protected IDuplexTransport Transport => this.transport;
+
+		/// <summary>Attaches state, then launches one reader and one ordered writer.</summary>
 		internal void Init(AsyncCore<TConnection, TState, TEndPoint> core) {
+			// Attachment must finish before either task can consume state or its buffers.
 			lock (this) {
 				this.core = core;
+				this.stop = CancellationTokenSource.CreateLinkedTokenSource(core.exitToken);
 				this.On_Init();
+				if (this.IsDisposed) return;
+				this.readerStarted = true;
+				var reader = Task.Run(this.ReadPump);
+				var writer = Task.Run(this.WritePump);
+				this.Completion = this.CompletePumps(reader, writer);
 			}
 		}
 
-		/// <summary>Creates the state and attaches it to the host before transport reads begin.</summary>
+		/// <summary>Observes both pumps and releases their shared cancellation source after they exit.</summary>
+		private async Task CompletePumps(Task reader, Task writer) {
+			try {
+				await Task.WhenAll(reader, writer).ConfigureAwait(false);
+			} catch (Exception e) {
+				Logger.WriteError("Connection pump shutdown failed", e);
+			} finally {
+				// Neither pump may still reference the shared cancellation source.
+				this.stop.Dispose();
+			}
+		}
+
+		/// <summary>Creates and attaches the session state before I/O begins.</summary>
 		protected virtual void On_Init() {
 			this.state = this.core.host.CreateState();
 			this.core.host.Attach((TConnection) this, this.state);
+		}
+
+		/// <summary>Reads and frames bytes until EOF, cancellation, or failure.</summary>
+		private async Task ReadPump() {
+			try {
+				// Retain the unread prefix across fragmented handshake reads.
+				while (!this.stop.IsCancellationRequested) {
+					int offset = this.receivedDataLength;
+					int length = await this.transport.ReadAsync(this.receivingBuffer.bytes.AsMemory(offset), this.stop.Token).ConfigureAwait(false);
+					if (length == 0) {
+						// EOF belongs to the same teardown boundary as explicit local close.
+						this.Close("Connection lost");
+						break;
+					}
+					if (!this.stop.IsCancellationRequested) this.ProcessReceievedData(length);
+				}
+			} catch (OperationCanceledException) when (this.stop.IsCancellationRequested) {
+			} catch (Exception e) {
+				// Local close already accounts for the disposed/cancelled transport.
+				if (Volatile.Read(ref this.closing) == 0) {
+					this.LogPumpFailure(e);
+					this.Close(e.Message);
+				}
+			} finally {
+				try {
+					if (Volatile.Read(ref this.closing) == 0) this.Close("Connection cancelled");
+				} finally {
+					// Only the reader can prove outstanding decode operations have released these buffers.
+					this.ReleaseReceiveBuffers();
+				}
+			}
+		}
+
+		/// <summary>Distinguishes expected transport loss from a codec or pump programming failure.</summary>
+		private void LogPumpFailure(Exception error) {
+			if (error is IOException or SocketException or ObjectDisposedException) {
+				Logger.WriteDebug(error);
+			} else {
+				Logger.WriteError("Connection pump failed", error);
+			}
 		}
 
 		#region Receiving data
@@ -135,7 +231,9 @@ namespace SteamEngine.Communication {
 				CommunicationUtils.OutputPacketLog(bytes, offset, length);
 			}
 
-			if (this.ProcessDecryption(ref length, ref bytes, ref offset)) {
+			bool decrypted;
+			lock (this.codecGate) decrypted = this.ProcessDecryption(ref length, ref bytes, ref offset);
+			if (decrypted) {
 				ICompression compression = this.State.Compression;
 				if (compression != null) {
 					length = compression.Decompress(bytes, offset, this.decompressBuffer.bytes,
@@ -181,10 +279,8 @@ namespace SteamEngine.Communication {
 							break;
 						case ReadPacketResult.Success:
 							this.core.HandlePacket(id, (TConnection) this, this.state, packet);
-							// A handler may close this connection while the receive callback is processing its buffer.
-							lock (this) {
-								if (this.IsDisposed || this.core == null) return;
-							}
+							// A handler may close this connection while the reader is processing its buffer.
+							if (Volatile.Read(ref this.closing) != 0) return;
 							goto default;
 						case ReadPacketResult.DiscardAll:
 							Logger.WriteDebug("Discarding packet " + packetLabel + " (and all following)");
@@ -268,7 +364,7 @@ namespace SteamEngine.Communication {
 
 		#region Sending data
 
-		/// <summary>Prepares the group's wire bytes for this recipient and queues the immutable payload.</summary>
+		/// <summary>Prepares immutable wire bytes and queues them without waiting for a slow transport.</summary>
 		public void SendPacketGroup(PacketGroup group) {
 			this.ThrowIfDisposed();
 			PreparedPacketGroup payload;
@@ -284,7 +380,19 @@ namespace SteamEngine.Communication {
 				Logger.WriteWarning("Sending an empty PacketGroup? Ignoring.");
 				return;
 			}
-			this.core.EnqueueOutgoing((TConnection) this, payload);
+			bool overflow = false;
+			lock (this.outgoingGate) {
+				if (!this.accepting) return;
+				if (this.pendingBytes + PendingCost(payload) > this.core.Options.MaxPendingBytes) {
+					this.accepting = false;
+					overflow = true;
+				} else {
+					this.pendingBytes += PendingCost(payload);
+					this.outgoing.Writer.TryWrite(payload);
+				}
+			}
+			// Detach outside the producer's game-lock call stack and preserve queued ordering until close.
+			if (overflow) this.CloseAsynchronously("Outgoing queue exceeded " + this.core.Options.MaxPendingBytes + " bytes");
 		}
 
 		/// <summary>Closes outside the producer's lock stack and observes any host teardown failure.</summary>
@@ -305,43 +413,84 @@ namespace SteamEngine.Communication {
 			this.SendPacketGroup(pg);
 		}
 
-		protected class BufferToSend {
-			public Buffer buffer;
-			public int offset, len;
-
-			internal BufferToSend(Buffer buffer, int offset, int len) {
-				this.buffer = buffer;
-				this.offset = offset;
-				this.len = len;
+		/// <summary>Stops accepting sends and closes after queued bytes have reached the transport.</summary>
+		public void CloseAfterPendingSends(string reason) {
+			lock (this.outgoingGate) {
+				if (!this.accepting) return;
+				this.accepting = false;
+				this.closeAfterSendReason = reason;
+				this.outgoing.Writer.TryComplete();
 			}
 		}
 
-		/// <summary>Transforms prepared bytes for this connection and gives the transport ownership of the send buffer.</summary>
-		internal Exception ProcessSending(PreparedPacketGroup payload) {
-			Buffer sendBuffer = null;
+		// Account for queue entries as well as payload bytes, including for one-byte packets.
+		private static int PendingCost(PreparedPacketGroup payload) => payload.Bytes.Length + 64;
+
+		private string closeAfterSendReason;
+
+		/// <summary>Encrypts and fully writes each prepared payload in queue order.</summary>
+		private async Task WritePump() {
 			try {
-				// Only the send buffer is mutable, so encryption cannot affect other recipients.
-				int length = payload.Bytes.Length;
-				sendBuffer = Pool<Buffer>.Acquire();
+				while (await this.outgoing.Reader.WaitToReadAsync(this.stop.Token).ConfigureAwait(false)) {
+					if (!this.outgoing.Reader.TryRead(out var payload)) continue;
+					using var buffer = Pool<Buffer>.Acquire();
+					int length = this.PrepareSend(payload, buffer.bytes, 0);
+					long cost = PendingCost(payload);
+					// A console batch flushes on size, deadline, or graceful channel completion, whichever comes first.
+					if (this.core.Options.OutputBatchDelay > TimeSpan.Zero && length < Buffer.bufferLen / 2) {
+						using var deadline = CancellationTokenSource.CreateLinkedTokenSource(this.stop.Token);
+						deadline.CancelAfter(this.core.Options.OutputBatchDelay);
+						try {
+							while (length < Buffer.bufferLen / 2 &&
+									await this.outgoing.Reader.WaitToReadAsync(deadline.Token).ConfigureAwait(false)) {
+								if (!this.outgoing.Reader.TryPeek(out var next)) continue;
+								if (next.Bytes.Length > Buffer.bufferLen - length) break;
+								this.outgoing.Reader.TryRead(out next);
+								length += this.PrepareSend(next, buffer.bytes, length);
+								cost += PendingCost(next);
+							}
+						} catch (OperationCanceledException) when (!this.stop.IsCancellationRequested && deadline.IsCancellationRequested) {
+							// Expiring the coalescing deadline flushes this batch; it does not cancel the connection.
+						}
+					}
+					// A socket may accept only part of a payload; no later payload can overtake it.
+					int offset = 0;
+					while (offset < length) {
+						int written = await this.transport.WriteAsync(buffer.bytes.AsMemory(offset, length - offset), this.stop.Token).ConfigureAwait(false);
+						if (written <= 0 || written > length - offset) throw new SEException("Transport made no valid write progress");
+						offset += written;
+					}
+					lock (this.outgoingGate) this.pendingBytes -= cost;
+				}
+				if (this.closeAfterSendReason != null) this.Close(this.closeAfterSendReason);
+			} catch (OperationCanceledException) when (this.stop.IsCancellationRequested) {
+			} catch (Exception e) {
+				if (Volatile.Read(ref this.closing) == 0) {
+					this.LogPumpFailure(e);
+					this.Close(e.Message);
+				}
+			} finally {
+				lock (this.outgoingGate) {
+					this.accepting = false;
+					this.outgoing.Writer.TryComplete();
+					while (this.outgoing.Reader.TryRead(out _)) { }
+					this.pendingBytes = 0;
+				}
+			}
+		}
+
+		/// <summary>Encrypts into writer-owned storage while protecting codec initialization and shared cipher state.</summary>
+		private int PrepareSend(PreparedPacketGroup payload, byte[] destination, int offset) {
+			lock (this.codecGate) {
 				var encryption = this.useEncryption ? this.state.Encryption : null;
 				if (encryption != null) {
 					if (!this.encryptionInitialised) throw new SEException("Sending failed - encryption not initialised. Closing.");
-					length = payload.Encrypt(encryption, sendBuffer.bytes);
-				} else {
-					payload.Bytes.CopyTo(sendBuffer.bytes);
+					return payload.Encrypt(encryption, destination, offset);
 				}
-
-				this.BeginSend(new BufferToSend(sendBuffer, 0, length));
-				sendBuffer = null;
-				return null;
-			} catch (Exception e) {
-				return e;
-			} finally {
-				sendBuffer?.Dispose();
+				payload.Bytes.CopyTo(destination.AsMemory(offset));
+				return payload.Bytes.Length;
 			}
 		}
-
-		protected abstract void BeginSend(BufferToSend toSend);
 
 		#endregion Sending data
 	}

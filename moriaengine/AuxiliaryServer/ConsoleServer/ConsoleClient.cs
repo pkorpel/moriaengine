@@ -162,8 +162,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 			packet.Prepare(reason);
 			this.conn.SendSinglePacket(packet);
 
-			this.conn.Core.WaitForAllSent();
-			this.conn.Close(reason);
+			this.conn.CloseAfterPendingSends(reason);
 		}
 
 		public void On_PacketBeingHandled(IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> packet) {
