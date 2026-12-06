@@ -146,12 +146,8 @@ namespace SteamEngine.CompiledScripts {
 	public sealed class AlchemistSpeech : AbstractSpeech {
 		private static readonly string[] words = { "hi", "dobry", "ahoj", "zdravi", "buy", "koupit", "nakup" };
 
-		public new static void Bootstrap() {
-			new AlchemistSpeech("spk_alchymista").Register();
-		}
-
-		private AlchemistSpeech(string defname)
-			: base(defname) {
+		public AlchemistSpeech()
+			: base("spk_alchymista") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

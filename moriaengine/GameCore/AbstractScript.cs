@@ -26,13 +26,15 @@ namespace SteamEngine {
 
 		/// <summary>
 		/// Has ClassManager construct and register every concrete script class with a public parameterless constructor,
-		/// except compiled trigger groups, which the trigger-group services construct and register.
+		/// except the compiled trigger groups and speech constructed and registered by the trigger-group services.
 		/// </summary>
 		public static void Bootstrap() {
 			// A type a SupplySubclasses delegate claims (returns true for) gets no instance from the supply below, so this
 			// no-op claim keeps ClassManager from constructing and registering a second copy of each compiled trigger group.
 			// Trigger groups have their own registration mechanism - see TriggerGroupCatalog and the compiled trigger group services.
 			ClassManager.RegisterSupplySubclasses<CompiledTriggerGroup>(_ => true);
+			// Compiled speech is constructed by the same trigger-group services.
+			ClassManager.RegisterSupplySubclasses<CompiledScripts.AbstractSpeech>(_ => true);
 			ClassManager.RegisterSupplySubclassInstances<AbstractScript>(null, false, false);
 		}
 

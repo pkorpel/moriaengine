@@ -341,12 +341,8 @@ namespace SteamEngine.CompiledScripts {
 	public sealed class DiyVendorSpeech : AbstractSpeech {
 		private static readonly string[] words = { "hi", "dobry", "ahoj", "zdravi", "buy", "koupit", "nakup" };
 
-		public new static void Bootstrap() {
-			new DiyVendorSpeech("spk_diy_vendor").Register();
-		}
-
-		private DiyVendorSpeech(string defname)
-			: base(defname) {
+		public DiyVendorSpeech()
+			: base("spk_diy_vendor") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

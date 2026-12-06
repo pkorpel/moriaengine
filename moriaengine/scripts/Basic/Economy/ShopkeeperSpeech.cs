@@ -30,12 +30,8 @@ namespace SteamEngine.CompiledScripts {
 	/// need LScript's regex-trigger machinery.
 	/// </summary>
 	public sealed class ShopkeeperSpeech : AbstractSpeech {
-		public new static void Bootstrap() {
-			new ShopkeeperSpeech("spk_shopkeep").Register();
-		}
-
-		private ShopkeeperSpeech(string defname)
-			: base(defname) {
+		public ShopkeeperSpeech()
+			: base("spk_shopkeep") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {

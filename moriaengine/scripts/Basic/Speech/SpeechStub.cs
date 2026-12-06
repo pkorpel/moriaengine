@@ -22,6 +22,9 @@ using System.Text;
 using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.Regions;
+using SteamEngine.Scripting;
+using SteamEngine.Scripting.Speech;
+using SteamEngine.Scripting.TriggerGroups;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -31,51 +34,37 @@ namespace SteamEngine.CompiledScripts {
 	/// speech shows on the def. It does nothing for players: when someone says a phrase matching one of its
 	/// patterns, GMs near the listening NPC get a hint naming the speech, so live testing shows what is unported.
 	/// A real speech of the same name (a C# AbstractSpeech like BankerSpeech, or an LScript [Speech] section)
-	/// replaces it - the stub section is then skipped.</summary>
+	/// takes precedence: <see cref="SpeechStubLoader"/> registers the stub only if the name is still free.</summary>
 	public sealed class SpeechStub : AbstractSpeech {
 		private static readonly Dictionary<string, Regex> regexes = new Dictionary<string, Regex>(StringComparer.OrdinalIgnoreCase);
 
 		private string[] patterns = new string[0];
 		private Regex[] matchers = new Regex[0];
 
-		private SpeechStub(string defname)
+		internal SpeechStub(string defname)
 			: base(defname) {
 		}
 
-		public new static void Bootstrap() {
-			ScriptLoader.RegisterScriptType("SpeechStub", LoadFromScripts, false);
-		}
-
-		private static IUnloadable LoadFromScripts(PropsSection input) {
-			string name = input.HeaderName;
-			AbstractScript existing = Service<IScriptCatalog>.I.Find(name);
-			SpeechStub stub = existing as SpeechStub;
-			if (existing is AbstractSpeech && stub == null) {
-				return SkippedStub.instance; //ported - the real speech wins (and replaces the stub if it loads later)
-			}
-			if (existing != null && stub == null) {
-				throw new SEException(input.Filename, input.HeaderLine, "A script called " + LogStr.Ident(name) + " already exists, the speech placeholder can't use its name.");
-			}
-			if (stub == null) {
-				stub = new SpeechStub(name);
-				stub.Register();
-			} else {
-				stub.UnUnload(); //a resync re-reading the same section
-			}
-
+		/// <summary>Replaces this placeholder's patterns and matchers with those in the section.</summary>
+		internal void LoadTriggers(PropsSection input) {
 			int n = input.TriggerCount;
-			stub.patterns = new string[n];
-			stub.matchers = new Regex[n];
+			var loadedPatterns = new string[n];
+			var loadedMatchers = new Regex[n];
+			// Keep the pattern and its matcher at the same index to report the matched text to GMs.
 			for (int i = 0; i < n; i++) {
 				string pattern = input.GetTrigger(i).TriggerName;
-				stub.patterns[i] = pattern;
-				stub.matchers[i] = GetRegex(pattern);
+				loadedPatterns[i] = pattern;
+				loadedMatchers[i] = GetRegex(pattern);
 			}
-			return stub;
+			this.patterns = loadedPatterns;
+			this.matchers = loadedMatchers;
 		}
 
-		public override bool IsPlaceholder {
-			get { return true; }
+		/// <summary>Clears the patterns so a listener holding this unloaded placeholder receives no hints.</summary>
+		public override void Unload() {
+			base.Unload();
+			this.patterns = [];
+			this.matchers = [];
 		}
 
 		/// <summary>The archive's ON= patterns, in order.</summary>
@@ -141,10 +130,51 @@ namespace SteamEngine.CompiledScripts {
 			return "SpeechStub " + this.Defname;
 		}
 
-		private sealed class SkippedStub : IUnloadable {
-			internal static readonly SkippedStub instance = new SkippedStub();
-			public void Unload() { }
-			public bool IsUnloaded { get { return false; } }
+	}
+
+	/// <summary>
+	/// Loads the converted [SpeechStub] sections. Stubs are collected while the files load and registered only when
+	/// loading finishes, under the names no real speech (compiled or LScript) has taken, so a stub never stands in
+	/// the way of a real speech. Each stub keeps its identity across resync, as the defs hold on to it.
+	/// </summary>
+	public sealed class SpeechStubLoader(ITriggerGroupCatalog catalog) : ScriptSectionHandler<SpeechStub> {
+		private readonly Dictionary<string, SpeechStub> stubs = new(StringComparer.OrdinalIgnoreCase);
+
+		public override IReadOnlyCollection<string> SectionTypes { get; } = ["speechstub"];
+
+		/// <summary>Withdraws every stub, so real speech loaded now finds its name free.</summary>
+		public override void LoadingStarted(ScriptLoadingRoute route) {
+			foreach (var stub in this.stubs.Values) catalog.Remove(stub);
 		}
+
+		/// <summary>Registers each loaded stub whose name no real speech holds.</summary>
+		public override void LoadingFinished(ScriptLoadingRoute route) {
+			foreach (var stub in this.Claimed) catalog.TryAdd(stub);
+		}
+
+		// Stubs are looked up among themselves; the catalog is checked only when loading finishes.
+		protected override object Find(string name) => this.stubs.GetValueOrDefault(name);
+
+		protected override SpeechStub Create(string name, PropsSection section) {
+			var stub = new SpeechStub(name);
+			this.Refill(stub, section);
+			return stub;
+		}
+
+		protected override void Refill(SpeechStub stub, PropsSection section) {
+			stub.LoadTriggers(section);
+			stub.UnUnload();
+		}
+
+		protected override bool TryRegister(SpeechStub stub) => this.stubs.TryAdd(stub.Defname, stub);
+
+		protected override void Withdraw(SpeechStub stub) {
+			catalog.Remove(stub);
+			this.stubs.Remove(stub.Defname);
+		}
+
+		protected override void Empty(SpeechStub stub) => stub.Unload();
+
+		protected override LogStr DuplicateMessage(string name) => "A speech stub called " + LogStr.Ident(name) + " already exists!";
 	}
 }

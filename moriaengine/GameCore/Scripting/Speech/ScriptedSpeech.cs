@@ -19,9 +19,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Text.RegularExpressions;
-using SteamEngine.Common;
 using SteamEngine.LScript;
-using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -30,7 +28,7 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly Dictionary<string, Regex> regexes = new Dictionary<string, Regex>(StringComparer.OrdinalIgnoreCase);
 		//pattern(string) - Regex pairs
 
-		SpeechTrigger[] triggers;
+		private SpeechTrigger[] triggers = [];
 
 		public ScriptedSpeech(string defname)
 			: base(defname) {
@@ -45,34 +43,17 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		internal static IUnloadable LoadFromScripts(PropsSection input) {
-			string name = input.HeaderName.ToLower();
-			AbstractScript s = Service<IScriptCatalog>.I.Find(name);
-			AbstractSpeech placeholder = s as AbstractSpeech;
-			if (placeholder != null && placeholder.IsPlaceholder) {
-				placeholder.UnregisterPlaceholder(); //#825 - the real speech replaces the converted stub
-				s = null;
-			}
-			ScriptedSpeech ssd;
-			if (s != null) {
-				ssd = s as ScriptedSpeech;
-				if (ssd == null) {//is not scripted, so can not be overriden
-					throw new SEException(input.Filename, input.HeaderLine, "A script called " + LogStr.Ident(name) + " already exists!");
-				}
-			} else {
-				ssd = new ScriptedSpeech(name);
-				ssd.Register();
-			}
-
-			//now do load the trigger code. 
+		/// <summary>Replaces this speech's pattern handlers with the section's handlers.</summary>
+		internal void LoadTriggers(PropsSection input) {
 			int triggerCount = input.TriggerCount;
-			ssd.triggers = new SpeechTrigger[triggerCount];
+			var handlers = new SpeechTrigger[triggerCount];
 			List<SpeechTrigger> sameCodeTriggers = new List<SpeechTrigger>();
+			// Consecutive patterns without code share the next pattern's nonempty body.
 			for (int i = 0; i < triggerCount; i++) {
 				TriggerSection trigger = input.GetTrigger(i);
 				SpeechTrigger st = new SpeechTrigger(trigger.TriggerName);
 				sameCodeTriggers.Add(st);
-				ssd.triggers[i] = st;
+				handlers[i] = st;
 
 				if (!IsEmptyCode(trigger.Code.ToString())) {
 					LScriptHolder holder = new LScriptHolder(trigger);
@@ -83,12 +64,12 @@ namespace SteamEngine.CompiledScripts {
 				}
 			}
 
-			return ssd;
+			this.triggers = handlers;
 		}
 
 		public override void Unload() {
 			base.Unload();
-			this.triggers = null;
+			this.triggers = [];
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {
@@ -149,9 +130,6 @@ namespace SteamEngine.CompiledScripts {
 			return true;
 		}
 
-		public new static void Bootstrap() {
-			ScriptLoader.RegisterScriptType(new[] { "Speech", "SpeechDef" }, LoadFromScripts, false);
-		}
 	}
 
 }

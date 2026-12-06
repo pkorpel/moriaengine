@@ -214,7 +214,9 @@ namespace SteamEngine {
 			yield return typeof(CompiledFunctionsService);
 			yield return typeof(LScriptFunctionsService);
 			yield return typeof(CompiledTriggerGroupsService);
+			yield return typeof(ScriptRegistrar);
 			yield return typeof(LScriptTriggerGroupsService);
+			yield return typeof(Scripting.Speech.LScriptSpeechService);
 			yield return typeof(LegacyScriptSectionHandler);
 			yield return typeof(ScriptSectionLoader);
 			// Enumerated inside the orchestrator's planning failure boundary.
@@ -222,6 +224,7 @@ namespace SteamEngine {
 				yield return candidate;
 			}
 			yield return typeof(ScriptFilesService);
+			yield return typeof(DefTriggerGroupLinker);
 		}
 
 		private static bool LoadScriptGeneration() {

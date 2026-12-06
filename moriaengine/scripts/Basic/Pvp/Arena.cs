@@ -176,12 +176,12 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>spk_crunch_arenaVchod (the agent) and spk_crunch_strazceAreny (the arena guard), in Erebor's order.</summary>
-	public sealed class ArenaSpeech : AbstractSpeech {
+	public sealed class ArenaSpeech : AbstractSpeech, IScriptBootstrap {
 		private readonly bool agent;
 
-		public new static void Bootstrap() {
-			new ArenaSpeech("spk_crunch_arenaVchod", true).Register();
-			new ArenaSpeech("spk_crunch_strazceAreny", false).Register();
+		public static void Bootstrap(IScriptRegistrar registrar) {
+			registrar.TryAddTriggerGroup(new ArenaSpeech("spk_crunch_arenaVchod", true));
+			registrar.TryAddTriggerGroup(new ArenaSpeech("spk_crunch_strazceAreny", false));
 		}
 
 		private ArenaSpeech(string defname, bool agent)

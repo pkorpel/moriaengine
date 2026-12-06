@@ -128,6 +128,10 @@ functions as services. Its patterns should carry over to other registries (defs,
 - **Behaviour attached by name belongs to the catalog.** A group's `_global`/`_all…` subscription is
   applied and withdrawn with its registration, not in its constructor, so unloading a generation also
   unsubscribes its groups.
+- **Code-made scripts register through `IScriptRegistrar`.** A script type that makes its own instances
+  implements `IScriptBootstrap.Bootstrap(IScriptRegistrar)`; the generation's `ScriptRegistrar` calls it and
+  removes what it registered on unload. The registrar exposes only registration methods, never the core
+  catalogs. `ClassManager` calls only a parameterless `Bootstrap()`, the older convention being phased out.
 - **ClassManager must not also construct a converted kind.** A no-op `RegisterSupplySubclasses` claim per
   converted base type keeps ClassManager from supplying its instances, until every kind is converted.
 

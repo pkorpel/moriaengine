@@ -806,12 +806,8 @@ namespace SteamEngine.CompiledScripts {
 
 	/// <summary>spk_vendor_custom.</summary>
 	public sealed class EreborVendorSpeech : AbstractSpeech {
-		public new static void Bootstrap() {
-			new EreborVendorSpeech("spk_erebor_vendor").Register();
-		}
-
-		private EreborVendorSpeech(string defname)
-			: base(defname) {
+		public EreborVendorSpeech()
+			: base("spk_erebor_vendor") {
 		}
 
 		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) {
