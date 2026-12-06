@@ -56,13 +56,17 @@ namespace SteamEngine.Common {
 			var commonArgs = new StringBuilder();
 			commonArgs.Append('"').Append(projectPath).Append('"');
 			commonArgs.Append(" -c ").Append(build);
-			commonArgs.Append(" --nologo -v quiet");
+			// The engine projects are already built and loaded by this process; rebuilding references can replace their files.
+			commonArgs.Append(" --no-dependencies --nologo");
 			if (scriptAssemblyNumber.HasValue) {
 				commonArgs.Append(" -p:ScriptsAssemblyNumber=").Append(scriptAssemblyNumber.Value);
 			}
 
-			RunDotnet("build " + commonArgs, projectPath);
-			string compiledFilePath = RunDotnet("build " + commonArgs + " -getProperty:TargetPath", projectPath).Trim();
+			// Show Debug build output in the server log; keep Release output quiet.
+			string buildVerbosity = build == BuildType.Release ? " -v quiet" : "";
+			RunDotnet("build " + commonArgs + buildVerbosity, projectPath, logOutput: build == BuildType.Debug);
+			// The property query emits only the resolved path, not normal build output.
+			string compiledFilePath = RunDotnet("build " + commonArgs + " -v quiet -getProperty:TargetPath", projectPath).Trim();
 
 			if (string.IsNullOrEmpty(compiledFilePath) || !File.Exists(compiledFilePath)) {
 				throw new Exception($"The compiled file '{compiledFilePath}' doesn't exist.");
@@ -137,7 +141,8 @@ namespace SteamEngine.Common {
 			});
 		}
 
-		private static string RunDotnet(string arguments, string projectPath) {
+		/// <summary>Runs a dotnet build, optionally writing its output through the server logger.</summary>
+		private static string RunDotnet(string arguments, string projectPath, bool logOutput = false) {
 			var psi = new ProcessStartInfo("dotnet", arguments) {
 				RedirectStandardOutput = true,
 				RedirectStandardError = true,
@@ -149,10 +154,24 @@ namespace SteamEngine.Common {
 				string stderr = process.StandardError.ReadToEnd();
 				process.WaitForExit();
 
+				if (logOutput) {
+					LogBuildOutput(stdout);
+					LogBuildOutput(stderr);
+				}
+
 				if (process.ExitCode != 0) {
 					throw new Exception($"Compilation of '{projectPath}' failed:{Environment.NewLine}{stdout}{stderr}");
 				}
 				return stdout;
+			}
+		}
+
+		/// <summary>Writes each line of build output through the server logger.</summary>
+		private static void LogBuildOutput(string output) {
+			using var reader = new StringReader(output);
+			string line;
+			while ((line = reader.ReadLine()) != null) {
+				Logger.StaticWriteLine("MSBuild: " + line);
 			}
 		}
 	}
