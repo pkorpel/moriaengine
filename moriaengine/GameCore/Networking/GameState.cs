@@ -205,11 +205,6 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		public bool PacketGroupsJoiningAllowed {
-			get {
-				return false;
-			}
-		}
 		#endregion Character, Account, Login, IConnection
 
 		#region ClientVersion

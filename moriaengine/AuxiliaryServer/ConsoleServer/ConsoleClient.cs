@@ -166,13 +166,6 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 			this.conn.Close(reason);
 		}
 
-		public bool PacketGroupsJoiningAllowed {
-			get {
-				return true;
-			}
-		}
-
-
 		public void On_PacketBeingHandled(IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> packet) {
 
 		}

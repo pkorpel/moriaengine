@@ -57,7 +57,6 @@ namespace SteamEngine.Tests.Networking {
 			public void On_PacketBeingHandled(IncomingPacket<NamedPipeConnection<PipeState>, PipeState, string> packet) { }
 			public IEncryption Encryption => null;
 			public ICompression Compression => null;
-			public bool PacketGroupsJoiningAllowed => false;
 		}
 
 		private sealed class Protocol : IProtocol<NamedPipeConnection<PipeState>, PipeState, string> {
