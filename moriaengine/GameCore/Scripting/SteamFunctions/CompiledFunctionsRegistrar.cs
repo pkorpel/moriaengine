@@ -6,9 +6,9 @@ using SteamEngine.Orchestration;
 namespace SteamEngine.Scripting.SteamFunctions {
 	/// <summary>
 	/// Constructs and registers the compiled function holders in the loaded script assemblies, and removes only
-	/// those holders when the scripts unload. The core's holders belong to <see cref="CoreCompiledFunctionsService"/> and stay.
+	/// those holders when the scripts unload. The core's holders belong to <see cref="CoreCompiledFunctionsRegistrar"/> and stay.
 	/// </summary>
-	internal sealed class CompiledFunctionsService(IScriptsClassManager classes, IFunctionRegistry registry, ILogger log) : IScriptService {
+	internal sealed class CompiledFunctionsRegistrar(IScriptsClassManager classes, IFunctionRegistry registry, ILogger log) : IScriptService {
 		private readonly List<ScriptHolder> holders = [];
 
 		/// <summary>
@@ -28,7 +28,7 @@ namespace SteamEngine.Scripting.SteamFunctions {
 	/// Constructs and registers the compiled function holders of the core assemblies for the life of the process, and
 	/// removes them when the core stops. Core services start before any script load, so script functions can't take their names.
 	/// </summary>
-	internal sealed class CoreCompiledFunctionsService(ICoreClassManager classes, IFunctionRegistry registry, ILogger log) : ICoreService, IDisposable {
+	internal sealed class CoreCompiledFunctionsRegistrar(ICoreClassManager classes, IFunctionRegistry registry, ILogger log) : ICoreService, IDisposable {
 		private readonly List<ScriptHolder> holders = [];
 
 		/// <summary>Constructs and registers the core's holders, logging and skipping duplicate names.</summary>

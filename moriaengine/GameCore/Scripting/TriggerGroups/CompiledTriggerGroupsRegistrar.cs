@@ -5,11 +5,18 @@ using SteamEngine.CompiledScripts;
 using SteamEngine.Orchestration;
 
 namespace SteamEngine.Scripting.TriggerGroups {
+	/// <summary>Registers a constructed trigger group for the current script generation.</summary>
+	internal interface ICompiledTriggerGroupsRegistrar {
+		/// <summary>Registers a group or speech, or throws if its name is taken.</summary>
+		void Register(TriggerGroup group);
+	}
+
 	/// <summary>
 	/// Constructs and registers compiled trigger groups and speech in the loaded script assemblies, and removes only those
-	/// groups when the scripts unload. The core's groups belong to <see cref="CoreCompiledTriggerGroupsService"/> and stay.
+	/// groups when the scripts unload. The core's groups belong to <see cref="CoreCompiledTriggerGroupsRegistrar"/> and stay.
 	/// </summary>
-	internal sealed class CompiledTriggerGroupsService(IScriptsClassManager classes, ITriggerGroupCatalog catalog, ILogger log) : IScriptService {
+	internal sealed class CompiledTriggerGroupsRegistrar(IScriptsClassManager classes, ITriggerGroupCatalog catalog, ILogger log) :
+			IScriptService, ICompiledTriggerGroupsRegistrar {
 		private readonly List<TriggerGroup> groups = [];
 
 		/// <summary>
@@ -18,6 +25,15 @@ namespace SteamEngine.Scripting.TriggerGroups {
 		/// </summary>
 		public void Init() => CompiledTriggerGroups.Register(classes.ConcreteScriptSubclassesOf<CompiledTriggerGroup>(),
 			classes.ConcreteScriptSubclassesOf<AbstractSpeech>(), catalog, log, this.groups);
+
+		/// <summary>Registers a constructed group and records it for generation cleanup, or throws on a duplicate.</summary>
+		public void Register(TriggerGroup group) {
+			ArgumentNullException.ThrowIfNull(group);
+			if (!catalog.TryAdd(group)) {
+				throw new InvalidOperationException($"{group.GetType().FullName}: Script '{group.Defname}' already exists; Cannot create a TriggerGroup with the same name.");
+			}
+			this.groups.Add(group);
+		}
 
 		/// <summary>Removes the groups registered by this generation, including a partial load.</summary>
 		public void Dispose() {
@@ -30,7 +46,7 @@ namespace SteamEngine.Scripting.TriggerGroups {
 	/// Constructs and registers compiled trigger groups and speech of the core assemblies for the life of the process, and
 	/// removes them when the core stops. Core services start before any script load, so script groups can't take their names.
 	/// </summary>
-	internal sealed class CoreCompiledTriggerGroupsService(ICoreClassManager classes, ITriggerGroupCatalog catalog, ILogger log) : ICoreService, IDisposable {
+	internal sealed class CoreCompiledTriggerGroupsRegistrar(ICoreClassManager classes, ITriggerGroupCatalog catalog, ILogger log) : ICoreService, IDisposable {
 		private readonly List<TriggerGroup> groups = [];
 
 		/// <summary>Constructs and registers the core's groups, logging and skipping taken names.</summary>
@@ -52,13 +68,20 @@ namespace SteamEngine.Scripting.TriggerGroups {
 		internal static void Register(IEnumerable<Type> groupTypes, IEnumerable<Type> speechTypes, ITriggerGroupCatalog catalog,
 				ILogger log, List<TriggerGroup> added) {
 			foreach (var group in ClassManager.ConstructInstances<TriggerGroup>(groupTypes).Concat(speechTypes.SelectMany(ConstructSpeeches))) {
-				// Add only after construction succeeds; record each addition so a partial load can be disposed.
-				if (catalog.TryAdd(group)) {
-					added.Add(group);
-				} else {
-					log.WriteError($"{group.GetType().FullName}: Script '{group.Defname}' already exists; Cannot create a TriggerGroup with the same name.");
-				}
+				// Record successful registrations so a partial load can be disposed.
+				TryAdd(group, catalog, log, added);
 			}
+		}
+
+		/// <summary>Registers and records one group, or logs a taken name without taking ownership.</summary>
+		internal static bool TryAdd(TriggerGroup group, ITriggerGroupCatalog catalog, ILogger log, List<TriggerGroup> added) {
+			ArgumentNullException.ThrowIfNull(group);
+			if (!catalog.TryAdd(group)) {
+				log.WriteError($"{group.GetType().FullName}: Script '{group.Defname}' already exists; Cannot create a TriggerGroup with the same name.");
+				return false;
+			}
+			added.Add(group);
+			return true;
 		}
 
 		/// <summary>Constructs speech with a public parameterless constructor; others register through <see cref="IScriptBootstrap"/>.</summary>

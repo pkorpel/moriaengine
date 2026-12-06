@@ -83,8 +83,8 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>spk_namestek_valky_g/_m: *ahoj*, *hi*.</summary>
 	public sealed class WarLieutenantSpeech : AbstractSpeech, IScriptBootstrap {
 		public static void Bootstrap(IScriptRegistrar registrar) {
-			registrar.TryAddTriggerGroup(new WarLieutenantSpeech("spk_namestek_valky_g"));
-			registrar.TryAddTriggerGroup(new WarLieutenantSpeech("spk_namestek_valky_m"));
+			registrar.Register(new WarLieutenantSpeech("spk_namestek_valky_g"));
+			registrar.Register(new WarLieutenantSpeech("spk_namestek_valky_m"));
 		}
 
 		private WarLieutenantSpeech(string defname)

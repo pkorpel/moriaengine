@@ -58,10 +58,10 @@ namespace SteamEngine {
 		private static readonly Type[] coreServiceCandidates = [
 			typeof(CoreClassManager),
 			typeof(FunctionRegistry),
-			typeof(CoreCompiledFunctionsService),
+			typeof(CoreCompiledFunctionsRegistrar),
 			typeof(ScriptCatalog),
 			typeof(TriggerGroupCatalog),
-			typeof(CoreCompiledTriggerGroupsService),
+			typeof(CoreCompiledTriggerGroupsRegistrar),
 			typeof(ProcessSettingsBootstrap),
 			typeof(AuxiliaryLinkService),
 			typeof(TileDataCatalog),
@@ -211,12 +211,12 @@ namespace SteamEngine {
 
 		private static IEnumerable<Type> ScriptServiceCandidates(Assembly scriptsAssembly) {
 			yield return typeof(ScriptsClassManager);
-			yield return typeof(CompiledFunctionsService);
-			yield return typeof(LScriptFunctionsService);
-			yield return typeof(CompiledTriggerGroupsService);
+			yield return typeof(CompiledFunctionsRegistrar);
+			yield return typeof(LScriptFunctionsRegistrar);
+			yield return typeof(CompiledTriggerGroupsRegistrar);
 			yield return typeof(ScriptRegistrar);
-			yield return typeof(LScriptTriggerGroupsService);
-			yield return typeof(Scripting.Speech.LScriptSpeechService);
+			yield return typeof(LScriptTriggerGroupsRegistrar);
+			yield return typeof(Scripting.Speech.LScriptSpeechRegistrar);
 			yield return typeof(LegacyScriptSectionHandler);
 			yield return typeof(ScriptSectionLoader);
 			// Enumerated inside the orchestrator's planning failure boundary.

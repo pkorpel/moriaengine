@@ -7,7 +7,7 @@ namespace SteamEngine.Scripting.TriggerGroups {
 	/// into <see cref="ITriggerGroupCatalog"/>. A group keeps its identity across a resync of its file, so things holding
 	/// it run the new triggers; see <see cref="ScriptSectionHandler{T}"/>.
 	/// </summary>
-	internal sealed class LScriptTriggerGroupsService(ITriggerGroupCatalog catalog, IScriptCatalog scripts) :
+	internal sealed class LScriptTriggerGroupsRegistrar(ITriggerGroupCatalog catalog, IScriptCatalog scripts) :
 			ScriptSectionHandler<ScriptedTriggerGroup> {
 		public override IReadOnlyCollection<string> SectionTypes { get; } = ["typedef", "triggergroup", "events", "event"];
 
@@ -23,9 +23,9 @@ namespace SteamEngine.Scripting.TriggerGroups {
 
 		protected override bool TryRegister(ScriptedTriggerGroup group) => catalog.TryAdd(group);
 
-		protected override void Withdraw(ScriptedTriggerGroup group) => catalog.Remove(group);
+		protected override void Unregister(ScriptedTriggerGroup group) => catalog.Remove(group);
 
-		protected override void Empty(ScriptedTriggerGroup group) => group.Unload();
+		protected override void Unload(ScriptedTriggerGroup group) => group.Unload();
 
 		protected override LogStr DuplicateMessage(string name) => "TriggerGroup " + LogStr.Ident(name) + " defined multiple times.";
 	}

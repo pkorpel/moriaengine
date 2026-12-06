@@ -670,12 +670,12 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Registers the speech of the Grandmaster and envoy quest NPCs.</summary>
 		public static void Bootstrap(IScriptRegistrar registrar) {
 			string[] envoy = { "hi", "ahoj", "zdravim", "dobry den", "bud zdrav" };
-			registrar.TryAddTriggerGroup(new Q000Speech("spk_q000_Elqira", greetings));
-			registrar.TryAddTriggerGroup(new Q000Speech("spk_q000_elmira", greetings));
-			registrar.TryAddTriggerGroup(new Q000Speech("spk_q000_elvira", greetings));
-			registrar.TryAddTriggerGroup(new Q000Speech("spk_q000_rinald", new[] { "dobry", "dobre", "den", "zdravim", "hi", "hello", "rinald" }));
-			registrar.TryAddTriggerGroup(new Q000Speech("spk_gq030_zmocnenec", envoy));
-			registrar.TryAddTriggerGroup(new Q000Speech("spk_mq030_zmocnenec", envoy));
+			registrar.Register(new Q000Speech("spk_q000_Elqira", greetings));
+			registrar.Register(new Q000Speech("spk_q000_elmira", greetings));
+			registrar.Register(new Q000Speech("spk_q000_elvira", greetings));
+			registrar.Register(new Q000Speech("spk_q000_rinald", new[] { "dobry", "dobre", "den", "zdravim", "hi", "hello", "rinald" }));
+			registrar.Register(new Q000Speech("spk_gq030_zmocnenec", envoy));
+			registrar.Register(new Q000Speech("spk_mq030_zmocnenec", envoy));
 		}
 
 		private Q000Speech(string defname, string[] patterns)

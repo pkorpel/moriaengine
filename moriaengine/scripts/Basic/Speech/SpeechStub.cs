@@ -168,12 +168,12 @@ namespace SteamEngine.CompiledScripts {
 
 		protected override bool TryRegister(SpeechStub stub) => this.stubs.TryAdd(stub.Defname, stub);
 
-		protected override void Withdraw(SpeechStub stub) {
+		protected override void Unregister(SpeechStub stub) {
 			catalog.Remove(stub);
 			this.stubs.Remove(stub.Defname);
 		}
 
-		protected override void Empty(SpeechStub stub) => stub.Unload();
+		protected override void Unload(SpeechStub stub) => stub.Unload();
 
 		protected override LogStr DuplicateMessage(string name) => "A speech stub called " + LogStr.Ident(name) + " already exists!";
 	}

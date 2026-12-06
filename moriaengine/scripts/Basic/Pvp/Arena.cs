@@ -180,8 +180,8 @@ namespace SteamEngine.CompiledScripts {
 		private readonly bool agent;
 
 		public static void Bootstrap(IScriptRegistrar registrar) {
-			registrar.TryAddTriggerGroup(new ArenaSpeech("spk_crunch_arenaVchod", true));
-			registrar.TryAddTriggerGroup(new ArenaSpeech("spk_crunch_strazceAreny", false));
+			registrar.Register(new ArenaSpeech("spk_crunch_arenaVchod", true));
+			registrar.Register(new ArenaSpeech("spk_crunch_strazceAreny", false));
 		}
 
 		private ArenaSpeech(string defname, bool agent)

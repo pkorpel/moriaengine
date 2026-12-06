@@ -9,7 +9,7 @@ namespace SteamEngine.Scripting.SteamFunctions {
 	/// keeps its identity across a resync of its file, so compiled code referring to it stays valid; see
 	/// <see cref="ScriptSectionHandler{T}"/>.
 	/// </summary>
-	internal sealed class LScriptFunctionsService(IFunctionRegistry registry, ILogger log) : ScriptSectionHandler<LScriptHolder> {
+	internal sealed class LScriptFunctionsRegistrar(IFunctionRegistry registry, ILogger log) : ScriptSectionHandler<LScriptHolder> {
 		public override IReadOnlyCollection<string> SectionTypes { get; } = ["function"];
 
 		public override bool StartsAsScript(string sectionType) => true;
@@ -33,9 +33,9 @@ namespace SteamEngine.Scripting.SteamFunctions {
 
 		protected override bool TryRegister(LScriptHolder holder) => registry.TryAdd(holder);
 
-		protected override void Withdraw(LScriptHolder holder) => registry.Remove(holder);
+		protected override void Unregister(LScriptHolder holder) => registry.Remove(holder);
 
-		protected override void Empty(LScriptHolder holder) => holder.Unload();
+		protected override void Unload(LScriptHolder holder) => holder.Unload();
 
 		protected override LogStr DuplicateMessage(string name) => "Function " + LogStr.Ident(name) + " already exists!";
 	}

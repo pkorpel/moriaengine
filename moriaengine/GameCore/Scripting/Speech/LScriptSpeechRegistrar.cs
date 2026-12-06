@@ -8,7 +8,7 @@ namespace SteamEngine.Scripting.Speech {
 	/// Loads the <c>[speech]</c> and <c>[speechdef]</c> sections of the script files into <see cref="ITriggerGroupCatalog"/>,
 	/// keeping each speech's identity across a resync; see <see cref="ScriptSectionHandler{T}"/>.
 	/// </summary>
-	internal sealed class LScriptSpeechService(IScriptCatalog scripts, ITriggerGroupCatalog catalog) : ScriptSectionHandler<ScriptedSpeech> {
+	internal sealed class LScriptSpeechRegistrar(IScriptCatalog scripts, ITriggerGroupCatalog catalog) : ScriptSectionHandler<ScriptedSpeech> {
 		public override IReadOnlyCollection<string> SectionTypes { get; } = ["speech", "speechdef"];
 
 		protected override string NameOf(PropsSection section) => section.HeaderName.ToLowerInvariant();
@@ -28,9 +28,9 @@ namespace SteamEngine.Scripting.Speech {
 
 		protected override bool TryRegister(ScriptedSpeech speech) => catalog.TryAdd(speech);
 
-		protected override void Withdraw(ScriptedSpeech speech) => catalog.Remove(speech);
+		protected override void Unregister(ScriptedSpeech speech) => catalog.Remove(speech);
 
-		protected override void Empty(ScriptedSpeech speech) => speech.Unload();
+		protected override void Unload(ScriptedSpeech speech) => speech.Unload();
 
 		protected override LogStr DuplicateMessage(string name) => "A script called " + LogStr.Ident(name) + " already exists!";
 	}

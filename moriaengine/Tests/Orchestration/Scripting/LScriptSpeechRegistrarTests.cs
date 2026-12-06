@@ -11,7 +11,7 @@ using static SteamEngine.Tests.Orchestration.OrchestratorTestServices;
 
 namespace SteamEngine.Tests.Orchestration.Scripting {
 	[Collection(EngineCollection.Name)]
-	public sealed class LScriptSpeechServiceTests {
+	public sealed class LScriptSpeechRegistrarTests {
 		private const string Name = "spk_di_speech";
 		private const string SpeechFile = "speech.scp";
 
@@ -58,7 +58,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			Assert.IsType<StartupResult<object>.Running>(host.Start<object>(store, allCandidates: true));
 
 			loader = Assert.IsType<ScriptLoadResult<Root<IScriptSectionLoader>>.Loaded>(
-				host.LoadScripts<Root<IScriptSectionLoader>>([typeof(ScriptSectionLoader), typeof(LScriptSpeechService)],
+				host.LoadScripts<Root<IScriptSectionLoader>>([typeof(ScriptSectionLoader), typeof(LScriptSpeechRegistrar)],
 					allCandidates: false)).Root.Service;
 			return host;
 		}

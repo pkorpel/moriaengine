@@ -309,9 +309,9 @@ namespace SteamEngine.CompiledScripts {
 		private readonly string[] patterns;
 
 		public static void Bootstrap(IScriptRegistrar registrar) {
-			registrar.TryAddTriggerGroup(new Q006Speech("spk_q006_eriol", greetings));
-			registrar.TryAddTriggerGroup(new Q006Speech("spk_q023_ShamanQworet", greetings));
-			registrar.TryAddTriggerGroup(new Q006Speech("spk_q023_CarodejUnas", greetings));
+			registrar.Register(new Q006Speech("spk_q006_eriol", greetings));
+			registrar.Register(new Q006Speech("spk_q023_ShamanQworet", greetings));
+			registrar.Register(new Q006Speech("spk_q023_CarodejUnas", greetings));
 		}
 
 		private Q006Speech(string defname, string[] patterns)

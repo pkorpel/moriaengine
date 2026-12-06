@@ -192,8 +192,8 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly string[] greetings = { "dobry", "dobre", "zdravim", "ahoj", "zdar", "cus" };
 
 		public static void Bootstrap(IScriptRegistrar registrar) {
-			registrar.TryAddTriggerGroup(new MagicItemExchangerSpeech("magic_item_exchanger_gondor"));
-			registrar.TryAddTriggerGroup(new MagicItemExchangerSpeech("magic_item_exchanger_mordor"));
+			registrar.Register(new MagicItemExchangerSpeech("magic_item_exchanger_gondor"));
+			registrar.Register(new MagicItemExchangerSpeech("magic_item_exchanger_mordor"));
 		}
 
 		private MagicItemExchangerSpeech(string defname)

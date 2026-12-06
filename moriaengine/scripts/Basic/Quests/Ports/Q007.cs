@@ -371,13 +371,13 @@ namespace SteamEngine.CompiledScripts {
 		private readonly string[] patterns;
 
 		public static void Bootstrap(IScriptRegistrar registrar) {
-			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_haradir", new[] { "hi", "dobry", "ahoj", "hospodsky", "selatko" }));
-			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_hospodsky", new[] { "hi", "dobry", "ahoj", "selatko", "haradir", "eriol" }));
-			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_Carodejnice", new[] { "hi", "dobry", "ahoj", "selatko", "haradir", "rachel" }));
-			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_kovar", new[] { "hi", "dobry", "ahoj", "haradir", "mithril" }));
-			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_maginscript", new[] { "hi", "dobry", "ahoj", "haradir", "mithril" }));
-			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_divous", new[] { "hi", "buy", "ahoj" }));
-			registrar.TryAddTriggerGroup(new Q007Speech("spk_q007_rodrigo", new[] { "hi", "buy", "ahoj" }));
+			registrar.Register(new Q007Speech("spk_q007_haradir", new[] { "hi", "dobry", "ahoj", "hospodsky", "selatko" }));
+			registrar.Register(new Q007Speech("spk_q007_hospodsky", new[] { "hi", "dobry", "ahoj", "selatko", "haradir", "eriol" }));
+			registrar.Register(new Q007Speech("spk_q007_Carodejnice", new[] { "hi", "dobry", "ahoj", "selatko", "haradir", "rachel" }));
+			registrar.Register(new Q007Speech("spk_q007_kovar", new[] { "hi", "dobry", "ahoj", "haradir", "mithril" }));
+			registrar.Register(new Q007Speech("spk_q007_maginscript", new[] { "hi", "dobry", "ahoj", "haradir", "mithril" }));
+			registrar.Register(new Q007Speech("spk_q007_divous", new[] { "hi", "buy", "ahoj" }));
+			registrar.Register(new Q007Speech("spk_q007_rodrigo", new[] { "hi", "buy", "ahoj" }));
 		}
 
 		private Q007Speech(string defname, string[] patterns)

@@ -405,9 +405,9 @@ namespace SteamEngine.CompiledScripts {
 		private readonly string[] patterns;
 
 		public static void Bootstrap(IScriptRegistrar registrar) {
-			registrar.TryAddTriggerGroup(new Q018Speech("spk_q018_rybar", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "prace", "ukol" }));
-			registrar.TryAddTriggerGroup(new Q018Speech("spk_q018_Mirrana", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "rybar" }));
-			registrar.TryAddTriggerGroup(new Q018Speech("spk_q018_elnassir", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "mast" }));
+			registrar.Register(new Q018Speech("spk_q018_rybar", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "prace", "ukol" }));
+			registrar.Register(new Q018Speech("spk_q018_Mirrana", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "rybar" }));
+			registrar.Register(new Q018Speech("spk_q018_elnassir", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "mast" }));
 		}
 
 		private Q018Speech(string defname, string[] patterns)

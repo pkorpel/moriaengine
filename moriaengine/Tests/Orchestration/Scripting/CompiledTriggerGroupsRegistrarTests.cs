@@ -26,9 +26,9 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 	}
 
 	[Collection(EngineCollection.Name)]
-	public sealed class CompiledTriggerGroupsServiceTests {
+	public sealed class CompiledTriggerGroupsRegistrarTests {
 		private const string Name = nameof(TestCompiledTriggerGroup);
-		private static readonly Type[] Scripts = [typeof(ScriptsClassManager), typeof(CompiledTriggerGroupsService)];
+		private static readonly Type[] Scripts = [typeof(ScriptsClassManager), typeof(CompiledTriggerGroupsRegistrar)];
 
 		/// <summary>A script load registers the scanned groups and speech; unloading removes them.</summary>
 		[Fact]
@@ -81,7 +81,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		private static ServiceOrchestrator Host(out IScriptCatalog scripts, out RecordingLogger logger, params System.Reflection.Assembly[] core) {
 			logger = new RecordingLogger();
 			var host = new ServiceOrchestrator(
-				[typeof(CoreClassManager), typeof(ScriptCatalog), typeof(TriggerGroupCatalog), typeof(CoreCompiledTriggerGroupsService)],
+				[typeof(CoreClassManager), typeof(ScriptCatalog), typeof(TriggerGroupCatalog), typeof(CoreCompiledTriggerGroupsRegistrar)],
 				new CoreAssemblies([typeof(TriggerGroup).Assembly, .. core]), logger);
 			var store = new InMemoryConfigStore();
 			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });

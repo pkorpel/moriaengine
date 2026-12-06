@@ -732,8 +732,8 @@ namespace SteamEngine.CompiledScripts {
 		private readonly string[] patterns;
 
 		public static void Bootstrap(IScriptRegistrar registrar) {
-			registrar.TryAddTriggerGroup(new Q026Speech("spk_q016_Andor", new[] { "hi", "ahoj", "cus", "hoj", "nazdar", "dobry den", "huja", "zdar" }));
-			registrar.TryAddTriggerGroup(new Q026Speech("spk_q020_roxana", new[] { "zdravim", "hi", "dobry", "den", "ahoj" }));
+			registrar.Register(new Q026Speech("spk_q016_Andor", new[] { "hi", "ahoj", "cus", "hoj", "nazdar", "dobry den", "huja", "zdar" }));
+			registrar.Register(new Q026Speech("spk_q020_roxana", new[] { "zdravim", "hi", "dobry", "den", "ahoj" }));
 		}
 
 		private Q026Speech(string defname, string[] patterns)

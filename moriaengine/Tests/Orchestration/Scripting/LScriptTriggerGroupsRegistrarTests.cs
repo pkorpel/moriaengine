@@ -9,9 +9,9 @@ using static SteamEngine.Tests.Orchestration.OrchestratorTestServices;
 
 namespace SteamEngine.Tests.Orchestration.Scripting {
 	[Collection(EngineCollection.Name)]
-	public sealed class LScriptTriggerGroupsServiceTests {
+	public sealed class LScriptTriggerGroupsRegistrarTests {
 		private const string Name = "e_di_tg_test_allthings";
-		private static readonly Type[] Scripts = [typeof(ScriptSectionLoader), typeof(LScriptTriggerGroupsService)];
+		private static readonly Type[] Scripts = [typeof(ScriptSectionLoader), typeof(LScriptTriggerGroupsRegistrar)];
 		private static readonly TriggerKey TestKey = TriggerKey.Acquire("ditgtest");
 
 		/// <summary>

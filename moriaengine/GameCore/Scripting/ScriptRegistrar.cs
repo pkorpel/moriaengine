@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using System.Linq;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -13,10 +12,9 @@ namespace SteamEngine.Scripting {
 	/// </summary>
 	public interface IScriptRegistrar {
 		/// <summary>
-		/// Registers a trigger group (speech included) under its defname. A taken name is logged and returns false, and the
-		/// earlier script stays.
+		/// Registers a trigger group, including speech, under its defname. A taken name throws.
 		/// </summary>
-		bool TryAddTriggerGroup(TriggerGroup group);
+		void Register(TriggerGroup group);
 	}
 
 	/// <summary>
@@ -29,12 +27,10 @@ namespace SteamEngine.Scripting {
 	}
 
 	/// <summary>
-	/// Calls <see cref="IScriptBootstrap.Bootstrap"/> on the loaded script types, records what they register, and removes
-	/// it when the scripts unload. Registers through the core catalogs without exposing them.
+	/// Calls <see cref="IScriptBootstrap.Bootstrap"/> on loaded script types and forwards registrations to their owners.
 	/// </summary>
-	internal sealed class ScriptRegistrar(IScriptsClassManager classes, ITriggerGroupCatalog triggerGroups, ILogger log) :
+	internal sealed class ScriptRegistrar(IScriptsClassManager classes, ICompiledTriggerGroupsRegistrar triggerGroups) :
 			IScriptService, IScriptRegistrar {
-		private readonly List<TriggerGroup> addedTriggerGroups = [];
 
 		/// <summary>
 		/// Bootstraps every script type that implements <see cref="IScriptBootstrap"/> itself. A type that only inherits
@@ -54,20 +50,8 @@ namespace SteamEngine.Scripting {
 			}
 		}
 
-		public bool TryAddTriggerGroup(TriggerGroup group) {
-			ArgumentNullException.ThrowIfNull(group);
-			if (!triggerGroups.TryAdd(group)) {
-				log.WriteError($"{group.GetType().FullName}: Script '{group.Defname}' already exists; Cannot create a TriggerGroup with the same name.");
-				return false;
-			}
-			this.addedTriggerGroups.Add(group);
-			return true;
-		}
+		public void Register(TriggerGroup group) => triggerGroups.Register(group);
 
-		/// <summary>Removes everything registered through this registrar, including after a partial load.</summary>
-		public void Dispose() {
-			foreach (var group in this.addedTriggerGroups) triggerGroups.Remove(group);
-			this.addedTriggerGroups.Clear();
-		}
+		public void Dispose() { }
 	}
 }
