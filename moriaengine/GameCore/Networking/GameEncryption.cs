@@ -37,6 +37,12 @@ namespace SteamEngine.Networking {
 				return EncryptionInitResult.NotEnoughData;
 			}
 
+			// A plaintext login is identified by its packet ID and the following four-byte seed.
+			if (bytesIn[offsetIn + 4] == 0x91 && lengthIn < 9) {
+				bytesUsed = 0;
+				return EncryptionInitResult.NotEnoughData;
+			}
+
 			//uint seed = (uint) ((bytesIn[offsetIn] << 24) | (bytesIn[offsetIn + 1] << 16) | (bytesIn[offsetIn + 2] << 8) | bytesIn[offsetIn + 3]);
 			bytesUsed = 4;
 
