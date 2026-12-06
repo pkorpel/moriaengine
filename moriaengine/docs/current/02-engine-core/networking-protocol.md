@@ -42,11 +42,15 @@ The game port (`[ports] game`, default 2595) belongs to a core service, `GameLis
 It owns the `TcpServer<GameState>`. GameCore starts listening after
 the world loads, before `Map.Init`, and stops listening at the start of shutdown, before `@shutdown`
 runs. Script recompiles keep the listener and its connections. A failed bind leaves nothing running
-and stops the boot. `GameServer` holds the connected clients, the broadcast helpers and the
-character links kept across a recompile.
+and stops the boot. `GameClientService`, published as `IGameClients`, owns connected clients,
+broadcasts and the character links kept across a recompile. `GameServer` is a static forwarding
+facade for existing callers; it holds no session collection.
 
-The composition root supplies the packet protocol and connection host to `GameListenerService`.
-Transport factories and listeners accept an `IConnectionHost`, allowing other
+The composition root supplies the packet protocol and `GameConnectionHostService` to
+`GameListenerService`. The host receives its game synchronization gate, client registry and
+language settings explicitly; it creates each `GameState` with those dependencies. A session uses
+`IGameSessionSender` for game-facing sends; `GameState.Conn` exposes its TCP adapter for existing
+protocol callers. Transport factories and listeners accept an `IConnectionHost`, allowing other
 processes and tests to substitute dispatch and lifecycle handling without depending on GameCore.
 The protocol maps a wire ID to a pooled decoder without consulting login or character state.
 `GamePacketDispatcher` checks that state and handles the decoded packet under the game lock.
