@@ -7,11 +7,6 @@ using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.AuxiliaryServer.LoginServer {
 	public class LoginServerProtocol : IProtocol<TcpConnection<LoginClient>, LoginClient, IPEndPoint> {
-		[SuppressMessage("Microsoft.Naming", "CA1709:IdentifiersShouldBeCasedCorrectly", MessageId = "Member")]
-		[SuppressMessage("Microsoft.Security", "CA2104:DoNotDeclareReadOnlyMutableReferenceTypes")]
-		public static readonly LoginServerProtocol instance = new LoginServerProtocol();
-
-
 		[SuppressMessage("Microsoft.Design", "CA1006:DoNotNestGenericTypesInMemberSignatures")]
 		/// <summary>Acquires the decoder for an incoming login packet ID.</summary>
 		public IncomingPacket<TcpConnection<LoginClient>, LoginClient, IPEndPoint> GetPacketImplementation(byte id) {
@@ -63,7 +58,7 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 			ServersListPacket serverList = Pool<ServersListPacket>.Acquire();
 			byte[] remoteAddress = conn.EndPoint.Address.GetAddressBytes();
 
-			serverList.Prepare(ServerUtils.GetMatchingInterfaceAddress(remoteAddress));
+			serverList.Prepare(ServerUtils.GetMatchingInterfaceAddress(remoteAddress), state.Host.GameServers, state.Host.TimeZone);
 
 			conn.SendSinglePacket(serverList);
 		}

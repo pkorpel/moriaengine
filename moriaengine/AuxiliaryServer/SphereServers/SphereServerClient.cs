@@ -25,7 +25,7 @@ namespace SteamEngine.AuxiliaryServer.SphereServers {
 			this.conn = sphereServerConnection;
 			this.setup = setup;
 
-			GameServersManager.AddGameServer(this);
+			MainClass.Host.GameServers.AddGameServer(this);
 
 			Console.WriteLine(this + " connected.");
 
@@ -47,7 +47,7 @@ namespace SteamEngine.AuxiliaryServer.SphereServers {
 		internal void On_Close(string reason) {
 			Console.WriteLine(this + " closed: " + reason);
 
-			GameServersManager.RemoveGameServer(this);
+			MainClass.Host.GameServers.RemoveGameServer(this);
 
 			this.DisposeConsoleAuthTimeoutTimer();
 			this.DisposeLoginTimeoutTimer();
@@ -90,7 +90,7 @@ namespace SteamEngine.AuxiliaryServer.SphereServers {
 				case LoginResult.Success:
 					Console.WriteLine(this + " logged in.");
 					this.loggedIn = true;
-					foreach (ConsoleClient console in ConsoleServer.ConsoleServer.AllConsoles) {
+					foreach (ConsoleClient console in MainClass.Host.Consoles.AllConsoles) {
 						console.OpenCmdWindow(this.Setup.Name, this.ServerUid);
 						console.TryLoginToGameServer(this);
 					}
@@ -213,7 +213,7 @@ namespace SteamEngine.AuxiliaryServer.SphereServers {
 						if (plevel < 4) {
 							this.DenyConsole(state, "- low plevel.");
 						} else {
-							ConsoleClient console = ConsoleServer.ConsoleServer.GetClientByUid(state.consoleUid);
+							ConsoleClient console = MainClass.Host.Consoles.GetClientByUid(state.consoleUid);
 							if (console != null) {
 								console.SetLoggedInTo(this);
 							}
@@ -230,11 +230,11 @@ namespace SteamEngine.AuxiliaryServer.SphereServers {
 		}
 
 		private void DenyConsole(ConsoleCredentials state, string reason) {
-			ConsoleClient console = ConsoleServer.ConsoleServer.GetClientByUid(state.consoleUid);
+			ConsoleClient console = MainClass.Host.Consoles.GetClientByUid(state.consoleUid);
 			if (console != null) {
 				console.CloseCmdWindow(this.ServerUid);
 
-				ICollection<GameServer> serversLoggedIn = GameServersManager.AllServersWhereLoggedIn(console);
+				ICollection<GameServer> serversLoggedIn = MainClass.Host.GameServers.AllServersWhereLoggedIn(console);
 				if (serversLoggedIn.Count == 0) {
 					Settings.ForgetUser(console.AccountName);
 					console.SendLoginFailedAndClose("GameServer '" + this.Setup.Name + "' rejected username '" + state.accName + "' " + reason);
@@ -257,7 +257,7 @@ namespace SteamEngine.AuxiliaryServer.SphereServers {
 			line = line.Trim();
 			if (!string.IsNullOrEmpty(line)) {
 				if (this.loggedIn) {
-					foreach (ConsoleClient console in GameServersManager.AllConsolesIn(this)) {
+					foreach (ConsoleClient console in MainClass.Host.GameServers.AllConsolesIn(this)) {
 						if (!console.filteredGameServers.Contains(this.ServerUid)) {
 							console.WriteLine(this.ServerUid, line);
 						}
@@ -280,7 +280,7 @@ namespace SteamEngine.AuxiliaryServer.SphereServers {
 		}
 
 		private void OnCommandReply(IList<string> lines, ConsoleId consoleId) {
-			ConsoleClient console = ConsoleServer.ConsoleServer.GetClientByUid(consoleId);
+			ConsoleClient console = MainClass.Host.Consoles.GetClientByUid(consoleId);
 			if (console != null) {
 				foreach (string line in lines) {
 					string l = line.Trim();

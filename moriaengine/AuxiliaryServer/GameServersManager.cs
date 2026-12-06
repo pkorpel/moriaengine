@@ -4,43 +4,46 @@ using SteamEngine.Common;
 
 namespace SteamEngine.AuxiliaryServer {
 
-	public static class GameServersManager {
-		static Dictionary<GameServer, LinkedList<ConsoleClient>> consoles =
+	public sealed class GameServersManager {
+		private readonly AuxiliaryServerHost host;
+
+		internal GameServersManager(AuxiliaryServerHost host) => this.host = host;
+		Dictionary<GameServer, LinkedList<ConsoleClient>> consoles =
 			new Dictionary<GameServer, LinkedList<ConsoleClient>>();
-		static Dictionary<ConsoleClient, LinkedList<GameServer>> gameServers =
+		Dictionary<ConsoleClient, LinkedList<GameServer>> gameServers =
 			new Dictionary<ConsoleClient, LinkedList<GameServer>>();
 
 
 
-		static SortedList<int, GameServer> gameServersByIniID = new SortedList<int, GameServer>();
-		static SortedList<GameUid, GameServer> gameServersByUid = new SortedList<GameUid, GameServer>();
+		SortedList<int, GameServer> gameServersByIniID = new SortedList<int, GameServer>();
+		SortedList<GameUid, GameServer> gameServersByUid = new SortedList<GameUid, GameServer>();
 
 
-		public static ICollection<GameServer> AllRunningGameServers {
+		public ICollection<GameServer> AllRunningGameServers {
 			get {
 				return gameServersByUid.Values;
 			}
 		}
 
-		public static ICollection<GameServer> AllIdentifiedGameServers {
+		public ICollection<GameServer> AllIdentifiedGameServers {
 			get {
 				return gameServersByIniID.Values;
 			}
 		}
 
-		public static GameServer GetInstanceByIniID(int iniID) {
+		public GameServer GetInstanceByIniID(int iniID) {
 			GameServer gsc;
 			gameServersByIniID.TryGetValue(iniID, out gsc);
 			return gsc;
 		}
 
-		public static GameServer GetInstanceByUid(GameUid uid) {
+		public GameServer GetInstanceByUid(GameUid uid) {
 			GameServer gsc;
 			gameServersByUid.TryGetValue(uid, out gsc);
 			return gsc;
 		}
 
-		internal static void AddGameServer(GameServer gameServer) {
+		internal void AddGameServer(GameServer gameServer) {
 			gameServersByUid[gameServer.ServerUid] = gameServer;
 			if (gameServer.Setup != null) {
 				gameServersByIniID[gameServer.Setup.IniID] = gameServer;
@@ -48,7 +51,7 @@ namespace SteamEngine.AuxiliaryServer {
 		}
 
 		#region logged in state tracking
-		internal static void AddLoggedIn(ConsoleClient console, GameServer gameServer) {
+		internal void AddLoggedIn(ConsoleClient console, GameServer gameServer) {
 			LinkedList<ConsoleClient> consoleList;
 			if (!consoles.TryGetValue(gameServer, out consoleList)) {
 				consoleList = new LinkedList<ConsoleClient>();
@@ -68,7 +71,7 @@ namespace SteamEngine.AuxiliaryServer {
 			}
 		}
 
-		internal static void RemoveConsole(ConsoleClient console) {
+		internal void RemoveConsole(ConsoleClient console) {
 			LinkedList<GameServer> gameServerList;
 			if (gameServers.TryGetValue(console, out gameServerList)) {
 				foreach (GameServer gameServer in gameServerList) {
@@ -79,7 +82,7 @@ namespace SteamEngine.AuxiliaryServer {
 			}
 		}
 
-		internal static void RemoveGameServer(GameServer gameServer) {
+		internal void RemoveGameServer(GameServer gameServer) {
 			LinkedList<ConsoleClient> consoleList;
 			if (consoles.TryGetValue(gameServer, out consoleList)) {
 				foreach (ConsoleClient console in consoleList) {
@@ -90,7 +93,7 @@ namespace SteamEngine.AuxiliaryServer {
 			}
 
 			//not just logged in ones, because all consoles see gameservers at startup
-			foreach (ConsoleClient console in ConsoleServer.ConsoleServer.AllConsoles) {
+			foreach (ConsoleClient console in this.host.Consoles.AllConsoles) {
 				console.CloseCmdWindow(gameServer.ServerUid);
 			}
 
@@ -102,7 +105,7 @@ namespace SteamEngine.AuxiliaryServer {
 
 			if (AllIdentifiedGameServers.Count == 0) { //it was the last server, we kick nonlogged consoles
 				List<ConsoleClient> toKick = new List<ConsoleClient>();
-				foreach (ConsoleClient console in ConsoleServer.ConsoleServer.AllConsoles) {
+				foreach (ConsoleClient console in this.host.Consoles.AllConsoles) {
 					if (!console.IsLoggedInAux) {
 						toKick.Add(console);
 					}
@@ -113,7 +116,7 @@ namespace SteamEngine.AuxiliaryServer {
 			}
 		}
 
-		public static bool IsLoggedIn(ConsoleClient console, GameServer gameServer) {
+		public bool IsLoggedIn(ConsoleClient console, GameServer gameServer) {
 			LinkedList<ConsoleClient> consoleList;
 			if (consoles.TryGetValue(gameServer, out consoleList)) {
 				return consoleList.Contains(console);
@@ -121,7 +124,7 @@ namespace SteamEngine.AuxiliaryServer {
 			return false;
 		}
 
-		public static IEnumerable<ConsoleClient> AllConsolesIn(GameServer gameServer) {
+		public IEnumerable<ConsoleClient> AllConsolesIn(GameServer gameServer) {
 			LinkedList<ConsoleClient> consoleList;
 			if (consoles.TryGetValue(gameServer, out consoleList)) {
 				return consoleList;
@@ -129,7 +132,7 @@ namespace SteamEngine.AuxiliaryServer {
 			return EmptyReadOnlyGenericCollection<ConsoleClient>.instance;
 		}
 
-		public static ICollection<GameServer> AllServersWhereLoggedIn(ConsoleClient console) {
+		public ICollection<GameServer> AllServersWhereLoggedIn(ConsoleClient console) {
 			LinkedList<GameServer> serversList;
 			if (gameServers.TryGetValue(console, out serversList)) {
 				return serversList;
