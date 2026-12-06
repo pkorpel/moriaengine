@@ -22,7 +22,7 @@ namespace SteamEngine.Communication {
 	public interface IClientFactory<TConnection, TState, TEndPoint> //:
 		//IAsyncCore<TProtocol, TConnection, TState, TEndPoint>
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
+		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 
 		TConnection Connect(TEndPoint endpoint);
 	}
@@ -31,7 +31,7 @@ namespace SteamEngine.Communication {
 		//IAsyncCore<TProtocol, TConnection, TState, TEndPoint>
 		//where TProtocol : IProtocol<TConnection, TState, TEndPoint>, new()
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
+		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 
 		void Bind(TEndPoint endpoint);
 		TEndPoint BoundTo { get; }
@@ -50,7 +50,7 @@ namespace SteamEngine.Communication {
 	public interface IProtocol<TConnection, TState, TEndPoint>
 		//where TProtocol : IProtocol<TProtocol, TConnection, TState, TEndPoint>, new()
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
+		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 
 		IncomingPacket<TConnection, TState, TEndPoint> GetPacketImplementation(byte id);
 	}
@@ -58,13 +58,11 @@ namespace SteamEngine.Communication {
 	public interface IConnectionState<TConnection, TState, TEndPoint> //: IDisposable
 		//where TProtocol : IProtocol<TProtocol, TConnection, TState, TEndPoint>, new()
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
+		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 
 		IEncryption Encryption { get; }
 
 		ICompression Compression { get; }
-
-		void On_Init(TConnection conn);
 
 		void On_Close(string reason);
 

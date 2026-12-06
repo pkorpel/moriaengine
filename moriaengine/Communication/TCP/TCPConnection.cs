@@ -22,7 +22,7 @@ using System.Net.Sockets;
 namespace SteamEngine.Communication.TCP {
 	/// <summary>A TCP session backed by the common duplex connection pumps.</summary>
 	public sealed class TcpConnection<TState> : AbstractConnection<TcpConnection<TState>, TState, IPEndPoint>
-		where TState : IConnectionState<TcpConnection<TState>, TState, IPEndPoint>, new() {
+		where TState : class, IConnectionState<TcpConnection<TState>, TState, IPEndPoint> {
 		internal Socket socket;
 		private IPEndPoint endpoint;
 

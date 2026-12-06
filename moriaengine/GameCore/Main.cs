@@ -41,7 +41,7 @@ namespace SteamEngine {
 		//Lock ordering (#17): globalLock must always be acquired BEFORE any other lock that's
 		//also held nested with it (e.g. MovementState.queue) - never the reverse. This matters
 		//because globalLock is taken implicitly by every incoming packet handler
-		//(GamePacketDispatcher supplies the host gate used for dispatch and lifecycle),
+		//(GameConnectionHostService supplies the host gate used for dispatch and lifecycle),
 		//so any code path that's reachable from packet handling and also takes a second lock
 		//fixes that second lock's position as "nested inside globalLock" for every other caller
 		//of that same lock to stay consistent with. See MovementState.Cycle for a concrete case

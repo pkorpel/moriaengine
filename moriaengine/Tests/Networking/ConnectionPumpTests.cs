@@ -12,6 +12,42 @@ using Xunit;
 
 namespace SteamEngine.Tests.Networking {
 	public sealed class ConnectionPumpTests {
+		/// <summary>A refused session closes without starting I/O or calling detach on absent state.</summary>
+		[Fact]
+		public async Task RefusedSessionClosesWithoutStartingPumps() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			using var stop = new CancellationTokenSource();
+			var host = new Host(() => null);
+			using var core = new TestCore(host, stop.Token);
+			var io = new FakeTransport();
+			var conn = core.Connect(io);
+
+			await io.Disposal.Task.WaitAsync(timeout.Token);
+			Assert.True(conn.IsDisposed);
+			Assert.Null(conn.State);
+			Assert.False(io.ReadStarted.Task.IsCompleted);
+			Assert.Equal(0, host.CloseCount);
+		}
+
+		/// <summary>Closing inside the standard host's attachment callback detaches the published state.</summary>
+		[Fact]
+		public async Task ClosingDuringAttachmentDetachesState() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			using var stop = new CancellationTokenSource();
+			var state = new State();
+			var host = new ConnectionHost<TcpConnection<State>, State, IPEndPoint>(
+				new object(), () => state, (_, connection) => connection.Close("attachment closed"));
+			using var core = new TestCore(host, stop.Token);
+			var io = new FakeTransport();
+			var conn = core.Connect(io);
+
+			await io.Disposal.Task.WaitAsync(timeout.Token);
+			Assert.True(conn.IsDisposed);
+			Assert.Same(state, conn.State);
+			Assert.Equal("attachment closed", state.CloseReason);
+			Assert.False(io.ReadStarted.Task.IsCompleted);
+		}
+
 		/// <summary>Fragmented input is framed before the recording host receives the decoded value.</summary>
 		[Fact]
 		public async Task FakeTransportFeedsProtocolAndDispatcher() {
@@ -252,7 +288,7 @@ namespace SteamEngine.Tests.Networking {
 			}
 		}
 
-		private sealed class TestCore(Host host, CancellationToken stop, ConnectionOptions options = null)
+		private sealed class TestCore(IConnectionHost<TcpConnection<State>, State, IPEndPoint> host, CancellationToken stop, ConnectionOptions options = null)
 			: AsyncCore<TcpConnection<State>, State, IPEndPoint>(new Protocol(), host, stop, options) {
 			public TcpConnection<State> Connect(IDuplexTransport transport) {
 				var conn = new TcpConnection<State>();
@@ -265,8 +301,9 @@ namespace SteamEngine.Tests.Networking {
 		public sealed class State : IConnectionState<TcpConnection<State>, State, IPEndPoint> {
 			public IEncryption Encryption { get; init; }
 			public ICompression Compression => null;
+			public string CloseReason { get; private set; }
 			public void On_Init(TcpConnection<State> conn) { }
-			public void On_Close(string reason) { }
+			public void On_Close(string reason) => this.CloseReason = reason;
 			public void On_PacketBeingHandled(IncomingPacket<TcpConnection<State>, State, IPEndPoint> packet) { }
 		}
 
@@ -275,8 +312,11 @@ namespace SteamEngine.Tests.Networking {
 			public TaskCompletionSource<byte> Value { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			public TaskCompletionSource<string> Closed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			public int CloseCount;
-			public State CreateState() => create?.Invoke() ?? new();
-			public void Attach(TcpConnection<State> connection, State state) { }
+			public State CreateAndAttach(TcpConnection<State> connection) {
+				var state = create == null ? new() : create();
+				if (state != null) connection.AttachState(state);
+				return state;
+			}
 			public void Detach(State state, string reason) {
 				Interlocked.Increment(ref CloseCount);
 				Closed.TrySetResult(reason);

@@ -39,17 +39,27 @@ namespace SteamEngine.Networking {
 
 		internal MovementState movementState;
 
-		public GameState() : this(Conf<ClientTextConfiguration>.I.defaultLanguage, null) { }
-
 		/// <summary>Creates protocol state with an explicit initial language, before attachment to the game.</summary>
-		internal GameState(Language language) : this(language, null) { }
-
-		/// <summary>Creates game session state with its client registry and initial language.</summary>
-		internal GameState(Language language, IGameClients clients) {
-			this.clients = clients;
+		internal GameState(Language language) {
 			this.language = language;
 			this.encryption = new GameEncryption();
 			this.uid = uids++;
+		}
+
+		/// <summary>Creates a game session with its sender, registry and initial language.</summary>
+		internal GameState(Language language, IGameClients clients, IGameSessionSender sender, ILogger log) : this(language) {
+			this.clients = clients ?? throw new ArgumentNullException(nameof(clients));
+			this.sender = sender ?? throw new ArgumentNullException(nameof(sender));
+			this.log = log ?? throw new ArgumentNullException(nameof(log));
+			this.ip = sender.EndPoint;
+			this.movementState = new MovementState(this);
+		}
+
+		/// <summary>Registers an attached session and enables its world synchronization.</summary>
+		internal void Attach() {
+			this.registeredClient = true;
+			this.clients.On_ClientInit(this);
+			if (this.registeredClient) this.log.WriteLine(LogStr.Ident(this.ToString()) + (" connected from " + this.ip));
 		}
 
 		#region Uid
@@ -89,6 +99,7 @@ namespace SteamEngine.Networking {
 		private AbstractCharacter character;
 		private IPEndPoint ip;
 		private readonly IGameClients clients;
+		private readonly ILogger log;
 		private IGameSessionSender sender;
 		private bool registeredClient;
 
@@ -121,25 +132,8 @@ namespace SteamEngine.Networking {
 		/// <summary>The TCP connection for legacy protocol consumers.</summary>
 		public TcpConnection<GameState> Conn => (this.sender as TcpGameSessionSender)?.Connection;
 
-		/// <summary>Adapts the transport to the game session and attaches it.</summary>
-		public void On_Init(TcpConnection<GameState> conn) => this.Attach(new TcpGameSessionSender(conn));
-
-		/// <summary>Attaches the session to the game using its injected client registry and sender.</summary>
-		internal void Attach(IGameSessionSender sender) {
-			if (this.clients == null) throw new InvalidOperationException("The game client registry must be supplied by the host.");
-			// Publish only after the state can send packets and accept movement.
-			this.movementState = new MovementState(this);
-			this.sender = sender;
-			this.ip = sender.EndPoint;
-			this.clients.On_ClientInit(this);
-			this.registeredClient = true;
-
-			Console.WriteLine(LogStr.Ident(this.ToString()) + (" connected from " + sender.EndPoint));
-			Globals.Instance.TryTrigger(TriggerKey.clientAttach, new ScriptArgs(this, this.Conn));
-		}
-
 		public void On_Close(string reason) {
-			Console.WriteLine(LogStr.Ident(this.ToString()) + LogStr.Warning(" closed: ") + reason);
+			this.log.WriteLine(LogStr.Ident(this.ToString()) + LogStr.Warning(" closed: ") + reason);
 
 			if (this.registeredClient) {
 				this.registeredClient = false;

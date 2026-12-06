@@ -11,13 +11,22 @@ using Xunit;
 namespace SteamEngine.Tests.Networking {
 	[Collection(EngineCollection.Name)]
 	public sealed class NamedPipeLifetimeTests {
+		/// <summary>A host requires a factory rather than constructing state without dependencies.</summary>
+		[Fact]
+		public void ConnectionHostRejectsMissingStateFactory() {
+			Assert.Throws<ArgumentNullException>(() =>
+				new ConnectionHost<NamedPipeConnection<PipeState>, PipeState, string>(new object(), null, (state, conn) => state.On_Init(conn)));
+		}
+
 		/// <summary>The factory accepts a new named-pipe session after the previous connection closes.</summary>
 		[Fact]
 		public async Task CanConnectAgainAfterFirstConnectionCloses() {
 			using var stop = new CancellationTokenSource();
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			string name = "moria-lifetime-test-" + Guid.NewGuid().ToString("N");
-			using var factory = new NamedPipeClientFactory<PipeState>(new Protocol(), new object(), stop.Token);
+			int created = 0;
+			using var factory = new NamedPipeClientFactory<PipeState>(new Protocol(), new object(), stop.Token,
+				() => new PipeState(++created), (state, connection) => state.On_Init(connection));
 			NamedPipeConnection<PipeState> second = null;
 			try {
 				NamedPipeConnection<PipeState> first;
@@ -38,6 +47,8 @@ namespace SteamEngine.Tests.Networking {
 				second = await next;
 				Assert.True(first.IsDisposed);
 				Assert.True(second.IsConnected);
+				Assert.Equal(1, first.State.Serial);
+				Assert.Equal(2, second.State.Serial);
 				second.SendSinglePacket(Pool<MarkerPacket>.Acquire());
 				byte[] marker = new byte[1];
 				await nextPeer.ReadExactlyAsync(marker, timeout.Token);
@@ -62,6 +73,7 @@ namespace SteamEngine.Tests.Networking {
 			using var first = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
 			await first.ConnectAsync(timeout.Token);
 			await host.Attached.Task.WaitAsync(timeout.Token);
+			Assert.Equal("Connection owner disposed", await host.Detached.Task.WaitAsync(timeout.Token));
 
 			// A surviving/recreated listener would let the next peer connect despite disposal.
 			using var next = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
@@ -73,7 +85,8 @@ namespace SteamEngine.Tests.Networking {
 		private static NamedPipeServerStream NewPeer(string name) =>
 			new(name, PipeDirection.InOut, 1, PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 
-		public sealed class PipeState : IConnectionState<NamedPipeConnection<PipeState>, PipeState, string> {
+		public sealed class PipeState(int serial) : IConnectionState<NamedPipeConnection<PipeState>, PipeState, string> {
+			public int Serial { get; } = serial;
 			public void On_Init(NamedPipeConnection<PipeState> conn) { }
 			public void On_Close(string reason) { }
 			public void On_PacketBeingHandled(IncomingPacket<NamedPipeConnection<PipeState>, PipeState, string> packet) { }
@@ -89,13 +102,16 @@ namespace SteamEngine.Tests.Networking {
 			public object SyncRoot { get; } = new();
 			public Action DisposeOwner { get; set; }
 			public TaskCompletionSource Attached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-			public PipeState CreateState() => new();
+			public TaskCompletionSource<string> Detached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			/// <summary>Stops the owner during its reentrant session attachment callback.</summary>
-			public void Attach(NamedPipeConnection<PipeState> connection, PipeState state) {
+			public PipeState CreateAndAttach(NamedPipeConnection<PipeState> connection) {
+				var state = new PipeState(1);
+				connection.AttachState(state);
 				this.DisposeOwner();
 				this.Attached.TrySetResult();
+				return state;
 			}
-			public void Detach(PipeState state, string reason) { }
+			public void Detach(PipeState state, string reason) => this.Detached.TrySetResult(reason);
 			public void Dispatch(byte id, NamedPipeConnection<PipeState> connection, PipeState state,
 				IncomingPacket<NamedPipeConnection<PipeState>, PipeState, string> packet) => throw new NotSupportedException();
 		}

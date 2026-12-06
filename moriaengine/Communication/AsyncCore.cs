@@ -24,7 +24,7 @@ namespace SteamEngine.Communication {
 	/// <summary>Associates a protocol and host with connections created by a listener or client factory.</summary>
 	public abstract class AsyncCore<TConnection, TState, TEndPoint> : Disposable
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
+		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 		internal readonly IProtocol<TConnection, TState, TEndPoint> protocol;
 		internal readonly IConnectionHost<TConnection, TState, TEndPoint> host;
 		internal readonly CancellationToken exitToken;
@@ -32,8 +32,9 @@ namespace SteamEngine.Communication {
 		private readonly HashSet<TConnection> connections = new();
 		internal ConnectionOptions Options { get; }
 
-		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol, object lockObject, CancellationToken exitToken)
-			: this(protocol, new ConnectionHost<TConnection, TState, TEndPoint>(lockObject), exitToken) { }
+		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol, object lockObject, CancellationToken exitToken,
+				Func<TState> createState, Action<TState, TConnection> attach)
+			: this(protocol, new ConnectionHost<TConnection, TState, TEndPoint>(lockObject, createState, attach), exitToken) { }
 
 		/// <summary>Associates injected protocol/host policy with a cancellable owner and validated session options.</summary>
 		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol,

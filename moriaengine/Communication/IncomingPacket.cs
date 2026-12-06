@@ -30,7 +30,7 @@ namespace SteamEngine.Communication {
 
 	public abstract class IncomingPacket<TConnection, TState, TEndPoint> : Poolable
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
+		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 
 		private byte[] buffer;
 		private int offset;

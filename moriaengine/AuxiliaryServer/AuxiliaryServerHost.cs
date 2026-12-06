@@ -42,12 +42,15 @@ namespace SteamEngine.AuxiliaryServer {
 			this.gameSetups = gameSetups ?? throw new ArgumentNullException(nameof(gameSetups));
 			this.GameServers = new GameServersManager(this);
 			this.login = new LoginServer.LoginServer(new LoginServerProtocol(),
-				new ConnectionHost<TcpConnection<LoginClient>, LoginClient, IPEndPoint>(gate, () => new LoginClient(this)), stop);
+				new ConnectionHost<TcpConnection<LoginClient>, LoginClient, IPEndPoint>(gate,
+					() => new LoginClient(this), (state, connection) => state.On_Init(connection)), stop);
 			this.Consoles = new ConsoleServer.ConsoleServer(new ConsoleServerProtocol(),
-				new ConnectionHost<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint>(gate, () => new ConsoleClient(this)),
+				new ConnectionHost<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint>(gate,
+					() => new ConsoleClient(this), (state, connection) => state.On_Init(connection)),
 				stop, new ConnectionOptions { OutputBatchDelay = TimeSpan.FromMilliseconds(333) }, this.GameServers);
 			this.gameServer = new SEGameServerServer(new SEGameServerProtocol(),
-				new ConnectionHost<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string>(gate, () => new SEGameServerClient(this)), stop);
+				new ConnectionHost<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string>(gate,
+					() => new SEGameServerClient(this), (state, connection) => state.On_Init(connection)), stop);
 		}
 
 		/// <summary>Binds the listeners and starts the configured Sphere connections.</summary>

@@ -26,7 +26,7 @@ using SteamEngine.Common;
 namespace SteamEngine.Communication {
 	public abstract class AbstractConnection<TConnection, TState, TEndPoint> : Disposable
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
+		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 
 		private AsyncCore<TConnection, TState, TEndPoint> core;
 		private IDuplexTransport transport;
@@ -169,10 +169,24 @@ namespace SteamEngine.Communication {
 			}
 		}
 
-		/// <summary>Creates and attaches the session state before I/O begins.</summary>
+		/// <summary>Attaches state before its initialization can close the connection.</summary>
+		public void AttachState(TState state) {
+			ArgumentNullException.ThrowIfNull(state);
+			if (this.state != null || this.IsDisposed) throw new InvalidOperationException("Connection state cannot be replaced or attached after close.");
+			this.state = state;
+		}
+
+		/// <summary>Creates and attaches the session state, or closes a refused connection.</summary>
 		protected virtual void On_Init() {
-			this.state = this.core.host.CreateState();
-			this.core.host.Attach((TConnection) this, this.state);
+			TState attached = this.core.host.CreateAndAttach((TConnection) this);
+			if (attached == null) {
+				if (this.state != null) throw new InvalidOperationException("A refused connection cannot have an attached state.");
+				this.Close("Connection refused");
+				return;
+			}
+			if (!ReferenceEquals(this.state, attached)) {
+				throw new InvalidOperationException("The host must attach the returned connection state.");
+			}
 		}
 
 		/// <summary>Reads and frames bytes until EOF, cancellation, or failure.</summary>

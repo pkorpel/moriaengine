@@ -15,6 +15,7 @@
 	Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
+using System;
 using System.Net;
 using System.Net.Sockets;
 using System.Threading;
@@ -24,10 +25,11 @@ namespace SteamEngine.Communication.TCP {
 	public sealed class TcpClientFactory<TState> :
 		AsyncCore<TcpConnection<TState>, TState, IPEndPoint>,
 		IClientFactory<TcpConnection<TState>, TState, IPEndPoint>
-		where TState : IConnectionState<TcpConnection<TState>, TState, IPEndPoint>, new() {
+		where TState : class, IConnectionState<TcpConnection<TState>, TState, IPEndPoint> {
 
-		public TcpClientFactory(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol, object lockObject, CancellationToken cancelToken)
-			: this(protocol, new ConnectionHost<TcpConnection<TState>, TState, IPEndPoint>(lockObject), cancelToken) { }
+		public TcpClientFactory(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol, object lockObject,
+				CancellationToken cancelToken, Func<TState> createState, Action<TState, TcpConnection<TState>> attach)
+			: this(protocol, new ConnectionHost<TcpConnection<TState>, TState, IPEndPoint>(lockObject, createState, attach), cancelToken) { }
 
 		public TcpClientFactory(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol,
 				IConnectionHost<TcpConnection<TState>, TState, IPEndPoint> host, CancellationToken cancelToken,

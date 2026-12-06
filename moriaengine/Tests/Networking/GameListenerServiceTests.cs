@@ -1,4 +1,5 @@
 using System;
+using System.IO;
 using System.Linq;
 using System.Net;
 using System.Net.Sockets;
@@ -16,11 +17,36 @@ using Xunit;
 namespace SteamEngine.Tests.Networking {
 	[Collection(EngineCollection.Name)]
 	public sealed class GameListenerServiceTests {
+		/// <summary>The game host attaches a configured session and dispatches only packets allowed before login.</summary>
+		[Fact]
+		public void GameHostCreatesAndAttachesSession() {
+			var gate = new object();
+			var clients = new GameClientService();
+			var host = new GameConnectionHostService(new GameHostGate(gate), clients,
+				new ClientTextConfiguration { defaultLanguage = Language.Czech }, new RecordingLogger());
+			using var connection = new TcpConnection<GameState>();
+			connection.SetTransport(new StreamTransport(new MemoryStream(), () => true), new IPEndPoint(IPAddress.Loopback, 1));
+			var state = host.CreateAndAttach(connection);
+			var packet = new RecordingPacket();
+
+			Assert.Same(gate, host.SyncRoot);
+			Assert.Same(state, connection.State);
+			Assert.Same(connection, state.Conn);
+			Assert.Contains(state, clients.AllClients);
+			Assert.Equal(Language.Czech, state.Language);
+			host.Dispatch(0x00, null, state, packet);
+			Assert.Equal(0, packet.Handled);
+			host.Dispatch(0xbd, null, state, packet);
+			Assert.Equal(1, packet.Handled);
+			host.Detach(state, "test complete");
+			Assert.Empty(clients.AllClients);
+		}
+
 		/// <summary>The service holds the game port only between StartListening and StopListening, and logs both.</summary>
 		[Fact]
 		public void ListensUntilStoppedThenReleasesThePort() {
 			var log = new RecordingLogger();
-			using var service = CreateListener(0, log, new GamePacketDispatcher(new object()));
+			using var service = CreateListener(0, log, new RecordingHost());
 			service.Init();
 			Assert.Null(service.BoundEndpoint);
 
@@ -42,7 +68,7 @@ namespace SteamEngine.Tests.Networking {
 			blocker.Bind(new IPEndPoint(IPAddress.Any, 0));
 			blocker.Listen(1);
 			ushort port = (ushort) ((IPEndPoint) blocker.LocalEndPoint).Port;
-			using var service = CreateListener(port, new RecordingLogger(), new GamePacketDispatcher(new object()));
+			using var service = CreateListener(port, new RecordingLogger(), new RecordingHost());
 
 			Assert.Throws<FatalException>(service.StartListening);
 			Assert.Null(service.BoundEndpoint);
@@ -96,8 +122,11 @@ namespace SteamEngine.Tests.Networking {
 			public readonly TaskCompletionSource<string> Version = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			public readonly TaskCompletionSource Closed = new(TaskCreationOptions.RunContinuationsAsynchronously);
 
-			public GameState CreateState() => new(Language.English);
-			public void Attach(TcpConnection<GameState> conn, GameState state) { }
+			public GameState CreateAndAttach(TcpConnection<GameState> conn) {
+				var state = new GameState(Language.English);
+				conn.AttachState(state);
+				return state;
+			}
 			public void Detach(GameState state, string reason) => Closed.TrySetResult();
 
 			/// <summary>Copies the version out of the pooled decoder and queues a reply without calling Handle.</summary>
@@ -113,6 +142,12 @@ namespace SteamEngine.Tests.Networking {
 		private sealed class ReplyMarker : OutgoingPacket {
 			public override byte Id => 0x73;
 			protected override void Write() => EncodeByte(0x5a);
+		}
+
+		private sealed class RecordingPacket : IncomingPacket<TcpConnection<GameState>, GameState, IPEndPoint> {
+			public int Handled { get; private set; }
+			protected override ReadPacketResult Read() => ReadPacketResult.Success;
+			protected internal override void Handle(TcpConnection<GameState> conn, GameState state) => this.Handled++;
 		}
 
 		/// <summary>Checks whether the wildcard TCP endpoint is available to another listener.</summary>

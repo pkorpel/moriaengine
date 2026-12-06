@@ -4,7 +4,7 @@ using SteamEngine.Communication;
 using SteamEngine.Orchestration;
 
 namespace SteamEngine.Networking {
-	/// <summary>Forwards static callers to the client service without owning session state.</summary>
+	/// <summary>Bridges static callers to the client service without owning session state.</summary>
 	public static class GameServer {
 		public static ReadOnlyCollectionWrapper<GameState> AllClients => Service<IGameClients>.I.AllClients;
 		public static IEnumerable<AbstractCharacter> GetAllPlayers() => Service<IGameClients>.I.GetAllPlayers();

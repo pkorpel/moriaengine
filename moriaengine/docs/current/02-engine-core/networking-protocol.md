@@ -67,12 +67,18 @@ facade for existing callers; it holds no session collection.
 
 The composition root supplies the packet protocol and `GameConnectionHostService` to
 `GameListenerService`. The host receives its game synchronization gate, client registry and
-language settings explicitly; it creates each `GameState` with those dependencies. A session uses
+language settings and logger explicitly. Before creating a `GameState`, it runs the global
+`@denyClientAttach` check with the remote IP address; a refusal closes the connection without a
+game session or a login-denied packet. An allowed state is created and registered with those
+dependencies and its sender. A session uses
 `IGameSessionSender` for game-facing sends; `GameState.Conn` exposes its TCP adapter for existing
 protocol callers. Transport factories and listeners accept an `IConnectionHost`, allowing other
 processes and tests to substitute dispatch and lifecycle handling without depending on GameCore.
+Each connection host creates and attaches its state in one operation, returning null to refuse a
+connection. The standard `ConnectionHost` takes a state factory and an attachment callback; state
+types need no parameterless constructor.
 The protocol maps a wire ID to a pooled decoder without consulting login or character state.
-`GamePacketDispatcher` checks that state and handles the decoded packet under the game lock.
+`GameConnectionHostService` checks that state and handles the decoded packet under the game lock.
 A test can run the same listener on an ephemeral port with a recording host that copies decoded
 values before the packet returns to its pool, without running game handlers or loading a world.
 

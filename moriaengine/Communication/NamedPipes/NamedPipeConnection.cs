@@ -20,7 +20,7 @@ using System.IO.Pipes;
 namespace SteamEngine.Communication.NamedPipes {
 	/// <summary>A named-pipe session backed by the common duplex connection pumps.</summary>
 	public sealed class NamedPipeConnection<TState> : AbstractConnection<NamedPipeConnection<TState>, TState, string>
-		where TState : IConnectionState<NamedPipeConnection<TState>, TState, string>, new() {
+		where TState : class, IConnectionState<NamedPipeConnection<TState>, TState, string> {
 		private string pipeName;
 
 		/// <summary>Installs the connected pipe as the session's duplex transport.</summary>

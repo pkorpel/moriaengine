@@ -38,7 +38,8 @@ namespace SteamEngine.AuxiliaryLink {
 		public void Start() {
 			ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 			if (factory != null) throw new InvalidOperationException("The auxiliary link has already started.");
-			factory = new(new AuxiliaryProtocol(), transportGate, stop.Token, () => new AuxiliaryConnection(this));
+			factory = new(new AuxiliaryProtocol(), transportGate, stop.Token, () => new AuxiliaryConnection(this),
+				(state, connection) => state.On_Init(connection));
 			dispatching = Task.Run(DispatchAsync);
 			connecting = Task.Run(ConnectAsync);
 		}

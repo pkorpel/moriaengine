@@ -27,15 +27,16 @@ namespace SteamEngine.Communication.NamedPipes {
 	public class NamedPipeServer<TState> :
 		AsyncCore<NamedPipeConnection<TState>, TState, string>,
 		IServer<NamedPipeConnection<TState>, TState, string>
-		where TState : IConnectionState<NamedPipeConnection<TState>, TState, string>, new() {
+		where TState : class, IConnectionState<NamedPipeConnection<TState>, TState, string> {
 
 		private string pipeName;
 
 		private AsyncCallback onAccept;
 		private NamedPipeServerStream listener;
 
-		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject, CancellationToken cancelToken)
-			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject), cancelToken) { }
+		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject,
+				CancellationToken cancelToken, Func<TState> createState, Action<TState, NamedPipeConnection<TState>> attach)
+			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState, attach), cancelToken) { }
 
 		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol,
 				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, CancellationToken cancelToken,

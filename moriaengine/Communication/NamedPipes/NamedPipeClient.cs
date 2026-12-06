@@ -28,11 +28,11 @@ namespace SteamEngine.Communication.NamedPipes {
 	public sealed class NamedPipeClientFactory<TState> :
 		AsyncCore<NamedPipeConnection<TState>, TState, string>,
 		IClientFactory<NamedPipeConnection<TState>, TState, string>
-		where TState : IConnectionState<NamedPipeConnection<TState>, TState, string>, new() {
+		where TState : class, IConnectionState<NamedPipeConnection<TState>, TState, string> {
 
 		public NamedPipeClientFactory(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject, CancellationToken exitToken,
-				Func<TState> createState = null)
-			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState), exitToken) { }
+				Func<TState> createState, Action<TState, NamedPipeConnection<TState>> attach)
+			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState, attach), exitToken) { }
 
 		public NamedPipeClientFactory(IProtocol<NamedPipeConnection<TState>, TState, string> protocol,
 				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, CancellationToken exitToken,

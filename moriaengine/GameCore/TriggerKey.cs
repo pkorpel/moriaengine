@@ -143,7 +143,7 @@ namespace SteamEngine {
 
 		public static readonly TriggerKey enter = Acquire("enter");//region trigger
 		public static readonly TriggerKey exit = Acquire("exit");//character exiting/entering a region. can be cancellable...
-		public static readonly TriggerKey clientAttach = Acquire("ClientAttach");
+		public static readonly TriggerKey denyClientAttach = Acquire("denyClientAttach");
 
 		public static readonly TriggerKey containerOpen = Acquire("containerOpen");
 
