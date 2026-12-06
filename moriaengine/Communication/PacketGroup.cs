@@ -134,7 +134,7 @@ namespace SteamEngine.Communication {
 			return new PreparedPacketGroup(buffer.bytes.AsSpan(0, length).ToArray());
 		}
 
-		internal int Encrypt(IEncryption encryption, byte[] destination) =>
-			encryption.Encrypt(bytes, 0, destination, 0, bytes.Length);
+		internal int Encrypt(IEncryption encryption, byte[] destination, int offset = 0) =>
+			encryption.Encrypt(bytes, 0, destination, offset, bytes.Length);
 	}
 }

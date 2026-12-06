@@ -34,8 +34,9 @@ namespace SteamEngine.Communication.TCP {
 			: this(protocol, new ConnectionHost<TcpConnection<TState>, TState, IPEndPoint>(lockObject), cancelToken) { }
 
 		public TcpServer(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol,
-				IConnectionHost<TcpConnection<TState>, TState, IPEndPoint> host, CancellationToken cancelToken)
-			: base(protocol, host, cancelToken) {
+				IConnectionHost<TcpConnection<TState>, TState, IPEndPoint> host, CancellationToken cancelToken,
+				ConnectionOptions options = null)
+			: base(protocol, host, cancelToken, options) {
 			this.onAccept = this.OnAccept;
 		}
 

@@ -39,17 +39,45 @@ named-pipe transport is in `Communication`.
 ## Game listener ownership
 
 The game port (`[ports] game`, default 2595) belongs to a core service, `GameListenerService`.
-It owns the `TcpServer<GameState>` and its outgoing-packet worker. GameCore starts listening after
+It owns the `TcpServer<GameState>`. GameCore starts listening after
 the world loads, before `Map.Init`, and stops listening at the start of shutdown, before `@shutdown`
 runs. Script recompiles keep the listener and its connections. A failed bind leaves nothing running
 and stops the boot. `GameServer` holds the connected clients, the broadcast helpers and the
 character links kept across a recompile.
 
 The composition root supplies the packet protocol and connection host to `GameListenerService`.
+Transport factories and listeners accept an `IConnectionHost`, allowing other
+processes and tests to substitute dispatch and lifecycle handling without depending on GameCore.
 The protocol maps a wire ID to a pooled decoder without consulting login or character state.
 `GamePacketDispatcher` checks that state and handles the decoded packet under the game lock.
 A test can run the same listener on an ephemeral port with a recording host that copies decoded
 values before the packet returns to its pool, without running game handlers or loading a world.
+
+Each connection owns a duplex byte transport, an asynchronous reader and one ordered writer.
+TCP and named pipes use the same pumps. Framing and I/O run outside the host gate; the host
+serializes session attachment, packet dispatch and detachment. A codec gate serializes encryption
+initialization, decryption and encryption. Socket writes continue until all bytes are written.
+
+The outbound queue accounts for queued and in-flight bytes plus 64 bytes per entry. It does not
+block the producer; exceeding its budget closes that connection with an explicit reason rather than
+silently dropping or reordering packets. Closing cancels both pumps and closes the transport. The reader returns
+its buffers after it has stopped using them, and queued immutable payloads remain valid until the
+writer sends or abandons them. A connection can also close after draining its queued sends.
+`[ports] maxPendingBytes` configures the game client's budget (default 16 MiB). This default is an
+engineering safety limit, not a gameplay tuning value. Generic transport hosts can supply their own
+`ConnectionOptions`.
+
+Packet serialization or compression failure is logged and closes the affected connection without throwing
+the preparation error into its producer. A reconnecting auxiliary link can establish another session after
+bad output; its action dispatcher does not own the failed packet's exception.
+
+The console server's writer coalesces queued groups for up to 333 ms into a bounded send buffer,
+flushing early when the batch reaches half the buffer or the next queued group cannot fit.
+Game connections send without that delay. Batching uses the writer task, not a separate timer callback.
+`Completion` finishes after both connection pumps have stopped and their receive buffers are released.
+Listener disposal detaches its sessions under the host gate before returning, without waiting on I/O
+tasks while holding the game lock. Named-pipe acceptance and unbinding share that gate, and an accept
+callback cannot create another listener after its owner is disposed.
 
 ## Disconnect, lingering, and the logout delay (#261)
 

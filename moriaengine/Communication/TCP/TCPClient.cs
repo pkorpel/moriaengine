@@ -27,9 +27,11 @@ namespace SteamEngine.Communication.TCP {
 		where TState : IConnectionState<TcpConnection<TState>, TState, IPEndPoint>, new() {
 
 		public TcpClientFactory(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol, object lockObject, CancellationToken cancelToken)
-			: base(protocol, lockObject, cancelToken) {
+			: this(protocol, new ConnectionHost<TcpConnection<TState>, TState, IPEndPoint>(lockObject), cancelToken) { }
 
-		}
+		public TcpClientFactory(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol,
+				IConnectionHost<TcpConnection<TState>, TState, IPEndPoint> host, CancellationToken cancelToken,
+				ConnectionOptions options = null) : base(protocol, host, cancelToken, options) { }
 
 		public TcpConnection<TState> Connect(IPEndPoint endpoint) {
 			Socket socket = TcpServer<TState>.CreateSocket(endpoint.AddressFamily);

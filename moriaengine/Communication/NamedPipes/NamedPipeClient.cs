@@ -32,7 +32,11 @@ namespace SteamEngine.Communication.NamedPipes {
 
 		public NamedPipeClientFactory(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject, CancellationToken exitToken,
 				Func<TState> createState = null)
-			: base(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState), exitToken) { }
+			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState), exitToken) { }
+
+		public NamedPipeClientFactory(IProtocol<NamedPipeConnection<TState>, TState, string> protocol,
+				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, CancellationToken exitToken,
+				ConnectionOptions options = null) : base(protocol, host, exitToken, options) { }
 
 		/// <summary>Connects and initializes on the caller thread, including callers holding the factory lock.</summary>
 		public NamedPipeConnection<TState> Connect(string pipeName) {

@@ -189,7 +189,10 @@ In order of value for effort, all of it compatible with the single game thread:
      back to the game thread. Characters in the way are a snapshot, re-checked at each step, as `NpcPathCache` already
      does.
    - **Map and statics loading:** load sectors ahead of a player on a worker (review problem 8).
-   - **Packet compression:** already on the send thread.
+   - **Packet output:** serialization and compression run on the producer before enqueueing; immutable
+     payloads are shared by recipients. Each connection's asynchronous writer handles its encryption and
+     byte I/O. See [Networking](networking-protocol.md#game-listener-ownership). Moving preparation to a
+     worker would need an explicit snapshot boundary, not reads of mutable game objects from that worker.
 3. **Plan in parallel, apply on one thread.** Compute NPC decisions (target choice, next step) in parallel against a
    read-only snapshot of positions, then apply them on the game thread in a fixed order. This needs a fixed tick and a
    snapshot, but no transactions and no retries.

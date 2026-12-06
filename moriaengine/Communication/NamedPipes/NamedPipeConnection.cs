@@ -15,146 +15,21 @@
 	Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
-using System;
 using System.IO.Pipes;
-using SteamEngine.Common;
 
 namespace SteamEngine.Communication.NamedPipes {
-	// System.IO.Pipes has been cross-platform (Unix-domain-socket-backed on Linux/macOS)
-	// since .NET Core 2.1, so this is a real named pipe implementation on every platform
-	// .NET 8 runs on - no TCP-loopback workaround needed.
-	public sealed class NamedPipeConnection<TState> :
-		AbstractConnection<NamedPipeConnection<TState>, TState, string>
+	/// <summary>A named-pipe session backed by the common duplex connection pumps.</summary>
+	public sealed class NamedPipeConnection<TState> : AbstractConnection<NamedPipeConnection<TState>, TState, string>
 		where TState : IConnectionState<NamedPipeConnection<TState>, TState, string>, new() {
-
-		private PipeStream pipe;
 		private string pipeName;
 
-		private AsyncCallback onSend;
-		private AsyncCallback onReceieve;
-
-		private sealed record CallState(PipeStream Pipe, Buffer Buffer, object CoreLock);
-
-		public NamedPipeConnection() {
-			this.onSend = this.OnSend;
-			this.onReceieve = this.OnReceieve;
-		}
-
+		/// <summary>Installs the connected pipe as the session's duplex transport.</summary>
 		internal void SetFields(string pipeName, PipeStream pipe) {
 			this.pipeName = pipeName;
-			this.pipe = pipe;
+			this.SetTransport(new StreamTransport(pipe, () => pipe.IsConnected));
 		}
 
-		protected override void On_Init() {
-			base.On_Init();
-			this.BeginReceive();
-		}
-
-		public override string EndPoint {
-			get {
-				return this.pipeName;
-			}
-		}
-
-		public override bool IsConnected {
-			get {
-				if (this.pipe != null) {
-					return this.pipe.IsConnected;
-				}
-				return false;
-			}
-		}
-
-		private void BeginReceive() {
-			int offset = this.receivedDataLength;
-			byte[] buffer = this.receivingBuffer.bytes;
-
-			this.pipe.BeginRead(buffer, offset,
-				buffer.Length - offset, this.onReceieve, new CallState(this.pipe, null, this.Core.LockObject));
-		}
-
-		private void OnReceieve(IAsyncResult asyncResult) {
-			var call = (CallState) asyncResult.AsyncState;
-			lock (call.CoreLock) {
-				try {
-					int length = call.Pipe.EndRead(asyncResult);
-					lock (this) {
-						if (this.IsDisposed) return;
-					}
-					if (length == 0) {
-						this.Close("Connection lost");
-						return;
-					}
-					// Handlers may wait for outgoing work, which uses the connection monitor.
-					this.ProcessReceievedData(length);
-					lock (this) {
-						if (!this.IsDisposed) this.BeginReceive();
-					}
-				} catch (FatalException e) {
-					if (!this.IsDisposed) {
-						Logger.WriteFatal("NamedPipeConnection.OnReceieve", e);
-						this.Close(e.Message);
-					}
-				} catch (System.IO.IOException e) {
-					if (!this.IsDisposed) {
-						Logger.WriteDebug(e);
-						this.Close(e.Message);
-					}
-				} catch (ObjectDisposedException) {
-					// Closing a session also completes its outstanding read.
-				} catch (Exception e) {
-					if (!this.IsDisposed) {
-						Logger.WriteError("NamedPipeConnection.OnReceieve", e);
-						this.Close(e.Message);
-					}
-				}
-			}
-		}
-
-		protected override void On_DisposeUnmanagedResources() {
-			try {
-				this.pipe.Close();
-			} catch { }
-			this.pipe = null;
-
-			base.On_DisposeUnmanagedResources();
-		}
-
-		protected override void BeginSend(BufferToSend toSend) {
-			var stream = this.pipe;
-			if (stream == null) {
-				toSend.buffer.Dispose();
-				return;
-			}
-			try {
-				stream.BeginWrite(toSend.buffer.bytes, toSend.offset, toSend.len, this.onSend,
-					new CallState(stream, toSend.buffer, this.Core.LockObject));
-			} catch (ObjectDisposedException) {
-				toSend.buffer.Dispose();
-			}
-		}
-
-		private void OnSend(IAsyncResult asyncResult) {
-			var call = (CallState) asyncResult.AsyncState;
-
-			try {
-				call.Pipe.EndWrite(asyncResult);
-			} catch (FatalException e) {
-				Logger.WriteFatal("NamedPipeConnection.OnSend", e);
-				if (!this.IsDisposed) this.Close(e.Message);
-			} catch (System.IO.IOException e) {
-				Logger.WriteDebug(e);
-				if (!this.IsDisposed) this.Close(e.Message);
-			} catch (ObjectDisposedException) {
-				// Closing a session also completes its outstanding write.
-			} catch (Exception e) {
-				if (!this.IsDisposed) {
-					Logger.WriteError("NamedPipeConnection.OnSend", e);
-					this.Close(e.Message);
-				}
-			} finally {
-				call.Buffer.Dispose();
-			}
-		}
+		public override string EndPoint => this.pipeName;
+		public override bool IsConnected => !this.IsDisposed && this.Transport?.IsConnected == true;
 	}
 }

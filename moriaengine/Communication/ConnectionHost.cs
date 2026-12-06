@@ -7,7 +7,7 @@ namespace SteamEngine.Communication {
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
 		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
 
-		// The callback-based transports use the host's gate to serialize attachment and teardown.
+		// The host gate serializes attachment, dispatch and teardown.
 		object SyncRoot { get; }
 		TState CreateState();
 		void Attach(TConnection connection, TState state);

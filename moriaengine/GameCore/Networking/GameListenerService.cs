@@ -14,7 +14,7 @@ namespace SteamEngine.Networking {
 		/// <summary>Binds the game port. A failed bind leaves nothing running and throws.</summary>
 		void StartListening();
 
-		/// <summary>Closes the listener and its outgoing worker. Does nothing when not listening.</summary>
+		/// <summary>Closes the listener and cancels its connections. Does nothing when not listening.</summary>
 		void StopListening();
 	}
 
@@ -35,9 +35,10 @@ namespace SteamEngine.Networking {
 				throw new InvalidOperationException("The game listener is already listening.");
 			}
 
-			// The transport starts its outgoing worker on construction; the token stops it.
+			// The listener token cancels all connections created during this run.
 			stop = new CancellationTokenSource();
-			server = new TcpServer<GameState>(protocol, host, stop.Token);
+			server = new TcpServer<GameState>(protocol, host, stop.Token,
+				new ConnectionOptions { MaxPendingBytes = settings.maxPendingBytes });
 			try {
 				server.Bind(new IPEndPoint(IPAddress.Any, settings.game));
 			} catch {
