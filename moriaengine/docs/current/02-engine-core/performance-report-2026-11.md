@@ -6,6 +6,10 @@ machine and the same settings as the review's [section 5](performance-review.md#
 sits beside its "before". Everything below was measured unless it says *estimate*. Further work is listed at the end
 and tracked on #1228.
 
+The measurements and implementation descriptions in this report are a snapshot of the measured revisions,
+not a description of current networking. Current pump, preparation and batching ownership is documented in
+[Networking](networking-protocol.md#game-listener-ownership).
+
 **Short version.**
 - **The game thread is nearly idle in every phase.**
   - The design world (30k NPCs, 626k items) with no players went from 72% busy to 0.2%.
@@ -339,8 +343,9 @@ still missed; the rest are improvements.
    - Each step is broadcast to every player in view as its own small send.
    - `MoveRequestInPacket` costs 122–135 µs on average in P3b, against 39–62 µs elsewhere.
    - What the single slow steps wait on isn't known. The lanes' teleport burst is only a guess for P3b.
-   - Collecting each client's packets and flushing once per cycle is what ServUO, RunUO and Sphere do; this connection
-     code already has an unused path for it (`PacketGroupsJoiningAllowed`).
+   - Collecting each client's packets and flushing once per cycle is what ServUO, RunUO and Sphere do.
+     Current game connections have no deliberate batching delay; only console writers enable timed/size
+     coalescing through `ConnectionOptions`. Per-cycle game batching would be a separate policy change.
    - Measure first where the 11–15 ms go: the server's sync or the test client reading 49 players' updates.
 4. **Cheap save formatting wins, about 25% of the formatting** (D2b's profile, #1211):
    - enum type names found by reflection on every write;

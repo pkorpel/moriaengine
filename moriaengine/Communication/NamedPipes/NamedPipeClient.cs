@@ -30,15 +30,13 @@ namespace SteamEngine.Communication.NamedPipes {
 		IClientFactory<NamedPipeConnection<TState>, TState, string>
 		where TState : IConnectionState<NamedPipeConnection<TState>, TState, string>, new() {
 
-		private readonly Func<TState> createState;
-
 		public NamedPipeClientFactory(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject, CancellationToken exitToken,
 				Func<TState> createState = null)
-			: base(protocol, lockObject, exitToken) {
-			this.createState = createState;
-		}
+			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState), exitToken) { }
 
-		protected internal override TState CreateState() => this.createState == null ? base.CreateState() : this.createState();
+		public NamedPipeClientFactory(IProtocol<NamedPipeConnection<TState>, TState, string> protocol,
+				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, CancellationToken exitToken,
+				ConnectionOptions options = null) : base(protocol, host, exitToken, options) { }
 
 		/// <summary>Connects and initializes on the caller thread, including callers holding the factory lock.</summary>
 		public NamedPipeConnection<TState> Connect(string pipeName) {

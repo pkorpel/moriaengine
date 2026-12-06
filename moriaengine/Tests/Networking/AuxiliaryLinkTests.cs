@@ -114,6 +114,30 @@ namespace SteamEngine.Tests.Networking {
 			Assert.Equal("new output", await ReadText(second, timeout.Token));
 		}
 
+		/// <summary>An oversized response may close its pipe, but the link reconnects and accepts later commands.</summary>
+		[Fact]
+		public async Task OversizedConsoleResponseDoesNotStopReconnectingService() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+			using var logs = new ConsoleLogRelay(0);
+			string name = NewPipeName();
+			using var link = new AuxiliaryLinkClient(name, "/reconnect", logs, new ConsoleHost());
+			link.Start();
+			link.AnnounceReady();
+
+			// Serialization exceeds the transport's scratch buffer inside the action dispatcher.
+			using (var first = NewPeer(name)) {
+				await Handshake(first, timeout.Token);
+				link.SendConsoleLine(42, new string('x', 60 * 1024));
+				Assert.Equal(0, await ReadEnd(first, timeout.Token));
+			}
+
+			// A new handshake and command prove both reconnect and action workers survived the bad output.
+			using var second = NewPeer(name);
+			await Handshake(second, timeout.Token);
+			await SendCommand(second, "after oversized response", timeout.Token);
+			await AssertConsoleLine(second, "command: after oversized response", timeout.Token);
+		}
+
 		/// <summary>
 		/// If GameCore shuts down while AuxiliaryServer is offline, a pending connect must not hold up shutdown
 		/// or reconnect afterward. The logger must also release the console capture even if no peer ever connected.

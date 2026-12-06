@@ -7,6 +7,11 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 	public class LoginClient : //Disposable,
 		IConnectionState<TcpConnection<LoginClient>, LoginClient, IPEndPoint> {
 
+		internal AuxiliaryServerHost Host { get; }
+
+		public LoginClient() { }
+		internal LoginClient(AuxiliaryServerHost host) => this.Host = host;
+
 		static int uids;
 
 		int uid = uids++;
@@ -45,11 +50,6 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 		//    //MainClass.server.SendPacketGroup(this, pg);
 		//}
 
-		public bool PacketGroupsJoiningAllowed {
-			get {
-				return false;
-			}
-		}
 
 		public void On_PacketBeingHandled(IncomingPacket<TcpConnection<LoginClient>, LoginClient, IPEndPoint> packet) {
 

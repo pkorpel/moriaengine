@@ -52,7 +52,7 @@ namespace SteamEngine.Communication {
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
 		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
 
-		IncomingPacket<TConnection, TState, TEndPoint> GetPacketImplementation(byte id, TConnection conn, TState state, out bool discardAfterReading);
+		IncomingPacket<TConnection, TState, TEndPoint> GetPacketImplementation(byte id);
 	}
 
 	public interface IConnectionState<TConnection, TState, TEndPoint> //: IDisposable
@@ -69,8 +69,6 @@ namespace SteamEngine.Communication {
 		void On_Close(string reason);
 
 		void On_PacketBeingHandled(IncomingPacket<TConnection, TState, TEndPoint> packet);
-
-		bool PacketGroupsJoiningAllowed { get; }
 	}
 
 	public interface IEncryption {

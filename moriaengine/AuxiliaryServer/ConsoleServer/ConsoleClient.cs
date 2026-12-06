@@ -11,6 +11,11 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 	public class ConsoleClient : //Disposable,
 		IConnectionState<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> {
 
+		internal AuxiliaryServerHost Host { get; }
+
+		public ConsoleClient() { }
+		internal ConsoleClient(AuxiliaryServerHost host) => this.Host = host;
+
 		TcpConnection<ConsoleClient> conn;
 
 		static ConsoleId uids;
@@ -20,6 +25,28 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		string accPass;
 
 		private bool isLoggedInAux;
+		private readonly object auxForwardingGate = new object();
+		private bool auxForwardingActive;
+
+		/// <summary>Allows auxiliary log forwarding while this session is attached.</summary>
+		internal void EnableAuxForwarding() {
+			lock (this.auxForwardingGate) this.auxForwardingActive = true;
+		}
+
+		/// <summary>Waits for an in-flight auxiliary send and prevents any further sends.</summary>
+		internal void DisableAuxForwarding() {
+			lock (this.auxForwardingGate) this.auxForwardingActive = false;
+		}
+
+		/// <summary>Sends auxiliary output only while this logged-in session remains attached.</summary>
+		internal void ForwardAux(string text, bool line) {
+			lock (this.auxForwardingGate) {
+				// Detachment takes the same gate before the connection is disposed.
+				if (!this.auxForwardingActive || !this.isLoggedInAux) return;
+				if (line) this.WriteLine(GameUid.AuxServer, text);
+				else this.Write(GameUid.AuxServer, text);
+			}
+		}
 
 		public readonly HashSet<GameUid> filteredGameServers = new HashSet<GameUid>();
 
@@ -54,14 +81,14 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 			this.conn = conn;
 			Console.WriteLine(this + " connected.");
 
-			ConsoleServer.AddConnection(this);
+			this.Host.Consoles.AddConnection(this);
 		}
 
 		public void On_Close(string reason) {
 			Console.WriteLine(this + " closed: " + reason);
 
-			ConsoleServer.RemoveConnection(this);
-			GameServersManager.RemoveConsole(this);
+			this.Host.Consoles.RemoveConnection(this);
+			this.Host.GameServers.RemoveConsole(this);
 		}
 
 		public override string ToString() {
@@ -87,7 +114,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 
 		public void TryLoginToGameServers() {
-			foreach (GameServer gameServer in GameServersManager.AllIdentifiedGameServers) {
+			foreach (GameServer gameServer in this.Host.GameServers.AllIdentifiedGameServers) {
 				gameServer.SendConsoleLogin(this.uid, this.accName, this.accPass);
 			}
 		}
@@ -101,7 +128,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 				Console.WriteLine(this + " identified as " + this.accName);
 			}
 
-			this.isLoggedInAux = true;
+			lock (this.auxForwardingGate) this.isLoggedInAux = true;
 
 			RequestOpenCommandWindowPacket openWindow = Pool<RequestOpenCommandWindowPacket>.Acquire();
 			openWindow.Prepare("AuxiliaryServer", GameUid.AuxServer);
@@ -135,7 +162,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 			this.OpenCmdWindow(gameServer.Setup.Name, gameServer.ServerUid);
 			this.EnableCommandLine(gameServer.ServerUid);
 
-			GameServersManager.AddLoggedIn(this, gameServer);
+			this.Host.GameServers.AddLoggedIn(this, gameServer);
 		}
 
 		internal void OpenCmdWindow(string name, GameUid serverUid) {
@@ -162,16 +189,8 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 			packet.Prepare(reason);
 			this.conn.SendSinglePacket(packet);
 
-			this.conn.Core.WaitForAllSent();
-			this.conn.Close(reason);
+			this.conn.CloseAfterPendingSends(reason);
 		}
-
-		public bool PacketGroupsJoiningAllowed {
-			get {
-				return true;
-			}
-		}
-
 
 		public void On_PacketBeingHandled(IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> packet) {
 

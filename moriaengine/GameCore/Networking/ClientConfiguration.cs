@@ -1,4 +1,5 @@
 using System.ComponentModel;
+using System;
 using SteamEngine.Common;
 using SteamEngine.Orchestration;
 
@@ -16,7 +17,10 @@ namespace SteamEngine.Networking {
 		[Description("The port to listen on for client connections")]
 		public ushort game { get; init; } = 2595;
 
-		public void Validate() { }
+		[Description("Per-client outgoing queue memory budget in bytes; a client exceeding it is disconnected.")]
+		public int maxPendingBytes { get; init; } = 16 * 1024 * 1024;
+
+		public void Validate() => ArgumentOutOfRangeException.ThrowIfNegativeOrZero(maxPendingBytes);
 	}
 
 	[IniSection("login")]

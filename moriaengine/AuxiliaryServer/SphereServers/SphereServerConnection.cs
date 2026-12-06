@@ -150,7 +150,7 @@ namespace SteamEngine.AuxiliaryServer.SphereServers {
 			RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
 
 		private void ModeLoggedIn(TextReader reader) {
-			if (ConsoleServer.ConsoleServer.AllConsolesCount > 0) { //no consoles = no point processing any text
+			if (MainClass.Host.Consoles.AllConsolesCount > 0) { //no consoles = no point processing any text
 				string line;
 				while ((line = reader.ReadLine()) != null) {
 					this.state.On_ReceievedLine(line);

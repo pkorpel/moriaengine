@@ -15,15 +15,15 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 		}
 
 		[SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "ip")]
-		public void Prepare(byte[] ip) {
+		public void Prepare(byte[] ip, GameServersManager gameServers, int timeZone) {
 			this.names.Clear();
-			foreach (GameServer server in GameServersManager.AllIdentifiedGameServers) {
+			foreach (GameServer server in gameServers.AllIdentifiedGameServers) {
 				if (server.StartupFinished) {
 					this.names.Add(server.Setup.Name);
 				}
 			}
 			this.ip = ip;
-			this.timezone = (sbyte) Settings.TimeZone;
+			this.timezone = (sbyte) timeZone;
 		}
 
 		protected override void Write() {

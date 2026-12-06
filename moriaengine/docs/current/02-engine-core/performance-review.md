@@ -3,6 +3,10 @@
 Done on 2026-11-04 to find the bottlenecks before the world is populated and players log in. This is research and
 proposals only: no engine code changed. Every number below was measured unless it says *estimate* or *extrapolated*.
 
+Architecture tables and source references describe the measured revision, not the current networking
+implementation. See [Networking](networking-protocol.md#game-listener-ownership) for current pump and
+packet-preparation ownership.
+
 **Short version.** The engine runs the whole game on one thread (everything takes `globalLock`), and that is fine: so do
 both reference engines. The problem is what that thread does. **Every NPC in the world thinks about once a second, wherever
 it is, whether or not a player is near.** With the estimated full world (30k NPCs, 626k items) the game thread is 72% busy
@@ -892,7 +896,9 @@ A and B don't depend on each other; within C and D the order matters.
   - Every P3b run has one 0.5-0.7 s maximum, with or without NoDelay. It's probably the teleport's burst of nearby items still arriving when the window starts.
 - **Left (final master issue):** an accepted step among 50 walkers still takes ~19 ms at the median, against ~1 ms in a quiet place.
   - Each step is broadcast to every player in view as its own small send, and logins and teleports send every nearby item and character the same way.
-  - Sending per cycle in batches (the connection already has an unused packet-joining path, `PacketGroupsJoiningAllowed`) or measuring where those 19 ms go (server sync vs. the test client reading 49 players' updates) is the next step.
+  - Measuring where those 19 ms go (server sync vs. the test client reading 49 players' updates) would establish
+    whether per-cycle batching helps. Current game connections have no batching delay; console-only
+    timed/size coalescing is configured through `ConnectionOptions`.
   - Movement pacing (`MovementState`'s reserves) wasn't seen in the round trips (walkers step every 220 ms, slower than a run step), though no counter measures it.
 
 ### Summary
