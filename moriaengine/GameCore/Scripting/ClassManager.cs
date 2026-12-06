@@ -248,7 +248,7 @@ namespace SteamEngine.Scripting {
 
 			//first call the Bootstrap methods (if present)
 			for (int i = 0; i < types.Length; i++) {
-				MethodInfo m = types[i].GetMethod("Bootstrap", BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly);
+				MethodInfo m = types[i].GetMethod("Bootstrap", BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly, Type.EmptyTypes);
 				if (m != null) {
 					//#1369 - a def made in code as a static field of its def class (`public static XDef instance = new XDef("p_x",
 					//"C# scripts", -1).Register()`) has to exist before the world loads, and the original code assumed its
@@ -398,7 +398,7 @@ namespace SteamEngine.Scripting {
 					if (def.GetType() != type) {
 						Logger.WriteError(Tools.TypeToString(type) + "." + field.Name + " makes the def '" + def.Defname +
 							"', which then exists only once that field is first read: make it a static field of its own class " + Tools.TypeToString(def.GetType()) + ".");
-					} else if ((def is PluginDef) && (type.GetMethod("Bootstrap", BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly) == null)) { //a saved plugin names its def
+					} else if ((def is PluginDef) && (type.GetMethod("Bootstrap", BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly, Type.EmptyTypes) == null)) { //a saved plugin names its def
 						Logger.WriteError(Tools.TypeToString(type) + "." + field.Name + " makes the def '" + def.Defname +
 							"', but " + Tools.TypeToString(type) + " has no Bootstrap(), so it exists only once that field is first read: give the class one.");
 					} else if (Service<IScriptCatalog>.I.Find(def.Defname) != def) {

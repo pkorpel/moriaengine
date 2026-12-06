@@ -188,12 +188,12 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>magic_item_exchanger_gondor and _mordor.</summary>
-	public sealed class MagicItemExchangerSpeech : AbstractSpeech {
+	public sealed class MagicItemExchangerSpeech : AbstractSpeech, IScriptBootstrap {
 		private static readonly string[] greetings = { "dobry", "dobre", "zdravim", "ahoj", "zdar", "cus" };
 
-		public new static void Bootstrap() {
-			new MagicItemExchangerSpeech("magic_item_exchanger_gondor").Register();
-			new MagicItemExchangerSpeech("magic_item_exchanger_mordor").Register();
+		public static void Bootstrap(IScriptRegistrar registrar) {
+			registrar.Register(new MagicItemExchangerSpeech("magic_item_exchanger_gondor"));
+			registrar.Register(new MagicItemExchangerSpeech("magic_item_exchanger_mordor"));
 		}
 
 		private MagicItemExchangerSpeech(string defname)

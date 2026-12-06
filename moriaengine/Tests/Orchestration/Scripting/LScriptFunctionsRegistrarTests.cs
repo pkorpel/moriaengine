@@ -12,9 +12,9 @@ using static SteamEngine.Tests.Orchestration.OrchestratorTestServices;
 
 namespace SteamEngine.Tests.Orchestration.Scripting {
 	[Collection(EngineCollection.Name)]
-	public sealed class LScriptFunctionsServiceTests {
+	public sealed class LScriptFunctionsRegistrarTests {
 		private const string Name = "di_spike_lscript";
-		private static readonly Type[] Scripts = [typeof(ScriptSectionLoader), typeof(LScriptFunctionsService)];
+		private static readonly Type[] Scripts = [typeof(ScriptSectionLoader), typeof(LScriptFunctionsRegistrar)];
 
 		/// <summary>
 		/// A loaded function is found by name; a resync of its file recompiles the same holder; unloading the scripts
@@ -99,7 +99,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		[Fact]
 		public void TwoHandlersOfOneSectionTypeFailTheLoad() {
 			using var host = Host(out _, out _);
-			var result = host.LoadScripts<Root<IScriptSectionLoader>>([typeof(ScriptSectionLoader), typeof(LScriptFunctionsService), typeof(SecondFunctionHandler)],
+			var result = host.LoadScripts<Root<IScriptSectionLoader>>([typeof(ScriptSectionLoader), typeof(LScriptFunctionsRegistrar), typeof(SecondFunctionHandler)],
 				allCandidates: false);
 
 			var error = Assert.Single(Assert.IsType<ScriptLoadResult<Root<IScriptSectionLoader>>.Failed>(result).Errors);
@@ -121,7 +121,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 
 		private static ServiceOrchestrator Host(out IFunctionRegistry registry, out RecordingLogger logger) {
 			logger = new RecordingLogger();
-			var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry), typeof(CoreCompiledFunctionsService)],
+			var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry), typeof(CoreCompiledFunctionsRegistrar)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly]), logger);
 			var store = new InMemoryConfigStore();
 			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });

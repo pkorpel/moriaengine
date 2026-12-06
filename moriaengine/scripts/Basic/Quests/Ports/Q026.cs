@@ -728,12 +728,12 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>#1272 - spk_q016_Andor and spk_q020_roxana: their greetings, from close enough.</summary>
-	public sealed class Q026Speech : AbstractSpeech {
+	public sealed class Q026Speech : AbstractSpeech, IScriptBootstrap {
 		private readonly string[] patterns;
 
-		public new static void Bootstrap() {
-			new Q026Speech("spk_q016_Andor", new[] { "hi", "ahoj", "cus", "hoj", "nazdar", "dobry den", "huja", "zdar" }).Register();
-			new Q026Speech("spk_q020_roxana", new[] { "zdravim", "hi", "dobry", "den", "ahoj" }).Register();
+		public static void Bootstrap(IScriptRegistrar registrar) {
+			registrar.Register(new Q026Speech("spk_q016_Andor", new[] { "hi", "ahoj", "cus", "hoj", "nazdar", "dobry den", "huja", "zdar" }));
+			registrar.Register(new Q026Speech("spk_q020_roxana", new[] { "zdravim", "hi", "dobry", "den", "ahoj" }));
 		}
 
 		private Q026Speech(string defname, string[] patterns)

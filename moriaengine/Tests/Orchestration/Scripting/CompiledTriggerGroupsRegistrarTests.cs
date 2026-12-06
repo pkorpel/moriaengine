@@ -1,4 +1,5 @@
 using System;
+using SteamEngine.CompiledScripts;
 using SteamEngine.Orchestration;
 using SteamEngine.Tests.Fixtures;
 using Xunit;
@@ -10,12 +11,26 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		public override object Run(object self, TriggerKey tk, ScriptArgs sa) => "ran";
 	}
 
-	[Collection(EngineCollection.Name)]
-	public sealed class CompiledTriggerGroupsServiceTests {
-		private const string Name = nameof(TestCompiledTriggerGroup);
-		private static readonly Type[] Scripts = [typeof(ScriptsClassManager), typeof(CompiledTriggerGroupsService)];
+	public sealed class TestCompiledSpeech : CompiledSpeech {
+		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) => SpeechResult.ActedUponExclusively;
 
-		/// <summary>A script load registers the scanned groups in the script catalog; unloading removes them.</summary>
+		protected override SpeechResult TryHandle(AbstractCharacter listener, SpeechArgs speechArgs) => this.Handle(listener, speechArgs);
+	}
+
+	public sealed class TestHandWrittenSpeech() : AbstractSpeech(Name) {
+		internal const string Name = "spk_di_compiled_speech";
+
+		protected override SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs) => SpeechResult.IgnoredOrActedUpon;
+
+		protected override SpeechResult TryHandle(AbstractCharacter listener, SpeechArgs speechArgs) => this.Handle(listener, speechArgs);
+	}
+
+	[Collection(EngineCollection.Name)]
+	public sealed class CompiledTriggerGroupsRegistrarTests {
+		private const string Name = nameof(TestCompiledTriggerGroup);
+		private static readonly Type[] Scripts = [typeof(ScriptsClassManager), typeof(CompiledTriggerGroupsRegistrar)];
+
+		/// <summary>A script load registers the scanned groups and speech; unloading removes them.</summary>
 		[Fact]
 		public void LoadedGroupsAreFoundAndRemovedOnUnload() {
 			using var host = Host(out var scripts, out _);
@@ -23,9 +38,13 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 			Assert.IsType<ScriptLoadResult<object>.Loaded>(host.LoadScripts<object>(Scripts, allCandidates: true, ScriptsOfThisAssembly()));
 			var group = Assert.IsType<TestCompiledTriggerGroup>(scripts.Find(Name.ToUpperInvariant()));
 			Assert.Equal("ran", group.Run(null, TriggerKey.Acquire("any"), null));
+			Assert.IsType<TestCompiledSpeech>(AbstractSpeech.GetByDefname(nameof(TestCompiledSpeech)));
+			Assert.IsType<TestHandWrittenSpeech>(AbstractSpeech.GetByDefname(TestHandWrittenSpeech.Name));
 
 			host.UnloadScripts();
 			Assert.Null(scripts.Find(Name));
+			Assert.Null(AbstractSpeech.GetByDefname(nameof(TestCompiledSpeech)));
+			Assert.Null(AbstractSpeech.GetByDefname(TestHandWrittenSpeech.Name));
 		}
 
 		/// <summary>The core's groups are registered at start, survive a script load and unload, and go when the core stops.</summary>
@@ -62,7 +81,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		private static ServiceOrchestrator Host(out IScriptCatalog scripts, out RecordingLogger logger, params System.Reflection.Assembly[] core) {
 			logger = new RecordingLogger();
 			var host = new ServiceOrchestrator(
-				[typeof(CoreClassManager), typeof(ScriptCatalog), typeof(TriggerGroupCatalog), typeof(CoreCompiledTriggerGroupsService)],
+				[typeof(CoreClassManager), typeof(ScriptCatalog), typeof(TriggerGroupCatalog), typeof(CoreCompiledTriggerGroupsRegistrar)],
 				new CoreAssemblies([typeof(TriggerGroup).Assembly, .. core]), logger);
 			var store = new InMemoryConfigStore();
 			store.WriteDefaults(new LoggerConfiguration { LogToFiles = false });

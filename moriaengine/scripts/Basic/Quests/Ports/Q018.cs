@@ -401,13 +401,13 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>#1270 - spk_q018_rybar, spk_q018_Mirrana and spk_q018_elnassir: their greetings, from close enough.</summary>
-	public sealed class Q018Speech : AbstractSpeech {
+	public sealed class Q018Speech : AbstractSpeech, IScriptBootstrap {
 		private readonly string[] patterns;
 
-		public new static void Bootstrap() {
-			new Q018Speech("spk_q018_rybar", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "prace", "ukol" }).Register();
-			new Q018Speech("spk_q018_Mirrana", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "rybar" }).Register();
-			new Q018Speech("spk_q018_elnassir", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "mast" }).Register();
+		public static void Bootstrap(IScriptRegistrar registrar) {
+			registrar.Register(new Q018Speech("spk_q018_rybar", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "prace", "ukol" }));
+			registrar.Register(new Q018Speech("spk_q018_Mirrana", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "rybar" }));
+			registrar.Register(new Q018Speech("spk_q018_elnassir", new[] { "cau", "ahoj", "dobry", "den", "zdrav", "mast" }));
 		}
 
 		private Q018Speech(string defname, string[] patterns)

@@ -96,7 +96,8 @@ namespace SteamEngine.Orchestration {
 		/// <summary>
 		/// Finishes a route in the static registries. A full load finishes every registry it reset; a resync resolves
 		/// the object loader's delayed references; both resolve everything when <c>resolveEverythingAtStart</c> is set.
-		/// Both relink def trigger groups and finish the scripted dialogs.
+		/// Both finish the scripted dialogs. A resync relinks the def trigger groups; after a full load
+		/// <see cref="DefTriggerGroupLinker"/> does.
 		/// </summary>
 		public void LoadingFinished(ScriptLoadingRoute route) {
 			switch (route) {
@@ -106,7 +107,6 @@ namespace SteamEngine.Orchestration {
 					Map.LoadingFinished();
 					AbstractSkillDef.LoadingFinished();
 					AbstractDef.LoadingFinished();
-					AbstractDefTriggerGroupHolder.LoadingFinished();
 					ScriptedGumpDef.LoadingFinished();
 					if (settings.resolveEverythingAtStart) {
 						Constant.ResolveAll();

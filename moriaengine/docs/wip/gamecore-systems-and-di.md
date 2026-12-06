@@ -115,19 +115,25 @@ functions as services. Its patterns should carry over to other registries (defs,
 - **Resync keeps identity.** Unloading a file only empties its entries; loading them again fills the same
   objects, so anything that holds them sees the new content. All affected files unload before any loads, so
   an entry can move between files.
-- **Content errors don't stop the load.** A duplicate name or a bad section is logged and skipped (a script
-  section with its file and line, a compiled holder with its type); only composition errors fail the load.
+- **Section and scanned-content errors are logged and skipped.** A duplicate name or a bad section is logged
+  with its file and line or compiled type. An explicit `IScriptRegistrar.Register` duplicate throws and fails
+  the script load, as do composition errors.
 - **Core must not cache reloadable entries in static fields.** Look them up when needed, or keep the name.
 - **Kinds that share a name space share one catalog.** Defs, trigger groups, gumps and speech share
   names, so `ScriptCatalog` owns the one table; a kind's catalog (`TriggerGroupCatalog`) forwards its names
   there and adds only the kind's own behaviour, such as naming conventions. Kinds not yet converted keep
   self-registering through the shared catalog, and `ForgetAll` forgets only those.
 - **Scanners are separate from catalogs.** The core's compiled entries are made by a core scanner service
-  (`CoreCompiledFunctionsService`, `CoreCompiledTriggerGroupsService`) next to the generation's scanner, so a
+  (`CoreCompiledFunctionsRegistrar`, `CoreCompiledTriggerGroupsRegistrar`) next to the generation's scanner, so a
   catalog is only a table and core entries survive a recompile.
 - **Behaviour attached by name belongs to the catalog.** A group's `_global`/`_all…` subscription is
   applied and withdrawn with its registration, not in its constructor, so unloading a generation also
   unsubscribes its groups.
+- **Code-made scripts register through `IScriptRegistrar`.** A script type that makes its own instances
+  implements `IScriptBootstrap.Bootstrap(IScriptRegistrar)`; the generation's `ScriptRegistrar` calls it and
+  forwards registrations to their generation-owned registrars, which remove them on unload. It exposes only
+  registration methods, never the core catalogs. `ClassManager` calls only a parameterless `Bootstrap()`, the
+  older convention being phased out.
 - **ClassManager must not also construct a converted kind.** A no-op `RegisterSupplySubclasses` claim per
   converted base type keeps ClassManager from supplying its instances, until every kind is converted.
 

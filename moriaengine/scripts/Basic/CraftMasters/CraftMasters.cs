@@ -130,12 +130,8 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	internal sealed class ItemMasterSpeech : CraftMasterSpeech {
-		public new static void Bootstrap() {
-			new ItemMasterSpeech("spk_mistr_craft").Register();
-		}
-
-		private ItemMasterSpeech(string defname)
-			: base(defname) {
+		public ItemMasterSpeech()
+			: base("spk_mistr_craft") {
 		}
 
 		protected override void Answer(NPC master, Player speaker) {
@@ -153,12 +149,8 @@ namespace SteamEngine.CompiledScripts {
 		private const int Reach = 6;
 		private static readonly string[] words = { "sell", "hi", "hello", "prod", "exp", "ahoj", "zdravim", "odevzdat" };
 
-		public new static void Bootstrap() {
-			new ShipBuilderSpeech("spk_mistr_craft_log").Register();
-		}
-
-		private ShipBuilderSpeech(string defname)
-			: base(defname) {
+		public ShipBuilderSpeech()
+			: base("spk_mistr_craft_log") {
 		}
 
 		protected override string[] Words {

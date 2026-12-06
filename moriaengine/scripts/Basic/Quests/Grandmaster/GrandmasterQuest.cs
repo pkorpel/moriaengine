@@ -663,18 +663,19 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>#833 - the speech of the quest's NPCs: any of the greetings of its block, from close enough.</summary>
-	public sealed class Q000Speech : AbstractSpeech {
+	public sealed class Q000Speech : AbstractSpeech, IScriptBootstrap {
 		private static readonly string[] greetings = { "dobry", "den", "zdravim", "hi", "hello" };
 		private readonly string[] patterns;
 
-		public new static void Bootstrap() {
-			new Q000Speech("spk_q000_Elqira", greetings).Register();
-			new Q000Speech("spk_q000_elmira", greetings).Register();
-			new Q000Speech("spk_q000_elvira", greetings).Register();
-			new Q000Speech("spk_q000_rinald", new[] { "dobry", "dobre", "den", "zdravim", "hi", "hello", "rinald" }).Register();
+		/// <summary>Registers the speech of the Grandmaster and envoy quest NPCs.</summary>
+		public static void Bootstrap(IScriptRegistrar registrar) {
 			string[] envoy = { "hi", "ahoj", "zdravim", "dobry den", "bud zdrav" };
-			new Q000Speech("spk_gq030_zmocnenec", envoy).Register();
-			new Q000Speech("spk_mq030_zmocnenec", envoy).Register();
+			registrar.Register(new Q000Speech("spk_q000_Elqira", greetings));
+			registrar.Register(new Q000Speech("spk_q000_elmira", greetings));
+			registrar.Register(new Q000Speech("spk_q000_elvira", greetings));
+			registrar.Register(new Q000Speech("spk_q000_rinald", new[] { "dobry", "dobre", "den", "zdravim", "hi", "hello", "rinald" }));
+			registrar.Register(new Q000Speech("spk_gq030_zmocnenec", envoy));
+			registrar.Register(new Q000Speech("spk_mq030_zmocnenec", envoy));
 		}
 
 		private Q000Speech(string defname, string[] patterns)

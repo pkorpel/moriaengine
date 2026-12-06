@@ -30,8 +30,8 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 	}
 
 	[Collection(EngineCollection.Name)]
-	public sealed class CompiledFunctionsServiceTests {
-		private static readonly Type[] Scripts = [typeof(ScriptsClassManager), typeof(CompiledFunctionsService)];
+	public sealed class CompiledFunctionsRegistrarTests {
+		private static readonly Type[] Scripts = [typeof(ScriptsClassManager), typeof(CompiledFunctionsRegistrar)];
 
 		/// <summary>A script load registers the scanned holders in the core registry; unloading removes them.</summary>
 		[Fact]
@@ -86,7 +86,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		[Fact]
 		public void DuplicateNameIsLoggedAndKeepsTheEarlierFunction() {
 			var logger = new RecordingLogger();
-			using var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry), typeof(CoreCompiledFunctionsService)],
+			using var host = new ServiceOrchestrator([typeof(CoreClassManager), typeof(FunctionRegistry), typeof(CoreCompiledFunctionsRegistrar)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly]), logger);
 			var registry = Start(host);
 			var earlier = new TestCompiledFunction();
@@ -133,7 +133,7 @@ namespace SteamEngine.Tests.Orchestration.Scripting {
 		}
 
 		private static ServiceOrchestrator Host(params System.Reflection.Assembly[] extraCore) =>
-			new([typeof(CoreClassManager), typeof(FunctionRegistry), typeof(CoreCompiledFunctionsService)],
+			new([typeof(CoreClassManager), typeof(FunctionRegistry), typeof(CoreCompiledFunctionsRegistrar)],
 				new CoreAssemblies([typeof(ScriptHolder).Assembly, .. extraCore]), new RecordingLogger());
 
 		private static IFunctionRegistry Start(ServiceOrchestrator host) {

@@ -80,8 +80,8 @@ that gap:
   is written commented out with a warning (#828): Sphere just gets 0, while here the def failed to parse every
   time it was instantiated. `ConvertedConstants` collects every `[DEFNAMES]` name in the first stage for this.
 - **`[SPEECH x]` -> `[SpeechStub x]`** (#825, `ConvertedSpeech`) - the `ON=` patterns are kept and the
-  Sphere script under them is written as comments. The engine's `SpeechStub` is a placeholder that a real
-  speech of the same name replaces. See [NPC speech](../04-gameplay-systems/npc-speech.md).
+  Sphere script under them is written as comments. The scripts' `SpeechStub` is a placeholder, registered only
+  where no real speech has the name. See [NPC speech](../04-gameplay-systems/npc-speech.md).
 - **TEVENTS (`event`/`events`/`tevent`/`tevents`/`speech`/`tspeech`/`triggergroup`/
   `triggergroups`)** - moved from `ConvertedCharDef` into the shared `ConvertedThingDef`
   (benefits itemdefs too) as a plain pass-through. The engine's own

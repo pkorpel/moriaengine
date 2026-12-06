@@ -20,6 +20,10 @@ using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
+	/// <summary>
+	/// A trigger group that handles speech. The compiled scanner constructs subclasses with public parameterless
+	/// constructors. A subclass with named instances registers them from <see cref="IScriptBootstrap.Bootstrap"/>.
+	/// </summary>
 	public abstract class AbstractSpeech : TriggerGroup {
 		protected AbstractSpeech()
 		{
@@ -59,16 +63,6 @@ namespace SteamEngine.CompiledScripts {
 
 		public override string ToString() {
 			return "SpeechDef " + this.Defname;
-		}
-
-		/// <summary>#825 - a stand-in for a speech that isn't implemented yet (scripts' SpeechStub, one per unported
-		/// archive [SPEECH] block). A real speech of the same name replaces it, whichever loads first.</summary>
-		public virtual bool IsPlaceholder {
-			get { return false; }
-		}
-
-		internal void UnregisterPlaceholder() {
-			this.Unregister();
 		}
 
 		protected abstract SpeechResult Handle(AbstractCharacter listener, SpeechArgs speechArgs);
