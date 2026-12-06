@@ -27,7 +27,7 @@ repos:
   - repo: local
     hooks:
       - id: commit-msg-check
-        name: commit message (no attribution trailers, subject ≤ 72)
+        name: commit message (no session references, subject ≤ 72)
         entry: scripts/commit-msg-check.sh
         language: script
         stages: [commit-msg]
