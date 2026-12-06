@@ -1,6 +1,5 @@
 using System;
 using System.IO.Pipes;
-using System.Reflection;
 using System.Threading;
 using System.Threading.Tasks;
 using SteamEngine.Common;
@@ -12,14 +11,14 @@ using Xunit;
 namespace SteamEngine.Tests.Networking {
 	[Collection(EngineCollection.Name)]
 	public sealed class NamedPipeLifetimeTests {
-		/// <summary>Caller-locked synchronous initialization works; a delayed close cannot affect a reused pooled connection.</summary>
+		/// <summary>The factory accepts a new named-pipe session after the previous connection closes.</summary>
 		[Fact]
-		public async Task DelayedCloseOfAnOldGenerationLeavesTheReplacementUsable() {
+		public async Task CanConnectAgainAfterFirstConnectionCloses() {
 			using var stop = new CancellationTokenSource();
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			string name = "moria-pool-test-" + Guid.NewGuid().ToString("N");
+			string name = "moria-lifetime-test-" + Guid.NewGuid().ToString("N");
 			using var factory = new NamedPipeClientFactory<PipeState>(new Protocol(), new object(), stop.Token);
-			NamedPipeConnection<PipeState> replacement = null;
+			NamedPipeConnection<PipeState> second = null;
 			try {
 				NamedPipeConnection<PipeState> first;
 				using (var peer = NewPeer(name)) {
@@ -31,25 +30,20 @@ namespace SteamEngine.Tests.Networking {
 					first = await connection.WaitAsync(timeout.Token);
 				}
 
-				var type = typeof(AbstractConnection<NamedPipeConnection<PipeState>, PipeState, string>);
-				int generation = (int) type.GetProperty("Generation", BindingFlags.Instance | BindingFlags.NonPublic).GetValue(first);
-				var close = type.GetMethod("Close", BindingFlags.Instance | BindingFlags.NonPublic, [typeof(string), typeof(int)]);
 				first.Close("first session complete");
 
-				// Resume the old generation's close only after the same pooled object belongs to a new pipe.
 				using var nextPeer = NewPeer(name);
 				var next = factory.ConnectAsync(name, timeout.Token);
 				await nextPeer.WaitForConnectionAsync(timeout.Token);
-				replacement = await next;
-				Assert.Same(first, replacement);
-				close.Invoke(first, ["delayed old callback", generation]);
-				Assert.True(replacement.IsConnected);
-				replacement.SendSinglePacket(Pool<MarkerPacket>.Acquire());
+				second = await next;
+				Assert.True(first.IsDisposed);
+				Assert.True(second.IsConnected);
+				second.SendSinglePacket(Pool<MarkerPacket>.Acquire());
 				byte[] marker = new byte[1];
 				await nextPeer.ReadExactlyAsync(marker, timeout.Token);
 				Assert.Equal(0x55, marker[0]);
 			} finally {
-				replacement?.Close("test complete");
+				second?.Close("test complete");
 				stop.Cancel();
 			}
 		}

@@ -98,7 +98,7 @@ namespace SteamEngine.Communication.TCP {
 				} catch (Exception e) { //a socket reset before it was accepted: expected churn (a port scanner), not worth a warning
 					Logger.WriteDebug("Could not switch Nagle off on an accepted socket: " + e.Message);
 				}
-				TcpConnection<TState> newConn = Pool<TcpConnection<TState>>.Acquire();
+				TcpConnection<TState> newConn = new TcpConnection<TState>();
 				newConn.socket = accepted;
 				this.InitNewConnection(newConn);
 			}

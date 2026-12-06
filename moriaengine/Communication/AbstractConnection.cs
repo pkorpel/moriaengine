@@ -20,7 +20,7 @@ using System.Threading;
 using SteamEngine.Common;
 
 namespace SteamEngine.Communication {
-	public abstract class AbstractConnection<TConnection, TState, TEndPoint> : Poolable
+	public abstract class AbstractConnection<TConnection, TState, TEndPoint> : Disposable
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
 		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
 
@@ -39,48 +39,21 @@ namespace SteamEngine.Communication {
 
 		private TState state;
 
-		/// <summary>#100 - connections are pooled: a closed one goes back to the pool and the next client gets the same object.
-		/// Each use is a new generation, so what was started for an earlier one (a queued send, a socket callback still on its
-		/// way) can tell it's stale and leave the new client alone.</summary>
-		private int generation;
-		private int closing;
-
-		internal int Generation {
-			get {
-				return this.generation;
-			}
-		}
-
 		public AbstractConnection() {
 			if (this.GetType() != typeof(TConnection)) {
 				throw new SEException("The type must be the same as the TConnection generic parameter");
 			}
 
+			this.receivingBuffer = Pool<Buffer>.Acquire();
+			this.decryptBuffer = Pool<Buffer>.Acquire();
+			this.decompressBuffer = Pool<Buffer>.Acquire();
+			this.useEncryption = true;
 			this.joinedPGTimer = new Timer(this.JoinedPGTimerMethod, null, joinedPGintervalInMS, Timeout.Infinite);
 		}
 
 		public AsyncCore<TConnection, TState, TEndPoint> Core {
 			get {
 				return this.core;
-			}
-		}
-
-		protected override void On_Reset() {
-			lock (this) {
-				this.generation++;
-				this.closing = 0;
-				this.receivingBuffer = Pool<Buffer>.Acquire();
-				this.decryptBuffer = Pool<Buffer>.Acquire();
-				this.decompressBuffer = Pool<Buffer>.Acquire();
-				this.decompressedDataOffset = 0;
-				this.decompressedDataLength = 0;
-
-				this.receivedDataLength = 0;
-
-				this.encryptionInitialised = false;
-				this.useEncryption = true;
-
-				base.On_Reset();
 			}
 		}
 
@@ -94,7 +67,19 @@ namespace SteamEngine.Communication {
 			this.Close("Dispose() called");
 		}
 
+		/// <summary>Releases the timer, buffers, and core association owned by this connection.</summary>
 		protected override void On_DisposeManagedResources() {
+			// The timer callback uses the same monitor while it flushes joined packets or rearms itself.
+			Timer timer = this.joinedPGTimer;
+			if (timer != null) {
+				lock (timer) {
+					if (this.joinedPGTimer == timer) {
+						timer.Dispose();
+						this.joinedPGTimer = null;
+					}
+				}
+			}
+
 			this.receivingBuffer.Dispose();
 			this.receivingBuffer = null;
 			this.decryptBuffer.Dispose();
@@ -102,26 +87,21 @@ namespace SteamEngine.Communication {
 			this.decompressBuffer.Dispose();
 			this.decompressBuffer = null;
 
+			// A disposed connection no longer participates in packet handling.
 			this.core = null;
 
 			base.On_DisposeManagedResources();
 		}
 
-		/// <summary>Closes the current pooled use once; racing callbacks cannot dispose a replacement session.</summary>
+		/// <summary>Closes this connection and releases its session state and transport resources.</summary>
 		public void Close(string reason) {
-			this.Close(reason, this.Generation);
-		}
-
-		/// <summary>Closes only the specified pooled use, atomically with reset and asynchronous callbacks.</summary>
-		internal void Close(string reason, int expectedGeneration) {
-			if (this.Generation != expectedGeneration) return;
 			while (true) {
 				var owner = this.core;
 				lock (owner?.LockObject ?? this) {
 					lock (this) {
-						if (this.Generation != expectedGeneration || this.IsDisposed) return;
+						if (this.IsDisposed) return;
+						// Retry if disposal changed the lock owner before both locks were acquired.
 						if (owner != this.core) continue;
-						if (Interlocked.Exchange(ref this.closing, 1) != 0) return;
 						if (owner != null) this.state.On_Close(reason);
 						base.Dispose();
 						return;
@@ -153,7 +133,6 @@ namespace SteamEngine.Communication {
 
 		#region Receiving data
 		protected void ProcessReceievedData(int length) {
-			int receivingGeneration = this.Generation;
 			//ss.receievedDataLength += newBytesLength;
 			byte[] bytes = this.receivingBuffer.bytes;
 			length += this.receivedDataLength;
@@ -219,9 +198,9 @@ namespace SteamEngine.Communication {
 							} else {
 								Logger.WriteDebug("Handling packet " + packetLabel);
 								this.core.HandlePacket((TConnection) this, this.state, packet);
-								// A handler may close this connection and release it to another factory.
+								// A handler may close this connection while the receive callback is processing its buffer.
 								lock (this) {
-									if (this.Generation != receivingGeneration || this.IsDisposed || this.core == null) return;
+									if (this.IsDisposed || this.core == null) return;
 								}
 							}
 							goto default;
@@ -335,17 +314,26 @@ namespace SteamEngine.Communication {
 			}
 		}
 
+		/// <summary>Flushes joined packets and rearms or disposes the connection's packet timer.</summary>
 		private void JoinedPGTimerMethod(object ignored) {
+			Timer timer = this.joinedPGTimer;
+			if (timer == null) return;
+
 			try {
 				if ((this.state == null) || (this.state.PacketGroupsJoiningAllowed)) {
-					lock (this.joinedPGTimer) {
+					lock (timer) {
+						if (this.joinedPGTimer != timer) return;
 						if (this.joinedPG != null) {
 							this.SendJoinedPG();
 						}
+						timer.Change(joinedPGintervalInMS, Timeout.Infinite);
 					}
-					this.joinedPGTimer.Change(joinedPGintervalInMS, Timeout.Infinite);
 				} else {
-					this.joinedPGTimer.Dispose();
+					lock (timer) {
+						if (this.joinedPGTimer != timer) return;
+						timer.Dispose();
+						this.joinedPGTimer = null;
+					}
 				}
 			} catch (Exception e) {
 				Logger.WriteError("Unexpected error in timer callback method", e);

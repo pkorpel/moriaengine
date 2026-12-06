@@ -91,7 +91,7 @@ namespace SteamEngine.Communication.NamedPipes {
 			}
 
 			if (accepted != null) {
-				NamedPipeConnection<TState> newConn = Pool<NamedPipeConnection<TState>>.Acquire();
+				NamedPipeConnection<TState> newConn = new NamedPipeConnection<TState>();
 				newConn.SetFields(this.pipeName, accepted);
 				this.InitNewConnection(newConn);
 			}

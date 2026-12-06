@@ -69,12 +69,10 @@ namespace SteamEngine.Communication {
 		internal class OutgoingMessage {
 			internal readonly TConnection conn;
 			internal readonly PacketGroup group;
-			internal readonly int generation;
 
 			internal OutgoingMessage(TConnection conn, PacketGroup group) {
 				this.conn = conn;
 				this.group = group;
-				this.generation = conn.Generation;
 			}
 		}
 
@@ -129,13 +127,12 @@ namespace SteamEngine.Communication {
 			try {
 
 				foreach (var msg in this.outgoingPackets.GetConsumingEnumerable(this.exitToken)) {
-					// A send's generation check and buffer use share the teardown/reset boundary.
 					Exception failure = null;
 					lock (msg.conn) {
-						if ((msg.generation == msg.conn.Generation) && !msg.conn.IsDisposed) {
+						if (!msg.conn.IsDisposed) {
 							failure = msg.conn.ProcessSending(msg.group);
 						} else {
-							msg.group.Dequeued(); //#100 - for a client that's gone, and the object may be the next client's now
+							msg.group.Dequeued();
 						}
 					}
 					// Closing can take the factory lock; never take it while holding the connection monitor.
@@ -143,7 +140,7 @@ namespace SteamEngine.Communication {
 						Logger.WriteError("Exception while sending", failure);
 						ThreadPool.QueueUserWorkItem(_ => {
 							try {
-								msg.conn.Close(failure.Message, msg.generation);
+								msg.conn.Close(failure.Message);
 							} catch (Exception ex) {
 								Logger.WriteError("Exception closing failed connection", ex);
 							}
