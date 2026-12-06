@@ -1,3 +1,4 @@
+using System;
 using System.Net;
 using SteamEngine.Common;
 using SteamEngine.Communication;
@@ -5,7 +6,10 @@ using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.Networking {
 	/// <summary>Checks the session's login state before handing a decoded packet to the game.</summary>
-	internal sealed class GamePacketDispatcher(object gate) : ConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint>(gate) {
+	internal sealed class GamePacketDispatcher : ConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint> {
+		internal GamePacketDispatcher(object gate) : base(gate) { }
+		internal GamePacketDispatcher(object gate, Func<GameState> createState) : base(gate, createState) { }
+
 		/// <summary>Runs a packet handler only if its ID is allowed at this stage of character login.</summary>
 		public override void Dispatch(byte id, TcpConnection<GameState> connection, GameState state,
 				IncomingPacket<TcpConnection<GameState>, GameState, IPEndPoint> packet) {

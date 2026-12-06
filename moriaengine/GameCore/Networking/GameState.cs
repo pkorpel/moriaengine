@@ -39,10 +39,14 @@ namespace SteamEngine.Networking {
 
 		internal MovementState movementState;
 
-		public GameState() : this(Conf<ClientTextConfiguration>.I.defaultLanguage) { }
+		public GameState() : this(Conf<ClientTextConfiguration>.I.defaultLanguage, null) { }
 
 		/// <summary>Creates protocol state with an explicit initial language, before attachment to the game.</summary>
-		internal GameState(Language language) {
+		internal GameState(Language language) : this(language, null) { }
+
+		/// <summary>Creates game session state with its client registry and initial language.</summary>
+		internal GameState(Language language, IGameClients clients) {
+			this.clients = clients;
 			this.language = language;
 			this.encryption = new GameEncryption();
 			this.uid = uids++;
@@ -84,7 +88,9 @@ namespace SteamEngine.Networking {
 		private AbstractAccount account;
 		private AbstractCharacter character;
 		private IPEndPoint ip;
-		private TcpConnection<GameState> conn;
+		private readonly IGameClients clients;
+		private IGameSessionSender sender;
+		private bool registeredClient;
 
 
 		internal void SetLoggedIn(AbstractAccount acc) {
@@ -109,30 +115,36 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		public TcpConnection<GameState> Conn {
-			get {
-				return this.conn;
-			}
-		}
+		/// <summary>The game-facing sender for this session.</summary>
+		public IGameSessionSender Sender => this.sender;
 
-		/// <summary>Attaches the session to the game, including movement processing and the client-attach trigger.</summary>
-		[SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "conn")]
-		public void On_Init(TcpConnection<GameState> conn) {
+		/// <summary>The TCP connection for legacy protocol consumers.</summary>
+		public TcpConnection<GameState> Conn => (this.sender as TcpGameSessionSender)?.Connection;
+
+		/// <summary>Adapts the transport to the game session and attaches it.</summary>
+		public void On_Init(TcpConnection<GameState> conn) => this.Attach(new TcpGameSessionSender(conn));
+
+		/// <summary>Attaches the session to the game using its injected client registry and sender.</summary>
+		internal void Attach(IGameSessionSender sender) {
+			if (this.clients == null) throw new InvalidOperationException("The game client registry must be supplied by the host.");
 			// Publish only after the state can send packets and accept movement.
 			this.movementState = new MovementState(this);
-			this.conn = conn;
-			this.ip = conn.EndPoint;
-			GameServer.On_ClientInit(this);
+			this.sender = sender;
+			this.ip = sender.EndPoint;
+			this.clients.On_ClientInit(this);
+			this.registeredClient = true;
 
-			Console.WriteLine(LogStr.Ident(this.ToString()) + (" connected from " + conn.EndPoint));
-
-			Globals.Instance.TryTrigger(TriggerKey.clientAttach, new ScriptArgs(this, this.conn)); // 
+			Console.WriteLine(LogStr.Ident(this.ToString()) + (" connected from " + sender.EndPoint));
+			Globals.Instance.TryTrigger(TriggerKey.clientAttach, new ScriptArgs(this, this.Conn));
 		}
 
 		public void On_Close(string reason) {
 			Console.WriteLine(LogStr.Ident(this.ToString()) + LogStr.Warning(" closed: ") + reason);
 
-			GameServer.On_ClientClose(this);
+			if (this.registeredClient) {
+				this.registeredClient = false;
+				this.clients.On_ClientClose(this);
+			}
 
 
 			if (this.character != null) {
@@ -159,7 +171,7 @@ namespace SteamEngine.Networking {
 			Sanity.IfTrueThrow(this.account == null, "this.account == null");
 
 			if (this.character != null) {
-				this.conn.Close("Character login with a character already logged, wtf?!");
+				this.sender.Close("Character login with a character already logged, wtf?!");
 				return;
 			}
 
@@ -169,8 +181,8 @@ namespace SteamEngine.Networking {
 				ch = this.account.GetCharacterInSlot(charSlot);
 			}
 			if (ch == null) {
-				PreparedPacketGroups.SendLoginDenied(this.conn, LoginDeniedReason.CommunicationsProblem);
-				this.conn.Close("Client tried to choose nonexisting character.");
+				PreparedPacketGroups.SendLoginDenied(this.sender, LoginDeniedReason.CommunicationsProblem);
+				this.sender.Close("Client tried to choose nonexisting character.");
 				return;
 			}
 
@@ -181,7 +193,7 @@ namespace SteamEngine.Networking {
 					ch.MakeBePlayer(this.account);
 				}
 
-				//PreparedPacketGroups.SendClientVersionQuery(this.conn);
+				//PreparedPacketGroups.SendClientVersionQuery(this.Conn);
 
 				PacketSequences.DelayedLoginTimer timer = new PacketSequences.DelayedLoginTimer(ch);
 				timer.DueInSeconds = 0;
@@ -189,8 +201,8 @@ namespace SteamEngine.Networking {
 			} else {
 				this.character = null;//we don't want @logout called when @login was cancelled
 
-				PreparedPacketGroups.SendLoginDenied(this.conn, LoginDeniedReason.CommunicationsProblem);
-				this.conn.Close("Login denied by scripts or no character in that slot.");
+				PreparedPacketGroups.SendLoginDenied(this.sender, LoginDeniedReason.CommunicationsProblem);
+				this.sender.Close("Login denied by scripts or no character in that slot.");
 			}
 		}
 
@@ -252,7 +264,7 @@ namespace SteamEngine.Networking {
 				if (oldUpdateRange != this.lastSentUpdateRange) {
 					ClientViewRangeOutPacket packet = Pool<ClientViewRangeOutPacket>.Acquire();
 					packet.Prepare(this.lastSentUpdateRange);
-					this.conn.SendSinglePacket(packet);
+					this.sender.SendSinglePacket(packet);
 
 					//if new > old, we send the stuff previously invisible
 					if (this.lastSentUpdateRange > oldUpdateRange) {
@@ -291,7 +303,7 @@ namespace SteamEngine.Networking {
 			this.targonDeleg = targonDeleg;
 			this.targonCancelDeleg = targonCancelDeleg;
 			this.targonParameters = targonParameters;
-			PreparedPacketGroups.SendTargettingCursor(this.conn, ground);
+			PreparedPacketGroups.SendTargettingCursor(this.sender, ground);
 		}
 
 		[SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "targonParameters"), SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "targonDeleg"), SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "targonCancelDeleg")]
@@ -301,7 +313,7 @@ namespace SteamEngine.Networking {
 			this.targonParameters = targonParameters;
 			GiveBoatOrHousePlacementViewOutPacket packet = Pool<GiveBoatOrHousePlacementViewOutPacket>.Acquire();
 			packet.Prepare(model);
-			this.conn.SendSinglePacket(packet);
+			this.sender.SendSinglePacket(packet);
 		}
 
 		/// <summary>#905 - whose cursor waits on this client (the target def that opened it), or null.</summary>
@@ -323,7 +335,7 @@ namespace SteamEngine.Networking {
 			this.targonParameters = null;
 			this.targonCancelDeleg = null;
 			this.targonDeleg = null;
-			PreparedPacketGroups.SendCancelTargettingCursor(this.conn);
+			PreparedPacketGroups.SendCancelTargettingCursor(this.sender);
 			targ(this, thing, parameter);
 			return true;
 		}
@@ -379,7 +391,7 @@ namespace SteamEngine.Networking {
 					}
 				}
 			}
-			PacketSequences.SendClilocSysMessage(this.conn, 1046439, 0);//That is not a valid target.
+			PacketSequences.SendClilocSysMessage(this.sender, 1046439, 0);//That is not a valid target.
 		}
 		#endregion Target
 
@@ -397,7 +409,7 @@ namespace SteamEngine.Networking {
 
 			OpenDialogBoxPacket packet = Pool<OpenDialogBoxPacket>.Acquire();
 			packet.Prepare(menuUid, allTexts);
-			this.conn.SendSinglePacket(packet);
+			this.sender.SendSinglePacket(packet);
 		}
 
 		public void Menu(string header, IEnumerable<string> choices, MenuRespose response, MenuCancel cancel, object parameter) {
@@ -405,7 +417,7 @@ namespace SteamEngine.Networking {
 
 			OpenDialogBoxPacket packet = Pool<OpenDialogBoxPacket>.Acquire();
 			packet.Prepare(menuUid, header, choices);
-			this.conn.SendSinglePacket(packet);
+			this.sender.SendSinglePacket(packet);
 		}
 
 		/// <summary>#1004 - Sphere's picture menu: the client takes a menu for a picture one when its first row has a model.</summary>
@@ -414,7 +426,7 @@ namespace SteamEngine.Networking {
 
 			OpenDialogBoxPacket packet = Pool<OpenDialogBoxPacket>.Acquire();
 			packet.Prepare(menuUid, header, choices);
-			this.conn.SendSinglePacket(packet);
+			this.sender.SendSinglePacket(packet);
 		}
 
 		private int PrepareMenu(MenuRespose response, MenuCancel cancel, object parameter) {
@@ -525,7 +537,7 @@ namespace SteamEngine.Networking {
 			if (this.charBackupUid != -1) {
 				AbstractCharacter newChar = Thing.UidGetCharacter(this.charBackupUid);
 				if (newChar == null) {
-					this.conn.Close("Character lost while recompiling...?");
+					this.sender.Close("Character lost while recompiling...?");
 				} else {
 					newChar.Account.SetLoggedIn(this);
 					this.account = newChar.Account;
@@ -555,14 +567,14 @@ namespace SteamEngine.Networking {
 			if (personalLight != this.lastSentPersonalLightLevel) {
 				PersonalLightLevelOutPacket packet = Pool<PersonalLightLevelOutPacket>.Acquire();
 				packet.Prepare(this.CharacterNotNull.FlaggedUid, personalLight);
-				this.conn.SendSinglePacket(packet);
+				this.sender.SendSinglePacket(packet);
 				this.lastSentPersonalLightLevel = personalLight;
 			}
 		}
 
 		public void SendGlobalLightLevel(int globalLight) {
 			if (globalLight != this.lastSentGlobalLightLevel) {
-				PreparedPacketGroups.SendOverallLightLevel(this.conn, globalLight);
+				PreparedPacketGroups.SendOverallLightLevel(this.sender, globalLight);
 				this.lastSentGlobalLightLevel = globalLight;
 			}
 		}
@@ -573,7 +585,7 @@ namespace SteamEngine.Networking {
 
 		public void SendSeasonalInformation(Season season, CursorType cursor) {
 			if (season != this.lastSentSeason) {
-				PreparedPacketGroups.SendSeasonalInformation(this.conn, season, cursor);
+				PreparedPacketGroups.SendSeasonalInformation(this.sender, season, cursor);
 				this.lastSentSeason = season;
 			}
 		}
@@ -653,7 +665,7 @@ namespace SteamEngine.Networking {
 		}
 
 		public void WriteLine(string msg) {
-			PacketSequences.SendSystemMessage(this.conn, msg, -1);
+			PacketSequences.SendSystemMessage(this.sender, msg, -1, this.ClientLanguage);
 		}
 
 

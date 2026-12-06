@@ -178,6 +178,11 @@ namespace SteamEngine.Networking {
 				msg - What to send.
 				color - The color of the message.
 		*/
+		/// <summary>Sends a system message through a game-facing session sender.</summary>
+		public static void SendSystemMessage(IGameSessionSender sender, string msg, int color, string language) {
+			if (sender != null) sender.SendSinglePacket(PrepareMessagePacket(null, msg, "System", SpeechType.Speech, ClientFont.Unified, color, language));
+		}
+
 		public static void SendSystemMessage(TcpConnection<GameState> c, string msg, int color) {
 			if (c != null) {
 				InternalSendMessage(c, null, msg, "System", SpeechType.Speech, ClientFont.Unified, color);
@@ -210,6 +215,14 @@ namespace SteamEngine.Networking {
 				color - The color of the message.
 				args - Additional arguments needed for the cliloc message, if any.
 		*/
+		/// <summary>Sends a localized system message through a game-facing session sender.</summary>
+		public static void SendClilocSysMessage(IGameSessionSender sender, int msg, int color, params string[] args) {
+			if (sender == null) return;
+			ClilocMessageOutPacket packet = Pool<ClilocMessageOutPacket>.Acquire();
+			packet.Prepare(null, msg, "System", SpeechType.Speech, ClientFont.Unified, color, string.Join("\t", args));
+			sender.SendSinglePacket(packet);
+		}
+
 		public static void SendClilocSysMessage(TcpConnection<GameState> c, int msg, int color, params string[] args) {
 			if (c != null) {
 				ClilocMessageOutPacket packet = Pool<ClilocMessageOutPacket>.Acquire();
