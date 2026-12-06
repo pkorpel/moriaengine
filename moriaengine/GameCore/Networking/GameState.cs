@@ -37,11 +37,13 @@ namespace SteamEngine.Networking {
 	public class GameState : TagHolder, //IDisposable, 
 		IConnectionState<TcpConnection<GameState>, GameState, IPEndPoint> {
 
-		internal readonly MovementState movementState;
+		internal MovementState movementState;
 
-		public GameState() {
-			this.movementState = new MovementState(this);
+		public GameState() : this(Conf<ClientTextConfiguration>.I.defaultLanguage) { }
 
+		/// <summary>Creates protocol state with an explicit initial language, before attachment to the game.</summary>
+		internal GameState(Language language) {
+			this.language = language;
 			this.encryption = new GameEncryption();
 			this.uid = uids++;
 		}
@@ -113,12 +115,14 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Attaches the session to the game, including movement processing and the client-attach trigger.</summary>
 		[SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "conn")]
 		public void On_Init(TcpConnection<GameState> conn) {
-			GameServer.On_ClientInit(this);
-
+			// Publish only after the state can send packets and accept movement.
+			this.movementState = new MovementState(this);
 			this.conn = conn;
 			this.ip = conn.EndPoint;
+			GameServer.On_ClientInit(this);
 
 			Console.WriteLine(LogStr.Ident(this.ToString()) + (" connected from " + conn.EndPoint));
 
@@ -443,7 +447,7 @@ namespace SteamEngine.Networking {
 
 		#region Language
 		private string languageString = "enu";
-		private Language language = Conf<ClientTextConfiguration>.I.defaultLanguage;
+		private Language language;
 
 		public string ClientLanguage {
 			get {

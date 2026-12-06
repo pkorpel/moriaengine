@@ -13,8 +13,8 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 
 
 		[SuppressMessage("Microsoft.Design", "CA1006:DoNotNestGenericTypesInMemberSignatures")]
-		public IncomingPacket<TcpConnection<LoginClient>, LoginClient, IPEndPoint> GetPacketImplementation(byte id, TcpConnection<LoginClient> conn, LoginClient state, out bool discardAfterReading) {
-			discardAfterReading = false;
+		/// <summary>Acquires the decoder for an incoming login packet ID.</summary>
+		public IncomingPacket<TcpConnection<LoginClient>, LoginClient, IPEndPoint> GetPacketImplementation(byte id) {
 			switch (id) {
 				case 0x80:
 					return Pool<GameLoginPacket>.Acquire();

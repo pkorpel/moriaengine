@@ -89,7 +89,7 @@ namespace SteamEngine.Communication {
 						if (this.IsDisposed) return;
 						// Retry if disposal changed the lock owner before both locks were acquired.
 						if (owner != this.core) continue;
-						if (owner != null) this.state.On_Close(reason);
+						if (owner != null && this.state != null) owner.host.Detach(this.state, reason);
 						base.Dispose();
 						return;
 					}
@@ -113,9 +113,10 @@ namespace SteamEngine.Communication {
 			}
 		}
 
+		/// <summary>Creates the state and attaches it to the host before transport reads begin.</summary>
 		protected virtual void On_Init() {
-			this.state = this.core.CreateState();
-			this.state.On_Init((TConnection) this);
+			this.state = this.core.host.CreateState();
+			this.core.host.Attach((TConnection) this, this.state);
 		}
 
 		#region Receiving data
@@ -153,8 +154,7 @@ namespace SteamEngine.Communication {
 				bool loop = true;
 				while (loop && (length > 0)) {
 					byte id = bytes[offset];
-					bool discardAfterReading;
-					IncomingPacket<TConnection, TState, TEndPoint> packet = this.core.protocol.GetPacketImplementation(id, (TConnection) this, this.state, out discardAfterReading);
+					using var packet = this.core.protocol.GetPacketImplementation(id);
 					length--;
 					offset++;
 
@@ -180,15 +180,10 @@ namespace SteamEngine.Communication {
 							loop = false;
 							break;
 						case ReadPacketResult.Success:
-							if (discardAfterReading) {
-								Logger.WriteDebug("Discarding packet " + packetLabel);
-							} else {
-								Logger.WriteDebug("Handling packet " + packetLabel);
-								this.core.HandlePacket((TConnection) this, this.state, packet);
-								// A handler may close this connection while the receive callback is processing its buffer.
-								lock (this) {
-									if (this.IsDisposed || this.core == null) return;
-								}
+							this.core.HandlePacket(id, (TConnection) this, this.state, packet);
+							// A handler may close this connection while the receive callback is processing its buffer.
+							lock (this) {
+								if (this.IsDisposed || this.core == null) return;
 							}
 							goto default;
 						case ReadPacketResult.DiscardAll:

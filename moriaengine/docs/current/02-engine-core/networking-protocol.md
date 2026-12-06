@@ -45,6 +45,12 @@ runs. Script recompiles keep the listener and its connections. A failed bind lea
 and stops the boot. `GameServer` holds the connected clients, the broadcast helpers and the
 character links kept across a recompile.
 
+The composition root supplies the packet protocol and connection host to `GameListenerService`.
+The protocol maps a wire ID to a pooled decoder without consulting login or character state.
+`GamePacketDispatcher` checks that state and handles the decoded packet under the game lock.
+A test can run the same listener on an ephemeral port with a recording host that copies decoded
+values before the packet returns to its pool, without running game handlers or loading a world.
+
 ## Disconnect, lingering, and the logout delay (#261)
 
 A TCP close (abrupt network loss or a client-initiated `0x01` disconnect packet) only

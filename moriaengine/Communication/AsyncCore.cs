@@ -36,13 +36,17 @@ namespace SteamEngine.Communication {
 		private BlockingCollection<OutgoingMessage> outgoingPackets;
 
 		internal readonly IProtocol<TConnection, TState, TEndPoint> protocol;
+		internal readonly IConnectionHost<TConnection, TState, TEndPoint> host;
 
-		private object lockObject;
 		private CancellationToken exitToken;
 
-		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol, object lockObject, CancellationToken exitToken) {
+		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol, object lockObject, CancellationToken exitToken)
+			: this(protocol, new ConnectionHost<TConnection, TState, TEndPoint>(lockObject), exitToken) { }
+
+		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol, IConnectionHost<TConnection, TState, TEndPoint> host,
+				CancellationToken exitToken) {
 			this.protocol = protocol;
-			this.lockObject = lockObject;
+			this.host = host;
 			this.exitToken = exitToken;
 
 			this.outgoingPackets = new BlockingCollection<OutgoingMessage>(new ConcurrentQueue<OutgoingMessage>());
@@ -60,11 +64,8 @@ namespace SteamEngine.Communication {
 		}
 
 		public object LockObject {
-			get { return this.lockObject; }
+			get { return this.host.SyncRoot; }
 		}
-
-		/// <summary>Creates the state of one connection; factories may supply an owner-aware implementation.</summary>
-		protected internal virtual TState CreateState() => new TState();
 
 		internal class OutgoingMessage {
 			internal readonly TConnection conn;
@@ -78,7 +79,7 @@ namespace SteamEngine.Communication {
 
 		protected void InitNewConnection(TConnection newConn) {
 			try {
-				lock (this.lockObject) {
+				lock (this.LockObject) {
 					newConn.Init(this);
 				}
 			} catch (Exception e) {
@@ -96,17 +97,15 @@ namespace SteamEngine.Communication {
 			}
 		}
 
-		//from async background thread
-		internal void HandlePacket(TConnection conn, TState state, IncomingPacket<TConnection, TState, TEndPoint> packet) {
-			//lock (this.incomingPackets) {
-			//    this.incomingPackets.Enqueue(new IncomingMessage(conn, packet));
-			//}
+		/// <summary>Delivers a decoded packet to the host under the same gate as attachment and teardown.</summary>
+		internal void HandlePacket(byte id, TConnection conn, TState state, IncomingPacket<TConnection, TState, TEndPoint> packet) {
 			long perfW0 = PerfCounters.Now(); //#1179
-			lock (this.lockObject) {
+			lock (this.LockObject) {
+				// Teardown can win the gate while the reader is decoding a packet.
+				if (conn.IsDisposed) return;
 				long perfT0 = PerfCounters.Acquired(perfW0);
 				try {
-					state.On_PacketBeingHandled(packet);
-					packet.Handle(conn, state);
+					this.host.Dispatch(id, conn, state, packet);
 				} catch (FatalException) {
 					throw;
 				} catch (Exception e) {
@@ -114,7 +113,6 @@ namespace SteamEngine.Communication {
 				}
 				PerfCounters.Held(packet.GetType(), perfT0);
 			}
-			packet.Dispose();
 		}
 
 		public void WaitForAllSent() {

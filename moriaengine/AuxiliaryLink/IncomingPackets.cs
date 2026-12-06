@@ -5,9 +5,7 @@ using SteamEngine.Communication.NamedPipes;
 namespace SteamEngine.AuxiliaryLink {
 	internal sealed class AuxiliaryProtocol : IProtocol<NamedPipeConnection<AuxiliaryConnection>, AuxiliaryConnection, string> {
 		/// <summary>Maps the auxiliary peer's packet IDs to pooled request decoders.</summary>
-		public IncomingPacket<NamedPipeConnection<AuxiliaryConnection>, AuxiliaryConnection, string> GetPacketImplementation(
-				byte id, NamedPipeConnection<AuxiliaryConnection> conn, AuxiliaryConnection state, out bool discardAfterReading) {
-			discardAfterReading = false;
+		public IncomingPacket<NamedPipeConnection<AuxiliaryConnection>, AuxiliaryConnection, string> GetPacketImplementation(byte id) {
 			return id switch {
 				0x01 => Pool<ForwardingRequest>.Acquire(),
 				0x02 => Pool<LoginRequest>.Acquire(),

@@ -60,11 +60,7 @@ namespace SteamEngine.Tests.Networking {
 		}
 
 		private sealed class Protocol : IProtocol<NamedPipeConnection<PipeState>, PipeState, string> {
-			public IncomingPacket<NamedPipeConnection<PipeState>, PipeState, string> GetPacketImplementation(
-					byte id, NamedPipeConnection<PipeState> conn, PipeState state, out bool discardAfterReading) {
-				discardAfterReading = true;
-				return null;
-			}
+			public IncomingPacket<NamedPipeConnection<PipeState>, PipeState, string> GetPacketImplementation(byte id) => null;
 		}
 
 		public sealed class MarkerPacket : OutgoingPacket {

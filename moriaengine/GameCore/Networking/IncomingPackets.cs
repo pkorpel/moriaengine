@@ -542,6 +542,7 @@ namespace SteamEngine.Networking {
 
 	public sealed class ClientVersionInPacket : GameIncomingPacket {
 		string ver;
+		public string VersionText => this.ver;
 
 		protected override ReadPacketResult Read() {
 			ushort size = this.DecodeUShort();
