@@ -35,7 +35,7 @@ namespace SteamEngine.Communication.TCP {
 			Socket socket = TcpServer<TState>.CreateSocket(endpoint.AddressFamily);
 			socket.Connect(endpoint);
 
-			TcpConnection<TState> newConn = Pool<TcpConnection<TState>>.Acquire();
+			TcpConnection<TState> newConn = new TcpConnection<TState>();
 			newConn.socket = socket;
 			this.InitNewConnection(newConn);
 

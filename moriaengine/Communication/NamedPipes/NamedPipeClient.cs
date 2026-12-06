@@ -69,7 +69,7 @@ namespace SteamEngine.Communication.NamedPipes {
 		}
 
 		private NamedPipeConnection<TState> Initialize(string pipeName, NamedPipeClientStream pipe) {
-			var connection = Pool<NamedPipeConnection<TState>>.Acquire();
+			var connection = new NamedPipeConnection<TState>();
 			connection.SetFields(pipeName, pipe);
 			this.InitNewConnection(connection);
 			return connection;
