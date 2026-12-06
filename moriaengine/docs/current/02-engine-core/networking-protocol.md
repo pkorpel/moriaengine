@@ -36,6 +36,25 @@ live may see some of those lines again at login. In `steamengine.ini`, `[auxilia
 The protocol and reconnecting client are in the `SteamEngine.AuxiliaryLink` project; the generic
 named-pipe transport is in `Communication`.
 
+AuxiliaryServer composes its own listeners and registries in `AuxiliaryServerHost`, created by
+`MainClass` with the process gate, cancellation token, endpoints, pipe name, timezone and Sphere-start
+callback. The host owns the login listener, remote-console listener, SE named-pipe listener and
+`GameServersManager`; the console listener owns its connected-console collection. Each listener accepts
+an injected protocol and connection host. Production session factories receive their process host rather
+than locating listener singletons. Startup binds login, console and SE listeners before invoking Sphere
+startup; a failed start disposes the listeners. Shutdown stops login, console, then SE listeners so
+console detachment can still notify shards.
+
+The host subscribes to log forwarding at startup and unsubscribes during disposal. Log callbacks snapshot
+consoles under a short registry lock, then send under each session's forwarding lock without taking the
+host gate. Detachment disables forwarding before disposing the connection. Sphere setup checks start
+after host publication, use the host's registry and gate, and stop with the host; callback failure is
+logged and the next check is scheduled in `finally`.
+
+This is process-owned constructor composition, not a second service orchestrator. AuxiliaryServer settings,
+logging events and Sphere reconnect machinery remain static. Legacy Sphere callers reach the process
+registries through `MainClass.Host`; connection-level Sphere reconnect timers remain outside host ownership.
+
 ## Game listener ownership
 
 The game port (`[ports] game`, default 2595) belongs to a core service, `GameListenerService`.

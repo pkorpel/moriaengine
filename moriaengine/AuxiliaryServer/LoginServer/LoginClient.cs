@@ -7,6 +7,11 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 	public class LoginClient : //Disposable,
 		IConnectionState<TcpConnection<LoginClient>, LoginClient, IPEndPoint> {
 
+		internal AuxiliaryServerHost Host { get; }
+
+		public LoginClient() { }
+		internal LoginClient(AuxiliaryServerHost host) => this.Host = host;
+
 		static int uids;
 
 		int uid = uids++;
