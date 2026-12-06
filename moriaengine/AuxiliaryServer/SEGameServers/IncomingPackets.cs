@@ -13,8 +13,8 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 		public static readonly SEGameServerProtocol instance = new SEGameServerProtocol();
 
 		[SuppressMessage("Microsoft.Design", "CA1006:DoNotNestGenericTypesInMemberSignatures")]
-		public IncomingPacket<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> GetPacketImplementation(byte id, NamedPipeConnection<SEGameServerClient> conn, SEGameServerClient state, out bool discardAfterReading) {
-			discardAfterReading = false;
+		/// <summary>Acquires the decoder for an incoming shard-link packet ID.</summary>
+		public IncomingPacket<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> GetPacketImplementation(byte id) {
 			switch (id) {
 				case 0x01:
 					return Pool<IdentifyGameServerPacket>.Acquire();

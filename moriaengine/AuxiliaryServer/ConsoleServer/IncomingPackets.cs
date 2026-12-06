@@ -12,8 +12,8 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		public static readonly ConsoleServerProtocol instance = new ConsoleServerProtocol();
 
 		[SuppressMessage("Microsoft.Design", "CA1006:DoNotNestGenericTypesInMemberSignatures")]
-		public IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> GetPacketImplementation(byte id, TcpConnection<ConsoleClient> conn, ConsoleClient state, out bool discardAfterReading) {
-			discardAfterReading = false;
+		/// <summary>Acquires the decoder for an incoming console packet ID.</summary>
+		public IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> GetPacketImplementation(byte id) {
 
 			switch (id) {
 				case 0:

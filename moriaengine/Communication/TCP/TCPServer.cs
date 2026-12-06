@@ -31,9 +31,12 @@ namespace SteamEngine.Communication.TCP {
 		Socket listener;
 
 		public TcpServer(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol, object lockObject, CancellationToken cancelToken)
-			: base(protocol, lockObject, cancelToken) {
-			this.onAccept = this.OnAccept;
+			: this(protocol, new ConnectionHost<TcpConnection<TState>, TState, IPEndPoint>(lockObject), cancelToken) { }
 
+		public TcpServer(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol,
+				IConnectionHost<TcpConnection<TState>, TState, IPEndPoint> host, CancellationToken cancelToken)
+			: base(protocol, host, cancelToken) {
+			this.onAccept = this.OnAccept;
 		}
 
 		internal static Socket CreateSocket(AddressFamily addressFamily) {

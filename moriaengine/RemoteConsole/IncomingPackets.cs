@@ -10,8 +10,8 @@ namespace SteamEngine.RemoteConsole {
 		public static readonly ConsoleProtocol instance = new ConsoleProtocol();
 
 
-		public IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> GetPacketImplementation(byte id, TcpConnection<ConsoleClient> conn, ConsoleClient state, out bool discardAfterReading) {
-			discardAfterReading = false;
+		/// <summary>Acquires the decoder for an incoming remote-console packet ID.</summary>
+		public IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> GetPacketImplementation(byte id) {
 			switch (id) {
 				case 1:
 					return Pool<RequestOpenGameServerWindowPacket>.Acquire();
