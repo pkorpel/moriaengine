@@ -4,6 +4,8 @@
 	"name": "C# (.NET)",
 	// Or use a Dockerfile or Docker Compose file. More info: https://containers.dev/guide/dockerfile
 	"image": "mcr.microsoft.com/devcontainers/dotnet:2-10.0-noble",
+
+	// Features to add to the dev container. More info: https://containers.dev/features.
 	"features": {
 		"ghcr.io/devcontainers/features/copilot-cli:1": {
 			"version": "latest"
@@ -12,6 +14,9 @@
 			"installDirectlyFromGitHubRelease": true,
 			"version": "latest"
 		},
+
+		// Add Python, for the pre-commit hooks
+		"ghcr.io/devcontainers/features/python:1": {},
 	},
 	
 	"mounts": [
@@ -19,11 +24,13 @@
 		"source=copilot-config,target=/home/vscode/.copilot,type=volume"
 	],
 
-	// Set the ownership of the Copilot configuration directory after creation
-	"postCreateCommand": "sudo chown -R vscode:vscode /home/vscode/.copilot",
+	"postCreateCommand": {
+		// Set the ownership of the Copilot configuration directory after creation
+		"fix-copilot-perms": "sudo chown -R vscode:vscode /home/vscode/.copilot",
 
-	// Features to add to the dev container. More info: https://containers.dev/features.
-	// "features": {},
+		// Install pre-commit hooks via pipx
+		"pre-commit": "pipx install pre-commit && pre-commit install --install-hooks"
+	},
 
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
 	// "forwardPorts": [5000, 5001],
