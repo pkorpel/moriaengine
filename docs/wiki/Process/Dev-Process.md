@@ -54,8 +54,8 @@ Install once per clone: `pre-commit install`.
 | Stage | Checks |
 |---|---|
 | pre-commit | merge conflicts, YAML/JSON syntax, files > 1 MB, private keys, gitleaks, no commit on `main` |
-| commit-msg | `scripts/commit-msg-check.sh`: no `Co-Authored-By`/session trailers, subject ≤ 72 |
-| pre-push | `scripts/test-fast.sh`: build + generator tests + fast test tier (~30 s) |
+| commit-msg | `scripts/commit-msg-check.sh`: no session trailers or generated-with/session links, subject ≤ 72 |
+| pre-push | `scripts/test-fast-if-changed.sh`: build + generator tests + fast test tier (~30 s) when the selected ref changes `moriaengine/` |
 
 ## CI (`.github/workflows/dotnet.yml`)
 
@@ -152,8 +152,9 @@ about live listeners that genuinely do).
 
 ## Commits
 
-`area: what changed (#n)`, imperative, ≤ 72 chars, no attribution of any kind. A body
-only when the why isn't obvious. Areas follow the code: `combat:`, `skills:`,
+`area: what changed (#n)`, imperative, ≤ 72 chars. Co-author attribution is allowed;
+session trailers and generated-with/session links are not. A body explains a non-obvious why.
+Areas follow the code: `combat:`, `skills:`,
 `login:`, `tests:`, `ci:`, `docs:`, `scripts:` …
 
 ## Wiki

@@ -1,7 +1,5 @@
 #!/bin/sh
-# commit-msg hook: keep attribution out of the history and subjects short.
-# It bans trailers, not words: "llm: switch extraction to sonnet-4-6" is a normal
-# commit in an app that calls an LLM.
+# commit-msg hook: keep session references out of history and subjects short.
 set -eu
 msg="$1"
 
@@ -11,8 +9,8 @@ subject=$(printf '%s\n' "$body" | sed -n '/./{p;q;}')
 
 fail() { echo "commit-msg: $1" >&2; echo "  (message kept in $msg)" >&2; exit 1; }
 
-if printf '%s\n' "$body" | grep -qiE '^(co-authored-by|claude-session):'; then
-  fail "remove the Co-Authored-By / Claude-Session trailer"
+if printf '%s\n' "$body" | grep -qiE '^claude-session:'; then
+  fail "remove the Claude-Session trailer"
 fi
 if printf '%s\n' "$body" | grep -qiE 'generated with \[?claude|claude\.ai/code/session'; then
   fail "remove the 'Generated with' line or session link"

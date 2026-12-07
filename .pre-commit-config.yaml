@@ -27,13 +27,13 @@ repos:
   - repo: local
     hooks:
       - id: commit-msg-check
-        name: commit message (no attribution trailers, subject ≤ 72)
+        name: commit message (no session references, subject ≤ 72)
         entry: scripts/commit-msg-check.sh
         language: script
         stages: [commit-msg]
       - id: test-fast
         name: build + fast test tier
-        entry: scripts/test-fast.sh
+        entry: scripts/test-fast-if-changed.sh
         language: script
         stages: [pre-push]
         pass_filenames: false
