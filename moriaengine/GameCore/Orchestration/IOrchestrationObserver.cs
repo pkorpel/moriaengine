@@ -1,4 +1,5 @@
 using System;
+using SteamEngine.Common;
 
 namespace SteamEngine.Orchestration {
 	/// <summary>The host's lifecycle phases, in the order a start, a script load and a shutdown run them.</summary>

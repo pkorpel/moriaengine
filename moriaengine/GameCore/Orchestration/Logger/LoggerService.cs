@@ -3,6 +3,7 @@ using SteamEngine.Common;
 
 namespace SteamEngine.Orchestration {
 	internal sealed class LoggerService(ILogger output = null) : ICoreService, ILogger, IDisposable {
+		private readonly ILogger legacy = new LegacyLogger();
 		private readonly object gate = new();
 		private bool initialized;
 		private bool disposed;
@@ -69,24 +70,12 @@ namespace SteamEngine.Orchestration {
 		public IDisposable Indent() {
 			EnsureReady();
 			if (output != null) return output.Indent();
-			return PushLegacyIndentation();
+			return legacy.Indent();
 		}
 
 		/// <summary>Increases legacy indentation until the returned scope is disposed.</summary>
 		internal static IDisposable PushLegacyIndentation() {
-			string previous = Logger.indentation;
-			Logger.indentation = previous + "\t";
-			return new IndentationScope(previous);
-		}
-
-		private sealed class IndentationScope(string previous) : IDisposable {
-			private bool disposed;
-
-			public void Dispose() {
-				if (disposed) return;
-				Logger.indentation = previous;
-				disposed = true;
-			}
+			return new LegacyLogger().Indent();
 		}
 
 		/// <summary>Forwards an entry to the test sink or the legacy logger.</summary>
@@ -96,27 +85,7 @@ namespace SteamEngine.Orchestration {
 				output.Emit(kind, message, file, line);
 				return;
 			}
-			// Keep the legacy logger's formatting and file/line handling for each kind.
-			switch (kind) {
-				case LogKind.Line: Logger.StaticWriteLine(message); break;
-				case LogKind.Fragment: Logger.Write(message as LogStr ?? LogStr.Raw(message)); break;
-				case LogKind.FileOnly: Logger.Log(message?.ToString()); break;
-				case LogKind.Debug: Logger.WriteDebug(message); break;
-				case LogKind.Info: Logger.WriteInfo(true, message); break;
-				case LogKind.Warning:
-					if (file == null) Logger.WriteWarning(message); else Logger.WriteWarning(file, line, message);
-					break;
-				case LogKind.Error:
-					if (file == null) Logger.WriteError(message); else Logger.WriteError(file, line, message);
-					break;
-				case LogKind.Critical:
-					if (file == null) Logger.WriteCritical(message); else Logger.WriteCritical(file, line, message);
-					break;
-				case LogKind.Fatal:
-					if (file == null) Logger.WriteFatal(message); else Logger.WriteFatal(file, line, message);
-					break;
-				default: throw new ArgumentOutOfRangeException(nameof(kind));
-			}
+			legacy.Emit(kind, message, file, line);
 		}
 	}
 }
