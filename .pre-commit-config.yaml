@@ -33,7 +33,7 @@ repos:
         stages: [commit-msg]
       - id: test-fast
         name: build + fast test tier
-        entry: scripts/test-fast.sh
+        entry: scripts/test-fast-if-changed.sh
         language: script
         stages: [pre-push]
         pass_filenames: false

@@ -55,7 +55,7 @@ Install once per clone: `pre-commit install`.
 |---|---|
 | pre-commit | merge conflicts, YAML/JSON syntax, files > 1 MB, private keys, gitleaks, no commit on `main` |
 | commit-msg | `scripts/commit-msg-check.sh`: no session trailers or generated-with/session links, subject ≤ 72 |
-| pre-push | `scripts/test-fast.sh`: build + generator tests + fast test tier (~30 s) |
+| pre-push | `scripts/test-fast-if-changed.sh`: build + generator tests + fast test tier (~30 s) when the selected ref changes `moriaengine/` |
 
 ## CI (`.github/workflows/dotnet.yml`)
 
