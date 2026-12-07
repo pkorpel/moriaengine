@@ -11,7 +11,6 @@ using SteamEngine.Tests.Fixtures;
 using Xunit;
 
 namespace SteamEngine.Tests.Networking {
-	[Collection(EngineCollection.Name)]
 	public sealed class AuxiliaryServerCompositionTests {
 		/// <summary>Separate hosts attach and detach their own console and shard sessions independently.</summary>
 		[Fact]

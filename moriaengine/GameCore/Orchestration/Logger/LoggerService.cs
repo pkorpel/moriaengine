@@ -73,11 +73,6 @@ namespace SteamEngine.Orchestration {
 			return legacy.Indent();
 		}
 
-		/// <summary>Increases legacy indentation until the returned scope is disposed.</summary>
-		internal static IDisposable PushLegacyIndentation() {
-			return new LegacyLogger().Indent();
-		}
-
 		/// <summary>Forwards an entry to the test sink or the legacy logger.</summary>
 		public void Emit(LogKind kind, object message, string file = null, int line = 0) {
 			EnsureReady();

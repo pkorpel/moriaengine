@@ -45,3 +45,4 @@ using System.Runtime.CompilerServices;
 
 [assembly: ComVisible(false)]
 [assembly: InternalsVisibleTo("SteamEngine.Tests")]
+[assembly: InternalsVisibleTo("SteamEngine.AuxiliaryServer.Tests")]

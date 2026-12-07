@@ -87,5 +87,21 @@ namespace SteamEngine.Tests.Infrastructure {
 			Assert.Equal("console message", Assert.Single(sink.Entries).Message);
 		}
 
+		/// <summary>Recording loggers keep their indentation independent of one another.</summary>
+		[Fact]
+		public void RecordingLoggerKeepsIndentationPerInstance() {
+			var first = new RecordingLogger();
+			var second = new RecordingLogger();
+			using (first.Indent()) {
+				((ILogger) first).WriteLine("indented");
+				((ILogger) second).WriteLine("plain");
+			}
+			((ILogger) first).WriteLine("plain again");
+
+			Assert.Equal("\tindented", first.Entries[0].Display);
+			Assert.Equal("plain again", first.Entries[1].Display);
+			Assert.Equal("plain", Assert.Single(second.Entries).Display);
+		}
+
 	}
 }

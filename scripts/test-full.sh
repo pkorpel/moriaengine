@@ -183,11 +183,11 @@ watch() {
   return 0
 }
 
-run() {  # filter label → 0 pass, 1 fail, 2 hang/crash, 3 stuck; output in $out
+run() {  # filter label [project] → 0 pass, 1 fail, 2 hang/crash, 3 stuck; output in $out
   # shellcheck disable=SC2046
   kill $(port_holders) 2>/dev/null   # leftovers of a previous class can't squat the ports
   : > "$out"; : > "$progress"
-  dotnet test moriaengine/Tests/SteamEngine.Tests.csproj --no-build -c Debug \
+  dotnet test "${3:-moriaengine/Tests/SteamEngine.Tests.csproj}" --no-build -c Debug \
     --logger "console;verbosity=normal" \
     --blame-hang --blame-hang-timeout "$HANG" --blame-hang-dump-type none \
     --filter "$1" >"$out" 2>&1 &
@@ -227,6 +227,10 @@ fi
 summary=""; bad=0
 add() { summary="$summary
   $1"; }
+
+say "test-full: AuxiliaryServer fast tier"
+run "FullyQualifiedName!~SteamEngine.Tests.Protocol&FullyQualifiedName!~SteamEngine.Tests.Perf." "AuxiliaryServer fast tier" "moriaengine/AuxiliaryServer.Tests/SteamEngine.AuxiliaryServer.Tests.csproj"; rc=$?
+if [ "$rc" -eq 0 ]; then add "pass  AuxiliaryServer fast tier"; else add "FAIL  AuxiliaryServer fast tier - $(keep_log auxiliary-fast-tier)"; failure_details; bad=1; fi
 
 say "test-full: fast tier"
 run "FullyQualifiedName!~SteamEngine.Tests.Protocol&FullyQualifiedName!~SteamEngine.Tests.Perf." "fast tier"; rc=$?

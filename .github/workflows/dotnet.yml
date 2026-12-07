@@ -66,6 +66,9 @@ jobs:
       - name: Test (fast tier)
         run: dotnet test moriaengine/Tests/SteamEngine.Tests.csproj --no-build -c Debug --filter "FullyQualifiedName!~SteamEngine.Tests.Protocol&FullyQualifiedName!~SteamEngine.Tests.Perf."
 
+      - name: Test (AuxiliaryServer)
+        run: dotnet test moriaengine/AuxiliaryServer.Tests/SteamEngine.AuxiliaryServer.Tests.csproj --no-build -c Debug
+
   full-regression:
     if: github.event_name == 'workflow_dispatch' && inputs.tier == 'full'
     runs-on: ubuntu-latest
@@ -94,3 +97,6 @@ jobs:
       # seen so far (~45s each).
       - name: Test (full suite)
         run: dotnet test moriaengine/Tests/SteamEngine.Tests.csproj --no-build -c Debug --blame-hang --blame-hang-timeout 5min
+
+      - name: Test (AuxiliaryServer)
+        run: dotnet test moriaengine/AuxiliaryServer.Tests/SteamEngine.AuxiliaryServer.Tests.csproj --no-build -c Debug
