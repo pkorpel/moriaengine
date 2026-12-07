@@ -89,8 +89,10 @@ Each connection owns a duplex byte transport, an asynchronous reader and one ord
 TCP and named pipes use the same pumps. Framing, I/O and transport bookkeeping run outside the host gate;
 the host gate serializes session attachment, packet dispatch and detachment. A separate lifecycle gate
 protects the owner's connection registry and named-pipe listener. No lifecycle gate is held while
-invoking host callbacks. A codec gate serializes encryption
-initialization, decryption and encryption. Socket writes continue until all bytes are written.
+invoking host callbacks. The reader publishes the negotiated encryption mode after initialization;
+a writer arriving during an initialization attempt waits for it. `IEncryption` implementations
+must keep send and receive state independent, so encryption and decryption can run concurrently.
+Socket writes continue until all bytes are written.
 Transport owners receive an `ILogger` from their process and supply it to connections and packet
 decoders. GameCore supplies its logger service; AuxiliaryServer and RemoteConsole supply their
 process loggers. These use the process-wide logger underneath. A pooled decoder releases its logger when returned.

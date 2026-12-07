@@ -68,6 +68,10 @@ namespace SteamEngine.Communication {
 
 	}
 
+	/// <summary>Per-connection encryption with independent send and receive state.</summary>
+	/// <remarks>The connection calls Init on the reader, before invoking Encrypt or Decrypt. After
+	/// successful initialization, Encrypt and Decrypt may run concurrently; implementations must
+	/// keep their mutable state independent. Calls within each direction are serialized by the connection.</remarks>
 	public interface IEncryption {
 		// 
 		EncryptionInitResult Init(byte[] bytesIn, int offsetIn, int lengthIn, out int bytesUsed);

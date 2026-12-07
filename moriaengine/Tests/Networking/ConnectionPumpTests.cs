@@ -164,6 +164,73 @@ namespace SteamEngine.Tests.Networking {
 			}
 		}
 
+		/// <summary>Outgoing encryption proceeds while the independent receive cipher is busy.</summary>
+		[Fact]
+		public async Task EncryptionCanRunWhileDecryptionIsInProgress() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			using var cipher = new BlockingCipher(blockInit: false);
+			using var core = new TestCore(new Host(() => new State { Encryption = cipher }), timeout.Token);
+			var io = new FakeTransport();
+			var conn = core.Connect(io);
+			try {
+				io.Feed([0, 0]);
+				await cipher.Entered.Task.WaitAsync(timeout.Token);
+				conn.SendSinglePacket(new MarkerPacket(7));
+				await io.WaitForBytes(2, timeout.Token).WaitAsync(TimeSpan.FromSeconds(2));
+				Assert.Equal(new byte[] { 0x55, 7 }, io.Bytes);
+			} finally {
+				cipher.Release();
+				conn.Close("test complete");
+				await conn.Completion.WaitAsync(timeout.Token);
+			}
+		}
+
+		/// <summary>A writer waits for an initialization already in progress before encrypting.</summary>
+		[Theory]
+		[InlineData(EncryptionInitResult.SuccessUseEncryption)]
+		[InlineData(EncryptionInitResult.SuccessNoEncryption)]
+		public async Task WriterWaitsForEncryptionInitialization(EncryptionInitResult result) {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			using var cipher = new BlockingCipher(blockInit: true, result);
+			using var core = new TestCore(new Host(() => new State { Encryption = cipher }), timeout.Token);
+			var io = new FakeTransport();
+			var conn = core.Connect(io);
+			try {
+				io.Feed([0]);
+				await cipher.Entered.Task.WaitAsync(timeout.Token);
+				conn.SendSinglePacket(new MarkerPacket(7));
+				await Task.Delay(100, timeout.Token);
+				Assert.False(io.FirstWriteLength.Task.IsCompleted);
+				Assert.False(conn.IsDisposed);
+				cipher.Release();
+				await io.WaitForBytes(2, timeout.Token);
+				Assert.Equal(new byte[] { 0x55, 7 }, io.Bytes);
+				Assert.Equal(result == EncryptionInitResult.SuccessUseEncryption ? 1 : 0, cipher.EncryptCalls);
+			} finally {
+				cipher.Release();
+				conn.Close("test complete");
+				await conn.Completion.WaitAsync(timeout.Token);
+			}
+		}
+
+		/// <summary>Sending before encryption negotiation starts still closes the connection.</summary>
+		[Fact]
+		public async Task WriterBeforeEncryptionInitializationCloses() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			using var cipher = new BlockingCipher(blockInit: true);
+			var host = new Host(() => new State { Encryption = cipher });
+			using var core = new TestCore(host, timeout.Token);
+			var io = new FakeTransport();
+			var conn = core.Connect(io);
+
+			conn.SendSinglePacket(new MarkerPacket(7));
+
+			Assert.Contains("encryption not initialised", await host.Closed.Task.WaitAsync(timeout.Token));
+			await conn.Completion.WaitAsync(timeout.Token);
+			Assert.Empty(io.Bytes);
+			Assert.Equal(0, cipher.EncryptCalls);
+		}
+
 		/// <summary>Recipients advance their own cipher without changing the shared prepared bytes.</summary>
 		[Fact]
 		public async Task RecipientEncryptionKeepsIndependentState() {
@@ -443,6 +510,38 @@ namespace SteamEngine.Tests.Networking {
 			public int Decrypt(byte[] input, int offsetIn, byte[] output, int offsetOut, int length) {
 				Array.Copy(input, offsetIn, output, offsetOut, length);
 				return length;
+			}
+		}
+
+		private sealed class BlockingCipher(bool blockInit, EncryptionInitResult result = EncryptionInitResult.SuccessUseEncryption) : IEncryption, IDisposable {
+			private readonly ManualResetEventSlim release = new();
+			public TaskCompletionSource Entered { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
+			public int EncryptCalls;
+			public void Release() => release.Set();
+			public void Dispose() => release.Dispose();
+
+			/// <summary>Optionally pauses initialization before publishing an encrypted mode.</summary>
+			public EncryptionInitResult Init(byte[] input, int offset, int length, out int used) {
+				if (blockInit) Wait();
+				used = 1;
+				return result;
+			}
+
+			public int Encrypt(byte[] input, int offsetIn, byte[] output, int offsetOut, int length) {
+				Interlocked.Increment(ref EncryptCalls);
+				Array.Copy(input, offsetIn, output, offsetOut, length);
+				return length;
+			}
+
+			public int Decrypt(byte[] input, int offsetIn, byte[] output, int offsetOut, int length) {
+				if (!blockInit) Wait();
+				Array.Copy(input, offsetIn, output, offsetOut, length);
+				return length;
+			}
+
+			private void Wait() {
+				Entered.TrySetResult();
+				if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Cipher not released");
 			}
 		}
 

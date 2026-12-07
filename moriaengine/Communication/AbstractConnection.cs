@@ -31,7 +31,6 @@ namespace SteamEngine.Communication {
 		private AsyncCore<TConnection, TState, TEndPoint> core;
 		private IDuplexTransport transport;
 		private CancellationTokenSource stop;
-		private readonly object codecGate = new();
 		private readonly object outgoingGate = new();
 		private readonly Channel<PreparedPacketGroup> outgoing = Channel.CreateUnbounded<PreparedPacketGroup>(
 			new UnboundedChannelOptions { SingleReader = true, AllowSynchronousContinuations = false });
@@ -52,8 +51,9 @@ namespace SteamEngine.Communication {
 
 		private int decompressedDataOffset;
 		private int decompressedDataLength;
-		private bool encryptionInitialised;
-		private bool useEncryption;
+		private enum EncryptionMode { Pending, Plaintext, Encrypted }
+		private int encryptionMode;
+		private TaskCompletionSource encryptionInitialization;
 
 		private TState state;
 
@@ -66,7 +66,6 @@ namespace SteamEngine.Communication {
 			this.receivingBuffer = Pool<Buffer>.Acquire();
 			this.decryptBuffer = Pool<Buffer>.Acquire();
 			this.decompressBuffer = Pool<Buffer>.Acquire();
-			this.useEncryption = true;
 		}
 
 		public AsyncCore<TConnection, TState, TEndPoint> Core {
@@ -249,7 +248,7 @@ namespace SteamEngine.Communication {
 			length += this.receivedDataLength;
 			int offset = 0;
 
-			if (this.useEncryption && !this.encryptionInitialised && this.State.Encryption != null) {
+			if (Volatile.Read(ref this.encryptionMode) == (int) EncryptionMode.Pending && this.State.Encryption != null) {
 				// Raw, pre-decryption dump of the very first bytes on a new connection - the
 				// only way to see exactly what a real client sent on the wire, since everything
 				// after this point is either plaintext-by-design (no-encryption fast path) or
@@ -258,8 +257,7 @@ namespace SteamEngine.Communication {
 				CommunicationUtils.OutputPacketLog(this.core.Log, bytes, offset, length);
 			}
 
-			bool decrypted;
-			lock (this.codecGate) decrypted = this.ProcessDecryption(ref length, ref bytes, ref offset);
+			bool decrypted = this.ProcessDecryption(ref length, ref bytes, ref offset);
 			if (decrypted) {
 				ICompression compression = this.State.Compression;
 				if (compression != null) {
@@ -348,42 +346,50 @@ namespace SteamEngine.Communication {
 			}
 		}
 
+		/// <summary>Negotiates encryption on the reader and decrypts received bytes when enabled.</summary>
 		private bool ProcessDecryption(ref int length, ref byte[] bytes, ref int offset) {
-			if (this.useEncryption) {
-				IEncryption encryption = this.State.Encryption;
-				if (encryption != null) {
-					if (!this.encryptionInitialised) {
-						int read;
-						EncryptionInitResult result = encryption.Init(bytes, offset, length, out read);
-						switch (result) {
-							case EncryptionInitResult.SuccessUseEncryption:
-								this.core.Log.WriteDebug(this.State + " using " + encryption);
-								offset += read;
-								length -= read;
-								this.receivedDataLength = 0;
-								this.encryptionInitialised = true;
-								break;
-							case EncryptionInitResult.SuccessNoEncryption:
-								this.core.Log.WriteDebug(this.State + " using no encryption");
-								offset += read;
-								length -= read;
-								this.receivedDataLength = 0;
-								this.useEncryption = false;
-								break;
-							case EncryptionInitResult.InvalidData:
-								throw new SEException("Encryption not recognised");
-							case EncryptionInitResult.NotEnoughData:
-								this.receivedDataLength = length;
-								return false;
-						}
-					}
+			IEncryption encryption = this.State.Encryption;
+			if (encryption == null) return true;
 
-					if (this.useEncryption) {
-						length = encryption.Decrypt(bytes, offset, this.decryptBuffer.bytes, 0, length);
-						bytes = this.decryptBuffer.bytes;
-						offset = 0;
+			var mode = (EncryptionMode) Volatile.Read(ref this.encryptionMode);
+			if (mode == EncryptionMode.Pending) {
+				// A writer arriving during Init waits for this attempt, including an incomplete handshake.
+				var initializing = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+				Volatile.Write(ref this.encryptionInitialization, initializing);
+				try {
+					EncryptionInitResult result = encryption.Init(bytes, offset, length, out int read);
+					switch (result) {
+						case EncryptionInitResult.SuccessUseEncryption:
+							this.core.Log.WriteDebug(this.State + " using " + encryption);
+							mode = EncryptionMode.Encrypted;
+							break;
+						case EncryptionInitResult.SuccessNoEncryption:
+							this.core.Log.WriteDebug(this.State + " using no encryption");
+							mode = EncryptionMode.Plaintext;
+							break;
+						case EncryptionInitResult.InvalidData:
+							throw new SEException("Encryption not recognised");
+						case EncryptionInitResult.NotEnoughData:
+							this.receivedDataLength = length;
+							return false;
+						default:
+							throw new SEException("Unexpected encryption initialization result: " + result);
 					}
+					offset += read;
+					length -= read;
+					this.receivedDataLength = 0;
+					// Publish the cipher's initialized state and selected mode together.
+					Volatile.Write(ref this.encryptionMode, (int) mode);
+				} finally {
+					initializing.TrySetResult();
+					Volatile.Write(ref this.encryptionInitialization, null);
 				}
+			}
+
+			if (mode == EncryptionMode.Encrypted) {
+				length = encryption.Decrypt(bytes, offset, this.decryptBuffer.bytes, 0, length);
+				bytes = this.decryptBuffer.bytes;
+				offset = 0;
 			}
 			return true;
 		}
@@ -461,7 +467,7 @@ namespace SteamEngine.Communication {
 				while (await this.outgoing.Reader.WaitToReadAsync(this.stop.Token).ConfigureAwait(false)) {
 					if (!this.outgoing.Reader.TryRead(out var payload)) continue;
 					using var buffer = Pool<Buffer>.Acquire();
-					int length = this.PrepareSend(payload, buffer.bytes, 0);
+					int length = await this.PrepareSend(payload, buffer.bytes, 0).ConfigureAwait(false);
 					long cost = PendingCost(payload);
 					// A console batch flushes on size, deadline, or graceful channel completion, whichever comes first.
 					if (this.core.Options.OutputBatchDelay > TimeSpan.Zero && length < Buffer.bufferLen / 2) {
@@ -473,7 +479,7 @@ namespace SteamEngine.Communication {
 								if (!this.outgoing.Reader.TryPeek(out var next)) continue;
 								if (next.Bytes.Length > Buffer.bufferLen - length) break;
 								this.outgoing.Reader.TryRead(out next);
-								length += this.PrepareSend(next, buffer.bytes, length);
+								length += await this.PrepareSend(next, buffer.bytes, length).ConfigureAwait(false);
 								cost += PendingCost(next);
 							}
 						} catch (OperationCanceledException) when (!this.stop.IsCancellationRequested && deadline.IsCancellationRequested) {
@@ -506,17 +512,21 @@ namespace SteamEngine.Communication {
 			}
 		}
 
-		/// <summary>Encrypts into writer-owned storage while protecting codec initialization and shared cipher state.</summary>
-		private int PrepareSend(PreparedPacketGroup payload, byte[] destination, int offset) {
-			lock (this.codecGate) {
-				var encryption = this.useEncryption ? this.state.Encryption : null;
-				if (encryption != null) {
-					if (!this.encryptionInitialised) throw new SEException("Sending failed - encryption not initialised. Closing.");
-					return payload.Encrypt(encryption, destination, offset);
+		/// <summary>Waits for an active initialization attempt, then prepares bytes for the negotiated mode.</summary>
+		private async ValueTask<int> PrepareSend(PreparedPacketGroup payload, byte[] destination, int offset) {
+			var encryption = this.state.Encryption;
+			if (encryption != null) {
+				var mode = (EncryptionMode) Volatile.Read(ref this.encryptionMode);
+				if (mode == EncryptionMode.Pending) {
+					var initializing = Volatile.Read(ref this.encryptionInitialization);
+					if (initializing != null) await initializing.Task.WaitAsync(this.stop.Token).ConfigureAwait(false);
+					mode = (EncryptionMode) Volatile.Read(ref this.encryptionMode);
 				}
-				payload.Bytes.CopyTo(destination.AsMemory(offset));
-				return payload.Bytes.Length;
+				if (mode == EncryptionMode.Pending) throw new SEException("Sending failed - encryption not initialised. Closing.");
+				if (mode == EncryptionMode.Encrypted) return payload.Encrypt(encryption, destination, offset);
 			}
+			payload.Bytes.CopyTo(destination.AsMemory(offset));
+			return payload.Bytes.Length;
 		}
 
 		#endregion Sending data
