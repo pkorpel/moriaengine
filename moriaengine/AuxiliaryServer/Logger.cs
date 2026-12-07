@@ -5,8 +5,8 @@ using System.IO;
 namespace SteamEngine.AuxiliaryServer {
 	public class Logger : Common.Logger {
 
-		internal static void Init() {
-			OpenFile(new Logger());
+		internal void Init() {
+			OpenFile(this);
 
 		}
 

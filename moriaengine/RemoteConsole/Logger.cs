@@ -4,7 +4,7 @@ using System.IO;
 namespace SteamEngine.RemoteConsole {
 	public class Logger : Common.Logger {
 
-		public static void Init(LogStrDisplay display) {
+		public void Init(LogStrDisplay display) {
 			OnConsoleWrite += display.WriteThreadSafe;
 			OnConsoleWriteLine += display.WriteLineThreadSafe;
 

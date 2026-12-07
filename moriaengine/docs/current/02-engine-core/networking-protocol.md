@@ -87,8 +87,8 @@ TCP and named pipes use the same pumps. Framing and I/O run outside the host gat
 serializes session attachment, packet dispatch and detachment. A codec gate serializes encryption
 initialization, decryption and encryption. Socket writes continue until all bytes are written.
 Transport owners receive an `ILogger` from their process and supply it to connections and packet
-decoders. GameCore supplies its logger service; AuxiliaryServer and RemoteConsole use a
-`LegacyLogger` adapter to the process-wide logger. A pooled decoder releases its logger when returned.
+decoders. GameCore supplies its logger service; AuxiliaryServer and RemoteConsole supply their
+process loggers. These use the process-wide logger underneath. A pooled decoder releases its logger when returned.
 
 The outbound queue accounts for queued and in-flight bytes plus 64 bytes per entry. It does not
 block the producer; exceeding its budget closes that connection with an explicit reason rather than

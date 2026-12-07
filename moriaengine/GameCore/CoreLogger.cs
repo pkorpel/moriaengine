@@ -25,16 +25,18 @@ namespace SteamEngine {
 	/// Selects the game server's dated log file when <see cref="Orchestration.LoggerService"/> starts file logging.
 	/// </summary>
 	public class CoreLogger : Logger {
-		private readonly string logPath;
+		private string logPath;
 
-		private CoreLogger(string logPath) => this.logPath = logPath;
+		internal CoreLogger() { }
 
 		/// <summary>
 		/// Starts writing to the dated game log in <paramref name="directory"/>, until
 		/// <see cref="Logger.StopLoggingToFile"/>; returns the file's path.
 		/// </summary>
-		internal static string StartLoggingToFile(string directory) =>
-			OpenFile(new CoreLogger(Path.GetFullPath(directory)));
+		internal string StartLoggingToFile(string directory) {
+			logPath = Path.GetFullPath(directory);
+			return OpenFile(this);
+		}
 
 		protected override string GetFilepath() {
 			string filename = string.Format(CultureInfo.InvariantCulture,

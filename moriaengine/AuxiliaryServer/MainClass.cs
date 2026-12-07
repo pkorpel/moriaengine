@@ -52,9 +52,10 @@ namespace SteamEngine.AuxiliaryServer {
 		/// <summary>Composes the process host and starts its configured listeners.</summary>
 		private static void Init() {
 			Settings.Init();
+			var logger = new Logger();
 			Host = new AuxiliaryServerHost(globalLock, exitTokenSource.Token, Settings.LoginServerEndpoint,
-				Settings.ConsoleServerEndpoint, Tools.commonPipeName, Settings.TimeZone, SphereServerClientFactory.Init, Settings.KnownGameServersList, new Common.LegacyLogger());
-			Logger.Init();
+				Settings.ConsoleServerEndpoint, Tools.commonPipeName, Settings.TimeZone, SphereServerClientFactory.Init, Settings.KnownGameServersList, logger);
+			logger.Init();
 			ServerUtils.Init();
 			Host.Start();
 		}

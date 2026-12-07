@@ -3,7 +3,7 @@ using SteamEngine.Common;
 
 namespace SteamEngine.Orchestration {
 	internal sealed class LoggerService(ILogger output = null) : ICoreService, ILogger, IDisposable {
-		private readonly ILogger legacy = new LegacyLogger();
+		private readonly CoreLogger logger = new CoreLogger();
 		private readonly object gate = new();
 		private bool initialized;
 		private bool disposed;
@@ -44,7 +44,7 @@ namespace SteamEngine.Orchestration {
 				if (initialized) throw new InvalidOperationException("Logger has already been initialized.");
 				initialized = true;
 				if (Settings?.LogToFiles == true) {
-					FilePath = CoreLogger.StartLoggingToFile(Settings.ResolvedLogPath);
+					FilePath = logger.StartLoggingToFile(Settings.ResolvedLogPath);
 					ownsLogFile = true;
 				}
 			}
@@ -70,7 +70,7 @@ namespace SteamEngine.Orchestration {
 		public IDisposable Indent() {
 			EnsureReady();
 			if (output != null) return output.Indent();
-			return legacy.Indent();
+			return logger.Indent();
 		}
 
 		/// <summary>Forwards an entry to the test sink or the legacy logger.</summary>
@@ -80,7 +80,7 @@ namespace SteamEngine.Orchestration {
 				output.Emit(kind, message, file, line);
 				return;
 			}
-			legacy.Emit(kind, message, file, line);
+			logger.Emit(kind, message, file, line);
 		}
 	}
 }
