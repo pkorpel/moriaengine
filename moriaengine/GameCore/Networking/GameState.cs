@@ -34,7 +34,7 @@ namespace SteamEngine.Networking {
 	public delegate void MenuRespose(GameState state, int index, object parameter);
 	public delegate void MenuCancel(GameState state, object parameter);
 
-	public class GameState : TagHolder, //IDisposable, 
+	public sealed class GameState : TagHolder, //IDisposable,
 		IConnectionState<TcpConnection<GameState>, GameState, IPEndPoint> {
 
 		internal MovementState movementState;

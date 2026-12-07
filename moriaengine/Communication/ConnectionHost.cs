@@ -17,7 +17,7 @@ namespace SteamEngine.Communication {
 	}
 
 	/// <summary>Creates sessions and dispatches a protocol to the normal state and packet handlers.</summary>
-	public class ConnectionHost<TConnection, TState, TEndPoint>(
+	public sealed class ConnectionHost<TConnection, TState, TEndPoint>(
 			object syncRoot, Func<TState> createState, Action<TState, TConnection> attach)
 		: IConnectionHost<TConnection, TState, TEndPoint>
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
@@ -38,7 +38,7 @@ namespace SteamEngine.Communication {
 		public void Detach(TState state, string reason) => state.On_Close(reason);
 
 		/// <summary>Notifies the state and runs the packet's handler while the host gate is held.</summary>
-		public virtual void Dispatch(byte id, TConnection connection, TState state,
+		public void Dispatch(byte id, TConnection connection, TState state,
 				IncomingPacket<TConnection, TState, TEndPoint> packet) {
 			DispatchPacket(id, connection, state, packet);
 		}

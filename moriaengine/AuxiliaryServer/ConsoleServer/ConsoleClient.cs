@@ -8,7 +8,7 @@ using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 
-	public class ConsoleClient : //Disposable,
+	public sealed class ConsoleClient : //Disposable,
 		IConnectionState<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> {
 
 		internal AuxiliaryServerHost Host { get; }

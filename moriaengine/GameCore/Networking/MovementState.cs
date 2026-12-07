@@ -24,7 +24,7 @@ using SteamEngine.Common;
 namespace SteamEngine.Networking {
 
 	//oddeleno od gamestate pro prehlednost
-	public class MovementState {
+	public sealed class MovementState {
 		//These numbers are based on me running/walking/etc in game and recording the "Time between movement"
 		//output of the movement info stuff. They're slightly higher than the highest values I saw,
 		//which means that like this they should slow all clients to the same rate, so perhaps different

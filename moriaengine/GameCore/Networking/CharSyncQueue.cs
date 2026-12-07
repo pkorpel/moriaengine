@@ -180,7 +180,7 @@ namespace SteamEngine.Networking {
 		}
 
 		[SuppressMessage("Microsoft.Performance", "CA1812:AvoidUninstantiatedInternalClasses")]
-		internal class CharState : Poolable {
+		internal sealed class CharState : Poolable {
 			internal AbstractCharacter thing;
 			internal CharSyncFlags changeFlags;
 

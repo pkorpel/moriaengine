@@ -9,7 +9,7 @@ using SteamEngine.Common;
 using Buffer = SteamEngine.Communication.Buffer;
 
 namespace SteamEngine.AuxiliaryServer.SphereServers {
-	public class SphereServerConnection : Disposable {
+	public sealed class SphereServerConnection : Disposable {
 		readonly Socket socket;
 		readonly SphereServerClient state;
 
@@ -283,7 +283,7 @@ namespace SteamEngine.AuxiliaryServer.SphereServers {
 
 	public delegate void ParserCallback<T>(IList<string> lines, T state);
 
-	public class CallbackCommandResponse<T> : CommandResponse {
+	public sealed class CallbackCommandResponse<T> : CommandResponse {
 		ParserCallback<T> callback;
 		T state;
 

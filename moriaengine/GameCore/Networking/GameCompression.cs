@@ -20,7 +20,7 @@ using SteamEngine.Communication;
 using Buffer = System.Buffer;
 
 namespace SteamEngine.Networking {
-	public class GameCompression : ICompression {
+	public sealed class GameCompression : ICompression {
 		// internal (not private) so Tests/Protocol's HuffmanDecompressor can build a decode
 		// table from the exact same data, instead of duplicating 257 rows by hand.
 		internal static int[] flatBitTable;

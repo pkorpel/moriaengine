@@ -4,7 +4,7 @@ using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.AuxiliaryServer.LoginServer {
-	public class LoginClient : //Disposable,
+	public sealed class LoginClient : //Disposable,
 		IConnectionState<TcpConnection<LoginClient>, LoginClient, IPEndPoint> {
 
 		internal AuxiliaryServerHost Host { get; }

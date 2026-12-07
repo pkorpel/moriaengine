@@ -5,7 +5,7 @@ using SteamEngine.Communication;
 
 namespace SteamEngine.AuxiliaryServer.LoginServer {
 
-	public class ServersListPacket : OutgoingPacket {
+	public sealed class ServersListPacket : OutgoingPacket {
 		private byte[] ip;
 		private List<string> names = new List<string>();
 		private sbyte timezone;
@@ -44,7 +44,7 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 		}
 	}
 
-	public class LoginToServerPacket : OutgoingPacket {
+	public sealed class LoginToServerPacket : OutgoingPacket {
 		private byte[] ip;
 		private ushort port;
 

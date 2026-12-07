@@ -6,7 +6,7 @@ using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.AuxiliaryServer.ConsoleServer {
-	public class ConsoleServerProtocol : IProtocol<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> {
+	public sealed class ConsoleServerProtocol : IProtocol<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> {
 		[SuppressMessage("Microsoft.Design", "CA1006:DoNotNestGenericTypesInMemberSignatures")]
 		/// <summary>Acquires the decoder for an incoming console packet ID.</summary>
 		public IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> GetPacketImplementation(byte id) {
@@ -30,7 +30,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 
 	}
 
-	public class RequestLoginPacket : ConsoleIncomingPacket {
+	public sealed class RequestLoginPacket : ConsoleIncomingPacket {
 		private string accName;
 		private string password;
 
@@ -58,7 +58,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class RequestServersToStartPacket : ConsoleIncomingPacket {
+	public sealed class RequestServersToStartPacket : ConsoleIncomingPacket {
 		protected override ReadPacketResult Read() {
 			return ReadPacketResult.Success;
 		}
@@ -75,7 +75,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class RequestStartGameServer : ConsoleIncomingPacket {
+	public sealed class RequestStartGameServer : ConsoleIncomingPacket {
 		private byte iniID;
 		private BuildType build;
 
@@ -100,7 +100,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class CommandLinePacket : ConsoleIncomingPacket {
+	public sealed class CommandLinePacket : ConsoleIncomingPacket {
 		private int id;
 		private string command;
 

@@ -10,7 +10,7 @@ using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 	[SuppressMessage("Microsoft.Naming", "CA1724:TypeNamesShouldNotMatchNamespaces")]
-	public class ConsoleServer : TcpServer<ConsoleClient> {
+	public sealed class ConsoleServer : TcpServer<ConsoleClient> {
 		private readonly GameServersManager gameServers;
 		private readonly object consolesGate = new object();
 		private readonly Dictionary<ConsoleId, ConsoleClient> consoles = new Dictionary<ConsoleId, ConsoleClient>();

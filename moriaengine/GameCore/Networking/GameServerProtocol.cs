@@ -22,7 +22,7 @@ using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.Networking {
-	public class GameServerProtocol : IProtocol<TcpConnection<GameState>, GameState, IPEndPoint> {
+	public sealed class GameServerProtocol : IProtocol<TcpConnection<GameState>, GameState, IPEndPoint> {
 		/// <summary>Acquires the decoder for a wire packet ID without inspecting game-session state.</summary>
 		[SuppressMessage("Microsoft.Design", "CA1006:DoNotNestGenericTypesInMemberSignatures"), SuppressMessage("Microsoft.Maintainability", "CA1502:AvoidExcessiveComplexity")]
 		public IncomingPacket<TcpConnection<GameState>, GameState, IPEndPoint> GetPacketImplementation(byte id) {

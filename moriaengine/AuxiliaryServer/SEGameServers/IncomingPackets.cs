@@ -7,7 +7,7 @@ using SteamEngine.Communication;
 using SteamEngine.Communication.NamedPipes;
 
 namespace SteamEngine.AuxiliaryServer.SEGameServers {
-	public class SEGameServerProtocol : IProtocol<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> {
+	public sealed class SEGameServerProtocol : IProtocol<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> {
 		[SuppressMessage("Microsoft.Design", "CA1006:DoNotNestGenericTypesInMemberSignatures")]
 		/// <summary>Acquires the decoder for an incoming shard-link packet ID.</summary>
 		public IncomingPacket<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> GetPacketImplementation(byte id) {
@@ -38,7 +38,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 	public abstract class SEGameServerIncomingPacket : IncomingPacket<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> {
 	}
 
-	public class IdentifyGameServerPacket : SEGameServerIncomingPacket {
+	public sealed class IdentifyGameServerPacket : SEGameServerIncomingPacket {
 		string steamengineIniPath;
 
 		protected override ReadPacketResult Read() {
@@ -64,7 +64,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 		}
 	}
 
-	public class LogStringPacket : SEGameServerIncomingPacket {
+	public sealed class LogStringPacket : SEGameServerIncomingPacket {
 		string str;
 
 		protected override ReadPacketResult Read() {
@@ -79,7 +79,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 	}
 
 	[SuppressMessage("Microsoft.Performance", "CA1812:AvoidUninstantiatedInternalClasses")]
-	internal class ConsoleLoginReplyPacket : SEGameServerIncomingPacket {
+	internal sealed class ConsoleLoginReplyPacket : SEGameServerIncomingPacket {
 		int consoleId;
 		string accName;
 		bool loginSuccessful;
@@ -113,7 +113,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 	}
 
 
-	public class StartupFinishedPacket : SEGameServerIncomingPacket {
+	public sealed class StartupFinishedPacket : SEGameServerIncomingPacket {
 		protected override ReadPacketResult Read() {
 			return ReadPacketResult.Success;
 		}
@@ -124,7 +124,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 	}
 
 	[SuppressMessage("Microsoft.Performance", "CA1812:AvoidUninstantiatedInternalClasses")]
-	internal class ConsoleWriteLinePacket : SEGameServerIncomingPacket {
+	internal sealed class ConsoleWriteLinePacket : SEGameServerIncomingPacket {
 		int consoleId;
 		string line;
 

@@ -6,7 +6,7 @@ using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.RemoteConsole {
 
-	public class ConsoleProtocol : IProtocol<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> {
+	public sealed class ConsoleProtocol : IProtocol<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> {
 		public static readonly ConsoleProtocol instance = new ConsoleProtocol();
 
 

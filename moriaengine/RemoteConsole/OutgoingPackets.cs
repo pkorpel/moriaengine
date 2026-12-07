@@ -3,7 +3,7 @@ using SteamEngine.Communication;
 
 namespace SteamEngine.RemoteConsole {
 
-	public class RequestLoginPacket : OutgoingPacket {
+	public sealed class RequestLoginPacket : OutgoingPacket {
 		private string accName;
 		private string password;
 
@@ -23,7 +23,7 @@ namespace SteamEngine.RemoteConsole {
 	}
 
 
-	public class RequestServersToStartPacket : OutgoingPacket {
+	public sealed class RequestServersToStartPacket : OutgoingPacket {
 		public static readonly PacketGroup group;
 
 		static RequestServersToStartPacket() {
@@ -39,7 +39,7 @@ namespace SteamEngine.RemoteConsole {
 		}
 	}
 
-	public class RequestStartGameServer : OutgoingPacket {
+	public sealed class RequestStartGameServer : OutgoingPacket {
 		private byte serverNum;
 		private BuildType build;
 
@@ -58,7 +58,7 @@ namespace SteamEngine.RemoteConsole {
 		}
 	}
 
-	public class CommandLinePacket : OutgoingPacket {
+	public sealed class CommandLinePacket : OutgoingPacket {
 		private int id;
 		private string command;
 

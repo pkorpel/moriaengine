@@ -4,7 +4,7 @@ using SteamEngine.Communication;
 using Buffer = SteamEngine.Communication.Buffer;
 
 namespace SteamEngine.AuxiliaryServer.LoginServer {
-	public class LoginEncryption : IEncryption {
+	public sealed class LoginEncryption : IEncryption {
 		private string name;
 		private uint key1;
 		private uint key2;

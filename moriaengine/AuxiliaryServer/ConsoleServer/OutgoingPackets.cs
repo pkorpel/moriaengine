@@ -5,7 +5,7 @@ using SteamEngine.Communication;
 
 namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 
-	public class RequestOpenCommandWindowPacket : OutgoingPacket {
+	public sealed class RequestOpenCommandWindowPacket : OutgoingPacket {
 		string name;
 		int cmdWinUid;
 
@@ -25,7 +25,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class RequestEnableCommandLinePacket : OutgoingPacket {
+	public sealed class RequestEnableCommandLinePacket : OutgoingPacket {
 		int uid;
 
 		[SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "uid")]
@@ -42,7 +42,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class RequestCloseCommandWindowPacket : OutgoingPacket {
+	public sealed class RequestCloseCommandWindowPacket : OutgoingPacket {
 		int uid;
 
 		[SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "uid")]
@@ -59,7 +59,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class SendStringPacket : OutgoingPacket {
+	public sealed class SendStringPacket : OutgoingPacket {
 		string str;
 		int uid;
 
@@ -79,7 +79,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class SendStringLinePacket : OutgoingPacket {
+	public sealed class SendStringLinePacket : OutgoingPacket {
 		string str;
 		int uid;
 
@@ -100,7 +100,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class SendServersToStartPacket : OutgoingPacket {
+	public sealed class SendServersToStartPacket : OutgoingPacket {
 		private int count;
 		private List<int> iniIDs = new List<int>();
 		private List<string> iniPaths = new List<string>();
@@ -141,7 +141,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class LoginFailedPacket : OutgoingPacket {
+	public sealed class LoginFailedPacket : OutgoingPacket {
 		string reason;
 
 		[SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "reason")]

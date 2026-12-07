@@ -6,7 +6,7 @@ using SteamEngine.Communication;
 using SteamEngine.Communication.NamedPipes;
 
 namespace SteamEngine.AuxiliaryServer.SEGameServers {
-	public class SEGameServerClient : GameServer,
+	public sealed class SEGameServerClient : GameServer,
 		IConnectionState<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> {
 
 

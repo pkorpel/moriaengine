@@ -22,7 +22,7 @@ using Buffer = System.Buffer;
 
 namespace SteamEngine.Networking {
 	[SuppressMessage("Microsoft.Design", "CA1001:TypesThatOwnDisposableFieldsShouldBeDisposable")]
-	public class GameEncryption : IEncryption {
+	public sealed class GameEncryption : IEncryption {
 
 		private TwofishEncryption engine;
 

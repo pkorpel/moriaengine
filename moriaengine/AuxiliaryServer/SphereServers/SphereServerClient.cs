@@ -6,7 +6,7 @@ using SteamEngine.AuxiliaryServer.ConsoleServer;
 using SteamEngine.Common;
 
 namespace SteamEngine.AuxiliaryServer.SphereServers {
-	public class SphereServerClient : GameServer {
+	public sealed class SphereServerClient : GameServer {
 		static GameUid uids = GameUid.LastSphereServer;
 
 		private readonly SphereServerConnection conn;
