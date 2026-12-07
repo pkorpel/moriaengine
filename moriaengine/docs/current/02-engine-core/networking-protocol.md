@@ -65,21 +65,21 @@ and stops the boot. `GameClientService`, published as `IGameClients`, owns conne
 broadcasts and the character links kept across a recompile. `GameServer` is a static forwarding
 facade for existing callers; it holds no session collection.
 
-The composition root supplies the packet protocol and `GameConnectionHostService` to
-`GameListenerService`. The host receives its game synchronization gate, client registry and
-language settings and logger explicitly. Before creating a `GameState`, it runs the global
+The composition root supplies the packet protocol, game synchronization gate, client registry,
+language settings and logger to `GameListenerService`, which also acts as the connection host.
+Before creating a `GameState`, it runs the global
 `@denyClientAttach` check with the remote IP address; a refusal closes the connection without a
 game session or a login-denied packet. An allowed state is created and registered with those
 dependencies and its sender. A session uses
 `IGameSessionSender` for game-facing sends; `GameState.Conn` exposes its TCP adapter for existing
 protocol callers. Transport factories and listeners accept an `IConnectionHost`, allowing other
 processes and tests to substitute dispatch and lifecycle handling without depending on GameCore.
-Each connection host creates and attaches its state in one operation, returning null to refuse a
-connection. The standard `ConnectionHost` takes a state factory and an attachment callback; state
-types need no parameterless constructor.
+Each connection host creates its state with the connection in one operation, returning null to refuse a
+connection. The connection stores the returned state. The standard `ConnectionHost` takes a state factory
+and an attachment callback; state types need no parameterless constructor.
 The protocol maps a wire ID to a pooled decoder without consulting login or character state.
-`GameConnectionHostService` checks that state and handles the decoded packet under the game lock.
-A test can run the same listener on an ephemeral port with a recording host that copies decoded
+`GameListenerService` checks that state and handles the decoded packet under the game lock.
+A test can run `TcpServer` on an ephemeral port with a recording host that copies decoded
 values before the packet returns to its pool, without running game handlers or loading a world.
 
 Each connection owns a duplex byte transport, an asynchronous reader and one ordered writer.

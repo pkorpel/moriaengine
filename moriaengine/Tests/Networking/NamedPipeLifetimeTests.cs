@@ -73,7 +73,6 @@ namespace SteamEngine.Tests.Networking {
 			using var first = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
 			await first.ConnectAsync(timeout.Token);
 			await host.Attached.Task.WaitAsync(timeout.Token);
-			Assert.Equal("Connection owner disposed", await host.Detached.Task.WaitAsync(timeout.Token));
 
 			// A surviving/recreated listener would let the next peer connect despite disposal.
 			using var next = new NamedPipeClientStream(".", name, PipeDirection.InOut, PipeOptions.Asynchronous);
@@ -89,7 +88,6 @@ namespace SteamEngine.Tests.Networking {
 			public int Serial { get; } = serial;
 			public void On_Init(NamedPipeConnection<PipeState> conn) { }
 			public void On_Close(string reason) { }
-			public void On_PacketBeingHandled(IncomingPacket<NamedPipeConnection<PipeState>, PipeState, string> packet) { }
 			public IEncryption Encryption => null;
 			public ICompression Compression => null;
 		}
@@ -102,16 +100,14 @@ namespace SteamEngine.Tests.Networking {
 			public object SyncRoot { get; } = new();
 			public Action DisposeOwner { get; set; }
 			public TaskCompletionSource Attached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
-			public TaskCompletionSource<string> Detached { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			/// <summary>Stops the owner during its reentrant session attachment callback.</summary>
 			public PipeState CreateAndAttach(NamedPipeConnection<PipeState> connection) {
 				var state = new PipeState(1);
-				connection.AttachState(state);
 				this.DisposeOwner();
 				this.Attached.TrySetResult();
 				return state;
 			}
-			public void Detach(PipeState state, string reason) => this.Detached.TrySetResult(reason);
+			public void Detach(PipeState state, string reason) { }
 			public void Dispatch(byte id, NamedPipeConnection<PipeState> connection, PipeState state,
 				IncomingPacket<NamedPipeConnection<PipeState>, PipeState, string> packet) => throw new NotSupportedException();
 		}

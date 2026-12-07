@@ -125,10 +125,6 @@ namespace SteamEngine.RemoteConsole {
 		}
 
 
-
-		public void On_PacketBeingHandled(IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> packet) {
-
-		}
 	}
 }
 

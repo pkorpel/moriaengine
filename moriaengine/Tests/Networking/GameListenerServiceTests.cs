@@ -22,22 +22,31 @@ namespace SteamEngine.Tests.Networking {
 		public void GameHostCreatesAndAttachesSession() {
 			var gate = new object();
 			var clients = new GameClientService();
-			var host = new GameConnectionHostService(new GameHostGate(gate), clients,
-				new ClientTextConfiguration { defaultLanguage = Language.Czech }, new RecordingLogger());
+			using var host = new GameListenerService(new GameListenerConfiguration(), new RecordingLogger(),
+				new GameServerProtocol(), new GameHostGate(gate), clients,
+				new ClientTextConfiguration { defaultLanguage = Language.Czech });
 			using var connection = new TcpConnection<GameState>();
 			connection.SetTransport(new StreamTransport(new MemoryStream(), () => true), new IPEndPoint(IPAddress.Loopback, 1));
 			var state = host.CreateAndAttach(connection);
 			var packet = new RecordingPacket();
 
 			Assert.Same(gate, host.SyncRoot);
-			Assert.Same(state, connection.State);
 			Assert.Same(connection, state.Conn);
 			Assert.Contains(state, clients.AllClients);
 			Assert.Equal(Language.Czech, state.Language);
-			host.Dispatch(0x00, null, state, packet);
-			Assert.Equal(0, packet.Handled);
-			host.Dispatch(0xbd, null, state, packet);
-			Assert.Equal(1, packet.Handled);
+			var previousSrc = Globals.Src;
+			try {
+				var otherSrc = new ConsoleDummy(null, _ => { });
+				Globals.SetSrc(otherSrc);
+				host.Dispatch(0x00, null, state, packet);
+				Assert.Equal(0, packet.Handled);
+				Assert.Same(otherSrc, Globals.Src);
+				host.Dispatch(0xbd, null, state, packet);
+				Assert.Equal(1, packet.Handled);
+				Assert.Null(packet.Source);
+			} finally {
+				Globals.SetSrc(previousSrc);
+			}
 			host.Detach(state, "test complete");
 			Assert.Empty(clients.AllClients);
 		}
@@ -46,7 +55,7 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public void ListensUntilStoppedThenReleasesThePort() {
 			var log = new RecordingLogger();
-			using var service = CreateListener(0, log, new RecordingHost());
+			using var service = CreateListener(0, log);
 			service.Init();
 			Assert.Null(service.BoundEndpoint);
 
@@ -68,7 +77,7 @@ namespace SteamEngine.Tests.Networking {
 			blocker.Bind(new IPEndPoint(IPAddress.Any, 0));
 			blocker.Listen(1);
 			ushort port = (ushort) ((IPEndPoint) blocker.LocalEndPoint).Port;
-			using var service = CreateListener(port, new RecordingLogger(), new RecordingHost());
+			using var service = CreateListener(port, new RecordingLogger());
 
 			Assert.Throws<FatalException>(service.StartListening);
 			Assert.Null(service.BoundEndpoint);
@@ -83,12 +92,12 @@ namespace SteamEngine.Tests.Networking {
 		public async Task DecodesAndSendsPacketsOverTcpWithoutTheGame() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			var host = new RecordingHost();
-			using var service = CreateListener(0, new RecordingLogger(), host);
-			service.StartListening();
+			using var server = new TcpServer<GameState>(new GameServerProtocol(), host, timeout.Token);
+			server.Bind(new IPEndPoint(IPAddress.Loopback, 0));
 
 			// A matching game-login seed selects plaintext input; the recording host never runs the login handler.
 			using (var client = new System.Net.Sockets.TcpClient()) {
-				await client.ConnectAsync(IPAddress.Loopback, service.BoundEndpoint.Port, timeout.Token);
+				await client.ConnectAsync(IPAddress.Loopback, server.BoundTo.Port, timeout.Token);
 				var stream = client.GetStream();
 				byte[] login = new byte[69];
 				login[3] = login[8] = 1;
@@ -113,9 +122,9 @@ namespace SteamEngine.Tests.Networking {
 			await host.Closed.Task.WaitAsync(timeout.Token);
 		}
 
-		private static GameListenerService CreateListener(ushort port, ILogger log,
-				IConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint> host) =>
-			new(new GameListenerConfiguration { game = port }, log, new GameServerProtocol(), host);
+		private static GameListenerService CreateListener(ushort port, ILogger log) =>
+			new(new GameListenerConfiguration { game = port }, log, new GameServerProtocol(),
+				new GameHostGate(new object()), new GameClientService(), new ClientTextConfiguration());
 
 		private sealed class RecordingHost : IConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint> {
 			public object SyncRoot { get; } = new();
@@ -124,7 +133,6 @@ namespace SteamEngine.Tests.Networking {
 
 			public GameState CreateAndAttach(TcpConnection<GameState> conn) {
 				var state = new GameState(Language.English);
-				conn.AttachState(state);
 				return state;
 			}
 			public void Detach(GameState state, string reason) => Closed.TrySetResult();
@@ -146,8 +154,12 @@ namespace SteamEngine.Tests.Networking {
 
 		private sealed class RecordingPacket : IncomingPacket<TcpConnection<GameState>, GameState, IPEndPoint> {
 			public int Handled { get; private set; }
+			public ISrc Source { get; private set; }
 			protected override ReadPacketResult Read() => ReadPacketResult.Success;
-			protected internal override void Handle(TcpConnection<GameState> conn, GameState state) => this.Handled++;
+			protected internal override void Handle(TcpConnection<GameState> conn, GameState state) {
+				this.Source = Globals.Src;
+				this.Handled++;
+			}
 		}
 
 		/// <summary>Checks whether the wildcard TCP endpoint is available to another listener.</summary>

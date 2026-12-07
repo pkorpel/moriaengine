@@ -169,23 +169,11 @@ namespace SteamEngine.Communication {
 			}
 		}
 
-		/// <summary>Attaches state before its initialization can close the connection.</summary>
-		public void AttachState(TState state) {
-			ArgumentNullException.ThrowIfNull(state);
-			if (this.state != null || this.IsDisposed) throw new InvalidOperationException("Connection state cannot be replaced or attached after close.");
-			this.state = state;
-		}
-
-		/// <summary>Creates and attaches the session state, or closes a refused connection.</summary>
+		/// <summary>Creates and stores the session state, or closes a refused connection.</summary>
 		protected virtual void On_Init() {
-			TState attached = this.core.host.CreateAndAttach((TConnection) this);
-			if (attached == null) {
-				if (this.state != null) throw new InvalidOperationException("A refused connection cannot have an attached state.");
+			this.state = this.core.host.CreateAndAttach((TConnection) this);
+			if (this.state == null) {
 				this.Close("Connection refused");
-				return;
-			}
-			if (!ReferenceEquals(this.state, attached)) {
-				throw new InvalidOperationException("The host must attach the returned connection state.");
 			}
 		}
 

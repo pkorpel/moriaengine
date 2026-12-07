@@ -9,7 +9,8 @@ namespace SteamEngine.Communication {
 
 		// The host gate serializes attachment, dispatch and teardown.
 		object SyncRoot { get; }
-		/// <summary>Creates and attaches a session, or returns null to refuse the connection.</summary>
+		/// <summary>Creates a session for the connection, or returns null to refuse it.</summary>
+		// The connection has no state until this returns; do not send or close it here.
 		TState CreateAndAttach(TConnection connection);
 		/// <summary>Consumes a decoded packet. Copy any values needed after this call returns.</summary>
 		void Dispatch(byte id, TConnection connection, TState state, IncomingPacket<TConnection, TState, TEndPoint> packet);
@@ -27,27 +28,25 @@ namespace SteamEngine.Communication {
 		private readonly Action<TState, TConnection> attach = attach ?? throw new ArgumentNullException(nameof(attach));
 
 		public object SyncRoot => syncRoot;
-		/// <summary>Publishes the state before invoking its attachment callback and returns it.</summary>
+		/// <summary>Creates a state and supplies its connection.</summary>
 		public TState CreateAndAttach(TConnection connection) {
 			TState state = this.createState();
-			if (state == null) return state;
-			connection.AttachState(state);
+			if (state == null) return null;
 			this.attach(state, connection);
 			return state;
 		}
 		public void Detach(TState state, string reason) => state.On_Close(reason);
 
-		/// <summary>Notifies the state and runs the packet's handler while the host gate is held.</summary>
+		/// <summary>Runs the packet's handler while the host gate is held.</summary>
 		public void Dispatch(byte id, TConnection connection, TState state,
 				IncomingPacket<TConnection, TState, TEndPoint> packet) {
 			DispatchPacket(id, connection, state, packet);
 		}
 
-		/// <summary>Notifies the state and invokes the decoded packet handler.</summary>
+		/// <summary>Invokes the decoded packet handler.</summary>
 		public static void DispatchPacket(byte id, TConnection connection, TState state,
 				IncomingPacket<TConnection, TState, TEndPoint> packet) {
 			Logger.WriteDebug("Handling packet 0x" + id.ToString("x") + " (" + packet.GetType().Name + ")");
-			state.On_PacketBeingHandled(packet);
 			packet.Handle(connection, state);
 		}
 	}

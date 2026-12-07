@@ -112,9 +112,5 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 			this.Conn.SendSinglePacket(loginRequest);
 		}
 
-
-		public void On_PacketBeingHandled(IncomingPacket<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> packet) {
-
-		}
 	}
 }

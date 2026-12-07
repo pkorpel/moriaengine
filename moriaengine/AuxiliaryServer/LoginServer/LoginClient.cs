@@ -50,9 +50,5 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 		//    //MainClass.server.SendPacketGroup(this, pg);
 		//}
 
-
-		public void On_PacketBeingHandled(IncomingPacket<TcpConnection<LoginClient>, LoginClient, IPEndPoint> packet) {
-
-		}
 	}
 }

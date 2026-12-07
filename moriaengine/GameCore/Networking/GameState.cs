@@ -662,10 +662,5 @@ namespace SteamEngine.Networking {
 			PacketSequences.SendSystemMessage(this.sender, msg, -1, this.ClientLanguage);
 		}
 
-
-		public void On_PacketBeingHandled(IncomingPacket<TcpConnection<GameState>, GameState, IPEndPoint> packet) {
-			ISrc src = this.character;
-			Globals.SetSrc(src);
-		}
 	}
 }

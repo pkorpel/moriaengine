@@ -29,25 +29,6 @@ namespace SteamEngine.Tests.Networking {
 			Assert.Equal(0, host.CloseCount);
 		}
 
-		/// <summary>Closing inside the standard host's attachment callback detaches the published state.</summary>
-		[Fact]
-		public async Task ClosingDuringAttachmentDetachesState() {
-			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			using var stop = new CancellationTokenSource();
-			var state = new State();
-			var host = new ConnectionHost<TcpConnection<State>, State, IPEndPoint>(
-				new object(), () => state, (_, connection) => connection.Close("attachment closed"));
-			using var core = new TestCore(host, stop.Token);
-			var io = new FakeTransport();
-			var conn = core.Connect(io);
-
-			await io.Disposal.Task.WaitAsync(timeout.Token);
-			Assert.True(conn.IsDisposed);
-			Assert.Same(state, conn.State);
-			Assert.Equal("attachment closed", state.CloseReason);
-			Assert.False(io.ReadStarted.Task.IsCompleted);
-		}
-
 		/// <summary>Fragmented input is framed before the recording host receives the decoded value.</summary>
 		[Fact]
 		public async Task FakeTransportFeedsProtocolAndDispatcher() {
@@ -58,6 +39,7 @@ namespace SteamEngine.Tests.Networking {
 			var io = new FakeTransport();
 			var conn = core.Connect(io);
 			try {
+				Assert.NotNull(conn.State);
 				io.Feed([0x42]);
 				io.Feed([0x7a]);
 				Assert.Equal(0x7a, await host.Value.Task.WaitAsync(timeout.Token));
@@ -301,10 +283,8 @@ namespace SteamEngine.Tests.Networking {
 		public sealed class State : IConnectionState<TcpConnection<State>, State, IPEndPoint> {
 			public IEncryption Encryption { get; init; }
 			public ICompression Compression => null;
-			public string CloseReason { get; private set; }
 			public void On_Init(TcpConnection<State> conn) { }
-			public void On_Close(string reason) => this.CloseReason = reason;
-			public void On_PacketBeingHandled(IncomingPacket<TcpConnection<State>, State, IPEndPoint> packet) { }
+			public void On_Close(string reason) { }
 		}
 
 		private sealed class Host(Func<State> create = null) : IConnectionHost<TcpConnection<State>, State, IPEndPoint> {
@@ -313,9 +293,7 @@ namespace SteamEngine.Tests.Networking {
 			public TaskCompletionSource<string> Closed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			public int CloseCount;
 			public State CreateAndAttach(TcpConnection<State> connection) {
-				var state = create == null ? new() : create();
-				if (state != null) connection.AttachState(state);
-				return state;
+				return create == null ? new() : create();
 			}
 			public void Detach(State state, string reason) {
 				Interlocked.Increment(ref CloseCount);

@@ -1,11 +1,20 @@
 using System;
 using System.Net;
 using System.Threading;
+using SteamEngine.Common;
 using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 using SteamEngine.Orchestration;
 
 namespace SteamEngine.Networking {
+	/// <summary>Supplies the synchronization gate used by game dispatch and session lifecycle.</summary>
+	internal sealed record GameHostGate(object SyncRoot);
+
+	/// <summary>A connection permission check for a remote IP address.</summary>
+	public sealed class DenyClientAttachArgs(IPAddress address) : DenyTriggerArgs(DenyResultMessages.Allow, address) {
+		public IPAddress Address => (IPAddress) this.Argv[1];
+	}
+
 	/// <summary>Accepts game client connections while the world is running.</summary>
 	internal interface IGameListener {
 		/// <summary>The bound local endpoint, or null when not listening.</summary>
@@ -21,11 +30,13 @@ namespace SteamEngine.Networking {
 	/// <summary>Process-lifetime owner of the game client transport.</summary>
 	internal sealed class GameListenerService(GameListenerConfiguration settings, ILogger log,
 			IProtocol<TcpConnection<GameState>, GameState, IPEndPoint> protocol,
-			IConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint> host) : ICoreService, IGameListener, IDisposable {
+			GameHostGate gate, IGameClients clients, ClientTextConfiguration text)
+			: ICoreService, IGameListener, IConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint>, IDisposable {
 		private TcpServer<GameState> server;
 		private CancellationTokenSource stop;
 
 		public IPEndPoint BoundEndpoint => server?.BoundTo;
+		public object SyncRoot => gate.SyncRoot;
 
 		// Binding waits for the loaded world, so Main calls StartListening later.
 		public void Init() { }
@@ -37,7 +48,7 @@ namespace SteamEngine.Networking {
 
 			// The listener token cancels all connections created during this run.
 			stop = new CancellationTokenSource();
-			server = new TcpServer<GameState>(protocol, host, stop.Token,
+			server = new TcpServer<GameState>(protocol, this, stop.Token,
 				new ConnectionOptions { MaxPendingBytes = settings.maxPendingBytes });
 			try {
 				server.Bind(new IPEndPoint(IPAddress.Any, settings.game));
@@ -65,5 +76,37 @@ namespace SteamEngine.Networking {
 		}
 
 		public void Dispose() => StopListening();
+
+		/// <summary>
+		/// Creates a game session for an allowed address, or returns null to refuse the connection.
+		/// The connection has no state yet, so this method must not send or close it.
+		/// </summary>
+		public GameState CreateAndAttach(TcpConnection<GameState> connection) {
+			if (!Globals.Instance.Trigger_DenyClientAttach(connection.EndPoint.Address).Allow) return null;
+			var state = new GameState(text.defaultLanguage, clients, new TcpGameSessionSender(connection), log);
+			state.Attach();
+			return state;
+		}
+
+		public void Detach(GameState state, string reason) => state.On_Close(reason);
+
+		/// <summary>Runs a packet handler only if its ID is allowed at this stage of character login.</summary>
+		public void Dispatch(byte id, TcpConnection<GameState> connection, GameState state,
+				IncomingPacket<TcpConnection<GameState>, GameState, IPEndPoint> packet) {
+			// The host gate covers both the authorization check and any state change in the handler.
+			bool allowed = id switch {
+				0x00 or 0x5d => state.IsLoggedIn, // Create or select a character.
+				0x01 or 0xbd => true, // Disconnect or report client version.
+				0x83 => state.IsLoggedIn && state.Character == null, // Delete a character.
+				0x91 => !state.IsLoggedIn, // Log in to the game server.
+				_ => state.IsLoggedIn && state.Character != null
+			};
+			if (allowed) {
+				Globals.SetSrc(state.Character);
+				ConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint>.DispatchPacket(id, connection, state, packet);
+			} else {
+				Logger.WriteDebug("Discarding packet 0x" + id.ToString("x") + " (" + packet.GetType().Name + ")");
+			}
+		}
 	}
 }

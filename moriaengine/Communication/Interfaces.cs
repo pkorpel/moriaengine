@@ -66,7 +66,6 @@ namespace SteamEngine.Communication {
 
 		void On_Close(string reason);
 
-		void On_PacketBeingHandled(IncomingPacket<TConnection, TState, TEndPoint> packet);
 	}
 
 	public interface IEncryption {

@@ -191,10 +191,6 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 
 			this.conn.CloseAfterPendingSends(reason);
 		}
-
-		public void On_PacketBeingHandled(IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> packet) {
-
-		}
 	}
 
 	//just a renamed int
