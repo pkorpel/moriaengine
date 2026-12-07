@@ -71,13 +71,13 @@ namespace SteamEngine.Networking {
 		public virtual void SendTo(AbstractCharacter viewer, GameState viewerState, IConnectionSender viewerConn) {
 			if (viewer.IsPlevelAtLeast(Globals.PlevelOfGM)) {
 				if (this.packetGroupMovable == null) {
-					this.packetGroupMovable = PacketGroup.CreateFreePG();
+					this.packetGroupMovable = PacketGroup.Create();
 					this.packetGroupMovable.AcquirePacket<ObjectInfoOutPacket>().Prepare(this.contItem, MoveRestriction.Movable);
 				}
 				viewerConn.SendPacketGroup(this.packetGroupMovable);
 			} else {
 				if (this.packetGroupNormal == null) {
-					this.packetGroupNormal = PacketGroup.CreateFreePG();
+					this.packetGroupNormal = PacketGroup.Create();
 					this.packetGroupNormal.AcquirePacket<ObjectInfoOutPacket>().Prepare(this.contItem, MoveRestriction.Normal);
 				}
 				viewerConn.SendPacketGroup(this.packetGroupNormal);

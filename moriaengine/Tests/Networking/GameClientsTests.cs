@@ -67,7 +67,7 @@ namespace SteamEngine.Tests.Networking {
 			public byte[] Bytes { get; private set; }
 			public void SendPacketGroup(PacketGroup group) => this.Bytes = group.Prepare(null).Bytes.ToArray();
 			public void SendSinglePacket(OutgoingPacket packet) {
-				using var group = PacketGroup.AcquireSingleUsePG();
+				using var group = PacketGroup.Create();
 				group.AddPacket(packet);
 				this.SendPacketGroup(group);
 			}

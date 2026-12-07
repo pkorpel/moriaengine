@@ -37,7 +37,7 @@ The protocol and reconnecting client are in the `SteamEngine.AuxiliaryLink` proj
 named-pipe transport is in `Communication`.
 
 AuxiliaryServer composes its own listeners and registries in `AuxiliaryServerHost`, created by
-`MainClass` with the process gate, cancellation token, endpoints, pipe name, timezone and Sphere-start
+`MainClass` with the process gate, endpoints, pipe name, timezone and Sphere-start
 callback. The host owns the login listener, remote-console listener, SE named-pipe listener and
 `GameServersManager`; the console listener owns its connected-console collection. Each listener accepts
 an injected protocol and connection host. Production session factories receive their process host rather
@@ -63,6 +63,7 @@ the world loads, before `Map.Init`, and stops listening at the start of shutdown
 runs. Script recompiles keep the listener and its connections. A failed bind leaves nothing running
 and stops the boot. `GameClients`, published as `IGameClients`, owns connected clients,
 broadcasts and the character links kept across a recompile.
+Disposing the transport closes the listener and its connected sessions.
 
 The composition root supplies the packet protocol, game synchronization gate, client registry,
 language settings and logger to `GameServer`, which also acts as the connection host.
@@ -109,6 +110,7 @@ engineering safety limit, not a gameplay tuning value. Generic transport hosts c
 Packet serialization or compression failure is logged and closes the affected connection without throwing
 the preparation error into its producer. A reconnecting auxiliary link can establish another session after
 bad output; its action dispatcher does not own the failed packet's exception.
+`PacketGroup.Create()` creates a group for a single recipient, a broadcast, or a cached packet sequence.
 
 The console server's writer coalesces queued groups for up to 333 ms into a bounded send buffer,
 flushing early when the batch reaches half the buffer or the next queued group cannot fit.

@@ -17,7 +17,6 @@
 
 using System;
 using System.IO.Pipes;
-using System.Threading;
 using SteamEngine.Common;
 
 namespace SteamEngine.Communication.NamedPipes {
@@ -25,8 +24,7 @@ namespace SteamEngine.Communication.NamedPipes {
 	// since .NET Core 2.1, so this is a real named pipe implementation on every platform
 	// .NET 8 runs on - no TCP-loopback workaround needed.
 	public class NamedPipeServer<TState> :
-		AsyncCore<NamedPipeConnection<TState>, TState, string>,
-		IServer<NamedPipeConnection<TState>, TState, string>
+		AsyncCore<NamedPipeConnection<TState>, TState, string>
 		where TState : class, IConnectionState<NamedPipeConnection<TState>, TState, string> {
 
 		private string pipeName;
@@ -35,12 +33,12 @@ namespace SteamEngine.Communication.NamedPipes {
 		private NamedPipeServerStream listener;
 
 		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject,
-				CancellationToken cancelToken, Func<TState> createState, Action<TState, NamedPipeConnection<TState>> attach, ILogger log)
-			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState, attach, log), cancelToken, log) { }
+				Func<TState> createState, Action<TState, NamedPipeConnection<TState>> attach, ILogger log)
+			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState, attach, log), log) { }
 
 		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol,
-				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, CancellationToken cancelToken, ILogger log,
-				ConnectionOptions options = null) : base(protocol, host, cancelToken, log, options) {
+				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, ILogger log,
+				ConnectionOptions options = null) : base(protocol, host, log, options) {
 			this.onAccept = this.OnAccept;
 		}
 

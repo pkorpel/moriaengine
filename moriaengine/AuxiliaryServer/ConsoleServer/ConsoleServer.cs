@@ -2,7 +2,6 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
-using System.Threading;
 using SteamEngine.AuxiliaryServer.SEGameServers;
 using SteamEngine.Common;
 using SteamEngine.Communication;
@@ -16,8 +15,8 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		private readonly Dictionary<ConsoleId, ConsoleClient> consoles = new Dictionary<ConsoleId, ConsoleClient>();
 
 		internal ConsoleServer(IProtocol<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> protocol,
-				IConnectionHost<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> host, CancellationToken stop, ILogger log,
-				ConnectionOptions options, GameServersManager gameServers) : base(protocol, host, stop, log, options) {
+				IConnectionHost<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> host, ILogger log,
+				ConnectionOptions options, GameServersManager gameServers) : base(protocol, host, log, options) {
 			this.gameServers = gameServers;
 		}
 

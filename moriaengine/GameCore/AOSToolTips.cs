@@ -152,13 +152,13 @@ namespace SteamEngine {
 		public void SendIdPacket(GameState state, IConnectionSender conn) {
 			if (state.Version.OldAosToolTips) {
 				if (this.oldIdNGroup == null) {
-					this.oldIdNGroup = PacketGroup.CreateFreePG();
+					this.oldIdNGroup = PacketGroup.Create();
 					this.oldIdNGroup.AcquirePacket<OldPropertiesRefreshOutPacket>().Prepare(this.thing.FlaggedUid, this.uid);
 				}
 				conn.SendPacketGroup(this.oldIdNGroup);
 			} else {
 				if (this.newIdNGroup == null) {
-					this.newIdNGroup = PacketGroup.CreateFreePG();
+					this.newIdNGroup = PacketGroup.Create();
 					this.newIdNGroup.AcquirePacket<PropertiesRefreshOutPacket>().Prepare(this.thing.FlaggedUid, this.uid);
 				}
 				conn.SendPacketGroup(this.newIdNGroup);
@@ -179,7 +179,7 @@ namespace SteamEngine {
 
 		internal void SendDataPacket(IConnectionSender conn) {
 			if (this.dataNGroup == null) {
-				this.dataNGroup = PacketGroup.CreateFreePG();
+				this.dataNGroup = PacketGroup.Create();
 				this.dataNGroup.AcquirePacket<MegaClilocOutPacket>().Prepare(this.thing.FlaggedUid, this.uid, this.ids, this.arguments);
 			}
 			conn.SendPacketGroup(this.dataNGroup);

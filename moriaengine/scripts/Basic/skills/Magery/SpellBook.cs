@@ -76,7 +76,7 @@ namespace SteamEngine.CompiledScripts {
 				IConnectionSender conn = state.Sender;
 
 				//this is probably not necessary. We'll see if it breaks :)
-				//PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+				//PacketGroup pg = PacketGroup.Create();
 				//Thing cont = this.Cont;
 				//if (cont == null) {
 				//    ItemOnGroundUpdater updater = this.GetOnGroundUpdater();
@@ -88,11 +88,11 @@ namespace SteamEngine.CompiledScripts {
 				//}
 				//conn.SendPacketGroup(pg);
 
-				PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+				PacketGroup pg = PacketGroup.Create();
 				pg.AcquirePacket<DrawContainerOutPacket>().PrepareSpellbook(this.FlaggedUid);
 				conn.SendPacketGroup(pg);
 
-				pg = PacketGroup.AcquireSingleUsePG();//the 2 packets can't be in one group. Don't ask me why.
+				pg = PacketGroup.Create();//the 2 packets can't be in one group. Don't ask me why.
 				if (state.Version.NeedsNewSpellbook) {
 					pg.AcquirePacket<NewSpellbookOutPacket>().Prepare(this.FlaggedUid, this.Model, this.FirstSpellId, this.contents);
 				} else {

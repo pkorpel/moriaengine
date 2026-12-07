@@ -494,7 +494,7 @@ namespace SteamEngine.Networking {
 				case LoginAttemptResult.Success:
 					Console.WriteLine(LogStr.Ident(state) + " logged in.");
 
-					PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+					PacketGroup pg = PacketGroup.Create();
 					//if (Globals.aos) {
 					//	pg.AcquirePacket<EnableLockedClientFeaturesOutPacket>().Prepare(Globals.featuresFlags);
 					//}

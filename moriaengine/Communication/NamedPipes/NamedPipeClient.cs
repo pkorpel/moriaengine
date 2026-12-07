@@ -26,17 +26,16 @@ namespace SteamEngine.Communication.NamedPipes {
 	// since .NET Core 2.1, so this is a real named pipe implementation on every platform
 	// .NET 8 runs on - no TCP-loopback workaround needed.
 	public sealed class NamedPipeClientFactory<TState> :
-		AsyncCore<NamedPipeConnection<TState>, TState, string>,
-		IClientFactory<NamedPipeConnection<TState>, TState, string>
+		AsyncCore<NamedPipeConnection<TState>, TState, string>
 		where TState : class, IConnectionState<NamedPipeConnection<TState>, TState, string> {
 
-		public NamedPipeClientFactory(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject, CancellationToken exitToken,
+		public NamedPipeClientFactory(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject,
 				Func<TState> createState, Action<TState, NamedPipeConnection<TState>> attach, ILogger log)
-			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState, attach, log), exitToken, log) { }
+			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState, attach, log), log) { }
 
 		public NamedPipeClientFactory(IProtocol<NamedPipeConnection<TState>, TState, string> protocol,
-				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, CancellationToken exitToken, ILogger log,
-				ConnectionOptions options = null) : base(protocol, host, exitToken, log, options) { }
+				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, ILogger log,
+				ConnectionOptions options = null) : base(protocol, host, log, options) { }
 
 		/// <summary>Connects and initializes on the caller thread, including callers holding the factory lock.</summary>
 		public NamedPipeConnection<TState> Connect(string pipeName) {

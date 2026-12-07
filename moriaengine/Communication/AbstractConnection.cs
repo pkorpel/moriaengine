@@ -157,7 +157,7 @@ namespace SteamEngine.Communication {
 		/// <summary>Initializes transport state before the owner publishes the connection.</summary>
 		internal void Prepare(AsyncCore<TConnection, TState, TEndPoint> core) {
 			this.core = core;
-			this.stop = CancellationTokenSource.CreateLinkedTokenSource(core.exitToken);
+			this.stop = new CancellationTokenSource();
 			this.PrepareTransport();
 		}
 
@@ -441,7 +441,7 @@ namespace SteamEngine.Communication {
 
 		/// <summary>Queues one packet and releases its builder.</summary>
 		public void SendSinglePacket(OutgoingPacket packet) {
-			using var pg = PacketGroup.AcquireSingleUsePG();
+			using var pg = PacketGroup.Create();
 			pg.AddPacket(packet);
 			this.SendPacketGroup(pg);
 		}

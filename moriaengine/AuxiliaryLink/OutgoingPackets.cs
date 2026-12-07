@@ -70,7 +70,7 @@ namespace SteamEngine.AuxiliaryLink {
 		public static readonly PacketGroup group = InitGroup();
 
 		private static PacketGroup InitGroup() {
-			PacketGroup group = PacketGroup.CreateFreePG();
+			PacketGroup group = PacketGroup.Create();
 			group.AddPacket(new StartupFinishedPacket());
 			return group;
 		}

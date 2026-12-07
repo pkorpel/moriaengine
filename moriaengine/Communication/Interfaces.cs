@@ -19,26 +19,6 @@
 
 namespace SteamEngine.Communication {
 
-	public interface IClientFactory<TConnection, TState, TEndPoint> //:
-		//IAsyncCore<TProtocol, TConnection, TState, TEndPoint>
-		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
-
-		TConnection Connect(TEndPoint endpoint);
-	}
-
-	public interface IServer<TConnection, TState, TEndPoint> //:
-		//IAsyncCore<TProtocol, TConnection, TState, TEndPoint>
-		//where TProtocol : IProtocol<TConnection, TState, TEndPoint>, new()
-		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
-
-		void Bind(TEndPoint endpoint);
-		TEndPoint BoundTo { get; }
-		bool IsBound { get; }
-		void UnBind();
-	}
-
 	//public interface IAsyncCore<TProtocol, TConnection, TState, TEndPoint>
 	//    where TProtocol : IProtocol<TProtocol, TConnection, TState, TEndPoint>, new()
 	//    where TConnection : AbstractConnection<TProtocol, TConnection, TState, TEndPoint>, new()

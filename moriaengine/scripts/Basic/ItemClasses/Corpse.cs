@@ -363,7 +363,7 @@ namespace SteamEngine.CompiledScripts {
 						}
 
 						if ((corpse.equippedItems != null) && (corpse.equippedItems.Count > 0)) {
-							this.equippedItemsPackets = PacketGroup.CreateFreePG();
+							this.equippedItemsPackets = PacketGroup.Create();
 							this.equippedItemsPackets.AcquirePacket<CorpseClothingOutPacket>().Prepare(corpse.FlaggedUid, corpse.equippedItems.Keys);//0x89
 							this.equippedItemsPackets.AcquirePacket<ItemsInContainerOutPacket>().PrepareCorpse(corpse.FlaggedUid, corpse.equippedItems.Keys);//0x3c
 
@@ -406,7 +406,7 @@ namespace SteamEngine.CompiledScripts {
 
 			if (this.IsOnGround && this.hasHairItems) {
 				if (this.hairItemsPackets == null) {
-					this.hairItemsPackets = PacketGroup.CreateFreePG();
+					this.hairItemsPackets = PacketGroup.Create();
 					if (this.hairModel != 0) {
 						CorpseEquipInfo hair = new CorpseEquipInfo(this.hairFakeUid, (int) LayerNames.Hair, this.hairColor, this.hairModel);
 						this.hairItemsPackets.AcquirePacket<AddItemToContainerOutPacket>().PrepareItemInCorpse(this.FlaggedUid, hair);

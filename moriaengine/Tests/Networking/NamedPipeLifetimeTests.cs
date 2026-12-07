@@ -16,7 +16,7 @@ namespace SteamEngine.Tests.Networking {
 		public async Task ListenerManagementDoesNotAcquireHostGate() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			var host = new DisposeOnAttachHost();
-			using var server = new NamedPipeServer<PipeState>(new Protocol(), host, timeout.Token, new RecordingLogger());
+			using var server = new NamedPipeServer<PipeState>(new Protocol(), host, new RecordingLogger());
 			string name = "moria-gate-test-" + Guid.NewGuid().ToString("N");
 			Task bindAndUnbind;
 			bool completedWhileLocked;
@@ -42,12 +42,11 @@ namespace SteamEngine.Tests.Networking {
 		/// <summary>The factory accepts a new named-pipe session after the previous connection closes.</summary>
 		[Fact]
 		public async Task CanConnectAgainAfterFirstConnectionCloses() {
-			using var stop = new CancellationTokenSource();
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			string name = "moria-lifetime-test-" + Guid.NewGuid().ToString("N");
 			int created = 0;
 			object hostGate = new();
-			using var factory = new NamedPipeClientFactory<PipeState>(new Protocol(), hostGate, stop.Token,
+			using var factory = new NamedPipeClientFactory<PipeState>(new Protocol(), hostGate,
 				() => new PipeState(++created), (state, connection) => state.On_Init(connection), new RecordingLogger());
 			NamedPipeConnection<PipeState> second = null;
 			try {
@@ -77,7 +76,6 @@ namespace SteamEngine.Tests.Networking {
 				Assert.Equal(0x55, marker[0]);
 			} finally {
 				second?.Close("test complete");
-				stop.Cancel();
 			}
 		}
 
@@ -86,7 +84,7 @@ namespace SteamEngine.Tests.Networking {
 		public async Task AcceptCallbackCannotRebindDisposedServer() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 			var host = new DisposeOnAttachHost();
-			using var server = new NamedPipeServer<PipeState>(new Protocol(), host, timeout.Token, new RecordingLogger());
+			using var server = new NamedPipeServer<PipeState>(new Protocol(), host, new RecordingLogger());
 			host.DisposeOwner = server.Dispose;
 			string name = "moria-dispose-accept-" + Guid.NewGuid().ToString("N");
 			server.Bind(name);

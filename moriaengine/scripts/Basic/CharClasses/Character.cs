@@ -1551,7 +1551,7 @@ namespace SteamEngine.CompiledScripts {
 					IConnectionSender viewerConn = viewerState.Sender;
 					if (conn != viewerConn) {
 						if (pg == null) {
-							pg = PacketGroup.AcquireMultiUsePG();
+							pg = PacketGroup.Create();
 							pg.AcquirePacket<DisplayDeathActionOutPacket>().Prepare(this.FlaggedUid, corpse);
 						}
 						viewerConn.SendPacketGroup(pg);

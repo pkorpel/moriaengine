@@ -201,13 +201,13 @@ namespace SteamEngine.Networking {
 								item.GetOnGroundUpdater().SendTo(viewer, state, conn); //0x1a + corpseitems or some such stuff, when needed
 							} else if (isEquippedAndVisible) {
 								if (pg == null) {
-									pg = PacketGroup.AcquireMultiUsePG();
+									pg = PacketGroup.Create();
 									pg.AcquirePacket<WornItemOutPacket>().PrepareItem(item.Cont.FlaggedUid, item);//0x2e
 								}
 								conn.SendPacketGroup(pg);
 							} else { //isInContainer
 								if (pg == null) {
-									pg = PacketGroup.AcquireMultiUsePG();
+									pg = PacketGroup.Create();
 									pg.AcquirePacket<AddItemToContainerOutPacket>().Prepare(item.Cont.FlaggedUid, item);//0x25
 								}
 								conn.SendPacketGroup(pg);

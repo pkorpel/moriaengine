@@ -102,7 +102,7 @@ namespace SteamEngine.Networking {
 
 		/// <summary>Shares one prepared group across recipients and releases unsent packets when there are no viewers.</summary>
 		internal static void Broadcast(OutgoingPacket packet, IEnumerable<IConnectionSender> recipients) {
-			using var group = PacketGroup.AcquireMultiUsePG();
+			using var group = PacketGroup.Create();
 			group.AddPacket(packet);
 			// Senders keep immutable payloads, not the group builder or its pooled packet.
 			foreach (var sender in recipients) {

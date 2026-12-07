@@ -11,8 +11,6 @@ namespace SteamEngine.RemoteConsole {
 		public static readonly object globalLock = new object();
 		internal static readonly Logger Log = new Logger();
 
-		public static readonly CancellationTokenSource exitTokenSource = new CancellationTokenSource();
-
 		public static MainForm mainForm;
 
 		/// <summary>

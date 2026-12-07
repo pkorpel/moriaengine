@@ -8,7 +8,7 @@ namespace SteamEngine.Tests.Networking {
 		/// <summary>Recipients with the same profile share bytes that outlive the builder and packet.</summary>
 		[Fact]
 		public async Task FanOutKeepsOnePreparedPayloadAfterBuilderDisposal() {
-			using var group = PacketGroup.AcquireMultiUsePG();
+			using var group = PacketGroup.Create();
 			var packet = new CountingPacket();
 			group.AddPacket(packet);
 			var profile = new MarkerCompression(0x10);
@@ -26,7 +26,7 @@ namespace SteamEngine.Tests.Networking {
 		/// <summary>A group can supply independent wire encodings without writing its packets again.</summary>
 		[Fact]
 		public void DifferentProfilesUseDifferentBytesFromTheSameSerialization() {
-			using var group = PacketGroup.AcquireMultiUsePG();
+			using var group = PacketGroup.Create();
 			var packet = new CountingPacket();
 			group.AddPacket(packet);
 

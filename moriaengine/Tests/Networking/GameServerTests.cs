@@ -73,6 +73,30 @@ namespace SteamEngine.Tests.Networking {
 				log.Entries.Where(e => e.Kind == LogKind.Line).Select(e => e.Message.ToString()));
 		}
 
+		/// <summary>Stopping the listener detaches and closes its active clients, and it can start again.</summary>
+		[Fact]
+		public async Task StopClosesActiveClientsAndCanRestart() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			var gate = new object();
+			var clients = new GameClients();
+			using var service = new GameServer(new GameListenerConfiguration { game = 0 }, new RecordingLogger(),
+				new GameServerProtocol(), new GameServerGate(gate), clients, new ClientTextConfiguration());
+			service.StartListening();
+			using var client = new System.Net.Sockets.TcpClient();
+			await client.ConnectAsync(IPAddress.Loopback, service.BoundEndpoint.Port, timeout.Token);
+
+			// Wait for the accepted connection to attach before stopping the owner.
+			Assert.True(SpinWait.SpinUntil(() => {
+				lock (gate) return clients.AllClients.Count == 1;
+			}, TimeSpan.FromSeconds(10)));
+			service.StopListening();
+			lock (gate) Assert.Empty(clients.AllClients);
+			Assert.Equal(0, await client.GetStream().ReadAsync(new byte[1], timeout.Token));
+
+			service.StartListening();
+			Assert.NotNull(service.BoundEndpoint);
+		}
+
 		/// <summary>A taken port fails the start without leaving a half-started transport, so a later start works.</summary>
 		[Fact]
 		public void FailedBindLeavesNothingRunning() {
@@ -95,7 +119,7 @@ namespace SteamEngine.Tests.Networking {
 		public async Task DecodesAndSendsPacketsOverTcpWithoutTheGame() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			var host = new RecordingHost();
-			using var server = new TcpServer<GameState>(new GameServerProtocol(), host, timeout.Token, new RecordingLogger());
+			using var server = new TcpServer<GameState>(new GameServerProtocol(), host, new RecordingLogger());
 			server.Bind(new IPEndPoint(IPAddress.Loopback, 0));
 
 			// A matching game-login seed selects plaintext input; the recording host never runs the login handler.

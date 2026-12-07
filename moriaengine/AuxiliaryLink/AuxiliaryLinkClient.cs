@@ -40,7 +40,7 @@ namespace SteamEngine.AuxiliaryLink {
 		public void Start() {
 			ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 			if (factory != null) throw new InvalidOperationException("The auxiliary link has already started.");
-			factory = new(new AuxiliaryProtocol(), transportGate, stop.Token, () => new AuxiliaryConnection(this),
+			factory = new(new AuxiliaryProtocol(), transportGate, () => new AuxiliaryConnection(this),
 				(state, connection) => state.On_Init(connection), log);
 			dispatching = Task.Run(DispatchAsync);
 			connecting = Task.Run(ConnectAsync);
@@ -67,13 +67,7 @@ namespace SteamEngine.AuxiliaryLink {
 					try {
 						var pipe = await factory.ConnectAsync(pipeName, stop.Token).ConfigureAwait(false);
 						var session = pipe.State;
-						try {
-							await session.Closed.Task.WaitAsync(stop.Token).ConfigureAwait(false);
-						} finally {
-							lock (transportGate) {
-								if (!session.Closed.Task.IsCompleted) pipe.Close("Auxiliary connection stopped");
-							}
-						}
+						await session.Closed.Task.WaitAsync(stop.Token).ConfigureAwait(false);
 					} catch (IOException ex) {
 						log.WriteDebug("Auxiliary link unavailable: " + ex.Message);
 					}
@@ -83,6 +77,9 @@ namespace SteamEngine.AuxiliaryLink {
 			catch (Exception ex) {
 				log.WriteError("Auxiliary link connection failed", ex);
 				stop.Cancel();
+			} finally {
+				// Closing the owner also releases any session left by a failed connection attempt.
+				factory.Dispose();
 			}
 		}
 
@@ -202,13 +199,8 @@ namespace SteamEngine.AuxiliaryLink {
 			connecting?.GetAwaiter().GetResult();
 			dispatching?.GetAwaiter().GetResult();
 			logs.SetForwarding(null);
-			// No transport callback takes the game lock, so the host may dispose while it holds that lock.
-			lock (transportGate) {
-				if (current != null && !current.Closed.Task.IsCompleted) current.Pipe.Close("Auxiliary link stopped");
-			}
 			current = null;
 			pendingLogins.Clear();
-			factory?.Dispose();
 			stop.Dispose();
 		}
 	}

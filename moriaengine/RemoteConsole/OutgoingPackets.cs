@@ -27,7 +27,7 @@ namespace SteamEngine.RemoteConsole {
 		public static readonly PacketGroup group;
 
 		static RequestServersToStartPacket() {
-			group = PacketGroup.CreateFreePG();
+			group = PacketGroup.Create();
 			group.AddPacket(new RequestServersToStartPacket());
 		}
 

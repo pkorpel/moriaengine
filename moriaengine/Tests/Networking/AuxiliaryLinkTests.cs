@@ -138,6 +138,27 @@ namespace SteamEngine.Tests.Networking {
 			await AssertConsoleLine(second, "command: after oversized response", timeout.Token);
 		}
 
+		/// <summary>A dispatcher failure closes the active transport without waiting for the failing worker.</summary>
+		[Fact]
+		public async Task DispatcherFailureClosesActiveConnection() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+			using var logs = new ConsoleLogRelay(0);
+			var log = new RecordingLogger();
+			string name = NewPipeName();
+			using var link = new AuxiliaryLinkClient(name, "/reconnect", logs, new ConsoleHost(), log);
+			link.Start();
+			link.AnnounceReady();
+			using var peer = NewPeer(name);
+			await Handshake(peer, timeout.Token);
+
+			// A failing dispatcher action stops the worker and its active session.
+			var post = typeof(AuxiliaryLinkClient).GetMethod("Post", BindingFlags.Instance | BindingFlags.NonPublic);
+			post.Invoke(link, [(Action) (() => throw new InvalidOperationException("test dispatcher failure"))]);
+			Assert.Equal(0, await ReadEnd(peer, timeout.Token));
+			Assert.Contains(log.Entries, entry => entry.Kind == LogKind.Error && entry.Display.Contains("Auxiliary link dispatch failed"));
+			await Task.Run(link.Dispose).WaitAsync(timeout.Token);
+		}
+
 		/// <summary>
 		/// If GameCore shuts down while AuxiliaryServer is offline, a pending connect must not hold up shutdown
 		/// or reconnect afterward. The logger must also release the console capture even if no peer ever connected.

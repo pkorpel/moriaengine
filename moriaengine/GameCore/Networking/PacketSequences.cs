@@ -58,7 +58,7 @@ namespace SteamEngine.Networking {
 
 			state.Log.WriteDebug("Starting game for character " + ch);
 
-			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+			PacketGroup pg = PacketGroup.Create();
 
 			Map map = ch.GetMap();
 			pg.AcquirePacket<LoginConfirmationOutPacket>().Prepare(ch, map.SizeX, map.SizeY); //0x1B
@@ -68,7 +68,7 @@ namespace SteamEngine.Networking {
 
 			//PreparedPacketGroups.SendEnableMapDiffFiles(conn); //0xBF 0x18
 
-			//pg = PacketGroup.AcquireSingleUsePG();
+			//pg = PacketGroup.Create();
 			//pg.AcquirePacket<SeasonalInformationOutPacket>().Prepare(ch.Season, ch.Cursor); //0xBC
 
 			//pg.AcquirePacket<DrawGamePlayerOutPacket>().Prepare(state, ch); //0x20
@@ -102,7 +102,7 @@ namespace SteamEngine.Networking {
 			protected sealed override void OnTimeout() {
 				GameState state = this.ch.GameState;
 				if (state != null) {
-					PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+					PacketGroup pg = PacketGroup.Create();
 					pg.AcquirePacket<LoginCompleteOutPacket>(); //0x55 //jak se ukazalo tohle musi bejt az po ty pauze, i kdyz tezko rict proc. Vyssi klienti (402+) to tezko snasely v jedny davce s 0x1B
 					state.Sender.SendPacketGroup(pg);
 
@@ -403,7 +403,7 @@ namespace SteamEngine.Networking {
 		*/
 		internal static void BroadCast(string msg) {
 			Console.WriteLine("Broadcasting: " + msg);
-			using (PacketGroup pg = PacketGroup.AcquireMultiUsePG()) {
+			using (PacketGroup pg = PacketGroup.Create()) {
 				pg.AddPacket(PrepareServerMessagePacket(msg));
 
 				foreach (GameState state in Service<IGameClients>.I.AllClients) {

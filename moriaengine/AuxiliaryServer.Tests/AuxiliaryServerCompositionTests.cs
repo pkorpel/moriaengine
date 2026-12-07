@@ -64,7 +64,7 @@ namespace SteamEngine.Tests.Networking {
 			using (var probe = NewListeningSocket()) {
 				loginPort = ((IPEndPoint) probe.LocalEndPoint).Port;
 			}
-			using var failing = new AuxiliaryServerHost(new object(), CancellationToken.None,
+			using var failing = new AuxiliaryServerHost(new object(),
 				new IPEndPoint(IPAddress.Loopback, loginPort), new IPEndPoint(IPAddress.Loopback, blockedPort),
 				PipeName(), 0, () => { }, Array.Empty<IGameServerSetup>(), new RecordingLogger());
 			Assert.Throws<FatalException>(failing.Start);
@@ -137,7 +137,7 @@ namespace SteamEngine.Tests.Networking {
 				if (count == 2) second.TrySetResult(manager);
 				else third.TrySetResult();
 			});
-			using var host = new AuxiliaryServerHost(new object(), CancellationToken.None,
+			using var host = new AuxiliaryServerHost(new object(),
 				new IPEndPoint(IPAddress.Loopback, 0), new IPEndPoint(IPAddress.Loopback, 0),
 				PipeName(), 0, () => { }, new IGameServerSetup[] { sphere }, new RecordingLogger());
 
@@ -153,7 +153,7 @@ namespace SteamEngine.Tests.Networking {
 		}
 
 		private static AuxiliaryServerHost CreateHost(object gate, string pipe) =>
-			new(gate, CancellationToken.None, new IPEndPoint(IPAddress.Loopback, 0),
+			new(gate, new IPEndPoint(IPAddress.Loopback, 0),
 				new IPEndPoint(IPAddress.Loopback, 0), pipe, 0, () => { }, Array.Empty<IGameServerSetup>(), new RecordingLogger());
 
 		private static string PipeName() => "moria-aux-composition-" + Guid.NewGuid().ToString("N");

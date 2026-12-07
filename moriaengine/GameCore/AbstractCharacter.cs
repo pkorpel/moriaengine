@@ -1240,7 +1240,7 @@ namespace SteamEngine {
 			if (state != null) {
 				IConnectionSender conn = state.Sender;
 
-				//PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+				//PacketGroup pg = PacketGroup.Create();
 
 				//pg.AcquirePacket<SeasonalInformationOutPacket>().Prepare(this.Season, this.Cursor);
 				//pg.AcquirePacket<SetFacetOutPacket>().Prepare(this.GetMap().Facet);

@@ -1817,7 +1817,7 @@ namespace SteamEngine {
 					var state = listener.GameState;
 					if (state != null) {
 						if (pg == null) {
-							pg = PacketGroup.AcquireMultiUsePG();
+							pg = PacketGroup.Create();
 							if (msg == null) {
 								pg.AcquirePacket<ClilocMessageOutPacket>().Prepare(this, clilocMsg, this.Name, type, font, color,
 									args == null ? null : string.Join("\t", args));

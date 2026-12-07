@@ -508,7 +508,7 @@ namespace SteamEngine.Networking {
 								int highlight = (int) highlightColor;
 								PacketGroup pg = charInfoPackets[highlight];
 								if (pg == null) {
-									pg = PacketGroup.AcquireMultiUsePG();
+									pg = PacketGroup.Create();
 									pg.AcquirePacket<DrawObjectOutPacket>().Prepare(ch, highlightColor); //0x78
 									charInfoPackets[highlight] = pg;
 								}
@@ -606,7 +606,7 @@ namespace SteamEngine.Networking {
 							if (hitsChanged || manaChanged || staminaChanged) {
 								if (hitsChanged && manaChanged && staminaChanged) {//all 3 stats
 									Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Sending Stats to self");
-									PacketGroup statsPG = PacketGroup.AcquireMultiUsePG();
+									PacketGroup statsPG = PacketGroup.Create();
 									statsPG.AcquirePacket<MobAttributesOutPacket>().Prepare(ch, true); //0x2d
 									myConn.SendPacketGroup(statsPG);
 									if (hasParty) {
@@ -616,7 +616,7 @@ namespace SteamEngine.Networking {
 								} else {
 									if (manaChanged) {
 										Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Sending Mana to self");
-										PacketGroup manaPG = PacketGroup.AcquireMultiUsePG();
+										PacketGroup manaPG = PacketGroup.Create();
 										manaPG.AcquirePacket<UpdateCurrentManaOutPacket>().Prepare(ch.FlaggedUid, ch.Mana, ch.MaxMana, true); //0xa2
 										myConn.SendPacketGroup(manaPG);
 										if (hasParty) {
@@ -626,7 +626,7 @@ namespace SteamEngine.Networking {
 									}
 									if (staminaChanged) {
 										Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Sending Stamina to self");
-										PacketGroup stamPG = PacketGroup.AcquireMultiUsePG();
+										PacketGroup stamPG = PacketGroup.Create();
 										stamPG.AcquirePacket<UpdateCurrentStaminaOutPacket>().Prepare(ch.FlaggedUid, ch.Stam, ch.MaxStam, true); //0xa3
 										myConn.SendPacketGroup(stamPG);
 										if (hasParty) {
@@ -636,7 +636,7 @@ namespace SteamEngine.Networking {
 									}
 									if (hitsChanged) {
 										Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Sending Hitpoints to self");
-										PacketGroup hitsPG = PacketGroup.AcquireMultiUsePG();
+										PacketGroup hitsPG = PacketGroup.Create();
 										hitsPG.AcquirePacket<UpdateCurrentHealthOutPacket>().Prepare(ch.FlaggedUid, ch.Hits, ch.MaxHits, true); //0xa1
 										myConn.SendPacketGroup(hitsPG);
 										if (hasParty) {
@@ -676,7 +676,7 @@ namespace SteamEngine.Networking {
 								foreach (Thing t in oldMap.GetThingsInRange(this.point.X, this.point.Y, updateRange)) {
 									Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Removing thing (" + t + ") from own view");
 									if (pg == null) {
-										pg = PacketGroup.AcquireSingleUsePG();
+										pg = PacketGroup.Create();
 									}
 									pg.AcquirePacket<DeleteObjectOutPacket>().Prepare(t);
 								}
@@ -748,7 +748,7 @@ namespace SteamEngine.Networking {
 										viewerCanSeeForUpdateChecked = true;
 										if (!viewerCanSeeForUpdate) {//they did see us, but now they dont. RemoveFromView.
 											if (pgDeleteObject == null) {
-												pgDeleteObject = PacketGroup.AcquireMultiUsePG();
+												pgDeleteObject = PacketGroup.Create();
 												pgDeleteObject.AcquirePacket<DeleteObjectOutPacket>().Prepare(ch);
 											}
 											Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Removing " + ch + " from view of " + viewerState);
@@ -774,7 +774,7 @@ namespace SteamEngine.Networking {
 											int highlight = (int) ch.GetHighlightColorFor(viewer);
 											PacketGroup myCharInfo = myCharInfos[highlight];
 											if (myCharInfo == null) {
-												myCharInfo = PacketGroup.AcquireMultiUsePG();
+												myCharInfo = PacketGroup.Create();
 												myCharInfo.AcquirePacket<DrawObjectOutPacket>().Prepare(ch, (HighlightColor) highlight); //0x78
 												myCharInfos[highlight] = myCharInfo;
 											}
@@ -802,7 +802,7 @@ namespace SteamEngine.Networking {
 											int highlight = (int) ch.GetHighlightColorFor(viewer);
 											PacketGroup myMoving = myMovings[highlight];
 											if (myMoving == null) {
-												myMoving = PacketGroup.AcquireMultiUsePG();
+												myMoving = PacketGroup.Create();
 												myMoving.AcquirePacket<UpdatePlayerPacket>().Prepare(ch, running, (HighlightColor) highlight); //0x77
 												myMovings[highlight] = myMoving;
 											}
@@ -817,14 +817,14 @@ namespace SteamEngine.Networking {
 										hitsSent = true;
 										if (viewer.CanRename(ch)) {
 											if (pgPetStatus == null) {
-												pgPetStatus = PacketGroup.AcquireMultiUsePG();
+												pgPetStatus = PacketGroup.Create();
 												pgPetStatus.AcquirePacket<StatusBarInfoOutPacket>().Prepare(ch, StatusBarType.Pet);
 											}
 											Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Sending pet status " + viewerState);
 											viewerConn.SendPacketGroup(pgPetStatus);
 										} else {
 											if (pgOtherStatus == null) {
-												pgOtherStatus = PacketGroup.AcquireMultiUsePG();
+												pgOtherStatus = PacketGroup.Create();
 												pgOtherStatus.AcquirePacket<StatusBarInfoOutPacket>().Prepare(ch, StatusBarType.Other);
 											}
 											Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Sending simple status " + viewerState);
@@ -886,7 +886,7 @@ namespace SteamEngine.Networking {
 
 			private static void SendPercentHitsPacket(AbstractCharacter ch, ref PacketGroup pgHitsPacket, GameState viewerState, IConnectionSender viewerConn) {
 				if (pgHitsPacket == null) {
-					pgHitsPacket = PacketGroup.AcquireMultiUsePG();
+					pgHitsPacket = PacketGroup.Create();
 					pgHitsPacket.AcquirePacket<UpdateCurrentHealthOutPacket>().Prepare(ch.FlaggedUid, ch.Hits, ch.MaxHits, false);
 				}
 				Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Sending hits packet " + viewerState);
@@ -908,14 +908,14 @@ namespace SteamEngine.Networking {
 				AbstractCharacter myMount = ch.Mount;
 				if (myMount == null) {
 					if (pgRemoveMount == null) {
-						pgRemoveMount = PacketGroup.AcquireMultiUsePG();
+						pgRemoveMount = PacketGroup.Create();
 						pgRemoveMount.AcquirePacket<DeleteObjectOutPacket>().Prepare(this.mountUid | 0x40000000);
 					}
 					Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Removing mount (#" + this.mountUid.ToString("x", CultureInfo.InvariantCulture) + ") for " + viewerState.Character);
 					viewerConn.SendPacketGroup(pgRemoveMount);
 				} else {
 					if (pgUpdateMount == null) {
-						pgUpdateMount = PacketGroup.AcquireMultiUsePG();
+						pgUpdateMount = PacketGroup.Create();
 						pgUpdateMount.AcquirePacket<WornItemOutPacket>().PrepareMount(ch.FlaggedUid, myMount);
 					}
 					Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Sending mount (#" + this.mountUid.ToString("x", CultureInfo.InvariantCulture) + ") to " + viewerState.Character);
@@ -934,7 +934,7 @@ namespace SteamEngine.Networking {
 					if (state != null) {
 						if ((viewer.CanSeeForUpdateAt(this.point, this.thing).Allow) && (!viewer.CanSeeForUpdate(this.thing).Allow)) {
 							if (pg == null) {
-								pg = PacketGroup.AcquireMultiUsePG();
+								pg = PacketGroup.Create();
 								pg.AcquirePacket<DeleteObjectOutPacket>().Prepare(this.thing);
 							}
 							Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Removing thing (" + this.thing + ") from the view of " + viewer);
@@ -949,7 +949,7 @@ namespace SteamEngine.Networking {
 
 			private void UpdateSkills(GameState myState, IConnectionSender myConn) {
 				if (this.changedSkillsCount > 0) {
-					PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+					PacketGroup pg = PacketGroup.Create();
 					for (int i = 0; i < this.changedSkillsCount; i++) {
 						int skillId = this.changedSkills[i];
 						ISkill skill = this.thing.GetSkillObject(skillId);

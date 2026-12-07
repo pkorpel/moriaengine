@@ -1,6 +1,5 @@
 using System;
 using System.Net;
-using System.Threading;
 using SteamEngine.Common;
 using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
@@ -33,7 +32,6 @@ namespace SteamEngine.Networking {
 			GameServerGate gate, IGameClients clients, ClientTextConfiguration text)
 			: ICoreService, IGameServer, IConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint>, IDisposable {
 		private TcpServer<GameState> server;
-		private CancellationTokenSource stop;
 
 		public IPEndPoint BoundEndpoint => server?.BoundTo;
 		public object SyncRoot => gate.SyncRoot;
@@ -41,15 +39,14 @@ namespace SteamEngine.Networking {
 		// Binding waits for the loaded world, so Main calls StartListening later.
 		public void Init() { }
 
-		/// <summary>Binds the configured port and creates a cancellation scope for its connections.</summary>
+		/// <summary>Binds the configured port and starts accepting connections.</summary>
 		public void StartListening() {
 			if (server != null) {
 				throw new InvalidOperationException("The game listener is already listening.");
 			}
 
-			// The listener token cancels all connections created during this run.
-			stop = new CancellationTokenSource();
-			server = new TcpServer<GameState>(protocol, this, stop.Token, log,
+			// The transport closes its connections on disposal.
+			server = new TcpServer<GameState>(protocol, this, log,
 				new ConnectionOptions { MaxPendingBytes = settings.maxPendingBytes });
 			try {
 				server.Bind(new IPEndPoint(IPAddress.Any, settings.game));
@@ -68,10 +65,7 @@ namespace SteamEngine.Networking {
 
 			IPEndPoint bound = server.BoundTo;
 			server.Dispose();
-			stop.Cancel();
-			stop.Dispose();
 			server = null;
-			stop = null;
 			if (bound != null) {
 				log.WriteLine("Stopped listening on port " + bound.Port);
 			}

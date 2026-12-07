@@ -18,26 +18,24 @@
 using System;
 using System.Net;
 using System.Net.Sockets;
-using System.Threading;
 using SteamEngine.Common;
 
 namespace SteamEngine.Communication.TCP {
 	public class TcpServer<TState> :
-		AsyncCore<TcpConnection<TState>, TState, IPEndPoint>,
-		IServer<TcpConnection<TState>, TState, IPEndPoint>
+		AsyncCore<TcpConnection<TState>, TState, IPEndPoint>
 		where TState : class, IConnectionState<TcpConnection<TState>, TState, IPEndPoint> {
 
 		private AsyncCallback onAccept;
 		Socket listener;
 
 		public TcpServer(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol, object lockObject,
-				CancellationToken cancelToken, Func<TState> createState, Action<TState, TcpConnection<TState>> attach, ILogger log)
-			: this(protocol, new ConnectionHost<TcpConnection<TState>, TState, IPEndPoint>(lockObject, createState, attach, log), cancelToken, log) { }
+				Func<TState> createState, Action<TState, TcpConnection<TState>> attach, ILogger log)
+			: this(protocol, new ConnectionHost<TcpConnection<TState>, TState, IPEndPoint>(lockObject, createState, attach, log), log) { }
 
 		public TcpServer(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol,
-				IConnectionHost<TcpConnection<TState>, TState, IPEndPoint> host, CancellationToken cancelToken, ILogger log,
+				IConnectionHost<TcpConnection<TState>, TState, IPEndPoint> host, ILogger log,
 				ConnectionOptions options = null)
-			: base(protocol, host, cancelToken, log, options) {
+			: base(protocol, host, log, options) {
 			this.onAccept = this.OnAccept;
 		}
 

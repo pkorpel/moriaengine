@@ -17,7 +17,6 @@
 
 using System;
 using System.Collections.Generic;
-using System.Threading;
 using SteamEngine.Common;
 
 namespace SteamEngine.Communication {
@@ -27,29 +26,21 @@ namespace SteamEngine.Communication {
 		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 		internal readonly IProtocol<TConnection, TState, TEndPoint> protocol;
 		internal readonly IConnectionHost<TConnection, TState, TEndPoint> host;
-		internal readonly CancellationToken exitToken;
 		internal ILogger Log { get; }
-		private readonly CancellationTokenSource stop;
 		private readonly HashSet<TConnection> connections = new();
 		protected object LifecycleGate { get; } = new();
 		private bool stopping;
 		protected bool IsStopping => this.stopping;
 		internal ConnectionOptions Options { get; }
 
-		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol, object lockObject, CancellationToken exitToken,
-				Func<TState> createState, Action<TState, TConnection> attach, ILogger log)
-			: this(protocol, new ConnectionHost<TConnection, TState, TEndPoint>(lockObject, createState, attach, log), exitToken, log) { }
-
-		/// <summary>Associates injected protocol/host policy with a cancellable owner and validated session options.</summary>
+		/// <summary>Associates injected protocol/host policy with validated session options.</summary>
 		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol,
-				IConnectionHost<TConnection, TState, TEndPoint> host, CancellationToken exitToken, ILogger log, ConnectionOptions options = null) {
+				IConnectionHost<TConnection, TState, TEndPoint> host, ILogger log, ConnectionOptions options = null) {
 			this.protocol = protocol;
 			this.host = host;
 			this.Log = log ?? throw new ArgumentNullException(nameof(log));
 			this.Options = options ?? new ConnectionOptions();
 			this.Options.Validate();
-			this.stop = CancellationTokenSource.CreateLinkedTokenSource(exitToken);
-			this.exitToken = this.stop.Token;
 		}
 
 		/// <summary>Stops accepting sessions, then closes the registered connections without holding the lifecycle gate.</summary>
@@ -68,13 +59,6 @@ namespace SteamEngine.Communication {
 				}
 			}
 			base.Dispose();
-		}
-
-		/// <summary>Cancels the owner token after its sessions have been asked to close.</summary>
-		protected override void On_DisposeManagedResources() {
-			this.stop.Cancel();
-			this.stop.Dispose();
-			base.On_DisposeManagedResources();
 		}
 
 		/// <summary>Rejects new transport work after shutdown begins. Caller holds the lifecycle gate.</summary>

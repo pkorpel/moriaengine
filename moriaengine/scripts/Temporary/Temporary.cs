@@ -12,7 +12,7 @@ namespace SteamEngine.CompiledScripts {
 			GetClient(out state, out conn, out ch);
 			Map map = ch.GetMap();
 
-			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+			PacketGroup pg = PacketGroup.Create();
 			pg.AcquirePacket<LoginConfirmationOutPacket>().Prepare(ch, map.SizeX, map.SizeY); //0x1B
 			conn.SendPacketGroup(pg);
 		}
@@ -23,7 +23,7 @@ namespace SteamEngine.CompiledScripts {
 			GetClient(out state, out conn, out ch);
 			Map map = ch.GetMap();
 
-			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+			PacketGroup pg = PacketGroup.Create();
 			pg.AcquirePacket<SetFacetOutPacket>().Prepare(map.Facet);//0xBF 0x08
 			conn.SendPacketGroup(pg);
 		}
@@ -33,7 +33,7 @@ namespace SteamEngine.CompiledScripts {
 			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
-			//PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+			//PacketGroup pg = PacketGroup.Create();
 			PreparedPacketGroups.SendEnableMapDiffFiles(conn); //0xBF 0x18
 			//conn.SendPacketGroup(pg);
 		}
@@ -43,7 +43,7 @@ namespace SteamEngine.CompiledScripts {
 			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
-			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+			PacketGroup pg = PacketGroup.Create();
 			pg.AcquirePacket<SeasonalInformationOutPacket>().Prepare(ch.Season, ch.Cursor); //0xBC
 			conn.SendPacketGroup(pg);
 		}
@@ -61,7 +61,7 @@ namespace SteamEngine.CompiledScripts {
 			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
-			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+			PacketGroup pg = PacketGroup.Create();
 			pg.AcquirePacket<DrawGamePlayerOutPacket>().Prepare(state, ch); //0x20
 			conn.SendPacketGroup(pg);
 		}
@@ -71,7 +71,7 @@ namespace SteamEngine.CompiledScripts {
 			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
-			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+			PacketGroup pg = PacketGroup.Create();
 			pg.AcquirePacket<DrawObjectOutPacket>().Prepare(ch, ch.GetHighlightColorFor(ch)); //0x78
 			conn.SendPacketGroup(pg);
 		}
@@ -81,7 +81,7 @@ namespace SteamEngine.CompiledScripts {
 			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
-			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+			PacketGroup pg = PacketGroup.Create();
 			pg.AcquirePacket<StatusBarInfoOutPacket>().Prepare(ch, StatusBarType.Me); //0x11
 			conn.SendPacketGroup(pg);
 		}
@@ -91,7 +91,7 @@ namespace SteamEngine.CompiledScripts {
 			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
-			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+			PacketGroup pg = PacketGroup.Create();
 			pg.AcquirePacket<LoginCompleteOutPacket>(); //0x55
 			conn.SendPacketGroup(pg);
 		}
@@ -119,7 +119,7 @@ namespace SteamEngine.CompiledScripts {
 			GetClient(out state, out conn, out ch);
 			//Regions.Map map = ch.GetMap();
 
-			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+			PacketGroup pg = PacketGroup.Create();
 			pg.AcquirePacket<ClientViewRangeOutPacket>().Prepare(state.UpdateRange); //0x55
 			conn.SendPacketGroup(pg);
 		}
@@ -138,7 +138,7 @@ namespace SteamEngine.CompiledScripts {
 		//    GetClient(out state, out conn, out ch);
 		//    //Regions.Map map = ch.GetMap();
 
-		//    PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+		//    PacketGroup pg = PacketGroup.Create();
 		//    pg.AcquirePacket<PersonalLightLevelOutPacket>().Prepare(ch.FlaggedUid, lightLevel); //0x4e
 		//    conn.SendPacketGroup(pg);
 		//}
@@ -149,7 +149,7 @@ namespace SteamEngine.CompiledScripts {
 		//    GetClient(out state, out conn, out ch);
 		//    //Regions.Map map = ch.GetMap();
 
-		//    PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+		//    PacketGroup pg = PacketGroup.Create();
 		//    pg.AcquirePacket<OverallLightLevelOutPacket>().Prepare(lightLevel); //0x4f
 		//    conn.SendPacketGroup(pg);
 		//}

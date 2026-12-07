@@ -308,7 +308,7 @@ namespace SteamEngine.CompiledScripts {
 						if (needRemovePointsChecked) {
 							foreach (TrackPoint tp in GetTrackPointsOn(trackedChar, newTPLocation)) {
 								if (removingPacket == null) {
-									removingPacket = PacketGroup.AcquireMultiUsePG();
+									removingPacket = PacketGroup.Create();
 								}
 								removingPacket.AcquirePacket<DeleteObjectOutPacket>().Prepare(tp.FakeUID);
 							}
@@ -318,7 +318,7 @@ namespace SteamEngine.CompiledScripts {
 							trackerState.Sender.SendPacketGroup(removingPacket);
 						}
 						if (addingPacket == null) {
-							addingPacket = PacketGroup.AcquireMultiUsePG();
+							addingPacket = PacketGroup.Create();
 							addingPacket.AcquirePacket<ObjectInfoOutPacket>().PrepareFakeItem(newTP.FakeUID, newTP.Model, newTPLocation, 1, Direction.North,
 								newTP.GetColor(Globals.TimeAsSpan, trackersPlugin.MaxFootstepAge)); //+1 necessary?
 						}

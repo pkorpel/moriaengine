@@ -18,7 +18,7 @@ namespace SteamEngine.Tests.Networking {
 		public async Task DisposingIdleOwnerDoesNotAcquireHostGate() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			var host = new Host();
-			using var core = new TestCore(host, timeout.Token);
+			using var core = new TestCore(host);
 			Task dispose;
 			bool completedWhileLocked;
 			lock (host.SyncRoot) {
@@ -32,9 +32,8 @@ namespace SteamEngine.Tests.Networking {
 		/// <summary>Attachment and detachment use the host gate, but transport disposal does not.</summary>
 		[Fact]
 		public void ClosingSessionReleasesHostGateBeforeTransportDisposal() {
-			using var stop = new CancellationTokenSource();
 			var host = new Host();
-			using var core = new TestCore(host, stop.Token);
+			using var core = new TestCore(host);
 			bool disposedUnderHostGate = true;
 			var io = new FakeTransport(onDispose: () => disposedUnderHostGate = Monitor.IsEntered(host.SyncRoot));
 			var conn = core.Connect(io);
@@ -49,13 +48,12 @@ namespace SteamEngine.Tests.Networking {
 		/// <summary>A state returned after reentrant owner disposal is detached exactly once.</summary>
 		[Fact]
 		public void DisposalDuringAttachmentDetachesReturnedState() {
-			using var stop = new CancellationTokenSource();
 			TestCore core = null;
 			var host = new Host(() => {
 				core.Dispose();
 				return new State();
 			});
-			using (core = new TestCore(host, stop.Token)) {
+			using (core = new TestCore(host)) {
 				var io = new FakeTransport();
 				var conn = core.Connect(io);
 				Assert.True(conn.IsDisposed);
@@ -76,7 +74,7 @@ namespace SteamEngine.Tests.Networking {
 				if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Attachment not released");
 				return new State();
 			});
-			using var core = new TestCore(host, timeout.Token);
+			using var core = new TestCore(host);
 			var io = new FakeTransport();
 			Task<TcpConnection<State>> connect = Task.Run(() => core.Connect(io));
 			await entered.Task.WaitAsync(timeout.Token);
@@ -99,9 +97,8 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public async Task RefusedSessionClosesWithoutStartingPumps() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			using var stop = new CancellationTokenSource();
 			var host = new Host(() => null);
-			using var core = new TestCore(host, stop.Token);
+			using var core = new TestCore(host);
 			var io = new FakeTransport();
 			var conn = core.Connect(io);
 
@@ -116,9 +113,8 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public async Task FakeTransportFeedsProtocolAndDispatcher() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			using var stop = new CancellationTokenSource();
 			var host = new Host();
-			using var core = new TestCore(host, stop.Token);
+			using var core = new TestCore(host);
 			var io = new FakeTransport();
 			var conn = core.Connect(io);
 			try {
@@ -135,15 +131,14 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public async Task FanoutIsIndependentAndPartialWritesStayOrdered() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			using var stop = new CancellationTokenSource();
-			using var core = new TestCore(new Host(), stop.Token);
+			using var core = new TestCore(new Host());
 			var slow = new FakeTransport(blockWrites: true);
 			var fast = new FakeTransport();
 			var a = core.Connect(slow);
 			var b = core.Connect(fast);
 			try {
 				var packet = new MarkerPacket(1);
-				using (var group = PacketGroup.AcquireMultiUsePG()) {
+				using (var group = PacketGroup.Create()) {
 					group.AddPacket(packet);
 					a.SendPacketGroup(group);
 					b.SendPacketGroup(group);
@@ -169,7 +164,7 @@ namespace SteamEngine.Tests.Networking {
 		public async Task EncryptionCanRunWhileDecryptionIsInProgress() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			using var cipher = new BlockingCipher(blockInit: false);
-			using var core = new TestCore(new Host(() => new State { Encryption = cipher }), timeout.Token);
+			using var core = new TestCore(new Host(() => new State { Encryption = cipher }));
 			var io = new FakeTransport();
 			var conn = core.Connect(io);
 			try {
@@ -192,7 +187,7 @@ namespace SteamEngine.Tests.Networking {
 		public async Task WriterWaitsForEncryptionInitialization(EncryptionInitResult result) {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			using var cipher = new BlockingCipher(blockInit: true, result);
-			using var core = new TestCore(new Host(() => new State { Encryption = cipher }), timeout.Token);
+			using var core = new TestCore(new Host(() => new State { Encryption = cipher }));
 			var io = new FakeTransport();
 			var conn = core.Connect(io);
 			try {
@@ -219,7 +214,7 @@ namespace SteamEngine.Tests.Networking {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			using var cipher = new BlockingCipher(blockInit: true);
 			var host = new Host(() => new State { Encryption = cipher });
-			using var core = new TestCore(host, timeout.Token);
+			using var core = new TestCore(host);
 			var io = new FakeTransport();
 			var conn = core.Connect(io);
 
@@ -235,11 +230,10 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public async Task RecipientEncryptionKeepsIndependentState() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			using var stop = new CancellationTokenSource();
 			var firstCipher = new Cipher(1);
 			var secondCipher = new Cipher(16);
-			using var firstCore = new TestCore(new Host(() => new State { Encryption = firstCipher }), stop.Token);
-			using var secondCore = new TestCore(new Host(() => new State { Encryption = secondCipher }), stop.Token);
+			using var firstCore = new TestCore(new Host(() => new State { Encryption = firstCipher }));
+			using var secondCore = new TestCore(new Host(() => new State { Encryption = secondCipher }));
 			var firstIo = new FakeTransport();
 			var secondIo = new FakeTransport();
 			var first = firstCore.Connect(firstIo);
@@ -249,7 +243,7 @@ namespace SteamEngine.Tests.Networking {
 				firstIo.Feed([0]);
 				secondIo.Feed([0]);
 				await Task.WhenAll(firstCipher.Ready.Task, secondCipher.Ready.Task).WaitAsync(timeout.Token);
-				using var group = PacketGroup.AcquireMultiUsePG();
+				using var group = PacketGroup.Create();
 				group.AddPacket(new MarkerPacket(1));
 				first.SendPacketGroup(group);
 				second.SendPacketGroup(group);
@@ -270,9 +264,8 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public async Task FailureAndCancellationReleaseTheSession() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			using var stop = new CancellationTokenSource();
 			var host = new Host();
-			using var core = new TestCore(host, stop.Token);
+			using var core = new TestCore(host);
 			var io = new FakeTransport(failWrites: true);
 			var conn = core.Connect(io);
 			conn.SendSinglePacket(new MarkerPacket(1));
@@ -286,8 +279,7 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public async Task CloseCancelsPendingOperations() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			using var stop = new CancellationTokenSource();
-			using var core = new TestCore(new Host(), stop.Token);
+			using var core = new TestCore(new Host());
 			var io = new FakeTransport(blockWrites: true);
 			var conn = core.Connect(io);
 			conn.SendSinglePacket(new MarkerPacket(1));
@@ -304,9 +296,8 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public async Task CloseAfterPendingSendsDrainsBeforeDetaching() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			using var stop = new CancellationTokenSource();
 			var host = new Host();
-			using var core = new TestCore(host, stop.Token);
+			using var core = new TestCore(host);
 			var io = new FakeTransport(blockWrites: true);
 			var conn = core.Connect(io);
 			conn.SendSinglePacket(new MarkerPacket(3));
@@ -318,26 +309,18 @@ namespace SteamEngine.Tests.Networking {
 			Assert.Equal(new byte[] { 0x55, 3 }, io.Bytes);
 		}
 
-		/// <summary>The factory's cancellation closes an idle connection with a pending read.</summary>
-		[Theory]
-		[InlineData(false)]
-		[InlineData(true)]
-		public async Task HostCancellationClosesIdleConnection(bool disposeOwner) {
+		/// <summary>Disposing the owner closes an idle connection with a pending read.</summary>
+		[Fact]
+		public async Task DisposingOwnerClosesIdleConnection() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			using var stop = new CancellationTokenSource();
 			var host = new Host();
-			using var core = new TestCore(host, stop.Token);
+			using var core = new TestCore(host);
 			var io = new FakeTransport();
 			var conn = core.Connect(io);
 			await io.ReadStarted.Task.WaitAsync(timeout.Token);
-			if (disposeOwner) {
-				core.Dispose();
-				Assert.True(host.Closed.Task.IsCompleted);
-			} else {
-				stop.Cancel();
-			}
-			Assert.Equal(disposeOwner ? "Connection owner disposed" : "Connection cancelled",
-				await host.Closed.Task.WaitAsync(timeout.Token));
+			core.Dispose();
+			Assert.True(host.Closed.Task.IsCompleted);
+			Assert.Equal("Connection owner disposed", await host.Closed.Task.WaitAsync(timeout.Token));
 			await io.Disposal.Task.WaitAsync(timeout.Token);
 			await conn.Completion.WaitAsync(timeout.Token);
 		}
@@ -346,9 +329,8 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public async Task OverflowClosesSlowClientWithoutBlockingProducer() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			using var stop = new CancellationTokenSource();
 			var host = new Host();
-			using var core = new TestCore(host, stop.Token, new ConnectionOptions { MaxPendingBytes = 66 });
+			using var core = new TestCore(host, new ConnectionOptions { MaxPendingBytes = 66 });
 			var io = new FakeTransport(blockWrites: true);
 			var conn = core.Connect(io);
 			var healthyIo = new FakeTransport();
@@ -372,7 +354,7 @@ namespace SteamEngine.Tests.Networking {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			var host = new Host();
 			var log = new RecordingLogger();
-			using var core = new TestCore(host, timeout.Token, log: log);
+			using var core = new TestCore(host, log: log);
 			var conn = core.Connect(new FakeTransport());
 			var packet = new FailingPacket();
 
@@ -388,7 +370,7 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public async Task WriterFlushesFullBatchBeforeItsDeadline() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
-			using var core = new TestCore(new Host(), timeout.Token,
+			using var core = new TestCore(new Host(),
 				new ConnectionOptions { OutputBatchDelay = TimeSpan.FromSeconds(30) });
 			var io = new FakeTransport();
 			var conn = core.Connect(io);
@@ -405,8 +387,7 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public async Task WriterCoalescesQueuedGroups() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
-			using var stop = new CancellationTokenSource();
-			using var core = new TestCore(new Host(), stop.Token,
+			using var core = new TestCore(new Host(),
 				new ConnectionOptions { OutputBatchDelay = TimeSpan.FromMilliseconds(50) });
 			var io = new FakeTransport();
 			var conn = core.Connect(io);
@@ -422,8 +403,8 @@ namespace SteamEngine.Tests.Networking {
 			}
 		}
 
-		private sealed class TestCore(IConnectionHost<TcpConnection<State>, State, IPEndPoint> host, CancellationToken stop, ConnectionOptions options = null, ILogger log = null)
-			: AsyncCore<TcpConnection<State>, State, IPEndPoint>(new Protocol(), host, stop, log ?? new RecordingLogger(), options) {
+		private sealed class TestCore(IConnectionHost<TcpConnection<State>, State, IPEndPoint> host, ConnectionOptions options = null, ILogger log = null)
+			: AsyncCore<TcpConnection<State>, State, IPEndPoint>(new Protocol(), host, log ?? new RecordingLogger(), options) {
 			public bool Stopping { get { lock (this.LifecycleGate) return this.IsStopping; } }
 			public TcpConnection<State> Connect(IDuplexTransport transport) {
 				var conn = new TcpConnection<State>();

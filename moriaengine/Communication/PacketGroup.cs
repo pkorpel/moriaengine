@@ -109,9 +109,7 @@ namespace SteamEngine.Communication {
 			this.packets.Clear();
 		}
 
-		public static PacketGroup CreateFreePG() => new();
-		public static PacketGroup AcquireMultiUsePG() => new();
-		public static PacketGroup AcquireSingleUsePG() => new();
+		public static PacketGroup Create() => new();
 
 		public bool IsEmpty {
 			get {

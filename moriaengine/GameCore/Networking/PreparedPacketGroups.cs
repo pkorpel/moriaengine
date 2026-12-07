@@ -31,7 +31,7 @@ namespace SteamEngine.Networking {
 		private static PacketGroup[] InitLoginDeniedPGs() {
 			PacketGroup[] retVal = new PacketGroup[Tools.GetEnumLength<LoginDeniedReason>()];
 			for (int i = 0, n = retVal.Length; i < n; i++) {
-				retVal[i] = PacketGroup.CreateFreePG();
+				retVal[i] = PacketGroup.Create();
 				retVal[i].AcquirePacket<LoginDeniedOutPacket>().Prepare((LoginDeniedReason) i);
 			}
 			return retVal;
@@ -47,7 +47,7 @@ namespace SteamEngine.Networking {
 		private static PacketGroup targetGround = InitTargetGround();
 
 		private static PacketGroup InitTargetGround() {
-			PacketGroup retVal = PacketGroup.CreateFreePG();
+			PacketGroup retVal = PacketGroup.Create();
 			retVal.AcquirePacket<TargetCursorCommandsOutPacket>().Prepare(true);
 			return retVal;
 		}
@@ -55,14 +55,14 @@ namespace SteamEngine.Networking {
 		private static PacketGroup targetXYZ = InitTargetXYZ();
 
 		private static PacketGroup InitTargetXYZ() {
-			PacketGroup retVal = PacketGroup.CreateFreePG();
+			PacketGroup retVal = PacketGroup.Create();
 			retVal.AcquirePacket<TargetCursorCommandsOutPacket>().Prepare(false);
 			return retVal;
 		}
 		private static PacketGroup targetCancelled = InitTargetCancelled();
 
 		private static PacketGroup InitTargetCancelled() {
-			PacketGroup retVal = PacketGroup.CreateFreePG();
+			PacketGroup retVal = PacketGroup.Create();
 			retVal.AcquirePacket<TargetCursorCommandsOutPacket>().PrepareAsCancel();
 			return retVal;
 		}
@@ -88,7 +88,7 @@ namespace SteamEngine.Networking {
 		private static PacketGroup[] InitFacetChange() {
 			PacketGroup[] retVal = new PacketGroup[Map.FacetCount];
 			for (int i = 0, n = retVal.Length; i < n; i++) {
-				retVal[i] = PacketGroup.CreateFreePG();
+				retVal[i] = PacketGroup.Create();
 				retVal[i].AcquirePacket<SetFacetOutPacket>().Prepare(i);
 			}
 			return retVal;
@@ -105,9 +105,9 @@ namespace SteamEngine.Networking {
 
 		private static PacketGroup[] InitWarMode() {
 			PacketGroup[] retVal = new PacketGroup[2];
-			retVal[0] = PacketGroup.CreateFreePG();
+			retVal[0] = PacketGroup.Create();
 			retVal[0].AcquirePacket<SetWarModeOutPacket>().Prepare(false);
-			retVal[1] = PacketGroup.CreateFreePG();
+			retVal[1] = PacketGroup.Create();
 			retVal[1].AcquirePacket<SetWarModeOutPacket>().Prepare(true);
 			return retVal;
 		}
@@ -124,7 +124,7 @@ namespace SteamEngine.Networking {
 			int n = Tools.GetEnumLength<PickupItemResult>();
 			PacketGroup[] retVal = new PacketGroup[n];
 			for (int i = 0; i < n; i++) {
-				retVal[i] = PacketGroup.CreateFreePG();
+				retVal[i] = PacketGroup.Create();
 				retVal[i].AcquirePacket<RejectMoveItemRequestOutPacket>().Prepare((PickupItemResult) i);
 			}
 			return retVal;
@@ -142,7 +142,7 @@ namespace SteamEngine.Networking {
 		private static PacketGroup[] InitRejectDeleteCharacter() {
 			PacketGroup[] retVal = new PacketGroup[Tools.GetEnumLength<DeleteCharacterResult>()];
 			for (int i = 0, n = retVal.Length; i < n; i++) {
-				retVal[i] = PacketGroup.CreateFreePG();
+				retVal[i] = PacketGroup.Create();
 				retVal[i].AcquirePacket<RejectDeleteCharacterOutPacket>().Prepare((DeleteCharacterResult) i);
 			}
 			return retVal;
@@ -159,13 +159,13 @@ namespace SteamEngine.Networking {
 		private static PacketGroup resurrectMessage = InitResurrectMessages();
 
 		private static PacketGroup InitDeathMessages() {
-			PacketGroup retVal = PacketGroup.CreateFreePG();
+			PacketGroup retVal = PacketGroup.Create();
 			retVal.AcquirePacket<ResurrectionMenuOutPacket>().Prepare(1);
 			return retVal;
 		}
 
 		private static PacketGroup InitResurrectMessages() {
-			PacketGroup retVal = PacketGroup.CreateFreePG();
+			PacketGroup retVal = PacketGroup.Create();
 			retVal.AcquirePacket<ResurrectionMenuOutPacket>().Prepare(2);
 			return retVal;
 		}
@@ -185,7 +185,7 @@ namespace SteamEngine.Networking {
 		private static PacketGroup enableMapDiffFiles = InitMapDiff();
 
 		private static PacketGroup InitMapDiff() {
-			PacketGroup retVal = PacketGroup.CreateFreePG();
+			PacketGroup retVal = PacketGroup.Create();
 			retVal.AcquirePacket<EnableMapDiffFilesOutPacket>().Prepare();
 			return retVal;
 		}
@@ -200,7 +200,7 @@ namespace SteamEngine.Networking {
 		private static PacketGroup clientVersion = InitClientVersion();
 
 		private static PacketGroup InitClientVersion() {
-			PacketGroup retVal = PacketGroup.CreateFreePG();
+			PacketGroup retVal = PacketGroup.Create();
 			retVal.AcquirePacket<ClientVersionOutPacket>();
 			return retVal;
 		}
@@ -215,7 +215,7 @@ namespace SteamEngine.Networking {
 		private static PacketGroup clientFeatures = InitClientFeatures();
 
 		private static PacketGroup InitClientFeatures() {
-			PacketGroup retVal = PacketGroup.CreateFreePG();
+			PacketGroup retVal = PacketGroup.Create();
 			retVal.AcquirePacket<EnableLockedClientFeaturesOutPacket>().Prepare(Conf<ClientFeaturesConfiguration>.I.FeaturesFlags);
 			return retVal;
 		}
@@ -234,7 +234,7 @@ namespace SteamEngine.Networking {
 			PacketGroup pg = overallLightLevel[lightLevel];
 			// The game gate serializes first-use creation of this shared wire profile.
 			if (pg == null) {
-				pg = PacketGroup.CreateFreePG();
+				pg = PacketGroup.Create();
 				pg.AcquirePacket<OverallLightLevelOutPacket>().Prepare(lightLevel);
 				overallLightLevel[lightLevel] = pg;
 			}	
@@ -253,7 +253,7 @@ namespace SteamEngine.Networking {
 			for (int s = 0; s < seasons; s++) {
 				retVal[s] = new PacketGroup[cursors];
 				for (int c = 0; c < cursors; c++) {
-					retVal[s][c] = PacketGroup.CreateFreePG();
+					retVal[s][c] = PacketGroup.Create();
 					retVal[s][c].AcquirePacket<SeasonalInformationOutPacket>().Prepare((Season) s, (CursorType) c);
 				}
 			}
