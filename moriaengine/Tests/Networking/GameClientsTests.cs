@@ -5,12 +5,12 @@ using SteamEngine.Networking;
 using Xunit;
 
 namespace SteamEngine.Tests.Networking {
-	public sealed class GameClientServiceTests {
+	public sealed class GameClientsTests {
 		/// <summary>Broadcast owns packet disposal even when visibility selects nobody.</summary>
 		[Fact]
 		public void BroadcastWithNoRecipientsReleasesItsPacket() {
 			var packet = new MarkerPacket();
-			GameClientService.Broadcast(packet, []);
+			GameClients.Broadcast(packet, []);
 			Assert.True(packet.IsDisposed);
 		}
 
@@ -20,7 +20,7 @@ namespace SteamEngine.Tests.Networking {
 			var first = new Sender();
 			var second = new Sender();
 			var packet = new MarkerPacket();
-			GameClientService.Broadcast(packet, [first, second]);
+			GameClients.Broadcast(packet, [first, second]);
 			Assert.Equal(new byte[] { 0x55, 1 }, first.Bytes);
 			Assert.Equal(first.Bytes, second.Bytes);
 			Assert.True(packet.IsDisposed);

@@ -1,6 +1,7 @@
 using System;
 using System.Globalization;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1116 - server side of Tests/Protocol/ConquestTests.cs.</summary>
@@ -8,7 +9,7 @@ namespace SteamEngine.CompiledScripts {
 		private static WarDeclarator stone;
 
 		private static Player Named(string name) {
-			foreach (AbstractCharacter ch in GameServer.GetAllPlayers()) {
+			foreach (AbstractCharacter ch in Service<IGameClients>.I.GetAllPlayers()) {
 				if ((ch is Player player) && player.Name.EndsWith(name, StringComparison.Ordinal)) { //"Kapitan " may lead
 					return player;
 				}

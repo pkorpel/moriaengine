@@ -3,6 +3,7 @@ using System.Text;
 using SteamEngine.Common;
 using SteamEngine.Networking;
 using SteamEngine.Regions;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -116,7 +117,7 @@ namespace SteamEngine.CompiledScripts {
 					GraphicalEffectOutPacket p = Pool<GraphicalEffectOutPacket>.Acquire();
 					p.Prepare(Globals.SrcCharacter,
 						self, type, effect, speed, duration, 0, fixedDirection, false, 0, 0);
-					GameServer.SendToClientsWhoCanSee(self, p);
+					Service<IGameClients>.I.SendToClientsWhoCanSee(self, p);
 					break;
 			}
 		}

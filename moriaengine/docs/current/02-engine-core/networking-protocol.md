@@ -57,16 +57,15 @@ registries through `MainClass.Host`; connection-level Sphere reconnect timers re
 
 ## Game listener ownership
 
-The game port (`[ports] game`, default 2595) belongs to a core service, `GameListenerService`.
+The game port (`[ports] game`, default 2595) belongs to a core service, `GameServer`.
 It owns the `TcpServer<GameState>`. GameCore starts listening after
 the world loads, before `Map.Init`, and stops listening at the start of shutdown, before `@shutdown`
 runs. Script recompiles keep the listener and its connections. A failed bind leaves nothing running
-and stops the boot. `GameClientService`, published as `IGameClients`, owns connected clients,
-broadcasts and the character links kept across a recompile. `GameServer` is a static forwarding
-facade for existing callers; it holds no session collection.
+and stops the boot. `GameClients`, published as `IGameClients`, owns connected clients,
+broadcasts and the character links kept across a recompile.
 
 The composition root supplies the packet protocol, game synchronization gate, client registry,
-language settings and logger to `GameListenerService`, which also acts as the connection host.
+language settings and logger to `GameServer`, which also acts as the connection host.
 Before creating a `GameState`, it runs the global
 `@denyClientAttach` check with the remote IP address; a refusal closes the connection without a
 game session or a login-denied packet. An allowed state is created and registered with those
@@ -75,10 +74,11 @@ dependencies and its sender. A session uses
 protocol callers. Transport factories and listeners accept an `IConnectionHost`, allowing other
 processes and tests to substitute dispatch and lifecycle handling without depending on GameCore.
 Each connection host creates its state with the connection in one operation, returning null to refuse a
-connection. The connection stores the returned state. The standard `ConnectionHost` takes a state factory
+connection. The game listener registers the state with `GameClients` on attachment and removes it on
+detachment. The connection stores the returned state. The standard `ConnectionHost` takes a state factory
 and an attachment callback; state types need no parameterless constructor.
 The protocol maps a wire ID to a pooled decoder without consulting login or character state.
-`GameListenerService` checks that state and handles the decoded packet under the game lock.
+`GameServer` checks that state and handles the decoded packet under the game lock.
 A test can run `TcpServer` on an ephemeral port with a recording host that copies decoded
 values before the packet returns to its pool, without running game handlers or loading a world.
 
@@ -212,7 +212,7 @@ look identical from the outside (see [known testing gotchas](../07-testing/known
   doesn't desync the stream.
 
 Outgoing packets are built via pooled packet objects (`Pool<T>.Acquire()`) and often grouped
-into a `PacketGroup` for one send. A broadcast such as `GameServer.SendToClientsWhoCanSee`
+into a `PacketGroup` for one send. A broadcast such as `IGameClients.SendToClientsWhoCanSee`
 shares the group among its recipients. The sender serializes the packets once and prepares
 wire bytes for each compression profile before enqueueing. Queues hold immutable bytes
 independently of the builder's lifetime; the writer applies encryption for its own connection.

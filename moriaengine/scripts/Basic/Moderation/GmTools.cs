@@ -3,6 +3,8 @@ using System.Collections.Generic;
 using System.Globalization;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
+using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -154,7 +156,7 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Who's online, by name.</summary>
 		internal static List<Player> OnlinePlayers() {
 			List<Player> online = new List<Player>();
-			foreach (AbstractCharacter ch in SteamEngine.Networking.GameServer.GetAllPlayers()) {
+			foreach (AbstractCharacter ch in Service<IGameClients>.I.GetAllPlayers()) {
 				if ((ch is Player player) && player.IsOnline) {
 					online.Add(player);
 				}

@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -147,7 +148,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		private static IEnumerable<Character> EveryoneOnline() {
-			foreach (AbstractCharacter player in GameServer.GetAllPlayers()) {
+			foreach (AbstractCharacter player in Service<IGameClients>.I.GetAllPlayers()) {
 				if (player is Character ch) {
 					yield return ch;
 				}

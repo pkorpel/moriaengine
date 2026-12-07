@@ -18,6 +18,7 @@
 using System.Collections.Generic;
 using SteamEngine.Common;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine {
 	public static class OpenedContainers {
@@ -169,7 +170,7 @@ namespace SteamEngine {
 
 		//info about opened containers is cleared, clients should know.
 		internal static void SendRemoveAllOpenedContainersFromView() {
-			foreach (GameState state in GameServer.AllClients) {
+			foreach (GameState state in Service<IGameClients>.I.AllClients) {
 				AbstractCharacter onlineChar = state.Character;
 				if (onlineChar != null) {
 					HashSet<AbstractItem> conts;

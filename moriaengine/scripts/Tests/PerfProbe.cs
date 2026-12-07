@@ -12,6 +12,7 @@ using SteamEngine.Persistence;
 using SteamEngine.Networking;
 using SteamEngine.Regions;
 using Timer = SteamEngine.Timers.Timer;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1161/#1179 - server side of the perf harness (Tests/Perf/PerfProbeTests.cs): populate a world, measure what it
@@ -245,7 +246,7 @@ namespace SteamEngine.CompiledScripts {
 						int x0 = int.Parse(a[2]), y0 = int.Parse(a[3]), w = int.Parse(a[4]), h = int.Parse(a[5]);
 						Map map = Map.GetMap(m);
 						int moved = 0;
-						foreach (AbstractCharacter ch in new List<AbstractCharacter>(GameServer.GetAllPlayers())) {
+						foreach (AbstractCharacter ch in new List<AbstractCharacter>(Service<IGameClients>.I.GetAllPlayers())) {
 							if (ch == self) {
 								continue;
 							}
@@ -265,7 +266,7 @@ namespace SteamEngine.CompiledScripts {
 						int length = int.Parse(a[1]);
 						Map map = self.GetMap();
 						var taken = new HashSet<long>();
-						var players = new List<AbstractCharacter>(GameServer.GetAllPlayers());
+						var players = new List<AbstractCharacter>(Service<IGameClients>.I.GetAllPlayers());
 						int placed = 0, searched = 0;
 						int cx = self.X, cy = self.Y;
 						foreach (AbstractCharacter ch in players) {
@@ -307,7 +308,7 @@ namespace SteamEngine.CompiledScripts {
 						break;
 					}
 				case "players":
-					Out(what, GameServer.GetAllPlayers().Count().ToString(CultureInfo.InvariantCulture));
+					Out(what, Service<IGameClients>.I.GetAllPlayers().Count().ToString(CultureInfo.InvariantCulture));
 					break;
 				case "counts":
 					Out(what, Counts());
@@ -453,7 +454,7 @@ namespace SteamEngine.CompiledScripts {
 				label, wallS, 100 * cpuS / wallS,
 				gcs0, gcs1, gcs2, pausedMs,
 				(GC.GetTotalAllocatedBytes() - allocAtStart) / 1048576.0 / wallS,
-				GameServer.GetAllPlayers().Count(), Counts(), Pct(probe.latenessMs), lockProbes, PerfCounters.Report(14), gcPauses);
+				Service<IGameClients>.I.GetAllPlayers().Count(), Counts(), Pct(probe.latenessMs), lockProbes, PerfCounters.Report(14), gcPauses);
 			Out(what, line.Replace("\n", " ## "));
 		}
 	}

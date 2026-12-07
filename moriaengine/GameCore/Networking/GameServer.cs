@@ -16,7 +16,7 @@ namespace SteamEngine.Networking {
 	}
 
 	/// <summary>Accepts game client connections while the world is running.</summary>
-	internal interface IGameListener {
+	internal interface IGameServer {
 		/// <summary>The bound local endpoint, or null when not listening.</summary>
 		IPEndPoint BoundEndpoint { get; }
 
@@ -28,10 +28,10 @@ namespace SteamEngine.Networking {
 	}
 
 	/// <summary>Process-lifetime owner of the game client transport.</summary>
-	internal sealed class GameListenerService(GameListenerConfiguration settings, ILogger log,
+	internal sealed class GameServer(GameListenerConfiguration settings, ILogger log,
 			IProtocol<TcpConnection<GameState>, GameState, IPEndPoint> protocol,
 			GameHostGate gate, IGameClients clients, ClientTextConfiguration text)
-			: ICoreService, IGameListener, IConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint>, IDisposable {
+			: ICoreService, IGameServer, IConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint>, IDisposable {
 		private TcpServer<GameState> server;
 		private CancellationTokenSource stop;
 
@@ -83,12 +83,18 @@ namespace SteamEngine.Networking {
 		/// </summary>
 		public GameState CreateAndAttach(TcpConnection<GameState> connection) {
 			if (!Globals.Instance.Trigger_DenyClientAttach(connection.EndPoint.Address).Allow) return null;
-			var state = new GameState(text.defaultLanguage, clients, new TcpGameSessionSender(connection), log);
-			state.Attach();
+			var state = new GameState(text.defaultLanguage, new TcpGameSessionSender(connection), log);
+			clients.On_ClientInit(state);
+			log.WriteLine(LogStr.Ident(state.ToString()) + (" connected from " + connection.EndPoint));
 			return state;
 		}
 
-		public void Detach(GameState state, string reason) => state.On_Close(reason);
+		/// <summary>Unregisters a disconnected session and logs out its character and account.</summary>
+		public void Detach(GameState state, string reason) {
+			log.WriteLine(LogStr.Ident(state.ToString()) + LogStr.Warning(" closed: ") + reason);
+			clients.On_ClientClose(state);
+			state.On_Close(reason);
+		}
 
 		/// <summary>Runs a packet handler only if its ID is allowed at this stage of character login.</summary>
 		public void Dispatch(byte id, TcpConnection<GameState> connection, GameState state,

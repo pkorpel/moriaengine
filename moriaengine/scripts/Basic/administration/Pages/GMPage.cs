@@ -19,6 +19,7 @@ using System;
 using System.Collections;
 using SteamEngine.Networking;
 using SteamEngine.Persistence;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -79,7 +80,7 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Find all available GMs that are online and notify them of the new page.</summary>
 		private static void NotifyOnlineGMs(AbstractCharacter sender) {
 			bool isGMOnline = false;
-			foreach (Character plr in GameServer.GetAllPlayers()) {
+			foreach (Character plr in Service<IGameClients>.I.GetAllPlayers()) {
 				if (plr.IsGM) {
 					plr.SysMessage("Prisla nova page. Pocet nevyrizenych pagi: " + CountUnresolved());
 					isGMOnline = true;

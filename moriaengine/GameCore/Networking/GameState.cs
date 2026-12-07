@@ -46,20 +46,12 @@ namespace SteamEngine.Networking {
 			this.uid = uids++;
 		}
 
-		/// <summary>Creates a game session with its sender, registry and initial language.</summary>
-		internal GameState(Language language, IGameClients clients, IGameSessionSender sender, ILogger log) : this(language) {
-			this.clients = clients ?? throw new ArgumentNullException(nameof(clients));
+		/// <summary>Creates a game session with its sender, logger and initial language.</summary>
+		internal GameState(Language language, IGameSessionSender sender, ILogger log) : this(language) {
 			this.sender = sender ?? throw new ArgumentNullException(nameof(sender));
 			this.log = log ?? throw new ArgumentNullException(nameof(log));
 			this.ip = sender.EndPoint;
 			this.movementState = new MovementState(this);
-		}
-
-		/// <summary>Registers an attached session and enables its world synchronization.</summary>
-		internal void Attach() {
-			this.registeredClient = true;
-			this.clients.On_ClientInit(this);
-			if (this.registeredClient) this.log.WriteLine(LogStr.Ident(this.ToString()) + (" connected from " + this.ip));
 		}
 
 		#region Uid
@@ -98,11 +90,9 @@ namespace SteamEngine.Networking {
 		private AbstractAccount account;
 		private AbstractCharacter character;
 		private IPEndPoint ip;
-		private readonly IGameClients clients;
 		private readonly ILogger log;
 		internal ILogger Log => this.log;
 		private IGameSessionSender sender;
-		private bool registeredClient;
 
 
 		internal void SetLoggedIn(AbstractAccount acc) {
@@ -133,15 +123,8 @@ namespace SteamEngine.Networking {
 		/// <summary>The TCP connection for legacy protocol consumers.</summary>
 		public TcpConnection<GameState> Conn => (this.sender as TcpGameSessionSender)?.Connection;
 
+		/// <summary>Logs out the attached character and account.</summary>
 		public void On_Close(string reason) {
-			this.log.WriteLine(LogStr.Ident(this.ToString()) + LogStr.Warning(" closed: ") + reason);
-
-			if (this.registeredClient) {
-				this.registeredClient = false;
-				this.clients.On_ClientClose(this);
-			}
-
-
 			if (this.character != null) {
 				if (!this.character.IsDeleted) {
 					this.character.Trigger_LogOut();

@@ -416,7 +416,7 @@ namespace SteamEngine.Networking {
 			using (PacketGroup pg = PacketGroup.AcquireMultiUsePG()) {
 				pg.AddPacket(PrepareServerMessagePacket(msg));
 
-				foreach (GameState state in GameServer.AllClients) {
+				foreach (GameState state in Service<IGameClients>.I.AllClients) {
 					state.Conn.SendPacketGroup(pg);
 				}
 			}
@@ -469,7 +469,7 @@ namespace SteamEngine.Networking {
 		public static void SendSound(IPoint4D top, int soundId, int range) {
 			PlaySoundEffectOutPacket p = Pool<PlaySoundEffectOutPacket>.Acquire();
 			p.Prepare(top, soundId);
-			GameServer.SendToClientsInRange(top, range, p);
+			Service<IGameClients>.I.SendToClientsInRange(top, range, p);
 		}
 	}
 

@@ -978,7 +978,7 @@ namespace SteamEngine {
 		private void SendMovingItemAnimation(IPoint4D from, IPoint4D to, AbstractItem i) {
 			DraggingOfItemOutPacket p = Pool<DraggingOfItemOutPacket>.Acquire();
 			p.Prepare(from, to, i);
-			GameServer.SendToClientsWhoCanSee(this, p);
+			Service<IGameClients>.I.SendToClientsWhoCanSee(this, p);
 		}
 
 		#region client

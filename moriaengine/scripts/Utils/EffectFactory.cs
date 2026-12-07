@@ -17,6 +17,7 @@
 
 using SteamEngine.Common;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	public static class EffectFactory {
@@ -24,46 +25,46 @@ namespace SteamEngine.CompiledScripts {
 		public static void LightningEffectAt(IPoint4D point) {
 			GraphicalEffectOutPacket p = Pool<GraphicalEffectOutPacket>.Acquire();
 			p.Prepare(point, point, 1, 0, 0, 0, 0, false, false, 0, 0);
-			GameServer.SendToClientsInRange(point, Globals.MaxUpdateRange, p);
+			Service<IGameClients>.I.SendToClientsInRange(point, Globals.MaxUpdateRange, p);
 		}
 
 		[SteamFunction]
 		public static void LightningEffect(Thing self) {
 			GraphicalEffectOutPacket p = Pool<GraphicalEffectOutPacket>.Acquire();
 			p.Prepare(self, self, 1, 0, 0, 0, 0, false, false, 0, 0);
-			GameServer.SendToClientsWhoCanSee(self, p);
+			Service<IGameClients>.I.SendToClientsWhoCanSee(self, p);
 		}
 
 		[SteamFunction]
 		public static void StationaryEffect(Thing self, int effect, byte speed, byte duration, bool fixedDirection, bool explodes, int hue, RenderModes renderMode) {
 			GraphicalEffectOutPacket p = Pool<GraphicalEffectOutPacket>.Acquire();
 			p.Prepare(self, self, 3, effect, speed, duration, 0, fixedDirection, explodes, hue, renderMode);
-			GameServer.SendToClientsWhoCanSee(self, p);
+			Service<IGameClients>.I.SendToClientsWhoCanSee(self, p);
 		}
 
 		public static void StationaryEffect(Thing self, int effect, byte speed, byte duration) {
 			GraphicalEffectOutPacket p = Pool<GraphicalEffectOutPacket>.Acquire();
 			p.Prepare(self, self, 3, effect, speed, duration, 0, true, false, 0, 0);
-			GameServer.SendToClientsWhoCanSee(self, p);
+			Service<IGameClients>.I.SendToClientsWhoCanSee(self, p);
 		}
 
 		public static void StationaryEffectAt(IPoint4D point, int effect, byte speed, byte duration) {
 			GraphicalEffectOutPacket p = Pool<GraphicalEffectOutPacket>.Acquire();
 			p.Prepare(point, point, 2, effect, speed, duration, 0, true, false, 0, 0);
-			GameServer.SendToClientsInRange(point, Globals.MaxUpdateRange, p);
+			Service<IGameClients>.I.SendToClientsInRange(point, Globals.MaxUpdateRange, p);
 		}
 
 		public static void StationaryEffectAt(IPoint4D point, int effect, byte speed, byte duration, bool fixedDirection, bool explodes, int hue, RenderModes renderMode) {
 			GraphicalEffectOutPacket p = Pool<GraphicalEffectOutPacket>.Acquire();
 			p.Prepare(point, point, 2, effect, speed, duration, 0, fixedDirection, explodes, hue, renderMode);
-			GameServer.SendToClientsInRange(point, Globals.MaxUpdateRange, p);
+			Service<IGameClients>.I.SendToClientsInRange(point, Globals.MaxUpdateRange, p);
 		}
 
 		[SteamFunction]
 		public static void EffectFromTo(IPoint4D source, IPoint4D target, int effect, byte speed, byte duration, bool fixedDirection, bool explodes, int hue, RenderModes renderMode) {
 			GraphicalEffectOutPacket p = Pool<GraphicalEffectOutPacket>.Acquire();
 			p.Prepare(source, target, 0, effect, speed, duration, 0, fixedDirection, explodes, hue, renderMode);
-			GameServer.SendToClientsInRange(source, Globals.MaxUpdateRange, p);
+			Service<IGameClients>.I.SendToClientsInRange(source, Globals.MaxUpdateRange, p);
 		}
 
 		public static void EffectFromTo(IPoint4D source, IPoint4D target, int effect, byte speed, byte duration, bool fixedDirection, bool explodes) {

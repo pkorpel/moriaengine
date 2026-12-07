@@ -1176,7 +1176,7 @@ namespace SteamEngine {
 		public void RemoveFromView() {
 			DeleteObjectOutPacket p = Pool<DeleteObjectOutPacket>.Acquire();
 			p.Prepare(this);
-			GameServer.SendToClientsWhoCanSee(this, p);
+			Service<IGameClients>.I.SendToClientsWhoCanSee(this, p);
 		}
 
 		public abstract void Resend();

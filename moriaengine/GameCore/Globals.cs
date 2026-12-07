@@ -246,7 +246,7 @@ namespace SteamEngine {
 
 		public static int StatClients {
 			get {
-				return GameServer.AllClients.Count;
+				return Service<IGameClients>.I.AllClients.Count;
 			}
 		}
 

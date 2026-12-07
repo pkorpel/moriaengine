@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using SteamEngine.Regions;
 using SteamEngine.Timers;
+using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1116 - server side of Tests/Protocol/PvpTests.cs.</summary>
@@ -23,7 +25,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestLeagueReady(Character self) {
 			MovementSpeedTests.TestTeleportToOpenGround(self);
 			victim = null;
-			foreach (AbstractCharacter ch in SteamEngine.Networking.GameServer.GetAllPlayers()) {
+			foreach (AbstractCharacter ch in Service<IGameClients>.I.GetAllPlayers()) {
 				if ((ch is Player player) && (player.Name == "Pvp Victim")) {
 					victim = player;
 				}

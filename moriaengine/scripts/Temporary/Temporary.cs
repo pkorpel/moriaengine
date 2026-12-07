@@ -2,6 +2,7 @@ using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 using SteamEngine.Networking;
 using SteamEngine.Regions;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 	public static class SomeScript {
@@ -155,9 +156,9 @@ namespace SteamEngine.CompiledScripts {
 		//}
 
 		private static void GetClient(out GameState state, out TcpConnection<GameState> conn, out AbstractCharacter ch) {
-			if (GameServer.AllClients.Count > 0) {
+			if (Service<IGameClients>.I.AllClients.Count > 0) {
 				state = null;
-				foreach (GameState gs in GameServer.AllClients) {
+				foreach (GameState gs in Service<IGameClients>.I.AllClients) {
 					state = gs;
 					break;
 				}

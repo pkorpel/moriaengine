@@ -1403,7 +1403,7 @@ namespace SteamEngine {
 		public void Anim(int animId, int numAnims, bool backwards, bool undo, byte frameDelay) {
 			CharacterAnimationOutPacket p = Pool<CharacterAnimationOutPacket>.Acquire();
 			p.Prepare(this, animId, numAnims, backwards, undo, frameDelay);
-			GameServer.SendToClientsWhoCanSee(this, p);
+			Service<IGameClients>.I.SendToClientsWhoCanSee(this, p);
 		}
 
 		public abstract HighlightColor GetHighlightColorFor(AbstractCharacter viewer);

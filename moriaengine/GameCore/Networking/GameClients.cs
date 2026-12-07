@@ -24,12 +24,12 @@ using SteamEngine.Orchestration;
 
 namespace SteamEngine.Networking {
 	/// <summary>Owns connected game clients and broadcasts under the game host gate.</summary>
-	internal sealed class GameClientService : IGameClients, ICoreService {
+	internal sealed class GameClients : IGameClients, ICoreService {
 		private readonly HashSet<GameState> clients = new();
 		private readonly ReadOnlyCollectionWrapper<GameState> clientsReadOnly;
 
 		/// <summary>Creates the session collection and its read-only view.</summary>
-		public GameClientService() {
+		public GameClients() {
 			this.clientsReadOnly = new ReadOnlyCollectionWrapper<GameState>(this.clients);
 		}
 

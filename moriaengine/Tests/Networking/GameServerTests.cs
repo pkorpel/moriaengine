@@ -16,13 +16,14 @@ using Xunit;
 
 namespace SteamEngine.Tests.Networking {
 	[Collection(EngineCollection.Name)]
-	public sealed class GameListenerServiceTests {
+	public sealed class GameServerTests {
 		/// <summary>The game host attaches a configured session and dispatches only packets allowed before login.</summary>
 		[Fact]
 		public void GameHostCreatesAndAttachesSession() {
 			var gate = new object();
-			var clients = new GameClientService();
-			using var host = new GameListenerService(new GameListenerConfiguration(), new RecordingLogger(),
+			var clients = new GameClients();
+			var log = new RecordingLogger();
+			using var host = new GameServer(new GameListenerConfiguration(), log,
 				new GameServerProtocol(), new GameHostGate(gate), clients,
 				new ClientTextConfiguration { defaultLanguage = Language.Czech });
 			using var connection = new TcpConnection<GameState>();
@@ -33,6 +34,7 @@ namespace SteamEngine.Tests.Networking {
 			Assert.Same(gate, host.SyncRoot);
 			Assert.Same(connection, state.Conn);
 			Assert.Contains(state, clients.AllClients);
+			Assert.Contains("connected from 127.0.0.1:1", Assert.Single(log.Entries).Display);
 			Assert.Equal(Language.Czech, state.Language);
 			var previousSrc = Globals.Src;
 			try {
@@ -49,6 +51,7 @@ namespace SteamEngine.Tests.Networking {
 			}
 			host.Detach(state, "test complete");
 			Assert.Empty(clients.AllClients);
+			Assert.Contains("closed: test complete", log.Entries.Last().Display);
 		}
 
 		/// <summary>The service holds the game port only between StartListening and StopListening, and logs both.</summary>
@@ -122,9 +125,9 @@ namespace SteamEngine.Tests.Networking {
 			await host.Closed.Task.WaitAsync(timeout.Token);
 		}
 
-		private static GameListenerService CreateListener(ushort port, ILogger log) =>
+		private static GameServer CreateListener(ushort port, ILogger log) =>
 			new(new GameListenerConfiguration { game = port }, log, new GameServerProtocol(),
-				new GameHostGate(new object()), new GameClientService(), new ClientTextConfiguration());
+				new GameHostGate(new object()), new GameClients(), new ClientTextConfiguration());
 
 		private sealed class RecordingHost : IConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint> {
 			public object SyncRoot { get; } = new();
