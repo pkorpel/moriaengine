@@ -33,13 +33,12 @@ namespace SteamEngine.Communication.TCP {
 		}
 
 		/// <summary>Adapts an accepted socket before attaching its state; explicitly installed test transports are retained.</summary>
-		protected override void On_Init() {
+		protected override void PrepareTransport() {
 			// Socket-backed sessions discover their remote endpoint only after the socket has connected.
 			if (this.socket != null) {
 				base.SetTransport(new SocketTransport(this.socket));
 				this.endpoint = (IPEndPoint) this.socket.RemoteEndPoint;
 			}
-			base.On_Init();
 		}
 
 		public override IPEndPoint EndPoint => this.endpoint;

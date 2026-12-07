@@ -86,8 +86,10 @@ A test can run `TcpServer` on an ephemeral port with a recording host that copie
 values before the packet returns to its pool, without running game handlers or loading a world.
 
 Each connection owns a duplex byte transport, an asynchronous reader and one ordered writer.
-TCP and named pipes use the same pumps. Framing and I/O run outside the host gate; the host
-serializes session attachment, packet dispatch and detachment. A codec gate serializes encryption
+TCP and named pipes use the same pumps. Framing, I/O and transport bookkeeping run outside the host gate;
+the host gate serializes session attachment, packet dispatch and detachment. A separate lifecycle gate
+protects the owner's connection registry and named-pipe listener. No lifecycle gate is held while
+invoking host callbacks. A codec gate serializes encryption
 initialization, decryption and encryption. Socket writes continue until all bytes are written.
 Transport owners receive an `ILogger` from their process and supply it to connections and packet
 decoders. GameCore supplies its logger service; AuxiliaryServer and RemoteConsole supply their
@@ -110,9 +112,10 @@ The console server's writer coalesces queued groups for up to 333 ms into a boun
 flushing early when the batch reaches half the buffer or the next queued group cannot fit.
 Game connections send without that delay. Batching uses the writer task, not a separate timer callback.
 `Completion` finishes after both connection pumps have stopped and their receive buffers are released.
-Listener disposal detaches its sessions under the host gate before returning, without waiting on I/O
-tasks while holding the game lock. Named-pipe acceptance and unbinding share that gate, and an accept
-callback cannot create another listener after its owner is disposed.
+Listener disposal closes its sessions without waiting on I/O tasks. Session detachment runs under the
+host gate; transport teardown runs after the connection releases its own acquisition of that gate.
+Named-pipe acceptance and unbinding share the lifecycle gate, and an accept callback cannot create
+another listener after shutdown begins.
 
 ## Disconnect, lingering, and the logout delay (#261)
 

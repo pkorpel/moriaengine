@@ -11,6 +11,27 @@ using Xunit;
 namespace SteamEngine.Tests.Networking {
 	[Collection(EngineCollection.Name)]
 	public sealed class NamedPipeLifetimeTests {
+		/// <summary>Managing the listener does not wait for the host's callback gate.</summary>
+		[Fact]
+		public async Task ListenerManagementDoesNotAcquireHostGate() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			var host = new DisposeOnAttachHost();
+			using var server = new NamedPipeServer<PipeState>(new Protocol(), host, timeout.Token, new RecordingLogger());
+			string name = "moria-gate-test-" + Guid.NewGuid().ToString("N");
+			Task bindAndUnbind;
+			bool completedWhileLocked;
+			lock (host.SyncRoot) {
+				bindAndUnbind = Task.Run(() => {
+					server.Bind(name);
+					Assert.True(server.IsBound);
+					server.UnBind();
+				});
+				completedWhileLocked = bindAndUnbind.Wait(TimeSpan.FromSeconds(2));
+			}
+			await bindAndUnbind.WaitAsync(timeout.Token);
+			Assert.True(completedWhileLocked);
+		}
+
 		/// <summary>A host requires a factory rather than constructing state without dependencies.</summary>
 		[Fact]
 		public void ConnectionHostRejectsMissingStateFactory() {
@@ -25,7 +46,8 @@ namespace SteamEngine.Tests.Networking {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			string name = "moria-lifetime-test-" + Guid.NewGuid().ToString("N");
 			int created = 0;
-			using var factory = new NamedPipeClientFactory<PipeState>(new Protocol(), new object(), stop.Token,
+			object hostGate = new();
+			using var factory = new NamedPipeClientFactory<PipeState>(new Protocol(), hostGate, stop.Token,
 				() => new PipeState(++created), (state, connection) => state.On_Init(connection), new RecordingLogger());
 			NamedPipeConnection<PipeState> second = null;
 			try {
@@ -33,7 +55,7 @@ namespace SteamEngine.Tests.Networking {
 				using (var peer = NewPeer(name)) {
 					// Connect initializes synchronously on the lock-owning caller, rather than a blocked continuation.
 					var connection = Task.Run(() => {
-						lock (factory.LockObject) return factory.Connect(name);
+						lock (hostGate) return factory.Connect(name);
 					});
 					await peer.WaitForConnectionAsync(timeout.Token);
 					first = await connection.WaitAsync(timeout.Token);

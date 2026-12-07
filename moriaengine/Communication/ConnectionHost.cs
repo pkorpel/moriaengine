@@ -7,7 +7,7 @@ namespace SteamEngine.Communication {
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
 		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 
-		// The host gate serializes attachment, dispatch and teardown.
+		// The host gate serializes callbacks into host state, not transport bookkeeping.
 		object SyncRoot { get; }
 		/// <summary>Creates a session for the connection, or returns null to refuse it.</summary>
 		// The connection has no state until this returns; do not send or close it here.

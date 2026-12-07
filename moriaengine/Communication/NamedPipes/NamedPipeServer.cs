@@ -46,8 +46,8 @@ namespace SteamEngine.Communication.NamedPipes {
 
 		/// <summary>Starts accepting sessions under the same gate as owner disposal.</summary>
 		public void Bind(string pipeName) {
-			lock (this.LockObject) {
-				this.ThrowIfDisposed();
+			lock (this.LifecycleGate) {
+				this.ThrowIfStopping();
 				if (this.IsBound) throw new SEException("Already bound");
 				this.pipeName = pipeName;
 				try {
@@ -59,7 +59,7 @@ namespace SteamEngine.Communication.NamedPipes {
 			}
 		}
 
-		/// <summary>Creates one pending listener while the host gate protects its ownership.</summary>
+		/// <summary>Creates one pending listener while the lifecycle gate protects its ownership.</summary>
 		private void NewBeginWaitForConnection() {
 			try {
 				this.listener = new NamedPipeServerStream(this.pipeName, PipeDirection.InOut, 100, //why is there a maximum is beyond me
@@ -80,7 +80,7 @@ namespace SteamEngine.Communication.NamedPipes {
 
 		public bool IsBound {
 			get {
-				lock (this.LockObject) return this.listener != null;
+				lock (this.LifecycleGate) return this.listener != null;
 			}
 		}
 
@@ -98,30 +98,31 @@ namespace SteamEngine.Communication.NamedPipes {
 				return;
 			}
 
-			// Unbind/disposal and host callbacks cannot race a fresh listening stream into existence.
-			lock (this.LockObject) {
-				if (this.IsDisposed || this.listener != accepted) {
+			NamedPipeConnection<TState> connection;
+			// Transfer the accepted stream and rearm before releasing listener ownership.
+			lock (this.LifecycleGate) {
+				if (this.IsStopping || this.listener != accepted) {
 					accepted.Dispose();
 					return;
 				}
 				NamedPipeConnection<TState> newConn = new NamedPipeConnection<TState>();
 				newConn.SetFields(this.pipeName, accepted);
-				this.InitNewConnection(newConn);
-
-				// Attachment can itself stop the owner, even though the gate is reentrant on this thread.
-				if (this.IsDisposed || this.listener != accepted) return;
+				this.listener = null;
 				try {
 					this.NewBeginWaitForConnection();
 				} catch (ObjectDisposedException) {
 				} catch (Exception e) {
 					this.Log.WriteError(e);
 				}
+				connection = newConn;
 			}
+			// Attachment can call back into the owner and must not hold its lifecycle gate.
+			this.InitNewConnection(connection);
 		}
 
 		/// <summary>Withdraws the pending listener and prevents its accept callback from rearming it.</summary>
 		public void UnBind() {
-			lock (this.LockObject) {
+			lock (this.LifecycleGate) {
 				var pending = this.listener;
 				if (pending == null) return;
 				this.listener = null;

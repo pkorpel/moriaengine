@@ -39,6 +39,9 @@ namespace SteamEngine.Communication {
 		private bool accepting = true;
 		private bool readerStarted;
 		private int closing;
+		private string closeReason;
+		private bool detached;
+		internal bool IsClosing => Volatile.Read(ref this.closing) != 0;
 		public Task Completion { get; private set; } = Task.CompletedTask;
 
 		protected Buffer receivingBuffer;
@@ -104,20 +107,30 @@ namespace SteamEngine.Communication {
 			base.On_DisposeUnmanagedResources();
 		}
 
-		/// <summary>Closes the session once, serializing host detachment with dispatch.</summary>
+		/// <summary>Detaches once under the host gate, then releases transport resources outside it.</summary>
 		public void Close(string reason) {
 			var owner = this.core;
-			// Match host dispatch's lock order before entering the one-time disposal monitor.
-			lock (owner?.LockObject ?? this) {
-				lock (this) {
-					if (this.IsDisposed || Interlocked.Exchange(ref this.closing, 1) != 0) return;
-					try {
-						if (owner != null && this.state != null) owner.host.Detach(this.state, reason);
-					} finally {
-						// A failing host callback must not leave the transport or owner registry alive.
-						owner?.RemoveConnection((TConnection) this);
-						base.Dispose();
+			bool started = false;
+			try {
+				if (owner != null) {
+					lock (owner.host.SyncRoot) {
+						if (Interlocked.Exchange(ref this.closing, 1) != 0) return;
+						started = true;
+						this.closeReason = reason;
+						if (this.state != null && !this.detached) {
+							this.detached = true;
+							owner.host.Detach(this.state, reason);
+						}
 					}
+				} else {
+					if (Interlocked.Exchange(ref this.closing, 1) != 0) return;
+					started = true;
+				}
+			} finally {
+				if (started) {
+					// A failing callback must not leave the transport or owner registry alive.
+					owner?.RemoveConnection((TConnection) this);
+					base.Dispose();
 				}
 			}
 		}
@@ -142,14 +155,34 @@ namespace SteamEngine.Communication {
 
 		protected IDuplexTransport Transport => this.transport;
 
-		/// <summary>Attaches state, then launches one reader and one ordered writer.</summary>
-		internal void Init(AsyncCore<TConnection, TState, TEndPoint> core) {
-			// Attachment must finish before either task can consume state or its buffers.
+		/// <summary>Initializes transport state before the owner publishes the connection.</summary>
+		internal void Prepare(AsyncCore<TConnection, TState, TEndPoint> core) {
+			this.core = core;
+			this.stop = CancellationTokenSource.CreateLinkedTokenSource(core.exitToken);
+			this.PrepareTransport();
+		}
+
+		/// <summary>Initializes transport-specific state before host attachment.</summary>
+		protected virtual void PrepareTransport() { }
+
+		/// <summary>Attaches state under the host gate, then starts the independent I/O pumps.</summary>
+		internal void Init() {
+			lock (this.core.host.SyncRoot) {
+				if (this.IsClosing) return;
+				this.state = this.core.host.CreateAndAttach((TConnection) this);
+				// A host may synchronously close the owner before it returns the attached state.
+				if (this.state != null && this.IsClosing && !this.detached) {
+					this.detached = true;
+					this.core.host.Detach(this.state, this.closeReason);
+				}
+			}
+			if (this.state == null) {
+				this.Close("Connection refused");
+				return;
+			}
+			// A concurrent close either prevents startup or finds a started reader to release buffers.
 			lock (this) {
-				this.core = core;
-				this.stop = CancellationTokenSource.CreateLinkedTokenSource(core.exitToken);
-				this.On_Init();
-				if (this.IsDisposed) return;
+				if (this.IsClosing || this.IsDisposed) return;
 				this.readerStarted = true;
 				var reader = Task.Run(this.ReadPump);
 				var writer = Task.Run(this.WritePump);
@@ -166,14 +199,6 @@ namespace SteamEngine.Communication {
 			} finally {
 				// Neither pump may still reference the shared cancellation source.
 				this.stop.Dispose();
-			}
-		}
-
-		/// <summary>Creates and stores the session state, or closes a refused connection.</summary>
-		protected virtual void On_Init() {
-			this.state = this.core.host.CreateAndAttach((TConnection) this);
-			if (this.state == null) {
-				this.Close("Connection refused");
 			}
 		}
 

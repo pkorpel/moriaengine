@@ -13,6 +13,88 @@ using Xunit;
 
 namespace SteamEngine.Tests.Networking {
 	public sealed class ConnectionPumpTests {
+		/// <summary>Disposing an idle transport owner does not wait for the host's game gate.</summary>
+		[Fact]
+		public async Task DisposingIdleOwnerDoesNotAcquireHostGate() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			var host = new Host();
+			using var core = new TestCore(host, timeout.Token);
+			Task dispose;
+			bool completedWhileLocked;
+			lock (host.SyncRoot) {
+				dispose = Task.Run(core.Dispose);
+				completedWhileLocked = dispose.Wait(TimeSpan.FromSeconds(2));
+			}
+			await dispose.WaitAsync(timeout.Token);
+			Assert.True(completedWhileLocked);
+		}
+
+		/// <summary>Attachment and detachment use the host gate, but transport disposal does not.</summary>
+		[Fact]
+		public void ClosingSessionReleasesHostGateBeforeTransportDisposal() {
+			using var stop = new CancellationTokenSource();
+			var host = new Host();
+			using var core = new TestCore(host, stop.Token);
+			bool disposedUnderHostGate = true;
+			var io = new FakeTransport(onDispose: () => disposedUnderHostGate = Monitor.IsEntered(host.SyncRoot));
+			var conn = core.Connect(io);
+
+			conn.Close("test complete");
+
+			Assert.True(host.AttachedUnderGate);
+			Assert.True(host.DetachedUnderGate);
+			Assert.False(disposedUnderHostGate);
+		}
+
+		/// <summary>A state returned after reentrant owner disposal is detached exactly once.</summary>
+		[Fact]
+		public void DisposalDuringAttachmentDetachesReturnedState() {
+			using var stop = new CancellationTokenSource();
+			TestCore core = null;
+			var host = new Host(() => {
+				core.Dispose();
+				return new State();
+			});
+			using (core = new TestCore(host, stop.Token)) {
+				var io = new FakeTransport();
+				var conn = core.Connect(io);
+				Assert.True(conn.IsDisposed);
+				Assert.True(io.Disposed);
+				Assert.Equal(1, host.CloseCount);
+				Assert.True(host.DetachedUnderGate);
+			}
+		}
+
+		/// <summary>Concurrent shutdown waits for attachment without holding the transport lifecycle gate.</summary>
+		[Fact]
+		public async Task ShutdownDuringAttachmentDetachesTheSession() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			using var release = new ManualResetEventSlim();
+			var entered = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
+			var host = new Host(() => {
+				entered.TrySetResult();
+				if (!release.Wait(TimeSpan.FromSeconds(10))) throw new TimeoutException("Attachment not released");
+				return new State();
+			});
+			using var core = new TestCore(host, timeout.Token);
+			var io = new FakeTransport();
+			Task<TcpConnection<State>> connect = Task.Run(() => core.Connect(io));
+			await entered.Task.WaitAsync(timeout.Token);
+			Task dispose = Task.Run(core.Dispose);
+			try {
+				Task<bool> probe = Task.Run(() => SpinWait.SpinUntil(() => core.Stopping, TimeSpan.FromSeconds(2)));
+				Assert.True(await probe.WaitAsync(timeout.Token));
+			} finally {
+				release.Set();
+			}
+			var conn = await connect.WaitAsync(timeout.Token);
+			await dispose.WaitAsync(timeout.Token);
+			Assert.Equal(1, host.CloseCount);
+			Assert.True(host.DetachedUnderGate);
+			Assert.True(conn.IsDisposed);
+			Assert.True(io.Disposed);
+		}
+
 		/// <summary>A refused session closes without starting I/O or calling detach on absent state.</summary>
 		[Fact]
 		public async Task RefusedSessionClosesWithoutStartingPumps() {
@@ -275,6 +357,7 @@ namespace SteamEngine.Tests.Networking {
 
 		private sealed class TestCore(IConnectionHost<TcpConnection<State>, State, IPEndPoint> host, CancellationToken stop, ConnectionOptions options = null, ILogger log = null)
 			: AsyncCore<TcpConnection<State>, State, IPEndPoint>(new Protocol(), host, stop, log ?? new RecordingLogger(), options) {
+			public bool Stopping { get { lock (this.LifecycleGate) return this.IsStopping; } }
 			public TcpConnection<State> Connect(IDuplexTransport transport) {
 				var conn = new TcpConnection<State>();
 				conn.SetTransport(transport, new IPEndPoint(IPAddress.Loopback, 1));
@@ -295,10 +378,14 @@ namespace SteamEngine.Tests.Networking {
 			public TaskCompletionSource<byte> Value { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			public TaskCompletionSource<string> Closed { get; } = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			public int CloseCount;
+			public bool AttachedUnderGate;
+			public bool DetachedUnderGate;
 			public State CreateAndAttach(TcpConnection<State> connection) {
+				AttachedUnderGate = Monitor.IsEntered(SyncRoot);
 				return create == null ? new() : create();
 			}
 			public void Detach(State state, string reason) {
+				DetachedUnderGate = Monitor.IsEntered(SyncRoot);
 				Interlocked.Increment(ref CloseCount);
 				Closed.TrySetResult(reason);
 			}
@@ -359,7 +446,7 @@ namespace SteamEngine.Tests.Networking {
 			}
 		}
 
-		private sealed class FakeTransport(bool blockWrites = false, bool failWrites = false) : IDuplexTransport {
+		private sealed class FakeTransport(bool blockWrites = false, bool failWrites = false, Action onDispose = null) : IDuplexTransport {
 			private readonly Channel<byte[]> input = Channel.CreateUnbounded<byte[]>();
 			private readonly TaskCompletionSource release = new(TaskCreationOptions.RunContinuationsAsynchronously);
 			private readonly List<byte> bytes = new();
@@ -411,6 +498,7 @@ namespace SteamEngine.Tests.Networking {
 			}
 
 			public void Dispose() {
+				onDispose?.Invoke();
 				Disposed = true;
 				Disposal.TrySetResult();
 			}

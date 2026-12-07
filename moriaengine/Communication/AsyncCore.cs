@@ -31,6 +31,9 @@ namespace SteamEngine.Communication {
 		internal ILogger Log { get; }
 		private readonly CancellationTokenSource stop;
 		private readonly HashSet<TConnection> connections = new();
+		protected object LifecycleGate { get; } = new();
+		private bool stopping;
+		protected bool IsStopping => this.stopping;
 		internal ConnectionOptions Options { get; }
 
 		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol, object lockObject, CancellationToken exitToken,
@@ -49,50 +52,61 @@ namespace SteamEngine.Communication {
 			this.exitToken = this.stop.Token;
 		}
 
-		public object LockObject => this.host.SyncRoot;
-
-		/// <summary>Serializes owner disposal with connection attachment and host callbacks.</summary>
+		/// <summary>Stops accepting sessions, then closes the registered connections without holding the lifecycle gate.</summary>
 		public override void Dispose() {
-			lock (this.LockObject) base.Dispose();
-		}
-
-		/// <summary>Stops all attached sessions without waiting on their host callbacks.</summary>
-		protected override void On_DisposeManagedResources() {
-			// Detach synchronously while the host and world are still available; I/O cancellation does not join tasks.
-			foreach (var connection in new List<TConnection>(this.connections)) {
+			List<TConnection> snapshot;
+			lock (this.LifecycleGate) {
+				this.stopping = true;
+				snapshot = new List<TConnection>(this.connections);
+			}
+			// Host callbacks can reenter this owner; never wait for them while holding the lifecycle gate.
+			foreach (var connection in snapshot) {
 				try {
 					connection.Close("Connection owner disposed");
 				} catch (Exception e) {
 					this.Log.WriteError("Connection shutdown failed", e);
 				}
 			}
+			base.Dispose();
+		}
+
+		/// <summary>Cancels the owner token after its sessions have been asked to close.</summary>
+		protected override void On_DisposeManagedResources() {
 			this.stop.Cancel();
 			this.stop.Dispose();
 			base.On_DisposeManagedResources();
 		}
 
-		/// <summary>Attaches a connection under the host gate, then starts its independent I/O pumps.</summary>
+		/// <summary>Rejects new transport work after shutdown begins. Caller holds the lifecycle gate.</summary>
+		protected void ThrowIfStopping() {
+			if (this.stopping) throw new ObjectDisposedException(this.GetType().Name);
+		}
+
+		/// <summary>Registers a connection before invoking its host and starting the I/O pumps.</summary>
 		protected void InitNewConnection(TConnection newConn) {
 			try {
-				lock (this.LockObject) {
-					this.ThrowIfDisposed();
+				lock (this.LifecycleGate) {
+					this.ThrowIfStopping();
+					newConn.Prepare(this);
 					this.connections.Add(newConn);
-					newConn.Init(this);
 				}
+				newConn.Init();
 			} catch (Exception e) {
 				this.Log.WriteError(e);
 				newConn.Close(e.Message);
 			}
 		}
 
-		/// <summary>Removes a closed session while its host gate is held.</summary>
-		internal void RemoveConnection(TConnection connection) => this.connections.Remove(connection);
+		/// <summary>Removes a closed connection from the owner's registry.</summary>
+		internal void RemoveConnection(TConnection connection) {
+			lock (this.LifecycleGate) this.connections.Remove(connection);
+		}
 
 		/// <summary>Delivers a decoded packet under the same gate as attachment and teardown.</summary>
 		internal void HandlePacket(byte id, TConnection conn, TState state, IncomingPacket<TConnection, TState, TEndPoint> packet) {
 			long perfW0 = PerfCounters.Now();
-			lock (this.LockObject) {
-				if (conn.IsDisposed) return;
+			lock (this.host.SyncRoot) {
+				if (conn.IsClosing) return;
 				long perfT0 = PerfCounters.Acquired(perfW0);
 				try {
 					this.host.Dispatch(id, conn, state, packet);
