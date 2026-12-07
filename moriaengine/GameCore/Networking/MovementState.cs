@@ -23,13 +23,9 @@ using SteamEngine.Common;
 
 namespace SteamEngine.Networking {
 
-	//oddeleno od gamestate pro prehlednost
+	/// <summary>Queues and paces movement requests for one game session.</summary>
 	public sealed class MovementState {
-		//These numbers are based on me running/walking/etc in game and recording the "Time between movement"
-		//output of the movement info stuff. They're slightly higher than the highest values I saw,
-		//which means that like this they should slow all clients to the same rate, so perhaps different
-		//clients with different graphics-drawing speeds will actually move at the same rates instead of
-		//at different ones. Or maybe not, since I have a pretty good graphics card. (SL)
+		// Base step intervals differ for walking, running and riding.
 		private readonly long RunStepTime = HighPerformanceTimer.SecondsToTicks(0.18);
 		private readonly long WalkStepTime = HighPerformanceTimer.SecondsToTicks(0.35);
 		private readonly long RidingRunStepTime = HighPerformanceTimer.SecondsToTicks(0.09);
@@ -70,15 +66,11 @@ namespace SteamEngine.Networking {
 			return thread;
 		}
 
-		//Lock order here must match MovementRequest below (globalLock acquired before queue, never
-		//the reverse) - see the ordering note next to globalLock's declaration in Main.cs. This used
-		//to lock queue first and take globalLock only around ProcessMovement, which is the opposite
-		//order from MovementRequest (called from IncomingPackets.Handle while globalLock is already
-		//held, then taking queue inside it) - a genuine lock-order inversion, not just a theoretical
-		//one (#17).
+		/// <summary>Processes one queued request per session on each worker cycle.</summary>
 		static void Cycle() {
 			while (manualResetEvent.WaitOne()) {
 				long perfW0 = PerfCounters.Now(); //#1179
+				// Packet dispatch takes these locks in the same order: globalLock, then queue.
 				lock (MainClass.globalLock) {
 					long perfT0 = PerfCounters.Acquired(perfW0);
 					lock (queue) {
@@ -88,8 +80,7 @@ namespace SteamEngine.Networking {
 
 							MovementState ms = currentNode.Value;
 							if (ms.moveRequests.Count > 0) {
-								//#1529 - a queued step is its own client's, as its packet was: Globals.Src was whoever sent the last
-								//packet since (another player), which @step code, killers and messages read. Back after.
+								// Movement triggers use this session's character as their source; restore it afterwards.
 								ISrc packetSrc = Globals.Src;
 								Globals.SetSrc(ms.gameState.Character);
 								try {
@@ -124,9 +115,10 @@ namespace SteamEngine.Networking {
 			this.gameState = gameState;
 		}
 
-		//called from incomingpacket.Handle, so we're also under lock(globallock)
+		/// <summary>Processes a request immediately or queues it behind pending movement. Caller holds globalLock.</summary>
 		internal void MovementRequest(Direction direction, bool running, byte sequence) {
 			lock (queue) {
+				// Try the first request immediately; later requests retain their order.
 				int requestCount = this.moveRequests.Count;
 				if (requestCount == 0) {
 					this.ProcessMovement(new MoveRequest(direction, running, sequence));
@@ -140,6 +132,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Handles turns immediately when no request is pending, and queues steps that arrive too early.</summary>
 		private void ProcessMovement(MoveRequest mr) {
 			AbstractCharacter ch = this.gameState.Character;
 			if (ch == null) {
@@ -161,12 +154,14 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Checks step timing using the last three reserves and updates the deadline on success.</summary>
 		private bool CanMoveAgain(bool running) {
 			long currentTime = HighPerformanceTimer.TickCount;
 			long diff = currentTime - this.nextMovementTime;
 
 			//Logger.WriteInfo(MovementTracingOn, "Time between movement = "+HighPerformanceTimer.TicksToSeconds(currentTime-lastMovementTime));
 
+			// Allow recent late steps to compensate for requests that arrive in a burst.
 			long reserves = this.lastStepReserve + this.secondLastStepReserve + this.thirdLastStepReserve;
 
 			if (diff + reserves >= 0) {
@@ -192,6 +187,7 @@ namespace SteamEngine.Networking {
 			return false;
 		}
 
+		/// <summary>Attempts movement and sends its acknowledgement or rejection to the client.</summary>
 		private void Movement(Direction dir, bool running, byte sequence) {
 			AbstractCharacter ch = this.gameState.CharacterNotNull;
 
@@ -200,14 +196,14 @@ namespace SteamEngine.Networking {
 			if (success) {
 				CharacterMoveAcknowledgeOutPacket packet = Pool<CharacterMoveAcknowledgeOutPacket>.Acquire();
 				packet.Prepare(sequence, ch.GetHighlightColorFor(ch));
-				this.gameState.Conn.SendSinglePacket(packet);
-				CharSyncQueue.ProcessChar(ch);//I think this is really needed. We can't wait to the end of the cycle, because movement 
-				//should be as much synced between clients as possible
+				this.gameState.Sender.SendSinglePacket(packet);
+				// Send the character's pending changes promptly to other clients.
+				CharSyncQueue.ProcessChar(ch);
 			} else {
 
 				CharMoveRejectionOutPacket packet = Pool<CharMoveRejectionOutPacket>.Acquire();
 				packet.Prepare(sequence, ch);
-				this.gameState.Conn.SendSinglePacket(packet);
+				this.gameState.Sender.SendSinglePacket(packet);
 
 				this.ResetMovementSequence();
 			}

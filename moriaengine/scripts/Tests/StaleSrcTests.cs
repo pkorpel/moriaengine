@@ -76,7 +76,7 @@ namespace SteamEngine.CompiledScripts {
 					bool noClientSrc;
 					try {
 						setSrc.Invoke(null, new object[] { rabbit });
-						noClientSrc = Globals.SrcTcpConnection == null;
+						noClientSrc = Globals.SrcGameState == null;
 					} catch (Exception) {
 						noClientSrc = false;
 					} finally {

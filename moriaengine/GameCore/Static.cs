@@ -119,7 +119,7 @@ namespace SteamEngine {
 		}
 
 		public void OverheadMessage(string arg, int color) {
-			PacketSequences.SendOverheadMessageFrom(Globals.SrcTcpConnection, this, arg, (ushort) color);
+			PacketSequences.SendOverheadMessageFrom(Globals.SrcGameState, this, arg, (ushort) color);
 		}
 
 		IPoint3D IPoint3D.TopPoint {

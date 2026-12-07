@@ -1,5 +1,4 @@
 using SteamEngine.Communication;
-using SteamEngine.Communication.TCP;
 using SteamEngine.Networking;
 using SteamEngine.Regions;
 using SteamEngine.Orchestration;
@@ -9,7 +8,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void S0x1B() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 			Map map = ch.GetMap();
 
@@ -20,7 +19,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void S0xBF0x08() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 			Map map = ch.GetMap();
 
@@ -31,7 +30,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void S0xBF0x18() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
 			//PacketGroup pg = PacketGroup.AcquireSingleUsePG();
@@ -41,7 +40,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void S0xBC() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
 			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
@@ -51,7 +50,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void S0xB9() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
 			PreparedPacketGroups.SendClientFeatures(conn);
@@ -59,7 +58,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void S0x20() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
 			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
@@ -69,7 +68,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void S0x78() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
 			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
@@ -79,7 +78,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void S0x11() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
 			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
@@ -89,7 +88,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void S0x55() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
 			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
@@ -99,7 +98,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void S0x72() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
 			PreparedPacketGroups.SendWarMode(conn, ch.Flag_WarMode); //0x72
@@ -107,7 +106,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void SR() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 			//Regions.Map map = ch.GetMap();
 
@@ -116,7 +115,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void S0xC8() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 			//Regions.Map map = ch.GetMap();
 
@@ -127,7 +126,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void SCHI() {
-			GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+			GameState state; IConnectionSender conn; AbstractCharacter ch;
 			GetClient(out state, out conn, out ch);
 
 			PacketSequences.SendCharInfoWithPropertiesTo(ch, state, conn, ch);
@@ -135,7 +134,7 @@ namespace SteamEngine.CompiledScripts {
 
 		//[SteamFunction]
 		//public static void PLight(object ignoredSelf, int lightLevel) {
-		//    GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+		//    GameState state; IConnectionSender conn; AbstractCharacter ch;
 		//    GetClient(out state, out conn, out ch);
 		//    //Regions.Map map = ch.GetMap();
 
@@ -146,7 +145,7 @@ namespace SteamEngine.CompiledScripts {
 
 		//[SteamFunction]
 		//public static void GLight(object ignoredSelf, int lightLevel) {
-		//    GameState state; TcpConnection<GameState> conn; AbstractCharacter ch;
+		//    GameState state; IConnectionSender conn; AbstractCharacter ch;
 		//    GetClient(out state, out conn, out ch);
 		//    //Regions.Map map = ch.GetMap();
 
@@ -155,14 +154,14 @@ namespace SteamEngine.CompiledScripts {
 		//    conn.SendPacketGroup(pg);
 		//}
 
-		private static void GetClient(out GameState state, out TcpConnection<GameState> conn, out AbstractCharacter ch) {
+		private static void GetClient(out GameState state, out IConnectionSender conn, out AbstractCharacter ch) {
 			if (Service<IGameClients>.I.AllClients.Count > 0) {
 				state = null;
 				foreach (GameState gs in Service<IGameClients>.I.AllClients) {
 					state = gs;
 					break;
 				}
-				conn = state.Conn;
+				conn = state.Sender;
 				ch = state.Character;
 			} else {
 				throw new SEException("No client");

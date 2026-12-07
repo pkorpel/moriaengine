@@ -84,7 +84,7 @@ namespace SteamEngine {
 				settingsCandidates: ServiceOrchestrator.DiscoverSettings(typeof(MainClass).Assembly),
 				externals: [consoleLogs, new CoreAssemblies([typeof(MainClass).Assembly, typeof(LogStr).Assembly]),
 					auxiliaryEndpoint ?? new AuxiliaryLinkEndpoint(Tools.commonPipeName, Path.GetFullPath(".")),
-					new AuxiliaryConsoleHost(), new GameServerProtocol(), new GameHostGate(globalLock), new ProgressLogObserver()]);
+					new AuxiliaryConsoleHost(), new GameServerProtocol(), new GameServerGate(globalLock), new ProgressLogObserver()]);
 			var store = new SharpConfigStore(iniPath);
 			return coreServices.Start<CoreRoot>(store, allCandidates: true);
 		}

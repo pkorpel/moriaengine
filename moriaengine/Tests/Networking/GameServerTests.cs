@@ -17,14 +17,14 @@ using Xunit;
 namespace SteamEngine.Tests.Networking {
 	[Collection(EngineCollection.Name)]
 	public sealed class GameServerTests {
-		/// <summary>The game host attaches a configured session and dispatches only packets allowed before login.</summary>
+		/// <summary>The game server attaches a configured session and dispatches only packets allowed before login.</summary>
 		[Fact]
-		public void GameHostCreatesAndAttachesSession() {
+		public void GameServerCreatesAndAttachesSession() {
 			var gate = new object();
 			var clients = new GameClients();
 			var log = new RecordingLogger();
 			using var host = new GameServer(new GameListenerConfiguration(), log,
-				new GameServerProtocol(), new GameHostGate(gate), clients,
+				new GameServerProtocol(), new GameServerGate(gate), clients,
 				new ClientTextConfiguration { defaultLanguage = Language.Czech });
 			using var connection = new TcpConnection<GameState>();
 			connection.SetTransport(new StreamTransport(new MemoryStream(), () => true), new IPEndPoint(IPAddress.Loopback, 1));
@@ -32,7 +32,7 @@ namespace SteamEngine.Tests.Networking {
 			var packet = new RecordingPacket();
 
 			Assert.Same(gate, host.SyncRoot);
-			Assert.Same(connection, state.Conn);
+			Assert.Same(connection, state.Sender);
 			Assert.Contains(state, clients.AllClients);
 			Assert.Contains("connected from 127.0.0.1:1", Assert.Single(log.Entries).Display);
 			Assert.Equal(Language.Czech, state.Language);
@@ -127,7 +127,7 @@ namespace SteamEngine.Tests.Networking {
 
 		private static GameServer CreateListener(ushort port, ILogger log) =>
 			new(new GameListenerConfiguration { game = port }, log, new GameServerProtocol(),
-				new GameHostGate(new object()), new GameClients(), new ClientTextConfiguration());
+				new GameServerGate(new object()), new GameClients(), new ClientTextConfiguration());
 
 		private sealed class RecordingHost : IConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint> {
 			public object SyncRoot { get; } = new();

@@ -399,7 +399,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			var p = Pool<AddItemToContainerOutPacket>.Acquire();
 			p.Prepare(owner.FlaggedUid, box);
-			state.Conn.SendSinglePacket(p);
+			state.Sender.SendSinglePacket(p);
 		}
 
 		//the box is on an invisible layer, so its Delete() isn't announced to anyone
@@ -410,7 +410,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			var p = Pool<DeleteObjectOutPacket>.Acquire();
 			p.Prepare(box);
-			state.Conn.SendSinglePacket(p);
+			state.Sender.SendSinglePacket(p);
 		}
 
 		private static void SendOpen(Character to, uint myBoxUid, uint otherBoxUid, string otherName) {
@@ -420,7 +420,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			var p = Pool<SecureTradeOutPacket>.Acquire();
 			p.PrepareOpen(myBoxUid, otherBoxUid, otherName);
-			state.Conn.SendSinglePacket(p);
+			state.Sender.SendSinglePacket(p);
 		}
 
 		private static void SendClose(Character to, uint boxUid) {
@@ -430,7 +430,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			var p = Pool<SecureTradeOutPacket>.Acquire();
 			p.PrepareClose(boxUid);
-			state.Conn.SendSinglePacket(p);
+			state.Sender.SendSinglePacket(p);
 		}
 
 		private static void SendAcceptedState(Character to, uint boxUid, bool meAccepted, bool otherAccepted) {
@@ -440,7 +440,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			var p = Pool<SecureTradeOutPacket>.Acquire();
 			p.PrepareAcceptedState(boxUid, meAccepted, otherAccepted);
-			state.Conn.SendSinglePacket(p);
+			state.Sender.SendSinglePacket(p);
 		}
 	}
 

@@ -1,3 +1,4 @@
+using SteamEngine.Communication;
 using System;
 using System.Globalization;
 using SteamEngine.Common;
@@ -60,8 +61,8 @@ namespace SteamEngine.CompiledScripts {
 			return (thing.Cont is Character) && (((Item) thing).Layer == (int) LayerNames.Bankbox);
 		}
 
-		public override void On_Click(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
-			PacketSequences.SendNameFrom(clickerConn, this, "(" + this.Value.ToString(CultureInfo.InvariantCulture) + " gp)", 0);
+		public override void On_Click(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
+			PacketSequences.SendNameFrom(clickerState, this, "(" + this.Value.ToString(CultureInfo.InvariantCulture) + " gp)", 0);
 		}
 
 		public override void On_DClick(AbstractCharacter from) {

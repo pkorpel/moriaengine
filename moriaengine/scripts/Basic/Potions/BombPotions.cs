@@ -162,7 +162,7 @@ namespace SteamEngine.CompiledScripts {
 			//triggers and every NPC's hearing, which Sphere's tick doesn't
 			Thing top = potion.TopObj();
 			string count = this.count.ToString(System.Globalization.CultureInfo.InvariantCulture);
-			foreach (SteamEngine.Communication.TCP.TcpConnection<SteamEngine.Networking.GameState> viewer in top.GetMap().GetConnectionsWhoCanSee(top)) {
+			foreach (SteamEngine.Networking.GameState viewer in top.GetMap().GetConnectionsWhoCanSee(top)) {
 				SteamEngine.Networking.PacketSequences.SendOverheadMessageFrom(viewer, top, count, 0);
 			}
 			this.count--;

@@ -22,7 +22,6 @@ using System.IO;
 using System.Net;
 using System.Reflection;
 using SteamEngine.Common;
-using SteamEngine.Communication.TCP;
 using SteamEngine.Networking;
 using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
@@ -140,16 +139,6 @@ namespace SteamEngine {
 				AbstractCharacter ch = src as AbstractCharacter;
 				if (ch != null) {
 					return ch.GameState;
-				}
-				return null;
-			}
-		}
-
-		public static TcpConnection<GameState> SrcTcpConnection {
-			get {
-				AbstractCharacter ch = src as AbstractCharacter;
-				if (ch != null) {
-					return ch.GameState?.Conn; //#1156 - a src with no client (logged out, or an NPC) has no GameState
 				}
 				return null;
 			}

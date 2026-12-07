@@ -8,7 +8,7 @@ using SteamEngine.Orchestration;
 
 namespace SteamEngine.Networking {
 	/// <summary>Supplies the synchronization gate used by game dispatch and session lifecycle.</summary>
-	internal sealed record GameHostGate(object SyncRoot);
+	internal sealed record GameServerGate(object SyncRoot);
 
 	/// <summary>A connection permission check for a remote IP address.</summary>
 	public sealed class DenyClientAttachArgs(IPAddress address) : DenyTriggerArgs(DenyResultMessages.Allow, address) {
@@ -30,7 +30,7 @@ namespace SteamEngine.Networking {
 	/// <summary>Process-lifetime owner of the game client transport.</summary>
 	internal sealed class GameServer(GameListenerConfiguration settings, ILogger log,
 			IProtocol<TcpConnection<GameState>, GameState, IPEndPoint> protocol,
-			GameHostGate gate, IGameClients clients, ClientTextConfiguration text)
+			GameServerGate gate, IGameClients clients, ClientTextConfiguration text)
 			: ICoreService, IGameServer, IConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint>, IDisposable {
 		private TcpServer<GameState> server;
 		private CancellationTokenSource stop;
@@ -41,6 +41,7 @@ namespace SteamEngine.Networking {
 		// Binding waits for the loaded world, so Main calls StartListening later.
 		public void Init() { }
 
+		/// <summary>Binds the configured port and creates a cancellation scope for its connections.</summary>
 		public void StartListening() {
 			if (server != null) {
 				throw new InvalidOperationException("The game listener is already listening.");
@@ -59,6 +60,7 @@ namespace SteamEngine.Networking {
 			log.WriteLine("Listening on port " + server.BoundTo.Port);
 		}
 
+		/// <summary>Stops accepting connections and cancels the connections from this listener run.</summary>
 		public void StopListening() {
 			if (server == null) {
 				return;
@@ -83,7 +85,7 @@ namespace SteamEngine.Networking {
 		/// </summary>
 		public GameState CreateAndAttach(TcpConnection<GameState> connection) {
 			if (!Globals.Instance.Trigger_DenyClientAttach(connection.EndPoint.Address).Allow) return null;
-			var state = new GameState(text.defaultLanguage, new TcpGameSessionSender(connection), log);
+			var state = new GameState(text.defaultLanguage, connection, connection.EndPoint, log);
 			clients.On_ClientInit(state);
 			log.WriteLine(LogStr.Ident(state.ToString()) + (" connected from " + connection.EndPoint));
 			return state;

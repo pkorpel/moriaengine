@@ -19,7 +19,7 @@ using System;
 using SteamEngine.Orchestration;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
-using SteamEngine.Communication.TCP;
+using SteamEngine.Communication;
 using SteamEngine.Networking;
 using SteamEngine.Regions;
 
@@ -953,9 +953,9 @@ namespace SteamEngine {
 				DenyResult result = this.TryPutItemOnItem(this.GetBackpack());
 				if (!result.Allow && this.draggingLayer == i) {//can't put item in his own pack? unprobable but possible.
 					GameState state = this.GameState;
-					TcpConnection<GameState> conn = null;
+					IConnectionSender conn = null;
 					if (state != null) {
-						conn = state.Conn;
+						conn = state.Sender;
 						result.SendDenyMessage(this, state, conn);
 					}
 

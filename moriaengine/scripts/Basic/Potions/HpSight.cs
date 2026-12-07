@@ -94,7 +94,7 @@ namespace SteamEngine.CompiledScripts {
 			string text = change + "[" + Percent(hits, target.MaxHits, compact) + "%]";
 			int color = viewer.HasTag(byTargetTK) ? ((target == viewer) ? 0x35 : Notoriety.GetNameHue(target.GetHighlightColorFor(viewer)))
 				: ColorOf((hits * 100) / target.MaxHits, viewer.HasTag(colorBlindTK));
-			PacketSequences.SendNameFrom(state.Conn, target, text, color);
+			PacketSequences.SendNameFrom(state, target, text, color);
 		}
 
 		/// <summary>show_damage_and_hitpoints, for everyone around who sees it. Heal is already in target's hits.</summary>

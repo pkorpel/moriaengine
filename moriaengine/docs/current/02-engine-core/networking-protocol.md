@@ -70,9 +70,12 @@ Before creating a `GameState`, it runs the global
 `@denyClientAttach` check with the remote IP address; a refusal closes the connection without a
 game session or a login-denied packet. An allowed state is created and registered with those
 dependencies and its sender. A session uses
-`IGameSessionSender` for game-facing sends; `GameState.Conn` exposes its TCP adapter for existing
-protocol callers. Transport factories and listeners accept an `IConnectionHost`, allowing other
-processes and tests to substitute dispatch and lifecycle handling without depending on GameCore.
+`IConnectionSender` for game-facing sends; the TCP connection implements it directly.
+Gameplay helpers use the sender and receive session state separately when they need the character,
+language or client version. Map session queries retain their allocation-free struct enumerators.
+The incoming protocol and socket diagnostics use the concrete TCP connection. Transport factories and
+listeners accept an `IConnectionHost`, allowing other processes and tests to substitute dispatch and
+lifecycle handling without depending on GameCore.
 Each connection host creates its state with the connection in one operation, returning null to refuse a
 connection. The game listener registers the state with `GameClients` on attachment and removes it on
 detachment. The connection stores the returned state. The standard `ConnectionHost` takes a state factory

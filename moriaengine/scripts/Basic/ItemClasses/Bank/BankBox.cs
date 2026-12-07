@@ -41,7 +41,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			WornItemOutPacket packet = Pool<WornItemOutPacket>.Acquire();
 			packet.PrepareItem(this.Cont.FlaggedUid, this);
-			state.Conn.SendSinglePacket(packet);
+			state.Sender.SendSinglePacket(packet);
 			this.OpenTo(viewer);
 		}
 

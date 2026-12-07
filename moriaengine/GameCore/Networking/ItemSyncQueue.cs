@@ -21,17 +21,17 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
 using SteamEngine.Communication;
-using SteamEngine.Communication.TCP;
 using SteamEngine.Regions;
 
 namespace SteamEngine.Networking {
+	/// <summary>Coalesces item changes and sends item and property updates to their viewers.</summary>
 	[SuppressMessage("Microsoft.Naming", "CA1711:IdentifiersShouldNotHaveIncorrectSuffix")]
 	public sealed class ItemSyncQueue : SyncQueue {
 		internal static ItemSyncQueue instance = new ItemSyncQueue();
 
 		private SimpleQueue<AbstractItem> queue = new SimpleQueue<AbstractItem>();
 
-		/// <summary>Call when a thing is about to be created/changed</summary>
+		/// <summary>Queues a full item update.</summary>
 		public static void Resend(AbstractItem item) {
 			if (IsEnabled) {
 				Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "Resend(" + item + ") called");
@@ -48,7 +48,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		/// <summary>Call when an item is about to be changed</summary>
+		/// <summary>Queues an item property update.</summary>
 		public static void PropertiesChanged(AbstractItem item) {
 			if (IsEnabled) {
 				Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "ItemPropertiesChanged(" + item + ") called");
@@ -59,6 +59,7 @@ namespace SteamEngine.Networking {
 		private ItemSyncQueue() {
 		}
 
+		/// <summary>Drains queued items, combining each item's pending update flags.</summary>
 		protected override void ProcessQueue() {
 			while (this.queue.Count > 0) {
 				AbstractItem item = this.queue.Dequeue();
@@ -75,6 +76,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Enqueues an item once and accumulates its pending update flags.</summary>
 		private void SetFlagsOnItem(AbstractItem item, ItemSyncFlags flags) {
 			Sanity.IfTrueThrow(flags == ItemSyncFlags.None, "flags == SyncFlags.None");
 
@@ -94,6 +96,7 @@ namespace SteamEngine.Networking {
 			Property = 0x04 //update properties
 		}
 
+		/// <summary>Sends tooltip IDs to eligible viewers, sharing tooltip lookup by language.</summary>
 		private static void SendItemPropertiesOnly(AbstractItem item) {
 			Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "ProcessItemProperties " + item);
 			AosToolTips[] toolTipsArray = null;
@@ -118,7 +121,7 @@ namespace SteamEngine.Networking {
 			bool SendTo(AbstractCharacter player) {
 				GameState state = player.GameState;
 				if (state != null) {
-					TcpConnection<GameState> conn = state.Conn;
+					IConnectionSender conn = state.Sender;
 					if (state.Version.AosToolTips) {
 						Language language = state.Language;
 						AosToolTips toolTips = null;
@@ -143,6 +146,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Sends the appropriate ground, equipment or container update and tooltip IDs to viewers.</summary>
 		[SuppressMessage("Microsoft.Maintainability", "CA1502:AvoidExcessiveComplexity")]
 		private static void UpdateItemAndProperties(AbstractItem item) {
 			Logger.WriteInfo(Conf<TracingConfiguration>.I.netSyncingTracingOn, "ProcessItem " + item);
@@ -162,10 +166,12 @@ namespace SteamEngine.Networking {
 				}
 			}
 
+			// Only ground, visible equipment and contained items have a client representation here.
 			if (isOnGround || isEquippedAndVisible || isInContainer) {
 				PacketGroup pg = null;//iteminfo or paperdollinfo or itemincontainer
 				AosToolTips[] toolTipsArray = null;
 
+				// Contained items go to container viewers; other items go to nearby players.
 				AbstractItem contAsItem = item.Cont as AbstractItem;
 				if (contAsItem != null) {
 					foreach (AbstractCharacter viewer in OpenedContainers.GetViewers(contAsItem)) {
@@ -188,7 +194,7 @@ namespace SteamEngine.Networking {
 				void SendTo(AbstractCharacter viewer) {
 					GameState state = viewer.GameState;
 					if (state != null) {
-						TcpConnection<GameState> conn = state.Conn;
+						IConnectionSender conn = state.Sender;
 
 						if (viewer.CanSeeForUpdate(item).Allow) {
 							if (isOnGround) {

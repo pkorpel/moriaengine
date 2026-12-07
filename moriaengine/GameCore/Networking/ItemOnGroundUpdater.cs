@@ -1,9 +1,9 @@
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
 using SteamEngine.Communication;
-using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.Networking {
+	/// <summary>Caches ground-item packets, including a movable variant for GM viewers.</summary>
 	public class ItemOnGroundUpdater : Disposable {
 		private readonly AbstractItem contItem;
 		private bool isInCache;
@@ -42,6 +42,7 @@ namespace SteamEngine.Networking {
 			base.Dispose();
 		}
 
+		/// <summary>Releases cached packet groups and removes this updater from the item cache.</summary>
 		protected override void On_DisposeManagedResources() {
 			try {
 				if (this.packetGroupNormal != null) {
@@ -62,11 +63,12 @@ namespace SteamEngine.Networking {
 		public void SendTo(AbstractCharacter viewer) {
 			GameState state = viewer.GameState;
 			if (state != null) {
-				this.SendTo(viewer, state, state.Conn);
+				this.SendTo(viewer, state, state.Sender);
 			}
 		}
 
-		public virtual void SendTo(AbstractCharacter viewer, GameState viewerState, TcpConnection<GameState> viewerConn) {
+		/// <summary>Sends a cached packet with the move restriction appropriate for the viewer.</summary>
+		public virtual void SendTo(AbstractCharacter viewer, GameState viewerState, IConnectionSender viewerConn) {
 			if (viewer.IsPlevelAtLeast(Globals.PlevelOfGM)) {
 				if (this.packetGroupMovable == null) {
 					this.packetGroupMovable = PacketGroup.CreateFreePG();

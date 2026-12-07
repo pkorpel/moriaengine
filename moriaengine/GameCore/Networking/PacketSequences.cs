@@ -20,13 +20,14 @@ using SteamEngine.Orchestration;
 using System.Globalization;
 using SteamEngine.Common;
 using SteamEngine.Communication;
-using SteamEngine.Communication.TCP;
 using SteamEngine.Regions;
 using SteamEngine.Timers;
 
 namespace SteamEngine.Networking {
+	/// <summary>Builds and sends common sequences of game protocol packets.</summary>
 	public static class PacketSequences {
 
+		/// <summary>Waits for the client version before starting the game, unless the session has left.</summary>
 		internal class DelayedLoginTimer : Timer {
 			AbstractCharacter ch;
 
@@ -47,12 +48,13 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Sends login confirmation and facet, then schedules the login completion and resync.</summary>
 		internal static void SendStartGameSequence(AbstractCharacter ch) {
 			GameState state = ch.GameState;
 			if (state == null) {
 				return;
 			}
-			TcpConnection<GameState> conn = state.Conn;
+			IConnectionSender conn = state.Sender;
 
 			state.Log.WriteDebug("Starting game for character " + ch);
 
@@ -89,6 +91,7 @@ namespace SteamEngine.Networking {
 			new DelayedResyncTimer(ch).DueInSeconds = 1;
 		}
 
+		/// <summary>Completes login, resynchronizes the character and sends the welcome message.</summary>
 		internal class DelayedResyncTimer : Timer {
 			AbstractCharacter ch;
 
@@ -101,7 +104,7 @@ namespace SteamEngine.Networking {
 				if (state != null) {
 					PacketGroup pg = PacketGroup.AcquireSingleUsePG();
 					pg.AcquirePacket<LoginCompleteOutPacket>(); //0x55 //jak se ukazalo tohle musi bejt az po ty pauze, i kdyz tezko rict proc. Vyssi klienti (402+) to tezko snasely v jedny davce s 0x1B
-					state.Conn.SendPacketGroup(pg);
+					state.Sender.SendPacketGroup(pg);
 
 					this.ch.Resync();
 
@@ -114,7 +117,7 @@ namespace SteamEngine.Networking {
 		}
 
 		public static void SendCharInfoWithPropertiesTo(AbstractCharacter viewer, GameState viewerState,
-			TcpConnection<GameState> viewerConn, AbstractCharacter target) {
+			IConnectionSender viewerConn, AbstractCharacter target) {
 
 			DrawObjectOutPacket packet = Pool<DrawObjectOutPacket>.Acquire();
 			packet.Prepare(target, target.GetHighlightColorFor(viewer));
@@ -123,8 +126,9 @@ namespace SteamEngine.Networking {
 			TrySendPropertiesTo(viewerState, viewerConn, target);
 		}
 
+		/// <summary>Sends visible container contents and, when supported, their tooltip IDs.</summary>
 		public static void SendContainerContentsWithPropertiesTo(AbstractCharacter viewer, GameState viewerState,
-			TcpConnection<GameState> viewerConn, AbstractItem container) {
+			IConnectionSender viewerConn, AbstractItem container) {
 
 			if (container.Count > 0) {
 				ItemsInContainerOutPacket iicp = Pool<ItemsInContainerOutPacket>.Acquire();
@@ -147,7 +151,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		public static void TrySendPropertiesTo(GameState viewerState, TcpConnection<GameState> viewerConn, Thing target) {
+		public static void TrySendPropertiesTo(GameState viewerState, IConnectionSender viewerConn, Thing target) {
 			if (Conf<ClientFeaturesConfiguration>.I.useAosToolTips && viewerState.Version.AosToolTips) {
 				AosToolTips toolTips = target.GetAosToolTips(viewerState.Language);
 				if (toolTips != null) {
@@ -157,13 +161,13 @@ namespace SteamEngine.Networking {
 		}
 
 		[CLSCompliant(false)]
-		public static void SendRemoveFromView(TcpConnection<GameState> conn, uint flaggedUid) {
+		public static void SendRemoveFromView(IConnectionSender conn, uint flaggedUid) {
 			DeleteObjectOutPacket packet = Pool<DeleteObjectOutPacket>.Acquire();
 			packet.Prepare(flaggedUid);
 			conn.SendSinglePacket(packet);
 		}
 
-		public static void SendRemoveFromView(TcpConnection<GameState> conn, int flaggedUid) {
+		public static void SendRemoveFromView(IConnectionSender conn, int flaggedUid) {
 			DeleteObjectOutPacket packet = Pool<DeleteObjectOutPacket>.Acquire();
 			packet.Prepare(flaggedUid);
 			conn.SendSinglePacket(packet);
@@ -179,14 +183,8 @@ namespace SteamEngine.Networking {
 				color - The color of the message.
 		*/
 		/// <summary>Sends a system message through a game-facing session sender.</summary>
-		public static void SendSystemMessage(IGameSessionSender sender, string msg, int color, string language) {
+		public static void SendSystemMessage(IConnectionSender sender, string msg, int color, string language) {
 			if (sender != null) sender.SendSinglePacket(PrepareMessagePacket(null, msg, "System", SpeechType.Speech, ClientFont.Unified, color, language));
-		}
-
-		public static void SendSystemMessage(TcpConnection<GameState> c, string msg, int color) {
-			if (c != null) {
-				InternalSendMessage(c, null, msg, "System", SpeechType.Speech, ClientFont.Unified, color);
-			}
 		}
 
 		/* 
@@ -198,7 +196,7 @@ namespace SteamEngine.Networking {
 				color - The color of the message.
 				args - Additional arguments needed for the cliloc message, if any.
 		*/
-		public static void SendClilocSysMessage(TcpConnection<GameState> c, int msg, int color, string args) {
+		public static void SendClilocSysMessage(IConnectionSender c, int msg, int color, string args) {
 			if (c != null) {
 				ClilocMessageOutPacket packet = Pool<ClilocMessageOutPacket>.Acquire();
 				packet.Prepare(null, msg, "System", SpeechType.Speech, ClientFont.Unified, color, args);
@@ -216,19 +214,11 @@ namespace SteamEngine.Networking {
 				args - Additional arguments needed for the cliloc message, if any.
 		*/
 		/// <summary>Sends a localized system message through a game-facing session sender.</summary>
-		public static void SendClilocSysMessage(IGameSessionSender sender, int msg, int color, params string[] args) {
+		public static void SendClilocSysMessage(IConnectionSender sender, int msg, int color, params string[] args) {
 			if (sender == null) return;
 			ClilocMessageOutPacket packet = Pool<ClilocMessageOutPacket>.Acquire();
 			packet.Prepare(null, msg, "System", SpeechType.Speech, ClientFont.Unified, color, string.Join("\t", args));
 			sender.SendSinglePacket(packet);
-		}
-
-		public static void SendClilocSysMessage(TcpConnection<GameState> c, int msg, int color, params string[] args) {
-			if (c != null) {
-				ClilocMessageOutPacket packet = Pool<ClilocMessageOutPacket>.Acquire();
-				packet.Prepare(null, msg, "System", SpeechType.Speech, ClientFont.Unified, color, string.Join("\t", args));
-				c.SendSinglePacket(packet);
-			}
 		}
 
 		/* 
@@ -240,9 +230,9 @@ namespace SteamEngine.Networking {
 				msg - What to send.
 				color - The color of the message.
 		*/
-		public static void SendOverheadMessage(TcpConnection<GameState> c, string msg, int color) {
+		public static void SendOverheadMessage(GameState c, string msg, int color) {
 			if (c != null) {
-				AbstractCharacter cre = c.State.CharacterNotNull;
+				AbstractCharacter cre = c.CharacterNotNull;
 				InternalSendMessage(c, cre, msg, "System", SpeechType.Speech, ClientFont.Unified, color);
 			}
 		}
@@ -259,7 +249,7 @@ namespace SteamEngine.Networking {
 				color - The color of the message.
 		*/
 
-		public static void SendNameFrom(TcpConnection<GameState> c, Thing from, string msg, int color) {
+		public static void SendNameFrom(GameState c, Thing from, string msg, int color) {
 			if (c != null) {
 				Sanity.IfTrueThrow(from == null, "from == null");
 				InternalSendMessage(c, from, msg, "", SpeechType.Name, ClientFont.Unified, color);
@@ -278,7 +268,7 @@ namespace SteamEngine.Networking {
 				msg - What to send (A cliloc #).
 				color - The color of the message.
 		*/
-		public static void SendClilocNameFrom(TcpConnection<GameState> c, Thing from, int msg, int color, string args) {
+		public static void SendClilocNameFrom(IConnectionSender c, Thing from, int msg, int color, string args) {
 			if (c != null) {
 				Sanity.IfTrueThrow(from == null, "from == null");
 				ClilocMessageOutPacket packet = Pool<ClilocMessageOutPacket>.Acquire();
@@ -298,7 +288,7 @@ namespace SteamEngine.Networking {
 				msg - What to send (A cliloc #).
 				color - The color of the message.
 		*/
-		public static void SendClilocNameFrom(TcpConnection<GameState> c, Thing from, int msg, int color, string arg1, string arg2) {
+		public static void SendClilocNameFrom(IConnectionSender c, Thing from, int msg, int color, string arg1, string arg2) {
 			if (c != null) {
 				Sanity.IfTrueThrow(from == null, "from == null");
 				ClilocMessageOutPacket packet = Pool<ClilocMessageOutPacket>.Acquire();
@@ -318,7 +308,7 @@ namespace SteamEngine.Networking {
 				msg - What to send (A cliloc #).
 				color - The color of the message.
 		*/
-		public static void SendClilocNameFrom(TcpConnection<GameState> c, Thing from, int msg, int color, params string[] args) {
+		public static void SendClilocNameFrom(IConnectionSender c, Thing from, int msg, int color, params string[] args) {
 			if (c != null) {
 				Sanity.IfTrueThrow(from == null, "from == null");
 				ClilocMessageOutPacket packet = Pool<ClilocMessageOutPacket>.Acquire();
@@ -327,7 +317,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		public static void SendClilocMessageFrom(TcpConnection<GameState> c, Thing from, int msg, int color, string args) {
+		public static void SendClilocMessageFrom(IConnectionSender c, Thing from, int msg, int color, string args) {
 			if (c != null) {
 				Sanity.IfTrueThrow(from == null, "from == null");
 				ClilocMessageOutPacket packet = Pool<ClilocMessageOutPacket>.Acquire();
@@ -336,7 +326,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		public static void SendClilocMessageFrom(TcpConnection<GameState> c, Thing from, int msg, int color, string arg1, string arg2) {
+		public static void SendClilocMessageFrom(IConnectionSender c, Thing from, int msg, int color, string arg1, string arg2) {
 			if (c != null) {
 				Sanity.IfTrueThrow(from == null, "from == null");
 				ClilocMessageOutPacket packet = Pool<ClilocMessageOutPacket>.Acquire();
@@ -345,7 +335,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		public static void SendClilocMessageFrom(TcpConnection<GameState> c, Thing from, int msg, int color, params string[] args) {
+		public static void SendClilocMessageFrom(IConnectionSender c, Thing from, int msg, int color, params string[] args) {
 			if (c != null) {
 				Sanity.IfTrueThrow(from == null, "from == null");
 				ClilocMessageOutPacket packet = Pool<ClilocMessageOutPacket>.Acquire();
@@ -364,7 +354,7 @@ namespace SteamEngine.Networking {
 				msg - What to send.
 				color - The color of the message.
 		*/
-		public static void SendOverheadMessageFrom(TcpConnection<GameState> c, Thing from, string msg, int color) {
+		public static void SendOverheadMessageFrom(GameState c, Thing from, string msg, int color) {
 			if (c != null) {
 				//if (from == null) 
 				//if (from is AbstractCharacter) {
@@ -386,7 +376,7 @@ namespace SteamEngine.Networking {
 				msg - What to send.
 				color - The color of the message.
 		*/
-		public static void SendOverheadMessageFrom(TcpConnection<GameState> c, AbstractInternalItem from, string msg, int color) {
+		public static void SendOverheadMessageFrom(GameState c, AbstractInternalItem from, string msg, int color) {
 			if (c != null) {
 				//if (from == null) throw new ArgumentNullException("from cannot be null in SendOverheadMessageFrom.");
 				InternalSendMessage(c, null, msg, from.Name, SpeechType.Speech, ClientFont.Unified, color);
@@ -417,18 +407,18 @@ namespace SteamEngine.Networking {
 				pg.AddPacket(PrepareServerMessagePacket(msg));
 
 				foreach (GameState state in Service<IGameClients>.I.AllClients) {
-					state.Conn.SendPacketGroup(pg);
+					state.Sender.SendPacketGroup(pg);
 				}
 			}
 		}
 
-		internal static void InternalSendMessage(TcpConnection<GameState> c, Thing from, string msg, string sourceName, SpeechType type, ClientFont font, int color) {
-			InternalSendMessage(c, from, msg, sourceName, type, font, color, c.State.ClientLanguage);
+		internal static void InternalSendMessage(GameState c, Thing from, string msg, string sourceName, SpeechType type, ClientFont font, int color) {
+			InternalSendMessage(c, from, msg, sourceName, type, font, color, c.ClientLanguage);
 		}
 
 		//For use by Server's various message sending methods (Which send to one client).
-		internal static void InternalSendMessage(TcpConnection<GameState> c, Thing from, string msg, string sourceName, SpeechType type, ClientFont font, int color, string lang) {
-			c.SendSinglePacket(PrepareMessagePacket(from, msg, sourceName, type, font, color, lang));
+		internal static void InternalSendMessage(GameState c, Thing from, string msg, string sourceName, SpeechType type, ClientFont font, int color, string lang) {
+			c.Sender.SendSinglePacket(PrepareMessagePacket(from, msg, sourceName, type, font, color, lang));
 		}
 
 		internal static GameOutgoingPacket PrepareMessagePacket(Thing from, string msg, string sourceName, SpeechType type, ClientFont font, int color, string lang) {
@@ -462,7 +452,7 @@ namespace SteamEngine.Networking {
 			if (state != null) {
 				ExtendedStatsOutPacket p = Pool<ExtendedStatsOutPacket>.Acquire();
 				p.Prepare(ch.FlaggedUid, ch.StatLockByte);
-				state.Conn.SendSinglePacket(p);
+				state.Sender.SendSinglePacket(p);
 			}
 		}
 

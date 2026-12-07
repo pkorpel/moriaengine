@@ -269,7 +269,7 @@ namespace SteamEngine.CompiledScripts {
 		public void ShowSkills() {
 			GameState state = Globals.SrcGameState;
 			if (state != null) {
-				this.ShowSkillsTo(state.Conn, state);
+				this.ShowSkillsTo(state.Sender, state);
 			}
 		}
 
@@ -300,7 +300,7 @@ namespace SteamEngine.CompiledScripts {
 			if (state != null) {
 				QuestArrowOutPacket qaop = Pool<QuestArrowOutPacket>.Acquire();
 				qaop.Prepare(active, xPos, yPos);
-				state.Conn.SendSinglePacket(qaop);
+				state.Sender.SendSinglePacket(qaop);
 			}
 		}
 
@@ -310,7 +310,7 @@ namespace SteamEngine.CompiledScripts {
 			if (state != null) {
 				QuestArrowOutPacket qaop = Pool<QuestArrowOutPacket>.Acquire();
 				qaop.Prepare(active, position);
-				state.Conn.SendSinglePacket(qaop);
+				state.Sender.SendSinglePacket(qaop);
 			}
 		}
 
@@ -319,7 +319,7 @@ namespace SteamEngine.CompiledScripts {
 			if (state != null) {
 				OpenWebBrowserOutPacket qaop = Pool<OpenWebBrowserOutPacket>.Acquire();
 				qaop.Prepare(url);
-				state.Conn.SendSinglePacket(qaop);
+				state.Sender.SendSinglePacket(qaop);
 			}
 		}
 

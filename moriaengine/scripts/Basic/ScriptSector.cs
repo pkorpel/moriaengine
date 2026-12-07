@@ -315,14 +315,14 @@ namespace SteamEngine.CompiledScripts {
 							needRemovePointsChecked = false;
 						}
 						if (removingPacket != null) {
-							trackerState.Conn.SendPacketGroup(removingPacket);
+							trackerState.Sender.SendPacketGroup(removingPacket);
 						}
 						if (addingPacket == null) {
 							addingPacket = PacketGroup.AcquireMultiUsePG();
 							addingPacket.AcquirePacket<ObjectInfoOutPacket>().PrepareFakeItem(newTP.FakeUID, newTP.Model, newTPLocation, 1, Direction.North,
 								newTP.GetColor(Globals.TimeAsSpan, trackersPlugin.MaxFootstepAge)); //+1 necessary?
 						}
-						trackerState.Conn.SendPacketGroup(addingPacket);
+						trackerState.Sender.SendPacketGroup(addingPacket);
 					}
 				}
 			}

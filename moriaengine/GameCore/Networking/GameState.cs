@@ -34,6 +34,7 @@ namespace SteamEngine.Networking {
 	public delegate void MenuRespose(GameState state, int index, object parameter);
 	public delegate void MenuCancel(GameState state, object parameter);
 
+	/// <summary>Holds a game session's identity, character, protocol state and pending client interactions.</summary>
 	public sealed class GameState : TagHolder, //IDisposable,
 		IConnectionState<TcpConnection<GameState>, GameState, IPEndPoint> {
 
@@ -47,10 +48,10 @@ namespace SteamEngine.Networking {
 		}
 
 		/// <summary>Creates a game session with its sender, logger and initial language.</summary>
-		internal GameState(Language language, IGameSessionSender sender, ILogger log) : this(language) {
+		internal GameState(Language language, IConnectionSender sender, IPEndPoint endpoint, ILogger log) : this(language) {
 			this.sender = sender ?? throw new ArgumentNullException(nameof(sender));
 			this.log = log ?? throw new ArgumentNullException(nameof(log));
-			this.ip = sender.EndPoint;
+			this.ip = endpoint;
 			this.movementState = new MovementState(this);
 		}
 
@@ -92,7 +93,7 @@ namespace SteamEngine.Networking {
 		private IPEndPoint ip;
 		private readonly ILogger log;
 		internal ILogger Log => this.log;
-		private IGameSessionSender sender;
+		private IConnectionSender sender;
 
 
 		internal void SetLoggedIn(AbstractAccount acc) {
@@ -118,10 +119,7 @@ namespace SteamEngine.Networking {
 		}
 
 		/// <summary>The game-facing sender for this session.</summary>
-		public IGameSessionSender Sender => this.sender;
-
-		/// <summary>The TCP connection for legacy protocol consumers.</summary>
-		public TcpConnection<GameState> Conn => (this.sender as TcpGameSessionSender)?.Connection;
+		public IConnectionSender Sender => this.sender;
 
 		/// <summary>Logs out the attached character and account.</summary>
 		public void On_Close(string reason) {
@@ -143,7 +141,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		//this is called by InPackets.LoginChar
+		/// <summary>Logs in the lingering character or selected slot and schedules the start-game sequence.</summary>
 		internal void LoginCharacter(int charSlot) {
 			Sanity.IfTrueThrow(charSlot < 0 || charSlot >= AbstractAccount.maxCharactersPerGameAccount, "charSlot < 0 || charSlot >= AbstractAccount.maxCharactersPerGameAccount, charSlot = " + charSlot);
 			Sanity.IfTrueThrow(this.account == null, "this.account == null");
@@ -154,8 +152,8 @@ namespace SteamEngine.Networking {
 			}
 
 			AbstractCharacter ch = this.account.GetLingeringCharacter();
-			if (ch == null) {//if we've already a lingering char on this acc, we ignore the selection and login the lingering one
-				//otherwise, find the one in slot
+			// A lingering character takes precedence over the selected slot.
+			if (ch == null) {
 				ch = this.account.GetCharacterInSlot(charSlot);
 			}
 			if (ch == null) {
@@ -171,7 +169,7 @@ namespace SteamEngine.Networking {
 					ch.MakeBePlayer(this.account);
 				}
 
-				//PreparedPacketGroups.SendClientVersionQuery(this.Conn);
+				//PreparedPacketGroups.SendClientVersionQuery(this.sender);
 
 				PacketSequences.DelayedLoginTimer timer = new PacketSequences.DelayedLoginTimer(ch);
 				timer.DueInSeconds = 0;
@@ -235,6 +233,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Sends a changed view range and reveals nearby objects when the range increases.</summary>
 		public void SyncUpdateRange() {
 			if (this.character != null) {
 				int oldUpdateRange = this.lastSentUpdateRange;
@@ -253,6 +252,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Calculates the sent view range from the character's vision and the client's request.</summary>
 		private void RecalcUpdateRange() {
 			int visionRange = this.character.VisionRange;
 			if (visionRange <= this.requestedUpdateRange) {
@@ -318,9 +318,10 @@ namespace SteamEngine.Networking {
 			return true;
 		}
 
+		/// <summary>Consumes a target response, validates its visibility and invokes the pending callback.</summary>
 		internal void HandleTarget(bool targGround, uint targetUid, ushort x, ushort y, sbyte z, ushort model) {
 			this.log.WriteDebug("HandleTarget: TG=" + targGround + " uid=" + targetUid + " x=" + x + " y=" + y + " z=" + z + " dispId=" + model);
-			//figure out what it is
+			// Clear the pending cursor before invoking a callback, which may open another one.
 			object parameter = this.targonParameters;
 			this.targonParameters = null;
 			OnTargonCancel targonCancel = this.targonCancelDeleg;
@@ -329,6 +330,7 @@ namespace SteamEngine.Networking {
 			this.targonDeleg = null;
 			AbstractCharacter self = this.CharacterNotNull;
 
+			// The client uses this sentinel for a cancelled cursor.
 			if (x == 0xffff && y == 0xffff && targetUid == 0 && z == 0 && model == 0) {
 				//cancel
 				if (targonCancel != null) {
@@ -336,6 +338,7 @@ namespace SteamEngine.Networking {
 				}
 				return;
 			}
+			// Resolve dynamic objects or visible ground, static and multi targets.
 			if (targ != null) {
 				if (!targGround) {
 					Thing thing = Thing.UidGetThing(targetUid);
@@ -407,6 +410,7 @@ namespace SteamEngine.Networking {
 			this.sender.SendSinglePacket(packet);
 		}
 
+		/// <summary>Registers menu callbacks under a unique ID for this session.</summary>
 		private int PrepareMenu(MenuRespose response, MenuCancel cancel, object parameter) {
 			int menuUid;
 			do {
@@ -422,6 +426,7 @@ namespace SteamEngine.Networking {
 			return menuUid;
 		}
 
+		/// <summary>Consumes a menu response, translating the client's one-based choice to a zero-based index.</summary>
 		internal void HandleMenu(int menuUid, int oneBasedIndex) {
 			MenuResponseEntry entry;
 			if (this.menuEntries.TryGetValue(menuUid, out entry)) {
@@ -511,6 +516,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Relinks the session to its reloaded character and clears references to old gumps.</summary>
 		internal void RelinkCharacter() {
 			if (this.charBackupUid != -1) {
 				AbstractCharacter newChar = Thing.UidGetCharacter(this.charBackupUid);
@@ -534,10 +540,7 @@ namespace SteamEngine.Networking {
 		#endregion Recompiling
 
 		#region LightLevel
-		//int.MinValue, not the default 0, is the "nothing sent yet" sentinel - 0 is also the
-		//real, common "full daylight"/"no personal light source" value, so defaulting these to
-		//0 made the very first light packet on any daytime login silently never send (found by
-		//the #76 verification pass; lastSentSeason below already used the correct pattern).
+		// int.MinValue means no light level has been sent; zero is a valid light level.
 		private int lastSentGlobalLightLevel = int.MinValue;
 		private int lastSentPersonalLightLevel = int.MinValue;
 

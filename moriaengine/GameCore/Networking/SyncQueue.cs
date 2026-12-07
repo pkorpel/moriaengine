@@ -21,6 +21,7 @@ using System.Threading;
 using SteamEngine.Common;
 
 namespace SteamEngine.Networking {
+	/// <summary>Runs a synchronization queue on a background worker under the global game lock.</summary>
 	[SuppressMessage("Microsoft.Design", "CA1001:TypesThatOwnDisposableFieldsShouldBeDisposable"), SuppressMessage("Microsoft.Naming", "CA1711:IdentifiersShouldNotHaveIncorrectSuffix")]
 	public abstract class SyncQueue {
 		private Thread thread;
@@ -34,6 +35,7 @@ namespace SteamEngine.Networking {
 			this.thread.Start();
 		}
 
+		/// <summary>Waits for work and drains the queue while holding the global game lock.</summary>
 		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
 		private void Cycle() {
 			while (this.autoResetEvent.WaitOne()) {
@@ -58,12 +60,14 @@ namespace SteamEngine.Networking {
 			enabled = false;
 		}
 
+		/// <summary>Whether producers should enqueue updates: synchronization is enabled and the server is running.</summary>
 		public static bool IsEnabled {
 			get {
 				return enabled && RunLevelManager.IsRunning;
 			}
 		}
 
+		/// <summary>Drains pending item updates followed by character updates on the calling thread.</summary>
 		public static void ProcessAll() {
 			ItemSyncQueue.instance.ProcessQueue();
 			CharSyncQueue.instance.ProcessQueue();

@@ -1,3 +1,4 @@
+using SteamEngine.Communication;
 using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Generators.Abstractions;
@@ -32,10 +33,10 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		public override void On_Click(AbstractCharacter clicker, GameState clickerState, SteamEngine.Communication.TCP.TcpConnection<GameState> clickerConn) {
+		public override void On_Click(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			base.On_Click(clicker, clickerState, clickerConn);
 			if (this.potionsCount > 0) {
-				PacketSequences.SendNameFrom(clickerConn, this, "(" + this.potionsCount + " " + this.potionDef.Name + ")", 0);
+				PacketSequences.SendNameFrom(clickerState, this, "(" + this.potionsCount + " " + this.potionDef.Name + ")", 0);
 			}
 		}
 

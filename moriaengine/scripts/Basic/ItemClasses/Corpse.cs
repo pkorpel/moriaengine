@@ -97,11 +97,11 @@ namespace SteamEngine.CompiledScripts {
 			return Notoriety.GetNameHue(this.owner.GetHighlightColorFor(clicker));
 		}
 
-		public override void On_Click(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
-			PacketSequences.SendNameFrom(clickerConn, this, this.Name, this.GetNameHue(clicker));
+		public override void On_Click(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
+			PacketSequences.SendNameFrom(clickerState, this, this.Name, this.GetNameHue(clicker));
 		}
 
-		public override void On_AosClick(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_AosClick(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			AosToolTips toolTips = this.GetAosToolTips(clicker.Language);
 			PacketSequences.SendClilocNameFrom(clickerConn, this,
 				toolTips.FirstId, this.GetNameHue(clicker), toolTips.FirstArgument);
@@ -319,7 +319,7 @@ namespace SteamEngine.CompiledScripts {
 				: base(corpse) {
 			}
 
-			public override void SendTo(AbstractCharacter viewer, GameState viewerState, TcpConnection<GameState> viewerConn) {
+			public override void SendTo(AbstractCharacter viewer, GameState viewerState, IConnectionSender viewerConn) {
 				base.SendTo(viewer, viewerState, viewerConn);
 
 				Corpse corpse = (Corpse) this.ContItem;
@@ -398,7 +398,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		public override void On_ContainerOpen(AbstractCharacter viewer, GameState viewerState, TcpConnection<GameState> viewerConn) {
+		public override void On_ContainerOpen(AbstractCharacter viewer, GameState viewerState, IConnectionSender viewerConn) {
 			base.On_ContainerOpen(viewer, viewerState, viewerConn);
 			if (viewer is Player opener) {
 				QuestItems.TakeFromCorpse(this, opener); //#1090 - a quest item lying in it

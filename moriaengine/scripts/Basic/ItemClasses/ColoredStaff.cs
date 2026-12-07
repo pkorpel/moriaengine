@@ -15,6 +15,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
+using SteamEngine.Communication;
 using System;
 using SteamEngine.Common;
 using SteamEngine.Communication.TCP;
@@ -47,7 +48,7 @@ namespace SteamEngine.CompiledScripts {
 				return a_mana_deposit_bonus;
 			}
 		}
-		public override void On_Click(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_Click(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			base.On_Click(clicker, clickerState, clickerConn);
 			this.ShowMana(clicker as Player);
 		}

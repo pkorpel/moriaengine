@@ -23,7 +23,7 @@ using SteamEngine.Communication;
 using SteamEngine.Orchestration;
 
 namespace SteamEngine.Networking {
-	/// <summary>Owns connected game clients and broadcasts under the game host gate.</summary>
+	/// <summary>Owns connected game clients and broadcasts under the game server gate.</summary>
 	internal sealed class GameClients : IGameClients, ICoreService {
 		private readonly HashSet<GameState> clients = new();
 		private readonly ReadOnlyCollectionWrapper<GameState> clientsReadOnly;
@@ -76,12 +76,12 @@ namespace SteamEngine.Networking {
 			if (thing is AbstractItem item) {
 				this.SendToClientsWhoCanSee(item, outPacket);
 			} else {
-				Broadcast(outPacket, thing.TopObj().GetMap().GetConnectionsWhoCanSee(thing).Select(conn => conn.State.Sender));
+				Broadcast(outPacket, thing.TopObj().GetMap().GetConnectionsWhoCanSee(thing).Select(state => state.Sender));
 			}
 		}
 
 		public void SendToClientsWhoCanSee(AbstractCharacter ch, OutgoingPacket outPacket) =>
-			Broadcast(outPacket, ch.GetMap().GetConnectionsWhoCanSee(ch).Select(conn => conn.State.Sender));
+			Broadcast(outPacket, ch.GetMap().GetConnectionsWhoCanSee(ch).Select(state => state.Sender));
 
 		/// <summary>Broadcasts an item to open-container viewers or its map viewers.</summary>
 		public void SendToClientsWhoCanSee(AbstractItem item, OutgoingPacket outPacket) {
@@ -90,18 +90,18 @@ namespace SteamEngine.Networking {
 				Broadcast(outPacket, OpenedContainers.GetViewers(container)
 					.Select(viewer => viewer.GameState?.Sender).Where(sender => sender != null));
 			} else {
-				Broadcast(outPacket, item.GetMap().GetConnectionsWhoCanSee(item).Select(conn => conn.State.Sender));
+				Broadcast(outPacket, item.GetMap().GetConnectionsWhoCanSee(item).Select(state => state.Sender));
 			}
 		}
 
 		/// <summary>Broadcasts to clients in range of the top-level position.</summary>
 		public void SendToClientsInRange(IPoint4D point, int range, OutgoingPacket outPacket) {
 			point = point.TopPoint;
-			Broadcast(outPacket, point.GetMap().GetConnectionsInRange(point.X, point.Y, range).Select(conn => conn.State.Sender));
+			Broadcast(outPacket, point.GetMap().GetConnectionsInRange(point.X, point.Y, range).Select(state => state.Sender));
 		}
 
 		/// <summary>Shares one prepared group across recipients and releases unsent packets when there are no viewers.</summary>
-		internal static void Broadcast(OutgoingPacket packet, IEnumerable<IGameSessionSender> recipients) {
+		internal static void Broadcast(OutgoingPacket packet, IEnumerable<IConnectionSender> recipients) {
 			using var group = PacketGroup.AcquireMultiUsePG();
 			group.AddPacket(packet);
 			// Senders keep immutable payloads, not the group builder or its pooled packet.

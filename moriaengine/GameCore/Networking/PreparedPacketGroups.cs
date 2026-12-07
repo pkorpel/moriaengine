@@ -19,7 +19,6 @@ using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Orchestration;
 using SteamEngine.Common;
 using SteamEngine.Communication;
-using SteamEngine.Communication.TCP;
 using SteamEngine.Regions;
 
 namespace SteamEngine.Networking {
@@ -38,11 +37,7 @@ namespace SteamEngine.Networking {
 			return retVal;
 		}
 
-		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendLoginDenied(TcpConnection<GameState> conn, LoginDeniedReason why) =>
-			SendLoginDenied(new TcpGameSessionSender(conn), why);
-
-		public static void SendLoginDenied(IGameSessionSender conn, LoginDeniedReason why) {
+		public static void SendLoginDenied(IConnectionSender conn, LoginDeniedReason why) {
 			PacketGroup pg = loginDeniedPGs[(int) why];
 			conn.SendPacketGroup(pg);
 		}
@@ -72,12 +67,8 @@ namespace SteamEngine.Networking {
 			return retVal;
 		}
 
-		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendTargettingCursor(TcpConnection<GameState> conn, bool ground) =>
-			SendTargettingCursor(new TcpGameSessionSender(conn), ground);
-
 		/// <summary>Sends the cached cursor for ground selection or object-only targeting through the session sender.</summary>
-		public static void SendTargettingCursor(IGameSessionSender conn, bool ground) {
+		public static void SendTargettingCursor(IConnectionSender conn, bool ground) {
 			// Ground and object-only targeting have distinct prepared protocol flags.
 			if (ground) {
 				conn.SendPacketGroup(targetGround);
@@ -86,11 +77,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendCancelTargettingCursor(TcpConnection<GameState> conn) =>
-			SendCancelTargettingCursor(new TcpGameSessionSender(conn));
-
-		public static void SendCancelTargettingCursor(IGameSessionSender conn) {
+		public static void SendCancelTargettingCursor(IConnectionSender conn) {
 			conn.SendPacketGroup(targetCancelled);
 		}
 		#endregion TargetCursorCommands
@@ -108,7 +95,7 @@ namespace SteamEngine.Networking {
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendFacetChange(TcpConnection<GameState> conn, int facet) {
+		public static void SendFacetChange(IConnectionSender conn, int facet) {
 			conn.SendPacketGroup(facetChange[facet]);
 		}
 		#endregion SetFacet
@@ -125,7 +112,7 @@ namespace SteamEngine.Networking {
 			return retVal;
 		}
 
-		public static void SendWarMode(TcpConnection<GameState> conn, bool enabled) {
+		public static void SendWarMode(IConnectionSender conn, bool enabled) {
 			conn.SendPacketGroup(warMode[enabled ? 1 : 0]);
 		}
 		#endregion SetWarMode
@@ -144,7 +131,7 @@ namespace SteamEngine.Networking {
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendRejectMoveItemRequest(TcpConnection<GameState> conn, PickupItemResult msg) {
+		public static void SendRejectMoveItemRequest(IConnectionSender conn, PickupItemResult msg) {
 			conn.SendPacketGroup(pickUpFailed[(int) msg]);
 		}
 		#endregion RejectMoveItemRequest
@@ -162,7 +149,7 @@ namespace SteamEngine.Networking {
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendRejectDeleteCharacter(TcpConnection<GameState> conn, DeleteCharacterResult msg) {
+		public static void SendRejectDeleteCharacter(IConnectionSender conn, DeleteCharacterResult msg) {
 			conn.SendPacketGroup(rejectDeleteCharacter[(int) msg]);
 		}
 		#endregion RejectDeleteCharacter
@@ -184,12 +171,12 @@ namespace SteamEngine.Networking {
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendResurrectMessage(TcpConnection<GameState> conn) {
+		public static void SendResurrectMessage(IConnectionSender conn) {
 			conn.SendPacketGroup(deathMessage);
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendYouAreDeathMessage(TcpConnection<GameState> conn) {
+		public static void SendYouAreDeathMessage(IConnectionSender conn) {
 			conn.SendPacketGroup(resurrectMessage);
 		}
 		#endregion ResurrectionMenu
@@ -204,7 +191,7 @@ namespace SteamEngine.Networking {
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendEnableMapDiffFiles(TcpConnection<GameState> conn) {
+		public static void SendEnableMapDiffFiles(IConnectionSender conn) {
 			conn.SendPacketGroup(enableMapDiffFiles);
 		}
 		#endregion EnableMapDiffFiles
@@ -219,7 +206,7 @@ namespace SteamEngine.Networking {
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendClientVersionQuery(TcpConnection<GameState> conn) {
+		public static void SendClientVersionQuery(IConnectionSender conn) {
 			conn.SendPacketGroup(clientVersion);
 		}
 		#endregion ClientVersion
@@ -234,7 +221,7 @@ namespace SteamEngine.Networking {
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendClientFeatures(TcpConnection<GameState> conn) {
+		public static void SendClientFeatures(IConnectionSender conn) {
 			conn.SendPacketGroup(clientFeatures);
 		}
 		#endregion EnableLockedClientFeatures
@@ -242,12 +229,8 @@ namespace SteamEngine.Networking {
 		#region OverallLightLevel
 		private static PacketGroup[] overallLightLevel = new PacketGroup[0x100];
 
-		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public static void SendOverallLightLevel(TcpConnection<GameState> conn, int lightLevel) =>
-			SendOverallLightLevel(new TcpGameSessionSender(conn), lightLevel);
-
 		/// <summary>Prepares each light-level group on first use and sends its cached payload through the session sender.</summary>
-		public static void SendOverallLightLevel(IGameSessionSender conn, int lightLevel) {
+		public static void SendOverallLightLevel(IConnectionSender conn, int lightLevel) {
 			PacketGroup pg = overallLightLevel[lightLevel];
 			// The game gate serializes first-use creation of this shared wire profile.
 			if (pg == null) {
@@ -277,10 +260,7 @@ namespace SteamEngine.Networking {
 			return retVal;
 		}
 
-		public static void SendSeasonalInformation(TcpConnection<GameState> conn, Season season, CursorType cursor) =>
-			SendSeasonalInformation(new TcpGameSessionSender(conn), season, cursor);
-
-		public static void SendSeasonalInformation(IGameSessionSender conn, Season season, CursorType cursor) {
+		public static void SendSeasonalInformation(IConnectionSender conn, Season season, CursorType cursor) {
 			conn.SendPacketGroup(seasonalInformation[(int) season][(int) cursor]);
 		}
 		#endregion SeasonalInformation

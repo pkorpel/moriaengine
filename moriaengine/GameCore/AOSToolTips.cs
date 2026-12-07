@@ -2,7 +2,6 @@ using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
 using SteamEngine.Communication;
-using SteamEngine.Communication.TCP;
 using SteamEngine.Networking;
 
 namespace SteamEngine {
@@ -150,7 +149,7 @@ namespace SteamEngine {
 		//1060663	~1_val~: ~2_val~
 
 		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public void SendIdPacket(GameState state, TcpConnection<GameState> conn) {
+		public void SendIdPacket(GameState state, IConnectionSender conn) {
 			if (state.Version.OldAosToolTips) {
 				if (this.oldIdNGroup == null) {
 					this.oldIdNGroup = PacketGroup.CreateFreePG();
@@ -178,7 +177,7 @@ namespace SteamEngine {
 			}
 		}
 
-		internal void SendDataPacket(TcpConnection<GameState> conn) {
+		internal void SendDataPacket(IConnectionSender conn) {
 			if (this.dataNGroup == null) {
 				this.dataNGroup = PacketGroup.CreateFreePG();
 				this.dataNGroup.AcquirePacket<MegaClilocOutPacket>().Prepare(this.thing.FlaggedUid, this.uid, this.ids, this.arguments);

@@ -18,7 +18,6 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
-using SteamEngine.Communication.TCP;
 using SteamEngine.Networking;
 
 namespace SteamEngine.Regions {
@@ -298,8 +297,8 @@ namespace SteamEngine.Regions {
 			}
 		}
 
-		/// <summary>The connections of the players in a rectangle, or (made by GetConnectionsWhoCanSee) of those who can see a thing.</summary>
-		public readonly struct ConnectionsInArea : IEnumerable<TcpConnection<GameState>> {
+		/// <summary>The sessions of the players in a rectangle, or (made by GetConnectionsWhoCanSee) of those who can see a thing.</summary>
+		public readonly struct ConnectionsInArea : IEnumerable<GameState> {
 			private readonly PlayersInArea players;
 			private readonly Thing seen;
 
@@ -312,7 +311,7 @@ namespace SteamEngine.Regions {
 				return new Enumerator(this.players.GetEnumerator(), this.seen);
 			}
 
-			IEnumerator<TcpConnection<GameState>> IEnumerable<TcpConnection<GameState>>.GetEnumerator() {
+			IEnumerator<GameState> IEnumerable<GameState>.GetEnumerator() {
 				return this.GetEnumerator();
 			}
 
@@ -320,11 +319,11 @@ namespace SteamEngine.Regions {
 				return this.GetEnumerator();
 			}
 
-			public struct Enumerator : IEnumerator<TcpConnection<GameState>> {
+			public struct Enumerator : IEnumerator<GameState> {
 				private PlayersInArea.Enumerator players;
 				private readonly PlayersInArea.Enumerator start;
 				private readonly Thing seen;
-				private TcpConnection<GameState> current;
+				private GameState current;
 
 				internal Enumerator(PlayersInArea.Enumerator players, Thing seen) {
 					this.players = players;
@@ -333,7 +332,7 @@ namespace SteamEngine.Regions {
 					this.current = null;
 				}
 
-				public TcpConnection<GameState> Current {
+				public GameState Current {
 					get {
 						return this.current;
 					}
@@ -350,7 +349,7 @@ namespace SteamEngine.Regions {
 						AbstractCharacter player = this.players.Current;
 						GameState state = player.GameState;
 						if ((state != null) && ((this.seen == null) || player.CanSeeForUpdate(this.seen).Allow)) {
-							this.current = state.Conn;
+							this.current = state;
 							return true;
 						}
 					}

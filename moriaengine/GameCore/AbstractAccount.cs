@@ -404,8 +404,8 @@ namespace SteamEngine {
 			Commands.AuthorizeCommandThrow(Globals.Src, "DeleteAccount");
 
 			if (this.gameState != null) {
-				PreparedPacketGroups.SendLoginDenied(this.gameState.Conn, LoginDeniedReason.NoAccount);
-				this.gameState.Conn.Close("Account is being deleted.");
+				PreparedPacketGroups.SendLoginDenied(this.gameState.Sender, LoginDeniedReason.NoAccount);
+				this.gameState.Sender.Close("Account is being deleted.");
 			}
 
 			//delete characters

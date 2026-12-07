@@ -1,4 +1,5 @@
 using System;
+using SteamEngine.Communication.TCP;
 using SteamEngine.Networking;
 
 namespace SteamEngine.CompiledScripts {
@@ -8,7 +9,7 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestSocketNoDelay(Character self) {
 			GameState state = self.GameState;
-			Console.WriteLine("SOCKET_NODELAY: " + ((state != null) && state.Conn.NoDelay));
+			Console.WriteLine("SOCKET_NODELAY: " + (state?.Sender is TcpConnection<GameState> conn && conn.NoDelay));
 		}
 	}
 }

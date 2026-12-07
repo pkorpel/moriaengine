@@ -19,7 +19,7 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
-using SteamEngine.Communication.TCP;
+using SteamEngine.Communication;
 using SteamEngine.Networking;
 using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
@@ -345,10 +345,10 @@ namespace SteamEngine {
 
 		public void OpenTo(AbstractCharacter viewer) {
 			GameState viewerState = viewer.GameState;
-			this.OpenTo(viewer, viewerState, viewerState.Conn);
+			this.OpenTo(viewer, viewerState, viewerState.Sender);
 		}
 
-		public void OpenTo(AbstractCharacter viewer, GameState viewerState, TcpConnection<GameState> viewerConn) {
+		public void OpenTo(AbstractCharacter viewer, GameState viewerState, IConnectionSender viewerConn) {
 			if (this.IsContainer) {
 				this.ThrowIfDeleted();
 				viewer.ThrowIfDeleted();
@@ -368,7 +368,7 @@ namespace SteamEngine {
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1031:DoNotCatchGeneralExceptionTypes")]
-		private void Trigger_ContainerOpen(AbstractCharacter viewer, GameState viewerState, TcpConnection<GameState> viewerConn) {
+		private void Trigger_ContainerOpen(AbstractCharacter viewer, GameState viewerState, IConnectionSender viewerConn) {
 			ScriptArgs sa = new ScriptArgs(viewer, viewerState, viewerConn);
 			this.TryTrigger(TriggerKey.containerOpen, sa);
 			try {
@@ -377,7 +377,7 @@ namespace SteamEngine {
 		}
 
 		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member")]
-		public virtual void On_ContainerOpen(AbstractCharacter viewer, GameState viewerState, TcpConnection<GameState> viewerConn) {
+		public virtual void On_ContainerOpen(AbstractCharacter viewer, GameState viewerState, IConnectionSender viewerConn) {
 		}
 
 		//[Obsolete("Use the alternative from Networking namespace", false)]

@@ -15,6 +15,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
+using SteamEngine.Communication;
 using SteamEngine.Common;
 using SteamEngine.Communication.TCP;
 using SteamEngine.CompiledScripts.Dialogs;
@@ -187,10 +188,10 @@ namespace SteamEngine.CompiledScripts {
 			//~1_COUNT~ items, ~2_WEIGHT~ stones
 		}
 
-		public override void On_Click(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_Click(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			base.On_Click(clicker, clickerState, clickerConn);
 			Language language = clickerState.Language;
-			PacketSequences.SendNameFrom(clicker.GameState.Conn, this,
+			PacketSequences.SendNameFrom(clickerState, this,
 				string.Concat(this.Count.ToString(), " ", Loc<ContainerLoc>.Get(language).itemsGenitiv, ", ",
 				this.weight.ToString(), " ", Loc<ContainerLoc>.Get(language).stonesGenitiv),
 				0);

@@ -52,7 +52,7 @@ namespace SteamEngine.Tests.Protocol {
 			string log = this.fixture.GameOutputSnapshot().Substring(mark);
 			using var back = CommandPermissionTests.Connect("floortests", "Src Returner");
 			string after = this.Do(back, "after");
-			Assert.DoesNotContain("get_SrcTcpConnection", log); //first: a #1156 regression throws before the push, so no hit line either
+			Assert.DoesNotContain("get_SrcGameState", log); //first: a #1156 regression throws before the push, so no hit line either
 			Assert.True(hit, "no hurting, pushing blow within 20 s after the logout; then: " + after);
 			Assert.True(after.Contains("rabbitHurt=True knockedBack=True noClientSrc=True"), after);
 

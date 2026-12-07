@@ -17,7 +17,6 @@ Or visit http://www.gnu.org/copyleft/gpl.html
 
 using SteamEngine.Common;
 using SteamEngine.Communication;
-using SteamEngine.Communication.TCP;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Generators.Abstractions;
 using SteamEngine.Networking;
@@ -74,7 +73,7 @@ namespace SteamEngine.CompiledScripts {
 		public void DisplayTo(Character viewer) {
 			GameState state = viewer.GameState;
 			if (state != null) {
-				TcpConnection<GameState> conn = state.Conn;
+				IConnectionSender conn = state.Sender;
 
 				//this is probably not necessary. We'll see if it breaks :)
 				//PacketGroup pg = PacketGroup.AcquireSingleUsePG();

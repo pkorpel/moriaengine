@@ -1,3 +1,4 @@
+using SteamEngine.Communication;
 using System.Collections.Generic;
 using SteamEngine.Communication.TCP;
 using SteamEngine.CompiledScripts.Dialogs;
@@ -24,12 +25,12 @@ namespace SteamEngine.CompiledScripts {
 			this.SetAttribute(ItemAttributes.attr_move_never, true);
 		}
 
-		public override void On_Click(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_Click(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			base.On_Click(clicker, clickerState, clickerConn);
 			this.Tell(clicker);
 		}
 
-		public override void On_AosClick(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_AosClick(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			base.On_AosClick(clicker, clickerState, clickerConn);
 			this.Tell(clicker);
 		}

@@ -191,7 +191,7 @@ namespace SteamEngine.CompiledScripts {
 					}
 				}
 			}
-			PacketSequences.SendClilocSysMessage(state.Conn, 1046439, 0);//That is not a valid target.
+			PacketSequences.SendClilocSysMessage(state.Sender, 1046439, 0);//That is not a valid target.
 			this.On_Start(player, parameter);
 		}
 
