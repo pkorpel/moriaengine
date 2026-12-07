@@ -48,7 +48,7 @@ namespace SteamEngine.Networking {
 
 			// The listener token cancels all connections created during this run.
 			stop = new CancellationTokenSource();
-			server = new TcpServer<GameState>(protocol, this, stop.Token,
+			server = new TcpServer<GameState>(protocol, this, stop.Token, log,
 				new ConnectionOptions { MaxPendingBytes = settings.maxPendingBytes });
 			try {
 				server.Bind(new IPEndPoint(IPAddress.Any, settings.game));
@@ -103,9 +103,9 @@ namespace SteamEngine.Networking {
 			};
 			if (allowed) {
 				Globals.SetSrc(state.Character);
-				ConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint>.DispatchPacket(id, connection, state, packet);
+				ConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint>.DispatchPacket(id, connection, state, packet, log);
 			} else {
-				Logger.WriteDebug("Discarding packet 0x" + id.ToString("x") + " (" + packet.GetType().Name + ")");
+				log.WriteDebug("Discarding packet 0x" + id.ToString("x") + " (" + packet.GetType().Name + ")");
 			}
 		}
 	}

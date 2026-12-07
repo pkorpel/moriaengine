@@ -11,7 +11,7 @@ namespace SteamEngine.RemoteConsole {
 
 		static TcpClientFactory<ConsoleClient> factory = new TcpClientFactory<ConsoleClient>(
 			ConsoleProtocol.instance, MainClass.globalLock, MainClass.exitTokenSource.Token, () => new ConsoleClient(),
-			(state, connection) => state.On_Init(connection));
+			(state, connection) => state.On_Init(connection), new LegacyLogger());
 
 
 		private static ConsoleClient connectedInstance;

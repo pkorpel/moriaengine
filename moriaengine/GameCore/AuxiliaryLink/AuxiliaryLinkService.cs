@@ -1,4 +1,5 @@
 using System;
+using SteamEngine.Common;
 using SteamEngine.Orchestration;
 
 namespace SteamEngine.AuxiliaryLink {
@@ -11,10 +12,10 @@ namespace SteamEngine.AuxiliaryLink {
 		private readonly AuxiliaryLinkConfiguration settings;
 
 		public AuxiliaryLinkService(AuxiliaryLinkEndpoint endpoint, ConsoleLogRelay logs,
-				IAuxiliaryConsoleHost host, AuxiliaryLinkConfiguration settings) {
+				IAuxiliaryConsoleHost host, AuxiliaryLinkConfiguration settings, ILogger log) {
 			this.settings = settings;
 			this.logs = logs;
-			client = new AuxiliaryLinkClient(endpoint.PipeName, endpoint.ShardDirectory, logs, host);
+			client = new AuxiliaryLinkClient(endpoint.PipeName, endpoint.ShardDirectory, logs, host, log);
 		}
 
 		/// <summary>Starts background connection attempts without delaying world initialization.</summary>

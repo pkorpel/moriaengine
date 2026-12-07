@@ -28,12 +28,12 @@ namespace SteamEngine.Communication.TCP {
 		where TState : class, IConnectionState<TcpConnection<TState>, TState, IPEndPoint> {
 
 		public TcpClientFactory(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol, object lockObject,
-				CancellationToken cancelToken, Func<TState> createState, Action<TState, TcpConnection<TState>> attach)
-			: this(protocol, new ConnectionHost<TcpConnection<TState>, TState, IPEndPoint>(lockObject, createState, attach), cancelToken) { }
+				CancellationToken cancelToken, Func<TState> createState, Action<TState, TcpConnection<TState>> attach, ILogger log)
+			: this(protocol, new ConnectionHost<TcpConnection<TState>, TState, IPEndPoint>(lockObject, createState, attach, log), cancelToken, log) { }
 
 		public TcpClientFactory(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol,
-				IConnectionHost<TcpConnection<TState>, TState, IPEndPoint> host, CancellationToken cancelToken,
-				ConnectionOptions options = null) : base(protocol, host, cancelToken, options) { }
+				IConnectionHost<TcpConnection<TState>, TState, IPEndPoint> host, CancellationToken cancelToken, ILogger log,
+				ConnectionOptions options = null) : base(protocol, host, cancelToken, log, options) { }
 
 		public TcpConnection<TState> Connect(IPEndPoint endpoint) {
 			Socket socket = TcpServer<TState>.CreateSocket(endpoint.AddressFamily);

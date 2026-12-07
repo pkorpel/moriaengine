@@ -16,8 +16,8 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		private readonly Dictionary<ConsoleId, ConsoleClient> consoles = new Dictionary<ConsoleId, ConsoleClient>();
 
 		internal ConsoleServer(IProtocol<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> protocol,
-				IConnectionHost<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> host, CancellationToken stop,
-				ConnectionOptions options, GameServersManager gameServers) : base(protocol, host, stop, options) {
+				IConnectionHost<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> host, CancellationToken stop, ILogger log,
+				ConnectionOptions options, GameServersManager gameServers) : base(protocol, host, stop, log, options) {
 			this.gameServers = gameServers;
 		}
 

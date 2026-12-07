@@ -33,12 +33,14 @@ namespace SteamEngine.Communication {
 		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 
 		private byte[] buffer;
+		protected ILogger Log { get; private set; }
 		private int offset;
 		private int position;
 		private int lastPosition;
 		private int length;
 
-		internal ReadPacketResult Read(byte[] bytes, int offset, int lengthIn, out int lengthOut) {
+		internal ReadPacketResult Read(ILogger log, byte[] bytes, int offset, int lengthIn, out int lengthOut) {
+			this.Log = log;
 			this.buffer = bytes;
 			this.offset = offset;
 			this.position = offset;
@@ -49,7 +51,7 @@ namespace SteamEngine.Communication {
 			try {
 				result = this.Read();
 			} catch (Exception e) {
-				Logger.WriteDebug(e);
+				this.Log.WriteDebug(e);
 				lengthOut = 0;
 				return ReadPacketResult.DiscardAll;
 			}
@@ -67,14 +69,19 @@ namespace SteamEngine.Communication {
 
 		[Conditional("DEBUG")]
 		public void OutputPacketLog() {
-			Logger.WriteDebug("Incoming packet 0x" + this.buffer[this.offset - 1].ToString("x"));
-			CommunicationUtils.OutputPacketLog(this.buffer, this.offset, this.length);
+			this.Log.WriteDebug("Incoming packet 0x" + this.buffer[this.offset - 1].ToString("x"));
+			CommunicationUtils.OutputPacketLog(this.Log, this.buffer, this.offset, this.length);
 		}
 
 		[Conditional("DEBUG")]
 		public void OutputPacketLog(string message) {
-			Logger.WriteDebug(string.Concat(message, " (packet 0x", this.buffer[this.offset - 1].ToString("x"), ")"));
-			CommunicationUtils.OutputPacketLog(this.buffer, this.offset, this.length);
+			this.Log.WriteDebug(string.Concat(message, " (packet 0x", this.buffer[this.offset - 1].ToString("x"), ")"));
+			CommunicationUtils.OutputPacketLog(this.Log, this.buffer, this.offset, this.length);
+		}
+
+		protected override void On_DisposeManagedResources() {
+			this.Log = null;
+			base.On_DisposeManagedResources();
 		}
 
 		protected int LengthIn {

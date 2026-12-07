@@ -16,6 +16,7 @@ namespace SteamEngine.AuxiliaryLink {
 		private readonly string pipeName, shardDirectory;
 		private readonly ConsoleLogRelay logs;
 		private readonly IAuxiliaryConsoleHost host;
+		private readonly ILogger log;
 		private readonly CancellationTokenSource stop = new();
 		private readonly Channel<Action> actions = Channel.CreateUnbounded<Action>(new UnboundedChannelOptions { SingleReader = true });
 		private readonly List<Action> pendingLogins = new();
@@ -27,11 +28,12 @@ namespace SteamEngine.AuxiliaryLink {
 		private int disposed;
 		internal CancellationToken StopToken => stop.Token;
 
-		public AuxiliaryLinkClient(string pipeName, string shardDirectory, ConsoleLogRelay logs, IAuxiliaryConsoleHost host) {
+		public AuxiliaryLinkClient(string pipeName, string shardDirectory, ConsoleLogRelay logs, IAuxiliaryConsoleHost host, ILogger log) {
 			this.pipeName = pipeName;
 			this.shardDirectory = shardDirectory;
 			this.logs = logs;
 			this.host = host;
+			this.log = log;
 		}
 
 		/// <summary>Starts workers without waiting for the auxiliary peer; constructors perform no I/O.</summary>
@@ -39,7 +41,7 @@ namespace SteamEngine.AuxiliaryLink {
 			ObjectDisposedException.ThrowIf(Volatile.Read(ref disposed) != 0, this);
 			if (factory != null) throw new InvalidOperationException("The auxiliary link has already started.");
 			factory = new(new AuxiliaryProtocol(), transportGate, stop.Token, () => new AuxiliaryConnection(this),
-				(state, connection) => state.On_Init(connection));
+				(state, connection) => state.On_Init(connection), log);
 			dispatching = Task.Run(DispatchAsync);
 			connecting = Task.Run(ConnectAsync);
 		}
@@ -54,7 +56,7 @@ namespace SteamEngine.AuxiliaryLink {
 				}
 			} catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
 			catch (Exception ex) {
-				Logger.WriteError("Auxiliary link dispatch failed", ex);
+				log.WriteError("Auxiliary link dispatch failed", ex);
 				stop.Cancel();
 			}
 		}
@@ -73,13 +75,13 @@ namespace SteamEngine.AuxiliaryLink {
 							}
 						}
 					} catch (IOException ex) {
-						Logger.WriteDebug("Auxiliary link unavailable: " + ex.Message);
+						log.WriteDebug("Auxiliary link unavailable: " + ex.Message);
 					}
 					await Task.Delay(TimeSpan.FromSeconds(1), stop.Token).ConfigureAwait(false);
 				}
 			} catch (OperationCanceledException) when (stop.IsCancellationRequested) { }
 			catch (Exception ex) {
-				Logger.WriteError("Auxiliary link connection failed", ex);
+				log.WriteError("Auxiliary link connection failed", ex);
 				stop.Cancel();
 			}
 		}
@@ -167,7 +169,7 @@ namespace SteamEngine.AuxiliaryLink {
 				if (success) logs.QueueSnapshot(QueueReply);
 				else QueueReply([]);
 			} catch (OperationCanceledException) when (session.Token.IsCancellationRequested) { }
-			catch (Exception ex) { Logger.WriteError("Auxiliary console login failed", ex); }
+			catch (Exception ex) { log.WriteError("Auxiliary console login failed", ex); }
 		}
 
 		internal void Execute(AuxiliaryConnection session, int consoleId, string account, string password, string command) => Post(() => {
@@ -179,7 +181,7 @@ namespace SteamEngine.AuxiliaryLink {
 				await host.ExecuteAsync(consoleId, account, password, command,
 					line => Post(() => { if (IsCurrent(session)) SendConsoleLine(session, consoleId, line); }), session.Token).ConfigureAwait(false);
 			} catch (OperationCanceledException) when (session.Token.IsCancellationRequested) { }
-			catch (Exception ex) { Logger.WriteError("Auxiliary console command failed", ex); }
+			catch (Exception ex) { log.WriteError("Auxiliary console command failed", ex); }
 		}
 
 		public void SendConsoleLine(int consoleId, string line) => Post(() => {

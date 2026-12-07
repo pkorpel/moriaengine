@@ -37,7 +37,7 @@ namespace SteamEngine.Tests.Networking {
 			fileLogger.Init();
 			var host = new ConsoleHost();
 			string name = NewPipeName();
-			using var link = new AuxiliaryLinkClient(name, "/test-shard", capture, host);
+			using var link = new AuxiliaryLinkClient(name, "/test-shard", capture, host, new RecordingLogger());
 			link.Start();
 			Logger.StaticWriteLine("startup while aux is absent");
 			link.AnnounceReady();
@@ -91,7 +91,7 @@ namespace SteamEngine.Tests.Networking {
 			using var logs = new ConsoleLogRelay(10);
 			var host = new ConsoleHost();
 			string name = NewPipeName();
-			using var link = new AuxiliaryLinkClient(name, "/reconnect", logs, host);
+			using var link = new AuxiliaryLinkClient(name, "/reconnect", logs, host, new RecordingLogger());
 			link.Start();
 			link.AnnounceReady();
 			Action<string> oldOutput;
@@ -120,7 +120,7 @@ namespace SteamEngine.Tests.Networking {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
 			using var logs = new ConsoleLogRelay(0);
 			string name = NewPipeName();
-			using var link = new AuxiliaryLinkClient(name, "/reconnect", logs, new ConsoleHost());
+			using var link = new AuxiliaryLinkClient(name, "/reconnect", logs, new ConsoleHost(), new RecordingLogger());
 			link.Start();
 			link.AnnounceReady();
 
@@ -148,7 +148,7 @@ namespace SteamEngine.Tests.Networking {
 			capture.Start();
 			AssertSubscribed(capture, expected: true);
 			string name = NewPipeName();
-			var link = new AuxiliaryLinkClient(name, "/absent", capture, new ConsoleHost());
+			var link = new AuxiliaryLinkClient(name, "/absent", capture, new ConsoleHost(), new RecordingLogger());
 			link.Start();
 			await Task.Run(link.Dispose).WaitAsync(TimeSpan.FromSeconds(5));
 			capture.Dispose();
@@ -174,7 +174,7 @@ namespace SteamEngine.Tests.Networking {
 			var host = new ConsoleHost { AllowLogin = false };
 			string name = NewPipeName();
 			using var peer = NewPeer(name);
-			using var link = new AuxiliaryLinkClient(name, "/pending", logs, host);
+			using var link = new AuxiliaryLinkClient(name, "/pending", logs, host, new RecordingLogger());
 			link.Start();
 			await peer.WaitForConnectionAsync(timeout.Token);
 			Assert.Equal(1, await ReadByte(peer, timeout.Token));

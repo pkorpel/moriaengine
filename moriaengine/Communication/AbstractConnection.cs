@@ -162,7 +162,7 @@ namespace SteamEngine.Communication {
 			try {
 				await Task.WhenAll(reader, writer).ConfigureAwait(false);
 			} catch (Exception e) {
-				Logger.WriteError("Connection pump shutdown failed", e);
+				this.core.Log.WriteError("Connection pump shutdown failed", e);
 			} finally {
 				// Neither pump may still reference the shared cancellation source.
 				this.stop.Dispose();
@@ -211,9 +211,9 @@ namespace SteamEngine.Communication {
 		/// <summary>Distinguishes expected transport loss from a codec or pump programming failure.</summary>
 		private void LogPumpFailure(Exception error) {
 			if (error is IOException or SocketException or ObjectDisposedException) {
-				Logger.WriteDebug(error);
+				this.core.Log.WriteDebug(error);
 			} else {
-				Logger.WriteError("Connection pump failed", error);
+				this.core.Log.WriteError("Connection pump failed", error);
 			}
 		}
 
@@ -229,8 +229,8 @@ namespace SteamEngine.Communication {
 				// only way to see exactly what a real client sent on the wire, since everything
 				// after this point is either plaintext-by-design (no-encryption fast path) or
 				// deliberately unreadable ciphertext.
-				Logger.WriteDebug(this.State + " raw bytes before first decryption attempt:");
-				CommunicationUtils.OutputPacketLog(bytes, offset, length);
+				this.core.Log.WriteDebug(this.State + " raw bytes before first decryption attempt:");
+				CommunicationUtils.OutputPacketLog(this.core.Log, bytes, offset, length);
 			}
 
 			bool decrypted;
@@ -261,13 +261,13 @@ namespace SteamEngine.Communication {
 					int read;
 					ReadPacketResult result;
 					if (packet != null) {
-						result = packet.Read(bytes, offset, length, out read);
+						result = packet.Read(this.core.Log, bytes, offset, length, out read);
 					} else {
 						result = ReadPacketResult.DiscardAll;
 						read = 0;
-						Logger.WriteDebug("Unknown packet 0x" + id.ToString("x"));
+						this.core.Log.WriteDebug("Unknown packet 0x" + id.ToString("x"));
 
-						CommunicationUtils.OutputPacketLog(bytes, offset, length);
+						CommunicationUtils.OutputPacketLog(this.core.Log, bytes, offset, length);
 					}
 
 					string packetLabel = "0x" + id.ToString("x") +
@@ -285,11 +285,11 @@ namespace SteamEngine.Communication {
 							if (Volatile.Read(ref this.closing) != 0) return;
 							goto default;
 						case ReadPacketResult.DiscardAll:
-							Logger.WriteDebug("Discarding packet " + packetLabel + " (and all following)");
+							this.core.Log.WriteDebug("Discarding packet " + packetLabel + " (and all following)");
 							read = length;
 							goto default;
 						case ReadPacketResult.DiscardSingle:
-							Logger.WriteDebug("Discarding packet " + packetLabel);
+							this.core.Log.WriteDebug("Discarding packet " + packetLabel);
 							goto default;
 						default:
 							Sanity.IfTrueThrow(read < 0, "read bytes can't be negative!");
@@ -332,14 +332,14 @@ namespace SteamEngine.Communication {
 						EncryptionInitResult result = encryption.Init(bytes, offset, length, out read);
 						switch (result) {
 							case EncryptionInitResult.SuccessUseEncryption:
-								Logger.WriteDebug(this.State + " using " + encryption);
+								this.core.Log.WriteDebug(this.State + " using " + encryption);
 								offset += read;
 								length -= read;
 								this.receivedDataLength = 0;
 								this.encryptionInitialised = true;
 								break;
 							case EncryptionInitResult.SuccessNoEncryption:
-								Logger.WriteDebug(this.State + " using no encryption");
+								this.core.Log.WriteDebug(this.State + " using no encryption");
 								offset += read;
 								length -= read;
 								this.receivedDataLength = 0;
@@ -374,12 +374,12 @@ namespace SteamEngine.Communication {
 				// Preparation belongs to the session failure boundary even though it runs on the producer.
 				payload = group.Prepare(this.state.Compression);
 			} catch (Exception error) {
-				Logger.WriteError("Exception preparing outgoing packets", error);
+				this.core.Log.WriteError("Exception preparing outgoing packets", error);
 				this.CloseAsynchronously(error.Message);
 				return;
 			}
 			if (payload.Bytes.IsEmpty) {
-				Logger.WriteWarning("Sending an empty PacketGroup? Ignoring.");
+				this.core.Log.WriteWarning("Sending an empty PacketGroup? Ignoring.");
 				return;
 			}
 			bool overflow = false;
@@ -403,7 +403,7 @@ namespace SteamEngine.Communication {
 				try {
 					this.Close(reason);
 				} catch (Exception error) {
-					Logger.WriteError("Exception closing failed connection", error);
+					this.core.Log.WriteError("Exception closing failed connection", error);
 				}
 			});
 		}

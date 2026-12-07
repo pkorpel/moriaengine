@@ -54,7 +54,7 @@ namespace SteamEngine.Networking {
 			}
 			TcpConnection<GameState> conn = state.Conn;
 
-			Logger.WriteDebug("Starting game for character " + ch);
+			state.Log.WriteDebug("Starting game for character " + ch);
 
 			PacketGroup pg = PacketGroup.AcquireSingleUsePG();
 

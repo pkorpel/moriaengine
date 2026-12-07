@@ -2,6 +2,7 @@ using System;
 using System.Diagnostics.CodeAnalysis;
 using System.Net;
 using System.Threading;
+using SteamEngine.Common;
 using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 
@@ -9,8 +10,8 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 	[SuppressMessage("Microsoft.Naming", "CA1724:TypeNamesShouldNotMatchNamespaces")]
 	public sealed class LoginServer : TcpServer<LoginClient> {
 		internal LoginServer(IProtocol<TcpConnection<LoginClient>, LoginClient, IPEndPoint> protocol,
-				IConnectionHost<TcpConnection<LoginClient>, LoginClient, IPEndPoint> host, CancellationToken stop,
-				ConnectionOptions options = null) : base(protocol, host, stop, options) { }
+				IConnectionHost<TcpConnection<LoginClient>, LoginClient, IPEndPoint> host, CancellationToken stop, ILogger log,
+				ConnectionOptions options = null) : base(protocol, host, stop, log, options) { }
 
 		/// <summary>Binds the login endpoint and reports the port.</summary>
 		internal void Start(IPEndPoint endpoint) {

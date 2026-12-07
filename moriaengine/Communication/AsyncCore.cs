@@ -28,19 +28,21 @@ namespace SteamEngine.Communication {
 		internal readonly IProtocol<TConnection, TState, TEndPoint> protocol;
 		internal readonly IConnectionHost<TConnection, TState, TEndPoint> host;
 		internal readonly CancellationToken exitToken;
+		internal ILogger Log { get; }
 		private readonly CancellationTokenSource stop;
 		private readonly HashSet<TConnection> connections = new();
 		internal ConnectionOptions Options { get; }
 
 		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol, object lockObject, CancellationToken exitToken,
-				Func<TState> createState, Action<TState, TConnection> attach)
-			: this(protocol, new ConnectionHost<TConnection, TState, TEndPoint>(lockObject, createState, attach), exitToken) { }
+				Func<TState> createState, Action<TState, TConnection> attach, ILogger log)
+			: this(protocol, new ConnectionHost<TConnection, TState, TEndPoint>(lockObject, createState, attach, log), exitToken, log) { }
 
 		/// <summary>Associates injected protocol/host policy with a cancellable owner and validated session options.</summary>
 		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol,
-				IConnectionHost<TConnection, TState, TEndPoint> host, CancellationToken exitToken, ConnectionOptions options = null) {
+				IConnectionHost<TConnection, TState, TEndPoint> host, CancellationToken exitToken, ILogger log, ConnectionOptions options = null) {
 			this.protocol = protocol;
 			this.host = host;
+			this.Log = log ?? throw new ArgumentNullException(nameof(log));
 			this.Options = options ?? new ConnectionOptions();
 			this.Options.Validate();
 			this.stop = CancellationTokenSource.CreateLinkedTokenSource(exitToken);
@@ -61,7 +63,7 @@ namespace SteamEngine.Communication {
 				try {
 					connection.Close("Connection owner disposed");
 				} catch (Exception e) {
-					Logger.WriteError("Connection shutdown failed", e);
+					this.Log.WriteError("Connection shutdown failed", e);
 				}
 			}
 			this.stop.Cancel();
@@ -78,7 +80,7 @@ namespace SteamEngine.Communication {
 					newConn.Init(this);
 				}
 			} catch (Exception e) {
-				Logger.WriteError(e);
+				this.Log.WriteError(e);
 				newConn.Close(e.Message);
 			}
 		}
@@ -97,7 +99,7 @@ namespace SteamEngine.Communication {
 				} catch (FatalException) {
 					throw;
 				} catch (Exception e) {
-					Logger.WriteCritical("Exception while handling packet " + packet, e);
+					this.Log.WriteCritical("Exception while handling packet " + packet, e);
 				}
 				PerfCounters.Held(packet.GetType(), perfT0);
 			}

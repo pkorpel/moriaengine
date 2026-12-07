@@ -8,6 +8,7 @@ using System.Threading.Tasks;
 using SteamEngine.Common;
 using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
+using SteamEngine.Tests.Fixtures;
 using Xunit;
 
 namespace SteamEngine.Tests.Networking {
@@ -221,13 +222,15 @@ namespace SteamEngine.Tests.Networking {
 		public async Task PreparationFailureDoesNotEscapeTheProducer() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			var host = new Host();
-			using var core = new TestCore(host, timeout.Token);
+			var log = new RecordingLogger();
+			using var core = new TestCore(host, timeout.Token, log: log);
 			var conn = core.Connect(new FakeTransport());
 			var packet = new FailingPacket();
 
 			// Packet writers run on the calling thread, but their errors belong to the connection boundary.
 			Assert.Null(Record.Exception(() => conn.SendSinglePacket(packet)));
 			Assert.Contains("packet preparation failed", await host.Closed.Task.WaitAsync(timeout.Token));
+			Assert.Contains(log.Entries, entry => entry.Kind == LogKind.Error && entry.Display.Contains("packet preparation failed"));
 			await conn.Completion.WaitAsync(timeout.Token);
 			Assert.True(packet.IsDisposed);
 		}
@@ -270,8 +273,8 @@ namespace SteamEngine.Tests.Networking {
 			}
 		}
 
-		private sealed class TestCore(IConnectionHost<TcpConnection<State>, State, IPEndPoint> host, CancellationToken stop, ConnectionOptions options = null)
-			: AsyncCore<TcpConnection<State>, State, IPEndPoint>(new Protocol(), host, stop, options) {
+		private sealed class TestCore(IConnectionHost<TcpConnection<State>, State, IPEndPoint> host, CancellationToken stop, ConnectionOptions options = null, ILogger log = null)
+			: AsyncCore<TcpConnection<State>, State, IPEndPoint>(new Protocol(), host, stop, log ?? new RecordingLogger(), options) {
 			public TcpConnection<State> Connect(IDuplexTransport transport) {
 				var conn = new TcpConnection<State>();
 				conn.SetTransport(transport, new IPEndPoint(IPAddress.Loopback, 1));

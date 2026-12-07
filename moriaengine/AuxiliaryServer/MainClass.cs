@@ -53,7 +53,7 @@ namespace SteamEngine.AuxiliaryServer {
 		private static void Init() {
 			Settings.Init();
 			Host = new AuxiliaryServerHost(globalLock, exitTokenSource.Token, Settings.LoginServerEndpoint,
-				Settings.ConsoleServerEndpoint, Tools.commonPipeName, Settings.TimeZone, SphereServerClientFactory.Init, Settings.KnownGameServersList);
+				Settings.ConsoleServerEndpoint, Tools.commonPipeName, Settings.TimeZone, SphereServerClientFactory.Init, Settings.KnownGameServersList, new Common.LegacyLogger());
 			Logger.Init();
 			ServerUtils.Init();
 			Host.Start();

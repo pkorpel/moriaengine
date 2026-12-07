@@ -100,6 +100,7 @@ namespace SteamEngine.Networking {
 		private IPEndPoint ip;
 		private readonly IGameClients clients;
 		private readonly ILogger log;
+		internal ILogger Log => this.log;
 		private IGameSessionSender sender;
 		private bool registeredClient;
 
@@ -183,7 +184,7 @@ namespace SteamEngine.Networking {
 			this.character = ch;
 			if (ch.TryLogIn()) {	//returns true for success
 				if (ch.Account == null || ch.Account != this.account) {
-					Logger.WriteWarning("Invalid account - Fixing.");
+					this.log.WriteWarning("Invalid account - Fixing.");
 					ch.MakeBePlayer(this.account);
 				}
 
@@ -335,7 +336,7 @@ namespace SteamEngine.Networking {
 		}
 
 		internal void HandleTarget(bool targGround, uint targetUid, ushort x, ushort y, sbyte z, ushort model) {
-			Logger.WriteDebug("HandleTarget: TG=" + targGround + " uid=" + targetUid + " x=" + x + " y=" + y + " z=" + z + " dispId=" + model);
+			this.log.WriteDebug("HandleTarget: TG=" + targGround + " uid=" + targetUid + " x=" + x + " y=" + y + " z=" + z + " dispId=" + model);
 			//figure out what it is
 			object parameter = this.targonParameters;
 			this.targonParameters = null;

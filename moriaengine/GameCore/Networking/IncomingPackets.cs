@@ -73,13 +73,13 @@ namespace SteamEngine.Networking {
 					this.subPacket = Pool<UnknownSubPacket>.Acquire();
 					break;
 				default:
-					Logger.WriteDebug("Unknown packet 0xbf - subpacket 0x" + subCmd.ToString("x", CultureInfo.InvariantCulture) + " (len " + blockSize + ")");
+					this.Log.WriteDebug("Unknown packet 0xbf - subpacket 0x" + subCmd.ToString("x", CultureInfo.InvariantCulture) + " (len " + blockSize + ")");
 					this.OutputPacketLog();
 					return ReadPacketResult.DiscardSingle;
 			}
 
 			if (subCmd != 0x24) { //0x24 is boringly frequent, albeit ignored
-				Logger.WriteDebug("Handling packet 0xbf - subpacket 0x" + subCmd.ToString("x", CultureInfo.InvariantCulture) + " (len " + blockSize + ")");
+				this.Log.WriteDebug("Handling packet 0xbf - subpacket 0x" + subCmd.ToString("x", CultureInfo.InvariantCulture) + " (len " + blockSize + ")");
 			}
 			return this.subPacket.ReadSubPacket(this, blockSize);
 		}
@@ -122,7 +122,7 @@ namespace SteamEngine.Networking {
 			}
 
 			protected internal override void Handle(GeneralInformationInPacket packet, TcpConnection<GameState> conn, GameState state) {
-				Logger.WriteDebug(state + " reports screen resolution " + this.x + "x" + this.y);
+				packet.Log.WriteDebug(state + " reports screen resolution " + this.x + "x" + this.y);
 			}
 		}
 
@@ -247,12 +247,12 @@ namespace SteamEngine.Networking {
 						this.subSubPacket = Pool<DeclineJoinPartyInvitationSubSubPacket>.Acquire();
 						break;
 					default:
-						Logger.WriteDebug("Unknown packet 0xbf - subpacket 0x6 (Party) - subsubpacket " + subSubId.ToString("x", CultureInfo.InvariantCulture) + " (len " + blockSize + ")");
+						packet.Log.WriteDebug("Unknown packet 0xbf - subpacket 0x6 (Party) - subsubpacket " + subSubId.ToString("x", CultureInfo.InvariantCulture) + " (len " + blockSize + ")");
 						packet.OutputPacketLog();
 						return ReadPacketResult.DiscardSingle;
 				}
 
-				Logger.WriteDebug("Handling packet 0xbf - subpacket 0x6 (Party) - subsubpacket " + subSubId.ToString("x", CultureInfo.InvariantCulture) + " (len " + blockSize + ")");
+				packet.Log.WriteDebug("Handling packet 0xbf - subpacket 0x6 (Party) - subsubpacket " + subSubId.ToString("x", CultureInfo.InvariantCulture) + " (len " + blockSize + ")");
 				return this.subSubPacket.ReadSubPacket(packet, blockSize);
 			}
 
@@ -587,13 +587,13 @@ namespace SteamEngine.Networking {
 							//} else {
 							//    Server.SendSystemMessage(c, "Illegal skills request.", 0);
 						} else {
-							Logger.WriteDebug(state + ": Illegal skills request.");
+							this.Log.WriteDebug(state + ": Illegal skills request.");
 						}
 						return;
 
 					default:
 						//Server.SendSystemMessage(c, "Unknown type=" + getType.ToString("x") + " in GetPlayerStatusPacket.", 0);
-						Logger.WriteDebug(state + ": Unknown status/skills request type=" + this.type.ToString("x", CultureInfo.InvariantCulture) + " in GetPlayerStatusPacket.");
+						this.Log.WriteDebug(state + ": Unknown status/skills request type=" + this.type.ToString("x", CultureInfo.InvariantCulture) + " in GetPlayerStatusPacket.");
 						return;
 				}
 			}
@@ -1002,7 +1002,7 @@ namespace SteamEngine.Networking {
 			int charSlot = cre.MakeBePlayer(acc);
 			Globals.SetSrc(cre);
 
-			Logger.WriteDebug("Logging in character " + cre);
+			this.Log.WriteDebug("Logging in character " + cre);
 			state.LoginCharacter(charSlot);
 		}
 

@@ -66,7 +66,7 @@ namespace SteamEngine.Tests.Networking {
 			}
 			using var failing = new AuxiliaryServerHost(new object(), CancellationToken.None,
 				new IPEndPoint(IPAddress.Loopback, loginPort), new IPEndPoint(IPAddress.Loopback, blockedPort),
-				PipeName(), 0, () => { }, Array.Empty<IGameServerSetup>());
+				PipeName(), 0, () => { }, Array.Empty<IGameServerSetup>(), new RecordingLogger());
 			Assert.Throws<FatalException>(failing.Start);
 
 			// The failed host is still in scope, so rebinding proves startup performed its own cleanup.
@@ -139,7 +139,7 @@ namespace SteamEngine.Tests.Networking {
 			});
 			using var host = new AuxiliaryServerHost(new object(), CancellationToken.None,
 				new IPEndPoint(IPAddress.Loopback, 0), new IPEndPoint(IPAddress.Loopback, 0),
-				PipeName(), 0, () => { }, new IGameServerSetup[] { sphere });
+				PipeName(), 0, () => { }, new IGameServerSetup[] { sphere }, new RecordingLogger());
 
 			// Construction alone must not arm a timer before the host is published and started.
 			await Task.Delay(1300, timeout.Token);
@@ -154,7 +154,7 @@ namespace SteamEngine.Tests.Networking {
 
 		private static AuxiliaryServerHost CreateHost(object gate, string pipe) =>
 			new(gate, CancellationToken.None, new IPEndPoint(IPAddress.Loopback, 0),
-				new IPEndPoint(IPAddress.Loopback, 0), pipe, 0, () => { }, Array.Empty<IGameServerSetup>());
+				new IPEndPoint(IPAddress.Loopback, 0), pipe, 0, () => { }, Array.Empty<IGameServerSetup>(), new RecordingLogger());
 
 		private static string PipeName() => "moria-aux-composition-" + Guid.NewGuid().ToString("N");
 

@@ -35,12 +35,12 @@ namespace SteamEngine.Communication.NamedPipes {
 		private NamedPipeServerStream listener;
 
 		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject,
-				CancellationToken cancelToken, Func<TState> createState, Action<TState, NamedPipeConnection<TState>> attach)
-			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState, attach), cancelToken) { }
+				CancellationToken cancelToken, Func<TState> createState, Action<TState, NamedPipeConnection<TState>> attach, ILogger log)
+			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState, attach, log), cancelToken, log) { }
 
 		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol,
-				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, CancellationToken cancelToken,
-				ConnectionOptions options = null) : base(protocol, host, cancelToken, options) {
+				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, CancellationToken cancelToken, ILogger log,
+				ConnectionOptions options = null) : base(protocol, host, cancelToken, log, options) {
 			this.onAccept = this.OnAccept;
 		}
 
@@ -93,7 +93,7 @@ namespace SteamEngine.Communication.NamedPipes {
 			} catch (ObjectDisposedException) {
 				return;
 			} catch (Exception e) {
-				Logger.WriteError(e);
+				this.Log.WriteError(e);
 				accepted.Dispose();
 				return;
 			}
@@ -114,7 +114,7 @@ namespace SteamEngine.Communication.NamedPipes {
 					this.NewBeginWaitForConnection();
 				} catch (ObjectDisposedException) {
 				} catch (Exception e) {
-					Logger.WriteError(e);
+					this.Log.WriteError(e);
 				}
 			}
 		}

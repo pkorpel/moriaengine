@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using System.Net;
 using System.Threading;
+using SteamEngine.Common;
 using SteamEngine.AuxiliaryServer.ConsoleServer;
 using SteamEngine.AuxiliaryServer.LoginServer;
 using SteamEngine.AuxiliaryServer.SEGameServers;
@@ -32,7 +33,7 @@ namespace SteamEngine.AuxiliaryServer {
 		/// <summary>Composes listeners without binding them; all three hosts share the supplied gate.</summary>
 		internal AuxiliaryServerHost(object gate, CancellationToken stop, IPEndPoint loginEndpoint,
 				IPEndPoint consoleEndpoint, string pipeName, int timeZone, Action startSphereConnections,
-				IEnumerable<IGameServerSetup> gameSetups) {
+				IEnumerable<IGameServerSetup> gameSetups, ILogger log) {
 			this.loginEndpoint = loginEndpoint;
 			this.consoleEndpoint = consoleEndpoint;
 			this.pipeName = pipeName;
@@ -43,14 +44,14 @@ namespace SteamEngine.AuxiliaryServer {
 			this.GameServers = new GameServersManager(this);
 			this.login = new LoginServer.LoginServer(new LoginServerProtocol(),
 				new ConnectionHost<TcpConnection<LoginClient>, LoginClient, IPEndPoint>(gate,
-					() => new LoginClient(this), (state, connection) => state.On_Init(connection)), stop);
+					() => new LoginClient(this), (state, connection) => state.On_Init(connection), log), stop, log);
 			this.Consoles = new ConsoleServer.ConsoleServer(new ConsoleServerProtocol(),
 				new ConnectionHost<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint>(gate,
-					() => new ConsoleClient(this), (state, connection) => state.On_Init(connection)),
-				stop, new ConnectionOptions { OutputBatchDelay = TimeSpan.FromMilliseconds(333) }, this.GameServers);
+					() => new ConsoleClient(this), (state, connection) => state.On_Init(connection), log),
+				stop, log, new ConnectionOptions { OutputBatchDelay = TimeSpan.FromMilliseconds(333) }, this.GameServers);
 			this.gameServer = new SEGameServerServer(new SEGameServerProtocol(),
 				new ConnectionHost<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string>(gate,
-					() => new SEGameServerClient(this), (state, connection) => state.On_Init(connection)), stop);
+					() => new SEGameServerClient(this), (state, connection) => state.On_Init(connection), log), stop, log);
 		}
 
 		/// <summary>Binds the listeners and starts the configured Sphere connections.</summary>

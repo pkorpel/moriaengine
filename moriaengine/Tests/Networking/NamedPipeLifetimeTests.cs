@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Networking {
 		[Fact]
 		public void ConnectionHostRejectsMissingStateFactory() {
 			Assert.Throws<ArgumentNullException>(() =>
-				new ConnectionHost<NamedPipeConnection<PipeState>, PipeState, string>(new object(), null, (state, conn) => state.On_Init(conn)));
+				new ConnectionHost<NamedPipeConnection<PipeState>, PipeState, string>(new object(), null, (state, conn) => state.On_Init(conn), new RecordingLogger()));
 		}
 
 		/// <summary>The factory accepts a new named-pipe session after the previous connection closes.</summary>
@@ -26,7 +26,7 @@ namespace SteamEngine.Tests.Networking {
 			string name = "moria-lifetime-test-" + Guid.NewGuid().ToString("N");
 			int created = 0;
 			using var factory = new NamedPipeClientFactory<PipeState>(new Protocol(), new object(), stop.Token,
-				() => new PipeState(++created), (state, connection) => state.On_Init(connection));
+				() => new PipeState(++created), (state, connection) => state.On_Init(connection), new RecordingLogger());
 			NamedPipeConnection<PipeState> second = null;
 			try {
 				NamedPipeConnection<PipeState> first;
@@ -64,7 +64,7 @@ namespace SteamEngine.Tests.Networking {
 		public async Task AcceptCallbackCannotRebindDisposedServer() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
 			var host = new DisposeOnAttachHost();
-			using var server = new NamedPipeServer<PipeState>(new Protocol(), host, timeout.Token);
+			using var server = new NamedPipeServer<PipeState>(new Protocol(), host, timeout.Token, new RecordingLogger());
 			host.DisposeOwner = server.Dispose;
 			string name = "moria-dispose-accept-" + Guid.NewGuid().ToString("N");
 			server.Bind(name);

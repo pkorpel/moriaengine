@@ -19,6 +19,8 @@ namespace SteamEngine.Common {
 		void WriteError(string context, Exception error) =>
 			Emit(LogKind.Error, LogStr.Concat(LogStr.Raw(context), LogStr.Raw(": "), LogStr.Raw(error)));
 		void WriteCritical(object message, string file = null, int line = 0) => Emit(LogKind.Critical, message, file, line);
+		void WriteCritical(string context, Exception error) =>
+			Emit(LogKind.Critical, LogStr.Concat(LogStr.Raw(context), LogStr.Raw(": "), LogStr.Raw(error)));
 		void WriteFatal(object message, string file = null, int line = 0) => Emit(LogKind.Fatal, message, file, line);
 	}
 

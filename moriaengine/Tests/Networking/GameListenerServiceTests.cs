@@ -67,7 +67,7 @@ namespace SteamEngine.Tests.Networking {
 			Assert.Null(service.BoundEndpoint);
 			Assert.True(CanBind(port));
 			Assert.Equal(["Listening on port " + port, "Stopped listening on port " + port],
-				log.Entries.Select(e => e.Message.ToString()));
+				log.Entries.Where(e => e.Kind == LogKind.Line).Select(e => e.Message.ToString()));
 		}
 
 		/// <summary>A taken port fails the start without leaving a half-started transport, so a later start works.</summary>
@@ -92,7 +92,7 @@ namespace SteamEngine.Tests.Networking {
 		public async Task DecodesAndSendsPacketsOverTcpWithoutTheGame() {
 			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
 			var host = new RecordingHost();
-			using var server = new TcpServer<GameState>(new GameServerProtocol(), host, timeout.Token);
+			using var server = new TcpServer<GameState>(new GameServerProtocol(), host, timeout.Token, new RecordingLogger());
 			server.Bind(new IPEndPoint(IPAddress.Loopback, 0));
 
 			// A matching game-login seed selects plaintext input; the recording host never runs the login handler.
