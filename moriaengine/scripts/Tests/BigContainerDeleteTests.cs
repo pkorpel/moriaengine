@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using SteamEngine.Common;
@@ -11,9 +12,14 @@ namespace SteamEngine.CompiledScripts {
 	/// contents deleted with their container (15 ms). No slicing needed.</summary>
 	public static class BigContainerDeleteTests {
 		private static readonly TagKey MarkTK = TagKey.Acquire("_bigdelete_");
+		private static readonly List<Item> ownedChests = new();
+		private static Character viewer;
 
-		private static Item Chest(Character self) {
-			return (Item) ((ItemDef) ThingDef.GetByDefname("i_chest_wooden_brass")).Create(self.X + 1, self.Y + 1, self.Z, self.M);
+		/// <summary>Creates and registers an owned chest beside the specified character.</summary>
+		private static Item Chest(Character self, int dy = 1) {
+			Item chest = (Item) ((ItemDef) ThingDef.GetByDefname("i_chest_wooden_brass")).Create(self.X + 1, self.Y + dy, self.Z, self.M);
+			ownedChests.Add(chest);
+			return chest;
 		}
 
 		private static double TimeDelete(Item container) {
@@ -76,7 +82,8 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestBigContainerViewSetup(Character self) {
 			ItemDef dagger = (ItemDef) ThingDef.GetByDefname("i_dagger");
-			Item chest = (Item) ((ItemDef) ThingDef.GetByDefname("i_chest_wooden_brass")).Create(self.X + 1, self.Y, self.Z, self.M);
+			viewer = self;
+			Item chest = Chest(self, 0);
 			var uids = new System.Collections.Generic.List<int>();
 			for (int i = 0; i < 50; i++) {
 				uids.Add(((Item) dagger.Create((Container) chest)).Uid);
@@ -106,6 +113,22 @@ namespace SteamEngine.CompiledScripts {
 			bool open = OpenedContainers.HasContainerOpen(self, chest).Allow;
 			chest.Delete();
 			Console.WriteLine("BIGDELETE_VIEWDELETED: wasOpen=" + open + " gone=" + chest.IsDeleted + " end");
+		}
+
+		/// <summary>Deletes any surviving owned chests and clears the viewer's test reference after partial setup.</summary>
+		[SteamFunction]
+		public static void TestBigContainerCleanup(Character self) {
+			foreach (Item chest in ownedChests) {
+				if (!chest.IsDeleted) {
+					chest.Delete();
+				}
+			}
+			ownedChests.Clear();
+			if (viewer != null && !viewer.IsDeleted) {
+				viewer.RemoveTag(ViewChestTK);
+			}
+			viewer = null;
+			Console.WriteLine("BIGDELETE_CLEANED: True");
 		}
 	}
 }
