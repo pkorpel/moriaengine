@@ -134,7 +134,6 @@ namespace SteamEngine.Tests.Fixtures {
 			try {
 				if (startAuxiliary) {
 					StartAuxiliary();
-					System.Threading.Thread.Sleep(2000); // let it bind its ports/pipe before GameCore tries to connect
 				}
 
 				this.gameProcess = StartHeldOpenStdin("dotnet", gameDll, this.RepoRoot);

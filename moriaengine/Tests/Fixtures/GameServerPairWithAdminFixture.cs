@@ -56,18 +56,16 @@ namespace SteamEngine.Tests.Fixtures {
 			}
 		}
 
-		/// <summary>Runs a session scenario with owned cleanup on both successful and failing paths.</summary>
-		internal void Run(Action<GameTestScope> scenario) {
+		/// <summary>Creates a per-test session context, rejecting fixture reuse if setup fails.</summary>
+		internal GameTestScope CreateScope() {
 			this.health.Check();
-			GameTestScope scope;
 			try {
-				scope = new GameTestScope(this);
+				return new GameTestScope(this);
 			} catch (Exception error) {
 				// Failed administrator setup cannot leave an apparently usable shared fixture.
 				this.MarkUnusable(error);
 				throw;
 			}
-			TestCleanup.Run(() => scenario(scope), scope.Dispose);
 		}
 
 		internal void MarkUnusable(Exception error) => this.health.Fail(error);

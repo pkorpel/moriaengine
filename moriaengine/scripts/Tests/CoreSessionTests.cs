@@ -17,13 +17,6 @@ namespace SteamEngine.CompiledScripts {
 			self.SysMessage("SESSION_FENCE");
 		}
 
-		/// <summary>Reports whether a named account remains in the world.</summary>
-		[SteamFunction]
-		public static void TestSessionAccountExists(Character self, ScriptArgs args) {
-			string name = string.Concat(args.Argv[0]);
-			Console.WriteLine("SESSION_ACCOUNT_EXISTS: " + name + " exists=" + (AbstractAccount.GetByName(name) != null));
-		}
-
 		/// <summary>Deletes only a disposable, disconnected account and verifies deletion of its characters.</summary>
 		[SteamFunction]
 		public static void TestSessionCleanupAccount(Character self, ScriptArgs args) {
