@@ -120,7 +120,7 @@ shouldn't get carried into the new format just because it existed in the old one
 Fully migrated and live: `CompiledLocStringCollection<T>`'s read path, the 6
 `ScriptedLoc` defnames, the server-wide default-language ini setting. A permanent
 regression test (`scripts/Tests/LocalizationVerificationTests.cs` +
-`Tests/Protocol/LocalizationVerificationTests.cs`) enumerates every live class/field and
+`Tests/Protocol/Core/LocalizationVerificationTests.cs`) enumerates every live class/field and
 defname/entry and asserts a real (non-sentinel) value exists for both languages.
 
 Remaining cleanup, not yet done: deleting the now-dead old `.txt` override files, and

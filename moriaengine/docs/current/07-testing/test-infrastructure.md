@@ -10,7 +10,8 @@ mistake to avoid.
 (`ConvertToolsTests.cs`), or an in-process `EngineTestFixture` using an isolated temp directory.
 Group tests into folders by the system they exercise (`Gameplay/`, `World/`, `Networking/`, `Timers/`),
 with namespaces under `SteamEngine.Tests`. The folder is organizational; the namespace determines
-the tier. The fixture restores the previous process working directory before removing its temp
+the tier. `Networking/HuffmanDecompressorTests` tests compression without booting servers.
+The fixture restores the previous process working directory before removing its temp
 directory. `AuxiliaryServer.Tests/` contains AuxiliaryServer-only tests and references AuxiliaryServer
 without GameCore or game scripts.
 
@@ -22,6 +23,22 @@ two-hop login flow described in
 all gameplay-system verification in this codebase lives - a protocol test is the
 standard of proof for "this actually works," not just a passing unit test against
 isolated logic.
+
+Infrastructure-focused protocol tests live in `Tests/Protocol/Core/`, in the
+`SteamEngine.Tests.Protocol.Core` namespace. Run the group with
+`scripts/test-full.sh 'FullyQualifiedName~SteamEngine.Tests.Protocol.Core.'`. A filtered run
+uses one test invocation; it does not merge fixtures or eliminate their server boots.
+
+`Core/Lifecycle/CoreSmokeTests` owns an admin-enabled pair for a two-client happy-path
+scenario. An ordinary player acts while the fixture's administrator observes public
+speech, movement, item pickup/drop/equipment and potion sound/effect/deletion packets.
+The actor's private tracking dialog is checked on its own connection. Both sessions
+stay connected across `.serv.recompile`; the test compares saved scene state and repeats
+the interactions on the loaded world. Before the second potion, it verifies that the saved
+effect's timer remains armed and expires, removing the plugin and restoring baseline strength.
+Setup and cleanup use server-side commands, not substitutes for the interactions under test.
+Cleanup removes the disposable account,
+owned scene items and save snapshots, and restores the observer's position.
 
 ## Telling "slow" from "stuck": `xunit.runner.json`'s long-running-test heartbeat
 
@@ -79,8 +96,8 @@ zombies (state `Z` in `/proc/<pid>/stat`), which `kill -0` still reports as aliv
 
 ## `GameServerPairFixture`
 
-`Tests/Protocol/GameServerPairFixture.cs` is the shared fixture every full-boot test
-collection uses. Its constructor:
+`Tests/Fixtures/GameServerPairFixture.cs` is the fixture full-boot tests
+use. Its constructor:
 
 1. Resolves the real repo root from `AppContext.BaseDirectory` (not the fast tier's
    isolated temp dir - these are separate OS processes with their own independent static
@@ -129,9 +146,16 @@ directly. `WaitForGameOutput` has a since-position overload for markers more tha
 test method might print (see
 [Known gotchas](known-gotchas.md#assertseen-vs-assertseensince)).
 
+`GameServerPairWithAdminFixture` owns a `GameServerPairFixture`, creates the first
+administrator account and character, and enables automatic account creation. It
+disconnects its setup client before returning and disposes the pair when finished.
+Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` constants.
+Existing collections continue to use their current fixtures.
+
 ## `TestGameClient`/`TestLoginClient`
 
-`TestLoginClient` drives the AuxiliaryServer login handshake; `TestGameClient` drives
+`Tests/Fixtures/TestLoginClient.cs` drives the AuxiliaryServer login handshake;
+`Tests/Fixtures/TestGameClient.cs` drives
 the GameCore side (character list, enter world, and then whatever packets a specific
 test needs - movement, target-cursor, gump responses, speech, etc). Both are real wire-
 protocol clients, not mocks - they encode/decode the actual packet formats described in

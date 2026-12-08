@@ -22,7 +22,7 @@ A running shard is **two separate OS processes**, each with its own listening po
 A real client's connection sequence is therefore: connect to AuxiliaryServer:2593 → log in
 → receive a server list → pick one → get redirected (new TCP connection) to that server's
 GameCore:2595 → character list → enter the world. The test harness
-(`Tests/Protocol/TestLoginClient.cs` / `TestGameClient.cs`) exercises this exact two-hop
+(`Tests/Fixtures/TestLoginClient.cs` / `TestGameClient.cs`) exercises this exact two-hop
 flow for every protocol test that needs a real character in the world. See
 [Networking & the protocol layer](../02-engine-core/networking-protocol.md) for the packet
 level detail. The [component interaction diagram](../../wip/diagrams/component-interaction.md) shows the same picture.

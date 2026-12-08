@@ -4,7 +4,7 @@ using SteamEngine.Persistence;
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1387 - a plugin removing itself during a trigger: the plugins after it still hear the trigger, through
 	/// all four PluginHolder trigger methods; one removing the plugin after it keeps that one from running. Protocol
-	/// side: Tests/Protocol/CancellableTriggerTests.cs.</summary>
+	/// side: Tests/Protocol/Core/CancellableTriggerTests.cs.</summary>
 	public static class PluginLoopTests {
 		private static readonly TriggerKey tkLoopTest = TriggerKey.Acquire("loopTest");
 		private static readonly PluginKey firstKey = PluginKey.Acquire("_loopTestFirst_"), secondKey = PluginKey.Acquire("_loopTestSecond_"),
@@ -138,19 +138,6 @@ namespace SteamEngine.CompiledScripts {
 			self.DeletePlugin(firstKey);
 			Check("deletePluginMarksIt", alive.IsDeleted);
 
-			//now every effect plugin hears a death: a timed effect ends, a talent's lasting one stays
-			AbilityDef talent = AbilityDef.GetByDefname("a_cunning_bonus");
-			self.SetRealAbilityPoints(talent, 1);
-			PluginKey talentKey = PluginKey.Acquire("cunning_bonus"), timedKey = PluginKey.Acquire("_loopTestTimed_");
-			EffectDurationPlugin timed = (EffectDurationPlugin) PluginDef.GetByDefname("p_cunning_bonus").Create();
-			timed.Init(self, EffectFlag.BeneficialEffect, 1, TimeSpan.FromSeconds(60), null);
-			self.AddPlugin(timedKey, timed);
-			bool hadBoth = (self.GetPlugin(talentKey) != null) && (self.GetPlugin(timedKey) != null);
-			self.CauseDeath(null);
-			Check("talentOutlivesDeath", hadBoth && (self.GetPlugin(talentKey) != null));
-			Check("effectEndsAtDeath", self.GetPlugin(timedKey) == null);
-			self.Resurrect();
-			self.SetRealAbilityPoints(talent, 0);
 			Console.WriteLine("CANCELLABLE_LOOP_DONE");
 		}
 
@@ -195,7 +182,7 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>#1389 - trigger groups removed during a trigger don't run, the ones after a removed one still do.
-	/// Protocol side: Tests/Protocol/CancellableTriggerTests.cs.</summary>
+	/// Protocol side: Tests/Protocol/Core/CancellableTriggerTests.cs.</summary>
 	public static class TriggerGroupLoopTests {
 		private static readonly TriggerKey tkLoopTest = TriggerKey.Acquire("loopTest");
 

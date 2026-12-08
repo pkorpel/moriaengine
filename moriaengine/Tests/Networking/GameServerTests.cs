@@ -143,7 +143,7 @@ namespace SteamEngine.Tests.Networking {
 				int length = GameCompression.instance.Compress(marker, 0, wire, 0, marker.Length);
 				var received = new byte[length];
 				await stream.ReadExactlyAsync(received, timeout.Token);
-				Assert.Equal(marker, Protocol.HuffmanDecompressor.DecompressOneFrame(received, 0, received.Length).decoded);
+				Assert.Equal(marker, HuffmanDecompressor.DecompressOneFrame(received, 0, received.Length).decoded);
 			}
 
 			await host.Closed.Task.WaitAsync(timeout.Token);

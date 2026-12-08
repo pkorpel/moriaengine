@@ -21,7 +21,7 @@ using SteamEngine.Regions;
 
 namespace SteamEngine.CompiledScripts {
 
-	/// <summary>#841 - server-side helpers for Tests/Protocol/MultiMapTests.cs.</summary>
+	/// <summary>#841 - server-side helpers for Tests/Protocol/Core/MultiMapTests.cs.</summary>
 	public static class MultiMapTests {
 		/// <summary>Walks out of every plane 2 region's spawn point: on map0 most of them are open sea, and nobody can take a
 		/// step. Reports the regions a walk of 30 steps can't start from.</summary>

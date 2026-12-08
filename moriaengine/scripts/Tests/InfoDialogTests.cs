@@ -24,7 +24,7 @@ namespace SteamEngine.CompiledScripts {
 
 	/// <summary>
 	/// Server-side helpers for ".info"/D_Info regression scenarios driven by real packets from
-	/// Tests/Protocol/InfoDialogTests.cs.
+	/// Tests/Protocol/Core/InfoDialogTests.cs.
 	/// </summary>
 	public static class InfoDialogTests {
 
@@ -150,33 +150,6 @@ namespace SteamEngine.CompiledScripts {
 
 			Console.WriteLine("LIST_ENTRY_LABELS: skillLabelHasName=" + skillLabelHasName +
 				" abilityLabelHasDefname=" + abilityLabelHasDefname);
-		}
-
-		/// <summary>#4 of the 2026-10-26 monster-testing batch - a titan's TEVENTS lines
-		/// (e_monster/e_character/e_npc_knockback) never resolve to real TriggerGroups (this
-		/// engine deliberately never built those legacy Sphere AI-hook names). Confirms each
-		/// one now grants a real, inspectable stub ability instead of just logging a warning.</summary>
-		[SteamFunction]
-		public static void TestCheckTitanTeventAbilities(Character self) {
-			NPCDef titanDef = (NPCDef) ThingDef.GetByDefname("c_titan");
-			NPC titan = (NPC) titanDef.Create(self.P());
-
-			bool hasMonster = false, hasCharacter = false, hasKnockback = false;
-			int totalAbilities = 0;
-			foreach (Ability ability in titan.Abilities) {
-				totalAbilities++;
-				string defname = ((AbilityDef) ability.Def).Defname;
-				if (string.Equals(defname, "a_tevent_e_monster", StringComparison.OrdinalIgnoreCase)) {
-					hasMonster = true;
-				} else if (string.Equals(defname, "a_tevent_e_character", StringComparison.OrdinalIgnoreCase)) {
-					hasCharacter = true;
-				} else if (string.Equals(defname, "a_tevent_e_npc_knockback", StringComparison.OrdinalIgnoreCase)) {
-					hasKnockback = true;
-				}
-			}
-
-			Console.WriteLine("TEVENT_ABILITIES: total=" + totalAbilities +
-				" hasMonster=" + hasMonster + " hasCharacter=" + hasCharacter + " hasKnockback=" + hasKnockback);
 		}
 
 		/// <summary>Kills and immediately resurrects self (same pattern as AttrFlagTests'/

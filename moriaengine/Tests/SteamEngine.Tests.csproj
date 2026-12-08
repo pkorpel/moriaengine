@@ -22,6 +22,8 @@
     <Using Include="SteamEngine.Scripting" />
     <Using Include="SteamEngine.Scripting.SteamFunctions" />
     <Using Include="SteamEngine.Scripting.TriggerGroups" />
+    <Using Include="SteamEngine.Tests.Fixtures" />
+    <Using Include="SteamEngine.Tests.Protocol.Core" />
   </ItemGroup>
 
   <ItemGroup>

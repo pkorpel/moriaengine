@@ -4,7 +4,7 @@ using SteamEngine.Timers;
 
 namespace SteamEngine.CompiledScripts {
 
-	/// <summary>#960 - server-side helpers for Tests/Protocol/TimerWorkerTests.cs.</summary>
+	/// <summary>#960 - server-side helpers for Tests/Protocol/Core/TimerWorkerTests.cs.</summary>
 	public static class TimerWorkerTests {
 		/// <summary>Adds and deletes a door's close timer 20000 times, queuing that many changes for the timer thread.</summary>
 		[SteamFunction]

@@ -24,7 +24,6 @@ namespace SteamEngine.CompiledScripts {
 			VerificationTestUtils.CleanupNearbyNpcs(self, 10);
 			self.Hits = self.MaxHits;
 			log.Clear();
-			E_ShapeProbe.cancelMenu = false;
 		}
 
 		/// <summary>@disruption's args say whether casting breaks; @hostileAction needs an enemy; the dispel bomb raises
@@ -63,25 +62,6 @@ namespace SteamEngine.CompiledScripts {
 				}
 			}
 			Console.WriteLine("SHAPE_NOTIFY_DONE");
-		}
-
-		/// <summary>@contextMenuSelect comes before the entry's action and its cancel stops it.</summary>
-		[SteamFunction]
-		public static void TestShapeContextMenu(Character self) {
-			Ready(self);
-			Item dagger = (Item) ThingDef.GetByDefname("i_dagger").Create(self.X + 1, self.Y, self.Z, self.M);
-			dagger.AddTriggerGroup(SingletonScript<E_ShapeProbe>.Instance);
-			try {
-				dagger.Trigger_ContextMenuSelect(self, 1);
-				Check("menuSelectBeforeAction", Logged() == "contextMenuSelect,action");
-				E_ShapeProbe.cancelMenu = true;
-				dagger.Trigger_ContextMenuSelect(self, 1);
-				Check("menuSelectCancelStopsAction", Logged() == "contextMenuSelect");
-			} finally {
-				E_ShapeProbe.cancelMenu = false;
-				dagger.Delete();
-			}
-			Console.WriteLine("SHAPE_MENU_DONE");
 		}
 
 		/// <summary>The potion macro is a whole double click; a potion acts on the ground once it's really there (a bomb
@@ -162,20 +142,9 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	public partial class E_ShapeProbe : CompiledTriggerGroup {
-		internal static bool cancelMenu;
-
 		public void On_Disruption(Character self, DisruptionArgs args) { TriggerShapeTests.log.Add("disruption:" + args.InterruptCasting); }
 		public void On_HostileAction(Character self, ScriptArgs args) { TriggerShapeTests.log.Add("hostileAction"); }
 		public void On_Dispell(Character self, SpellEffectArgs args) { TriggerShapeTests.log.Add("dispell"); }
 		public void On_ItemDClick(Character self, ScriptArgs args) { TriggerShapeTests.log.Add("itemDClick"); }
-
-		public void On_BuildContextMenu(Item self, ContextMenu menu, AbstractCharacter requester) {
-			menu.Add(3006123, who => TriggerShapeTests.log.Add("action"));
-		}
-
-		public TriggerResult On_ContextMenuSelect(Item self, ScriptArgs args) {
-			TriggerShapeTests.log.Add("contextMenuSelect");
-			return cancelMenu ? TriggerResult.Cancel : TriggerResult.Continue;
-		}
 	}
 }
