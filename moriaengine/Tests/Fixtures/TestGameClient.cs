@@ -16,6 +16,7 @@ namespace SteamEngine.Tests.Fixtures {
 	/// must exactly echo the seed) the same way TestLoginClient does for the login stage - no
 	/// Twofish needed. Server->client traffic here IS always Huffman-compressed though (see
 	/// HuffmanDecompressor's own comment), unlike the login stage.
+	/// Static helpers also support a seeded Twofish login over a caller-owned raw stream.
 	/// </summary>
 	internal sealed class TestGameClient : IDisposable {
 		private readonly TcpClient tcp;
@@ -49,7 +50,24 @@ namespace SteamEngine.Tests.Fixtures {
 		}
 
 		/// <summary>Completes both login hops and returns the client with its character slots, without entering the world.</summary>
-		internal static (TestGameClient Client, string[] Characters) Connect(string account, string password) {
+		internal static (TestGameClient Client, string[] Characters) Connect(string account, string password,
+				Action<TestGameClient> register = null) {
+			var (port, _) = GetRedirect(account, password);
+			var client = new TestGameClient("127.0.0.1", port);
+			try {
+				// Owners register the socket before login can create state or fail.
+				register?.Invoke(client);
+				client.SendLogin(account, password);
+				return (client, client.ReadCharacterList());
+			} catch {
+				// Failed registration or authentication cannot transfer this socket to a caller.
+				client.Dispose();
+				throw;
+			}
+		}
+
+		/// <summary>Waits for the game-server listing and returns its port and encryption seed.</summary>
+		internal static (int Port, byte[] Seed) GetRedirect(string account, string password) {
 			// A ready GameCore can take a moment to appear in the auxiliary server's list.
 			DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
 			while (true) {
@@ -63,17 +81,7 @@ namespace SteamEngine.Tests.Fixtures {
 					continue;
 				}
 				login.SendServerSelect(0);
-				var (port, _) = login.ReadRedirect();
-
-				// Failed game login must not leave a connection behind.
-				var client = new TestGameClient("127.0.0.1", port);
-				try {
-					client.SendLogin(account, password);
-					return (client, client.ReadCharacterList());
-				} catch {
-					client.Dispose();
-					throw;
-				}
+				return login.ReadRedirect();
 			}
 		}
 
@@ -175,7 +183,7 @@ namespace SteamEngine.Tests.Fixtures {
 		/// world-entry sequence), queuing each as (id, payload-without-id-byte).
 		/// </summary>
 		private void FillQueueFromOneFrame() {
-			byte[] frame = this.ReadOneCompressedFrame();
+			byte[] frame = ReadOneCompressedFrame(this.stream);
 			int pos = 0;
 			while (pos < frame.Length) {
 				byte id = frame[pos];
@@ -253,6 +261,26 @@ namespace SteamEngine.Tests.Fixtures {
 			this.SendClientVersion("7.0.15.1");
 		}
 
+		/// <summary>Sends the seed and Twofish-encrypted game login, returning the cipher for subsequent traffic.</summary>
+		internal static ClientGameCipher SendEncryptedLogin(NetworkStream stream, byte[] seed, string account, string password) {
+			stream.ReadTimeout = DefaultReadTimeoutMillis;
+			var cipher = new ClientGameCipher(seed);
+
+			// The seed travels unencrypted before the login packet's opcode, echo-seed and credentials.
+			stream.Write(seed, 0, 4);
+			byte[] packet = new byte[65];
+			packet[0] = 0x91;
+			Array.Copy(seed, 0, packet, 1, 4);
+			EncodeAsciiFixed(account, packet, 5, 30);
+			EncodeAsciiFixed(password, packet, 35, 30);
+
+			// Retain the cipher state so response decoding continues the same encrypted session.
+			byte[] encrypted = new byte[packet.Length];
+			cipher.ClientEncrypt(packet, encrypted);
+			stream.Write(encrypted, 0, encrypted.Length);
+			return cipher;
+		}
+
 		/// <summary>Sends ClientVersionInPacket (0xbd) - see SendLogin's own comment for why this
 		/// has to happen before the server will proceed past character creation into the world.</summary>
 		public void SendClientVersion(string version) {
@@ -268,7 +296,7 @@ namespace SteamEngine.Tests.Fixtures {
 		public string[] ReadCharacterList() {
 			byte[] decoded;
 			try {
-				decoded = ReadOneCompressedFrame();
+				decoded = ReadOneCompressedFrame(this.stream);
 			} catch (IOException e) {
 				// InvalidOperationException, not TimeoutException, deliberately - every
 				// existing ConnectLoginAndCreateCharacter retry loop across the test suite only
@@ -303,37 +331,36 @@ namespace SteamEngine.Tests.Fixtures {
 			return names;
 		}
 
-		/// <summary>Deliberately does NOT catch/convert IOException (the ReadTimeout firing) -
-		/// this method is shared by two callers with DIFFERENT exception-type expectations:
-		/// ReadCharacterList (the login/retry phase, wants InvalidOperationException - see its
-		/// own catch) and FillQueueFromOneFrame/ReadPacketPayload (deep inside real test
-		/// assertions, which already converts IOException -> TimeoutException itself, and
-		/// which some tests explicitly Assert.Throws against). Converting here would have
-		/// shadowed that existing conversion for the second caller - a real regression caught
-		/// by a full-suite run after an earlier version of this fix did exactly that.</summary>
-		private byte[] ReadOneCompressedFrame() {
+		/// <summary>Reads one Huffman frame, optionally decrypting it, and returns its decoded bytes.
+		/// Socket I/O errors propagate so login and in-world callers can apply their own exception conventions.</summary>
+		internal static byte[] ReadOneCompressedFrame(NetworkStream stream, ClientGameCipher cipher = null) {
 			var buffer = new List<byte>();
+			var nextByte = new byte[1];
+
+			// The Huffman terminator determines frame length, so decrypt and decode incrementally.
 			while (true) {
-				int b = this.stream.ReadByte();
+				int b = stream.ReadByte();
 				if (b < 0) {
 					throw new InvalidOperationException("Connection closed after " + buffer.Count + " compressed bytes, before a full frame arrived.");
 				}
-				buffer.Add((byte) b);
+				nextByte[0] = (byte) b;
+				cipher?.ClientDecrypt(nextByte, 0, nextByte, 1);
+				buffer.Add(nextByte[0]);
 
 				try {
 					var (decoded, bytesConsumed) = HuffmanDecompressor.DecompressOneFrame(buffer.ToArray(), 0, buffer.Count);
 					if (bytesConsumed == buffer.Count) {
 						return decoded;
 					}
-					// Shouldn't happen here (we only ever feed it exactly what it's consumed so
-					// far), but if it ever did, it would mean a second frame already started
-					// arriving - not a case Phase 11's scope needs to handle.
 				} catch (InvalidOperationException) {
 					// Not a complete frame yet - read another byte and try again.
 				}
 			}
 		}
 
+		/// <summary>Copies ASCII into a zero-filled fixed-width field, reserving its last byte for termination.
+		/// With offset 0 and fieldLength 4: "AB" -> [41 42 00 00], "ABCD" -> [41 42 43 00],
+		/// null -> [00 00 00 00] (all bytes hexadecimal).</summary>
 		private static void EncodeAsciiFixed(string text, byte[] buffer, int offset, int fieldLength) {
 			byte[] ascii = Encoding.ASCII.GetBytes(text ?? "");
 			int copyLen = Math.Min(ascii.Length, fieldLength - 1);

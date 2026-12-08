@@ -2,7 +2,7 @@ using System;
 using System.Reflection;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>Server-side helpers for Tests/Protocol/Core/MovementSourceTests.cs.</summary>
+	/// <summary>Server-side helpers for Tests/Protocol/Core/WIP/MovementSourceTests.cs.</summary>
 	public static class MovementSourceTests {
 		private static Character stepper;
 		private static int stepFromX;

@@ -29,6 +29,10 @@ Infrastructure-focused protocol tests live in `Tests/Protocol/Core/`, in the
 `scripts/test-full.sh 'FullyQualifiedName~SteamEngine.Tests.Protocol.Core.'`. A filtered run
 uses one test invocation; it does not merge fixtures or eliminate their server boots.
 
+`Core/WIP/` holds tests awaiting the coverage and fixture-ownership overhaul tracked in
+[#1719](https://github.com/pkorpel/moriaengine/issues/1719). They retain their namespaces
+and remain compiled and runnable; the folder marks conversion status, not disabled tests.
+
 `Core/Lifecycle/CoreSmokeTests` owns an admin-enabled pair for a two-client happy-path
 scenario. An ordinary player acts while the fixture's administrator observes public
 speech, movement, item pickup/drop/equipment and potion sound/effect/deletion packets.
@@ -113,8 +117,8 @@ use. Its constructor:
    actually being tested. Wiping *only* the non-bootstrap snapshots (never the whole
    `saves/` tree - `WorldSaver.Load()` fails outright with nothing to load at all
    otherwise) guarantees every fixture boot starts from that known-clean world.
-3. Starts `AuxiliaryServer.dll`, waits 2 seconds for it to bind its ports before starting
-   `GameCore.dll` (mirrors `build.ps1`'s own "-Run Both" sequencing).
+3. Starts `AuxiliaryServer.dll`, then `GameCore.dll` without a fixed startup pause.
+   GameCore's auxiliary link connects asynchronously and retries while its peer is unavailable.
 4. Both child processes get a dedicated stdin pipe held open for the fixture's whole
    lifetime - each one's `Main()` blocks on `Console.ReadLine()` in a background thread
    and shuts down the instant that returns, so an un-redirected stdin would make the
@@ -150,7 +154,52 @@ test method might print (see
 administrator account and character, and enables automatic account creation. It
 disconnects its setup client before returning and disposes the pair when finished.
 Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` constants.
-Existing collections continue to use their current fixtures.
+`GameServerPairCollection` uses this admin-enabled fixture for `LoginHandshakeTests`
+and `LogoutTests`. xUnit owns the pair, so these classes
+share one boot in a mixed filtered run and never dispose it themselves. Other collections
+and independently owned lifecycle tests keep their own fixtures.
+
+### Owned shared sessions
+
+Tests using per-test session ownership inherit `ProtocolTest` and receive the shared
+`GameServerPairWithAdminFixture` through constructor injection. xUnit creates a fresh
+test-class instance for each test. The base constructor calls `CreateScope` and exposes
+that test's `Scope` and the shared `Servers`; xUnit calls its `IDisposable.Dispose`
+after the test body, including a failed assertion. The base disposes only its scope,
+not the collection's server pair.
+
+The scope reconnects the permanent administrator and registers unique disposable
+`coretest`-prefixed accounts before login. It tracks ordinary and raw encrypted sockets before
+game authentication, including failed login attempts. `CreateCharacter` waits for world
+entry (`0x55`); `Connect` returns the character slots without entering the world.
+`TestCommands` holds the common connect, command-output fence and observed-disconnect
+helpers; fixtures do not depend on a protocol test class.
+
+Scope disposal closes every owned client and observes its exact server-side socket-close
+marker before account deletion. Account cleanup refuses attached clients and verifies
+that deletion removes the account and its characters. Deleting these owned characters
+also clears their plugins, trigger groups and timers, including logout lingering timers.
+The scope restores the logout-delay override and disconnects its administrator last.
+The permanent administrator is never registered for account deletion.
+`RegisterCleanup` runs owned-resource restoration callbacks in reverse registration
+order after sockets detach and before account deletion, while the administrator remains
+available. A failed callback does not skip independent callbacks or the account cleanup.
+
+Independent cleanup steps continue after an error, and cleanup errors propagate to
+xUnit. A constructor that throws cannot rely on xUnit disposing an incomplete instance;
+context setup must release partially created resources itself. Failed cleanup or
+administrator setup marks the fixture unusable.
+Subsequent `CreateScope`, `ConnectAdmin` and `Servers` access then fails with the original
+isolation failure rather than restarting or continuing on an unverified world.
+An ordinary test failure with successful cleanup leaves the fixture usable.
+
+Shared tests must register resources as soon as they appear, restore any pre-existing
+state they change, and delete only their own content. The session scope owns accounts,
+connections and the logout-delay override; tests that alter other shared state must
+provide their own verified restoration. They must never demote or delete the permanent
+administrator and must restore its position if they move it. Commands must capture a log
+position before sending and match only new output. Negative message assertions should
+use a positive ordered fence on the same connection rather than an arbitrary sleep.
 
 ## `TestGameClient`/`TestLoginClient`
 
@@ -167,6 +216,11 @@ registration (`SendGumpResponse`'s switches-aware overload, `ReadSystemMessage`,
 `ReadCharacterList`'s denial-reason decoding) added specifically to support one feature's
 test. If a new test needs to decode or send a packet shape that doesn't exist yet, add
 it here rather than hand-rolling bytes inline in the test itself.
+
+`TestGameClient.SendEncryptedLogin` writes the seed and Twofish-encrypted login on a
+caller-owned stream, reusing the client's fixed-width ASCII encoding. Its returned cipher
+can be passed to `ReadOneCompressedFrame`, which shares Huffman framing between plaintext
+and encrypted responses.
 
 **Both clients' sockets have a 15-second default `ReadTimeout`**, set once in each
 constructor. Real bug found and fixed here: this was missing entirely until it was - every

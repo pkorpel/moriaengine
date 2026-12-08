@@ -4,7 +4,7 @@ using System.IO;
 using System.Reflection;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>#1173 - server side of Tests/Protocol/Core/ShutdownSaveTests.cs: a mark on the character, set before a shutdown and read
+	/// <summary>#1173 - server side of Tests/Protocol/Core/WIP/ShutdownSaveTests.cs: a mark on the character, set before a shutdown and read
 	/// after the next boot, shows whether the shutdown saved.</summary>
 	public static class ShutdownSaveTests {
 		private static readonly TagKey markTK = TagKey.Acquire("_shutdownSaveMark_");

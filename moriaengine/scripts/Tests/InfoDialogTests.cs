@@ -24,7 +24,7 @@ namespace SteamEngine.CompiledScripts {
 
 	/// <summary>
 	/// Server-side helpers for ".info"/D_Info regression scenarios driven by real packets from
-	/// Tests/Protocol/Core/InfoDialogTests.cs.
+	/// Tests/Protocol/Core/WIP/InfoDialogTests.cs.
 	/// </summary>
 	public static class InfoDialogTests {
 

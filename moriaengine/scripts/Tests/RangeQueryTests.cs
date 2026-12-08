@@ -11,7 +11,7 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>
 	/// #1216 - the map's range queries are structs. Every one must find exactly what a brute-force look over Thing.AllThings
 	/// finds, through both its ...InRange and ...InRectangle overload, and a foreach over it must allocate nothing.
-	/// Client side: Tests/Protocol/Core/RangeQueryTests.cs.
+	/// Client side: Tests/Protocol/Core/WIP/RangeQueryTests.cs.
 	/// </summary>
 	public static class RangeQueryTests {
 		private const int Calls = 50;

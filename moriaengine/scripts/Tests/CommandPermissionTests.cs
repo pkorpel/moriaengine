@@ -2,7 +2,7 @@ using System;
 
 namespace SteamEngine.CompiledScripts {
 
-	/// <summary>#951 - server-side helpers for Tests/Protocol/Core/CommandPermissionTests.cs.</summary>
+	/// <summary>#951 - server-side helpers for Tests/Protocol/Core/WIP/CommandPermissionTests.cs.</summary>
 	public static class CommandPermissionTests {
 		private static Player tested;
 

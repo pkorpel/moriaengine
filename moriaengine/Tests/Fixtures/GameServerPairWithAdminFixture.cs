@@ -1,5 +1,4 @@
 using System;
-using SteamEngine.Tests.Protocol;
 
 namespace SteamEngine.Tests.Fixtures {
 	/// <summary>Owns a server pair with an administrator and automatic account creation enabled.</summary>
@@ -7,17 +6,25 @@ namespace SteamEngine.Tests.Fixtures {
 		public const string AdminAccount = "testadmin";
 		public const string AdminCharacter = "Test Admin";
 
-		public GameServerPairFixture Servers { get; }
+		private readonly GameServerPairFixture servers;
+		private readonly SharedTestHealth health = new();
+
+		public GameServerPairFixture Servers {
+			get {
+				this.health.Check();
+				return this.servers;
+			}
+		}
 
 		/// <summary>Starts the pair, creates its first administrator, and enables account creation.</summary>
 		public GameServerPairWithAdminFixture() {
-			this.Servers = new GameServerPairFixture();
+			this.servers = new GameServerPairFixture();
 			try {
 				int port;
 				int mark;
-				using (var admin = CommandPermissionTests.Connect(AdminAccount, AdminCharacter)) {
+				using (var admin = TestCommands.Connect(AdminAccount, AdminCharacter)) {
 					port = admin.LocalPort;
-					CommandPermissionTests.Ask(this.Servers, admin, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
+					TestCommands.Ask(this.Servers, admin, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
 					mark = this.Servers.GameOutputSnapshot().Length;
 				}
 
@@ -26,13 +33,14 @@ namespace SteamEngine.Tests.Fixtures {
 					throw new TimeoutException("The administrator's setup connection did not disconnect.");
 				}
 			} catch {
-				this.Servers.Dispose();
+				this.servers.Dispose();
 				throw;
 			}
 		}
 
 		/// <summary>Reconnects the fixture-owned administrator character, disposing a failed login.</summary>
 		internal TestGameClient ConnectAdmin() {
+			this.health.Check();
 			var (admin, characters) = TestGameClient.Connect(AdminAccount, AdminAccount);
 			try {
 				int slot = Array.IndexOf(characters, AdminCharacter);
@@ -48,9 +56,23 @@ namespace SteamEngine.Tests.Fixtures {
 			}
 		}
 
+		/// <summary>Creates a per-test session context, rejecting fixture reuse if setup fails.</summary>
+		internal GameTestScope CreateScope() {
+			this.health.Check();
+			try {
+				return new GameTestScope(this);
+			} catch (Exception error) {
+				// Failed administrator setup cannot leave an apparently usable shared fixture.
+				this.MarkUnusable(error);
+				throw;
+			}
+		}
+
+		internal void MarkUnusable(Exception error) => this.health.Fail(error);
+
 		/// <summary>Stops the owned server pair.</summary>
 		public void Dispose() {
-			this.Servers.Dispose();
+			this.servers.Dispose();
 		}
 	}
 }

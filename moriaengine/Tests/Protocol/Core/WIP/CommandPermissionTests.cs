@@ -89,38 +89,11 @@ namespace SteamEngine.Tests.Protocol.Core {
 			Assert.Fail("No '" + text + "', saw: " + seen);
 		}
 
-		internal static TestGameClient Connect(string account, string charName) {
-			for (int attempt = 0; ; attempt++) {
-				try {
-					using (var login = new TestLoginClient("127.0.0.1", GameServerPairFixture.LoginPort)) {
-						login.SendLogin(account, account);
-						if (login.ReadServersList() < 1) {
-							throw new InvalidOperationException("No identified game server yet (server count 0).");
-						}
-						login.SendServerSelect(0);
-						var (redirectPort, _) = login.ReadRedirect();
-						TestGameClient client = new TestGameClient("127.0.0.1", redirectPort);
-						client.SendLogin(account, account);
-						client.ReadCharacterList();
-						client.SendCreateCharacter(charName);
-						Thread.Sleep(500);
-						return client;
-					}
-				} catch (InvalidOperationException) when (attempt < 40) {
-					Thread.Sleep(300);
-				}
-			}
-		}
+		internal static TestGameClient Connect(string account, string charName) =>
+			TestCommands.Connect(account, charName);
 
-		internal static string Ask(GameServerPairFixture fixture, TestGameClient client, string speech, string marker) {
-			int mark = fixture.GameOutputSnapshot().Length;
-			client.SendSpeech(speech);
-			Assert.True(fixture.WaitForGameOutputSince(marker, mark, Wait), "No '" + marker + "' after " + speech);
-			string output = fixture.GameOutputSnapshot();
-			int index = output.LastIndexOf(marker, StringComparison.Ordinal);
-			int end = output.IndexOf('\n', index);
-			return (end < 0) ? output.Substring(index) : output.Substring(index, end - index);
-		}
+		internal static string Ask(GameServerPairFixture fixture, TestGameClient client, string speech, string marker) =>
+			TestCommands.Ask(fixture, client, speech, marker);
 
 		private string Ask(TestGameClient client, string speech, string marker) {
 			return Ask(this.fixture, client, speech, marker);

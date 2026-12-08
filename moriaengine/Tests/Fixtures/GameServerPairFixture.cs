@@ -134,7 +134,6 @@ namespace SteamEngine.Tests.Fixtures {
 			try {
 				if (startAuxiliary) {
 					StartAuxiliary();
-					System.Threading.Thread.Sleep(2000); // let it bind its ports/pipe before GameCore tries to connect
 				}
 
 				this.gameProcess = StartHeldOpenStdin("dotnet", gameDll, this.RepoRoot);
@@ -356,7 +355,7 @@ namespace SteamEngine.Tests.Fixtures {
 	}
 
 	[CollectionDefinition(Name, DisableParallelization = true)]
-	public class GameServerPairCollection : ICollectionFixture<GameServerPairFixture> {
+	public class GameServerPairCollection : ICollectionFixture<GameServerPairWithAdminFixture> {
 		public const string Name = "GameServerPair";
 	}
 }
