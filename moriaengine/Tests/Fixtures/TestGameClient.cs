@@ -2,10 +2,12 @@ using System;
 using SteamEngine.Orchestration;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Net.Sockets;
 using System.Text;
 using System.Threading;
 using SteamEngine.Tests.Protocol;
+using Xunit;
 
 namespace SteamEngine.Tests.Fixtures {
 	/// <summary>
@@ -97,6 +99,45 @@ namespace SteamEngine.Tests.Fixtures {
 				}
 			}
 			return this.packetQueue.Dequeue();
+		}
+
+		/// <summary>Consumes each required event once, in any arrival order, with a single bounded deadline.</summary>
+		internal void ExpectPackets(params (byte Id, string Name, Func<byte[], bool> Matches)[] expected) {
+			var pending = expected.ToList();
+			var seen = new List<string>();
+			DateTime deadline = DateTime.UtcNow.AddSeconds(15);
+			while (pending.Count != 0) {
+				// Consume every packet once so one expectation cannot discard another event from the same action.
+				TimeSpan remaining = deadline - DateTime.UtcNow;
+				if (remaining <= TimeSpan.Zero) {
+					Assert.Fail("Missing: " + string.Join(", ", pending.Select(p => p.Name)) + "; seen: " + string.Join(", ", seen));
+				}
+				(byte id, byte[] payload) packet;
+				try {
+					packet = this.ReadPacket(remaining);
+				} catch (TimeoutException e) {
+					throw new Xunit.Sdk.XunitException("Missing: " + string.Join(", ", pending.Select(p => p.Name)) + "; " + e.Message);
+				}
+				seen.Add("0x" + packet.id.ToString("X2"));
+				int index = pending.FindIndex(p => p.Id == packet.id && p.Matches(packet.payload));
+				if (index >= 0) {
+					pending.RemoveAt(index);
+				}
+			}
+		}
+
+		/// <summary>Checks every packet up to an ordered Unicode speech fence, failing if the fence does not arrive.</summary>
+		internal void UntilSpeech(string fence, Action<byte, byte[]> check) {
+			DateTime deadline = DateTime.UtcNow.AddSeconds(15);
+			// Do not discard intervening world packets: callers use them to establish absence before the reply.
+			while (DateTime.UtcNow < deadline) {
+				var (id, payload) = this.ReadPacket(deadline - DateTime.UtcNow);
+				check(id, payload);
+				if (id == 0xAE && WorldPackets.Speech(payload, fence)) {
+					return;
+				}
+			}
+			Assert.Fail("Missing speech fence: " + fence);
 		}
 
 		/// <summary>
@@ -1072,6 +1113,32 @@ namespace SteamEngine.Tests.Fixtures {
 			packet[1] = dirByte;
 			packet[2] = sequence;
 			this.stream.Write(packet, 0, packet.Length);
+		}
+
+		/// <summary>Sends a real movement request and requires its own sequence-number acknowledgement.</summary>
+		internal void MoveAndExpectAcknowledgement(int direction, bool running, byte sequence) {
+			this.SendMoveRequest(direction, running, sequence);
+			this.ExpectPackets((0x22, "movement acknowledgement " + sequence, p => p[0] == sequence));
+		}
+
+		/// <summary>Drains published world traffic, optionally rejecting mobile/speech packets for a specified character.</summary>
+		internal void FenceWorldTraffic(int? forbiddenCharacterUid = null) {
+			string token = Guid.NewGuid().ToString("N");
+			this.SendSpeech(".TestWorldFence \"" + token + "\"");
+			this.UntilSpeech("WORLD_FENCE:" + token, (id, payload) => {
+				// Match the supplied character, allowing unrelated world traffic before the ordered response.
+				if (forbiddenCharacterUid.HasValue) {
+					int? uid = id switch {
+						0x77 or 0x1D => WorldPackets.Uid(payload, 0),
+						0x78 or 0xAE => WorldPackets.Uid(payload, 2),
+						_ => null
+					};
+					if (uid == forbiddenCharacterUid) {
+						throw new InvalidOperationException("Received packet 0x" + id.ToString("X2") +
+							" for character " + forbiddenCharacterUid.Value + " before world fence " + token + ".");
+					}
+				}
+			});
 		}
 
 		/// <summary>Reads either CharacterMoveAcknowledgeOutPacket (0x22, move accepted) or

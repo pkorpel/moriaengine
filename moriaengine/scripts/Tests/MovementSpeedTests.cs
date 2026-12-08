@@ -24,8 +24,7 @@ using SteamEngine.UoData;
 namespace SteamEngine.CompiledScripts {
 
 	/// <summary>
-	/// V-10 (verification pass, #78): server-side helper for the real-movement-packet scenario
-	/// driven by Tests/Protocol/MovementSpeedTests.cs.
+	/// Terrain arrangement and position reports shared by protocol tests, including Core/CharacterMovementTests.
 	/// </summary>
 	public static class MovementSpeedTests {
 		/// <summary>Real finding while building this: the test map's spawn tile is hemmed in on
