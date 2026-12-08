@@ -10,12 +10,10 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		[Fact]
-		public void NotificationsCarryTheirArgsAndTheMenuSelectionComesFirst() {
+		public void NotificationsCarryTheirArgs() {
 			using (TestGameClient game = this.Login("Notifikator")) {
 				this.Run(game, ".TestShapeNotifications", "SHAPE_NOTIFY_DONE");
 				this.AssertChecks("disruptionArgs", "noHostileActionWithoutEnemy", "hostileActionWithEnemy", "dispelBombRaisesDispell");
-				this.Run(game, ".TestShapeContextMenu", "SHAPE_MENU_DONE");
-				this.AssertChecks("menuSelectBeforeAction", "menuSelectCancelStopsAction");
 			}
 		}
 

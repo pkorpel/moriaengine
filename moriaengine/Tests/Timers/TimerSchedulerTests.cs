@@ -11,7 +11,7 @@ using Timer = SteamEngine.Timers.Timer;
 
 namespace SteamEngine.Tests.Timers {
 	/// <summary>The timer scheduler service and its parts: the change queue, the heap, and the worker's start, reset and stop.
-	/// The worker with a real world is covered by Protocol.TimerWorkerTests.</summary>
+	/// The worker with a real world is covered by Protocol.Core.TimerWorkerTests.</summary>
 	[Collection(EngineCollection.Name)]
 	public class TimerSchedulerTests {
 		private static readonly TimeSpan Limit = TimeSpan.FromSeconds(5);

@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace SteamEngine.CompiledScripts {
 
-	/// <summary>#960 - server-side helper for Tests/Protocol/ThingsArrayTests.cs.</summary>
+	/// <summary>#960 - server-side helper for Tests/Protocol/Core/ThingsArrayTests.cs.</summary>
 	public static class ThingsArrayTests {
 		/// <summary>Makes 2100 items one by one, past where the array of all Things grows, enumerating every Thing after each,
 		/// then deletes them.</summary>

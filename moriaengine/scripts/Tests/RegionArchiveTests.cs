@@ -22,7 +22,7 @@ using SteamEngine.Regions;
 
 namespace SteamEngine.CompiledScripts {
 
-	/// <summary>#813 - server-side helpers for Tests/Protocol/RegionArchiveTests.cs.</summary>
+	/// <summary>#813 - server-side helpers for Tests/Protocol/Core/RegionArchiveTests.cs.</summary>
 	public static class RegionArchiveTests {
 		[SteamFunction]
 		public static void TestRegionCount(Character self) {

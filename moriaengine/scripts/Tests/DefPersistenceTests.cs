@@ -21,7 +21,7 @@ namespace SteamEngine.CompiledScripts {
 
 	/// <summary>
 	/// Regression coverage for #168: triggers a real world save so
-	/// Tests/Protocol/DefPersistenceRegressionTests.cs can inspect the resulting globals.sav on
+	/// Tests/Protocol/Core/DefPersistenceRegressionTests.cs can inspect the resulting globals.sav on
 	/// disk directly.
 	/// </summary>
 	public static class DefPersistenceTests {
