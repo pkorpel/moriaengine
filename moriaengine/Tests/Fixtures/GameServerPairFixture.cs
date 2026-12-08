@@ -356,7 +356,7 @@ namespace SteamEngine.Tests.Fixtures {
 	}
 
 	[CollectionDefinition(Name, DisableParallelization = true)]
-	public class GameServerPairCollection : ICollectionFixture<GameServerPairFixture> {
+	public class GameServerPairCollection : ICollectionFixture<GameServerPairWithAdminFixture> {
 		public const string Name = "GameServerPair";
 	}
 }

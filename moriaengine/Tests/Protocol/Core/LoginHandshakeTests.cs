@@ -1,7 +1,6 @@
 using System;
 using System.Net.Sockets;
 using System.Text;
-using System.Threading;
 using Xunit;
 
 using SteamEngine.Tests.Protocol;
@@ -10,63 +9,44 @@ namespace SteamEngine.Tests.Protocol.Core {
 	/// <summary>Exercises plaintext and encrypted game login against a booted AuxiliaryServer and GameCore.</summary>
 	[Collection(GameServerPairCollection.Name)]
 	public class LoginHandshakeTests {
-		private const string TestAccount = "protocoltest";
-		private const string TestPassword = "protocoltest";
-		private readonly GameServerPairFixture servers;
+		private readonly GameServerPairWithAdminFixture fixture;
 
-		public LoginHandshakeTests(GameServerPairFixture servers) {
-			this.servers = servers;
+		public LoginHandshakeTests(GameServerPairWithAdminFixture fixture) {
+			this.fixture = fixture;
 		}
 
+		/// <summary>A disposable ordinary account receives exactly five empty character slots.</summary>
 		[Fact]
 		public void LoginThenCharacterListRoundTrip() {
-			var (redirectPort, _) = WaitForServerListingAndGetRedirect();
-
-			var game = new TestGameClient("127.0.0.1", redirectPort);
-			int port = game.LocalPort;
-			try {
-				game.SendLogin(TestAccount, TestPassword);
-
-				string[] characters = game.ReadCharacterList();
+			this.fixture.Run(scope => {
+				var (_, characters) = scope.Connect(scope.NewAccount());
 				Assert.Equal(5, characters.Length);
-				// A fresh test account has no characters - this holds whether this run just
-				// created the account or is re-logging into one from an earlier run, since
-				// nothing in this test ever creates a character.
 				Assert.All(characters, name => Assert.Null(name));
-			} finally {
-				this.DisconnectAndWait(game, port);
-			}
+			});
 		}
 
 		/// <summary>A rejected game login receives its denial before the server closes the connection.</summary>
 		[Fact]
 		public void WrongPasswordReceivesLoginDenial() {
-			var (redirectPort, _) = WaitForServerListingAndGetRedirect();
-			var valid = new TestGameClient("127.0.0.1", redirectPort);
-			int port = valid.LocalPort;
-			try {
-				valid.SendLogin(TestAccount, TestPassword);
-				Assert.Equal(5, valid.ReadCharacterList().Length);
-
-				using var rejected = new TestGameClient("127.0.0.1", redirectPort);
-				rejected.SendLogin(TestAccount, "wrongpassword");
+			this.fixture.Run(scope => {
+				string account = scope.NewAccount();
+				var (_, characters) = scope.Connect(account);
+				Assert.Equal(5, characters.Length);
+				// Keep the successful session live while the wrong-password attempt is rejected.
+				var rejected = scope.OpenClient(account);
+				rejected.SendLogin(account, "wrongpassword");
 				Assert.Equal(new byte[] { (byte) LoginDeniedReason.InvalidAccountCredentials },
 					rejected.ReadPacketPayload(0x82, TimeSpan.FromSeconds(10)));
-			} finally {
-				this.DisconnectAndWait(valid, port);
-			}
+			});
 		}
 
 		/// <summary>A Twofish-encrypted game login receives an encrypted, compressed character list.</summary>
 		[Fact]
 		public void RealTwofishEncryptedGameLoginRoundTrips() {
-			var (redirectPort, seed) = WaitForServerListingAndGetRedirect();
-			var cipher = new ClientGameCipher(seed);
-
-			var tcp = new TcpClient();
-			tcp.Connect("127.0.0.1", redirectPort);
-			int port = ((System.Net.IPEndPoint) tcp.Client.LocalEndPoint).Port;
-			try {
+			this.fixture.Run(scope => {
+				string account = scope.NewAccount();
+				var (tcp, seed) = scope.OpenRawClient(account);
+				var cipher = new ClientGameCipher(seed);
 				var stream = tcp.GetStream();
 				stream.ReadTimeout = 15000;
 
@@ -75,8 +55,8 @@ namespace SteamEngine.Tests.Protocol.Core {
 				byte[] packet = new byte[65]; // 0x91 + 4-byte echo-seed + 30 account + 30 password
 				packet[0] = 0x91;
 				Array.Copy(seed, 0, packet, 1, 4);
-				EncodeAsciiFixed(TestAccount, packet, 5, 30);
-				EncodeAsciiFixed(TestPassword, packet, 35, 30);
+				EncodeAsciiFixed(account, packet, 5, 30);
+				EncodeAsciiFixed(account, packet, 35, 30);
 
 				byte[] encrypted = new byte[packet.Length];
 				cipher.ClientEncrypt(packet, encrypted);
@@ -85,49 +65,74 @@ namespace SteamEngine.Tests.Protocol.Core {
 				byte[] decoded = ReadOneCompressedFrame(stream, cipher);
 				Assert.True(decoded.Length > 0, "Got an empty response.");
 				Assert.Equal(0xA9, decoded[0]); // CharactersListOutPacket
-			} finally {
-				this.DisconnectAndWait(tcp, port);
-			}
+			});
 		}
 
-		/// <summary>Closes a client and waits for its server-side session to detach.</summary>
-		private void DisconnectAndWait(IDisposable client, int port) {
-			int mark = this.servers.GameOutputSnapshot().Length;
-			client.Dispose();
-			Assert.True(this.servers.WaitForGameOutputSince("IP=127.0.0.1:" + port + ") closed:", mark, TimeSpan.FromSeconds(10)),
-				"No server-side disconnect for port " + port);
+		/// <summary>An ordinary player creates a character, disconnects and rejoins that same saved slot.</summary>
+		[Fact]
+		public void APlayerCreatesEntersAndRejoinsTheirCharacter() {
+			this.fixture.Run(scope => {
+				string account = scope.NewAccount();
+				var actor = scope.CreateCharacter(account, "Session Player");
+				uint uid = scope.Uid(actor);
+				Assert.Contains("max=1 gm=False linked=True",
+					scope.Ask(actor, ".TestSessionIdentity", "SESSION_IDENTITY:"));
+				scope.Disconnect(actor);
+
+				// Reuse the account, not a second newly created character.
+				var (rejoined, characters) = scope.Connect(account);
+				int slot = Array.IndexOf(characters, "Session Player");
+				Assert.True(slot >= 0);
+				rejoined.SendSelectCharacter(slot);
+				rejoined.ReadPacketPayload(0x55, TimeSpan.FromSeconds(30));
+				Assert.Equal(uid, scope.Uid(rejoined));
+				Assert.Contains("max=1 gm=False linked=True",
+					scope.Ask(rejoined, ".TestSessionIdentity", "SESSION_IDENTITY:"));
+			});
 		}
 
-		/// <summary>
-		/// GameCore announces itself to AuxiliaryServer (the thing that makes it show up in
-		/// the server list) via a timer fired right as GameCore reaches "Init done." - not
-		/// synchronously as part of that boot message - so immediately after the fixture's
-		/// boot wait there's a brief real race before AuxiliaryServer's own server list
-		/// reflects it. Retry a few times rather than guessing a fixed delay.
-		/// </summary>
-		private static (int port, byte[] seed) WaitForServerListingAndGetRedirect() {
-			Exception lastFailure = null;
-			for (int attempt = 0; attempt < 40; attempt++) {
-				try {
-					using (var login = new TestLoginClient("127.0.0.1", GameServerPairFixture.LoginPort)) {
-						login.SendLogin(TestAccount, TestPassword);
-
-						int serverCount = login.ReadServersList();
-						if (serverCount < 1) {
-							throw new InvalidOperationException("No identified game server yet (server count 0).");
-						}
-
-						login.SendServerSelect(0);
-						var redirect = login.ReadRedirect();
-						Assert.True(redirect.port > 0, "Expected a real port in the login redirect.");
-						return redirect;
-					}
-				} catch (InvalidOperationException e) {
-					lastFailure = e;
-					Thread.Sleep(300);
+		/// <summary>Failure during setup or after world entry still removes owned sessions before the next scenario.</summary>
+		[Theory]
+		[InlineData(false)]
+		[InlineData(true)]
+		public void ScenarioFailureStillCleansOwnedSessions(bool enterWorld) {
+			string account = null;
+			var failure = new InvalidOperationException("deliberate scenario failure");
+			Assert.Same(failure, Assert.Throws<InvalidOperationException>(() => this.fixture.Run(scope => {
+				account = scope.NewAccount();
+				// Fail either with only a selection-screen session or with a live world character.
+				if (enterWorld) {
+					scope.CreateCharacter(account, "Cleanup Player");
+				} else {
+					scope.Connect(account);
 				}
-			}
-			throw new TimeoutException("Game server never appeared in AuxiliaryServer's list.", lastFailure);
+				throw failure;
+			})));
+			// A fresh scope must be usable and observe no account left by the failed scenario.
+			this.fixture.Run(scope => Assert.Contains("exists=False", scope.Ask(scope.Admin,
+				".TestSessionAccountExists \"" + account + "\"", "SESSION_ACCOUNT_EXISTS: " + account)));
+		}
+
+		/// <summary>A local setup failure disposes the common login's socket without relying on a server rejection.</summary>
+		[Fact]
+		public void AFailedLoginSetupDisposesItsLocalSocket() {
+			this.fixture.Run(scope => {
+				string account = scope.NewAccount();
+				var failure = new InvalidOperationException("deliberate login registration failure");
+				TestGameClient failed = null;
+				var servers = this.fixture.Servers;
+				int mark = servers.GameOutputSnapshot().Length;
+				// Throw before authentication, so no server-side denial can close the local stream for us.
+				Assert.Same(failure, Assert.Throws<InvalidOperationException>(() => TestGameClient.Connect(account, account, client => {
+					failed = client;
+					int port = client.LocalPort;
+					// A failed detachment must poison the scope, not become an ordinary scenario failure.
+					scope.RegisterCleanup(() => TestCommands.Disconnect(servers, client, port, mark));
+					throw failure;
+				})));
+				Assert.NotNull(failed);
+				Assert.Throws<ObjectDisposedException>(() => failed.SendLogin(account, account));
+			});
 		}
 
 		/// <summary>Decrypts bytes until one complete compressed response has been decoded.</summary>
@@ -135,6 +140,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 			var rawBuffer = new System.Collections.Generic.List<byte>();
 			var decryptedBuffer = new System.Collections.Generic.List<byte>();
 
+			// Decrypt incrementally because the Huffman frame terminator determines the response length.
 			while (true) {
 				int b = stream.ReadByte();
 				if (b < 0) {

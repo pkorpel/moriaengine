@@ -49,7 +49,24 @@ namespace SteamEngine.Tests.Fixtures {
 		}
 
 		/// <summary>Completes both login hops and returns the client with its character slots, without entering the world.</summary>
-		internal static (TestGameClient Client, string[] Characters) Connect(string account, string password) {
+		internal static (TestGameClient Client, string[] Characters) Connect(string account, string password,
+				Action<TestGameClient> register = null) {
+			var (port, _) = GetRedirect(account, password);
+			var client = new TestGameClient("127.0.0.1", port);
+			try {
+				// Owners register the socket before login can create state or fail.
+				register?.Invoke(client);
+				client.SendLogin(account, password);
+				return (client, client.ReadCharacterList());
+			} catch {
+				// Failed registration or authentication cannot transfer this socket to a caller.
+				client.Dispose();
+				throw;
+			}
+		}
+
+		/// <summary>Waits for the game-server listing and returns its port and encryption seed.</summary>
+		internal static (int Port, byte[] Seed) GetRedirect(string account, string password) {
 			// A ready GameCore can take a moment to appear in the auxiliary server's list.
 			DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
 			while (true) {
@@ -63,17 +80,7 @@ namespace SteamEngine.Tests.Fixtures {
 					continue;
 				}
 				login.SendServerSelect(0);
-				var (port, _) = login.ReadRedirect();
-
-				// Failed game login must not leave a connection behind.
-				var client = new TestGameClient("127.0.0.1", port);
-				try {
-					client.SendLogin(account, password);
-					return (client, client.ReadCharacterList());
-				} catch {
-					client.Dispose();
-					throw;
-				}
+				return login.ReadRedirect();
 			}
 		}
 

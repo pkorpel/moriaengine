@@ -150,7 +150,48 @@ test method might print (see
 administrator account and character, and enables automatic account creation. It
 disconnects its setup client before returning and disposes the pair when finished.
 Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` constants.
-Existing collections continue to use their current fixtures.
+`GameServerPairCollection` uses this admin-enabled fixture for `LoginHandshakeTests`,
+`AccountDeletionTests` and `LogoutLingeringTests`. xUnit owns the pair, so these classes
+share one boot in a mixed filtered run and never dispose it themselves. Other collections
+and independently owned lifecycle tests keep their own fixtures.
+
+### Owned shared sessions
+
+Shared session tests call `GameServerPairWithAdminFixture.Run` with a `GameTestScope`.
+The scope reconnects the permanent administrator and registers unique disposable
+`coretest`-prefixed accounts before login. It tracks ordinary and raw encrypted sockets before
+game authentication, including failed login attempts. `CreateCharacter` waits for world
+entry (`0x55`); `Connect` returns the character slots without entering the world.
+`TestCommands` holds the common connect, command-output fence and observed-disconnect
+helpers; fixtures do not depend on a protocol test class.
+
+Scope disposal closes every owned client and observes its exact server-side socket-close
+marker before account deletion. Account cleanup refuses attached clients and verifies
+that deletion removes the account and its characters. Deleting these owned characters
+also clears their plugins, trigger groups and timers, including logout lingering timers.
+The scope restores the logout-delay override and disconnects its administrator last.
+The permanent administrator is never registered for account deletion.
+`RegisterCleanup` runs owned-resource restoration callbacks in reverse registration
+order after sockets detach and before account deletion, while the administrator remains
+available. A failed callback does not skip independent callbacks or the account cleanup.
+
+Cleanup runs after setup or assertion failures as well as success. Independent cleanup
+steps continue after an error; `TestCleanup.Run` retains both a scenario error and a
+cleanup error. Failed cleanup or administrator setup marks the fixture unusable.
+Subsequent `Run`, `ConnectAdmin` and `Servers` access then fails with the original
+isolation failure rather than restarting or continuing on an unverified world.
+An ordinary scenario failure with successful cleanup leaves the fixture usable.
+`Core/Lifecycle/SharedFixtureIsolationTests` owns separate pairs for deliberate
+administrator-setup and restoration failures, checking subsequent fixture rejection
+without poisoning the shared collection.
+
+Shared tests must register resources as soon as they appear, restore any pre-existing
+state they change, and delete only their own content. The session scope owns accounts,
+connections and the logout-delay override; tests that alter other shared state must
+provide their own verified restoration. They must never demote or delete the permanent
+administrator and must restore its position if they move it. Commands must capture a log
+position before sending and match only new output. Negative message assertions should
+use a positive ordered fence on the same connection rather than an arbitrary sleep.
 
 ## `TestGameClient`/`TestLoginClient`
 
