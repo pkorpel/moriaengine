@@ -85,6 +85,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static int denied, died, hostile;
 		internal static Character killer;
 
+		/// <summary>Records the attributed killer and denies the death while counting the attempt.</summary>
 		public TriggerResult On_DenyDeath(Character self, DenyDeathArgs args) {
 			denied++;
 			killer = args.killedBy;
@@ -108,6 +109,7 @@ namespace SteamEngine.CompiledScripts {
 		internal static Character innerKiller;
 		internal static bool ran;
 
+		/// <summary>Causes the nested victim's death and records the killer observed by its probe.</summary>
 		public TriggerResult On_DenyDeath(Character self, DenyDeathArgs args) {
 			ran = true;
 			E_DenyDeathProbe.killer = null;

@@ -46,7 +46,7 @@ long-running loops in this codebase (test fixtures, background timers) key off o
 launching a `GameCore` child process (building it via MSBuild first if needed) - this is
 how `AuxiliaryServer` can offer a fresh, not-yet-running shard as a login destination
 rather than only brokering already-running ones. The test harness
-(`Tests/Protocol/GameServerPairFixture`, see
+(`Tests/Fixtures/GameServerPairFixture.cs`, see
 [Test infrastructure](../07-testing/test-infrastructure.md)) uses a similar real-process-
 spawning approach for its own full-boot-tier tests, independent of this production
 starter code.

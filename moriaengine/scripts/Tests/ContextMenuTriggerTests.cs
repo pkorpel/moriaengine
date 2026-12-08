@@ -44,6 +44,7 @@ namespace SteamEngine.CompiledScripts {
 			menu.Add(3006123, who => ContextMenuTriggerTests.log.Add("action"));
 		}
 
+		/// <summary>Records selection order and optionally cancels the entry action.</summary>
 		public TriggerResult On_ContextMenuSelect(Item self, ScriptArgs args) {
 			ContextMenuTriggerTests.log.Add("contextMenuSelect");
 			return cancelMenu ? TriggerResult.Cancel : TriggerResult.Continue;

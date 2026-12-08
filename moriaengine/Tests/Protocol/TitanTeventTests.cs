@@ -12,6 +12,7 @@ namespace SteamEngine.Tests.Protocol {
 			this.fixture = servers;
 		}
 
+		/// <summary>Checks converted tevent abilities and deletion of the helper's owned titan.</summary>
 		[Fact]
 		public void TitanGetsStubAbilitiesForUnresolvedTevents() {
 			using var client = CommandPermissionTests.Connect("protocoltest", "InfoTeventTester");
@@ -22,6 +23,7 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.Contains("hasMonster=True", result);
 			Assert.Contains("hasCharacter=True", result);
 			Assert.Contains("hasKnockback=True", result);
+			Assert.Contains("deleted=True", result);
 		}
 	}
 }

@@ -34,28 +34,19 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			var fixture = new GameServerPairWithAdminFixture();
 			GameServerPairFixture servers = fixture.Servers;
 			var (originalSnapshots, originalDates) = CaptureExistingSaves(fixture);
-			try {
+			TestCleanup.Run(() => {
 				// The first account is the permanent admin and only observes/configures the scene.
 				// A separate auto-created account keeps the actor on ordinary-player permission and movement paths.
 				using var observer = fixture.ConnectAdmin();
 				var (actor, characters) = TestGameClient.Connect("coresmokeactor", "coresmokeactor");
-				Exception scenarioFailure = null;
-				try {
+				TestCleanup.Run(() => {
 					Scene initial = CreateActorAndScene(servers, actor, observer, characters);
 					Scene saved = ExerciseBeforeRecompile(servers, actor, observer, initial);
 					Scene loaded = RecompileAndVerifyPersistence(servers, observer, saved);
 					loaded = VerifySavedEffectExpires(servers, observer, initial, loaded);
 					ExerciseAfterRecompile(servers, actor, observer, initial, loaded);
-				} catch (Exception error) {
-					// Retain the scenario error so a second failure during cleanup cannot hide it.
-					scenarioFailure = error;
-					throw;
-				} finally {
-					DisconnectAndDeleteActor(servers, actor, observer, scenarioFailure);
-				}
-			} finally {
-				StopServersAndRemoveCreatedSaves(fixture, originalSnapshots, originalDates);
-			}
+				}, () => DisconnectAndDeleteActor(servers, actor, observer));
+			}, () => StopServersAndRemoveCreatedSaves(fixture, originalSnapshots, originalDates));
 		}
 
 		/// <summary>Records the saves to preserve during teardown; stops the pair if the baseline cannot be read.</summary>
@@ -65,8 +56,13 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 				// Record existing snapshots so teardown removes only saves produced while this pair owns the ports.
 				return (SnapshotDirectories(saves).ToHashSet(StringComparer.Ordinal),
 					Directory.GetDirectories(saves).ToHashSet(StringComparer.Ordinal));
-			} catch {
-				fixture.Dispose();
+			} catch (Exception error) {
+				// Stop the pair even when ownership capture fails, retaining both failures if disposal also fails.
+				try {
+					fixture.Dispose();
+				} catch (Exception cleanupError) {
+					throw new AggregateException("Save ownership capture and server teardown both failed.", error, cleanupError);
+				}
 				throw;
 			}
 		}
@@ -174,19 +170,15 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 
 		/// <summary>Disconnects and deletes the actor, reporting both failures if the scenario and cleanup fail.</summary>
 		private static void DisconnectAndDeleteActor(GameServerPairFixture servers, TestGameClient actor,
-				TestGameClient observer, Exception scenarioFailure) {
-			try {
-				// Deletion follows observed socket detachment, even if an assertion or setup failed.
-				int mark = servers.GameOutputSnapshot().Length;
-				int port = actor.LocalPort;
-				actor.Dispose();
-				Assert.True(servers.WaitForGameOutputSince("IP=127.0.0.1:" + port + ") closed:", mark, Wait),
-					"The smoke actor did not disconnect.");
-				Assert.Contains("True", CommandPermissionTests.Ask(servers, observer,
-					".TestCoreSmokeCleanup", "CORE_SMOKE_CLEANED:"));
-			} catch (Exception cleanupFailure) when (scenarioFailure != null) {
-				throw new AggregateException("The smoke scenario and its cleanup both failed.", scenarioFailure, cleanupFailure);
-			}
+				TestGameClient observer) {
+			// Deletion follows observed socket detachment, even if an assertion or setup failed.
+			int mark = servers.GameOutputSnapshot().Length;
+			int port = actor.LocalPort;
+			actor.Dispose();
+			Assert.True(servers.WaitForGameOutputSince("IP=127.0.0.1:" + port + ") closed:", mark, Wait),
+				"The smoke actor did not disconnect.");
+			Assert.Contains("True", CommandPermissionTests.Ask(servers, observer,
+				".TestCoreSmokeCleanup", "CORE_SMOKE_CLEANED:"));
 		}
 
 		/// <summary>Stops the pair and removes only snapshots and empty date folders absent from the original baseline.</summary>
@@ -195,14 +187,12 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			string saves = Path.Combine(fixture.Servers.RepoRoot, "saves");
 
 			// Capture ownership while holding the fixture's port lock; stop processes before removing their snapshots.
-			string[] createdSnapshots;
-			string[] createdDates;
-			try {
+			string[] createdSnapshots = null;
+			string[] createdDates = null;
+			TestCleanup.Run(() => {
 				createdSnapshots = SnapshotDirectories(saves).Except(originalSnapshots).ToArray();
 				createdDates = Directory.GetDirectories(saves).Except(originalDates).ToArray();
-			} finally {
-				fixture.Dispose();
-			}
+			}, fixture.Dispose);
 			foreach (string snapshot in createdSnapshots) {
 				Directory.Delete(snapshot, recursive: true);
 			}
