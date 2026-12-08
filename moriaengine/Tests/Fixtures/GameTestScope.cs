@@ -15,6 +15,7 @@ namespace SteamEngine.Tests.Fixtures {
 		private readonly Dictionary<IDisposable, (int Port, bool Closed)> clients = new();
 		private readonly HashSet<string> accounts = new(StringComparer.Ordinal);
 		private readonly List<Action> ownedCleanup = new();
+		private bool logoutDelayChanged;
 
 		internal TestGameClient Admin { get; }
 
@@ -96,8 +97,11 @@ namespace SteamEngine.Tests.Fixtures {
 			return uint.Parse(line.Split(' ')[1], CultureInfo.InvariantCulture);
 		}
 
-		internal void SetLogoutDelay(int seconds) =>
+		/// <summary>Overrides the logout delay and schedules restoration even if the command fails.</summary>
+		internal void SetLogoutDelay(int seconds) {
+			this.logoutDelayChanged = true;
 			this.Ask(this.Admin, ".TestSetLogoutDelay " + seconds.ToString(CultureInfo.InvariantCulture), "LOGOUT_DELAY:");
+		}
 
 		/// <summary>Polls owned-character state without requiring a fixed logout sleep.</summary>
 		internal string WaitForLingerState(uint uid, string expected, TimeSpan? timeout = null) {
@@ -147,7 +151,9 @@ namespace SteamEngine.Tests.Fixtures {
 					".TestSessionCleanupAccount \"" + account + "\"", "SESSION_ACCOUNT_CLEANED: " + account)));
 			}
 			// Keep the administrator connected until restoration has finished.
-			CollectCleanupFailure(errors, () => this.Ask(this.Admin, ".TestSetLogoutDelay restore", "LOGOUT_DELAY:"));
+			if (this.logoutDelayChanged) {
+				CollectCleanupFailure(errors, () => this.Ask(this.Admin, ".TestSetLogoutDelay restore", "LOGOUT_DELAY:"));
+			}
 			CollectCleanupFailure(errors, () => TestCommands.Disconnect(this.servers, this.Admin, this.Admin.LocalPort, this.start));
 
 			// Never allow a later test to continue on a world whose restoration could not be established.

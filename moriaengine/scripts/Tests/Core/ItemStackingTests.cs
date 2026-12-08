@@ -20,18 +20,15 @@ using System.Globalization;
 
 namespace SteamEngine.CompiledScripts {
 
-	/// <summary>
-	/// Server-side helpers for the real-user-reported "dropping one gold pile onto another
-	/// doesn't stack" bug, driven by real packets from Tests/Protocol/ItemStackingTests.cs.
-	/// ItemDef.Create(container) does NOT auto-stack (confirmed via GoldUtils.Grant's own
-	/// explicit follow-up TryStackToAnyInside call) - so two Create() calls into the same
-	/// backpack reliably stay as two separate piles for this setup.
-	/// </summary>
+	/// <summary>Sets up and inspects pile merging for the Core item-stacking protocol test.</summary>
 	public static class ItemStackingTests {
+		/// <summary>Uses actor UID `17` in `args` to create two backpack piles and returns e.g. `GOLD_STACK_SETUP: pileA=31 pileAAmount=50 pileB=32 pileBAmount=30 backpack=18`.</summary>
 		[SteamFunction]
-		public static void TestSetupTwoGoldPiles(Character self) {
+		public static void TestSetupTwoGoldPiles(Character self, ScriptArgs args) {
+			Character actor = (Character) Thing.UidGetCharacter(uint.Parse(args.Args.Trim(), CultureInfo.InvariantCulture));
+			actor.Go(self.X, self.Y, self.Z, self.M);
 			ItemDef goldDef = (ItemDef) ThingDef.GetByDefname("i_gold");
-			Container backpack = self.Backpack;
+			Container backpack = actor.Backpack;
 			AbstractItem pileA = (AbstractItem) goldDef.Create(backpack);
 			pileA.Amount = 50;
 			AbstractItem pileB = (AbstractItem) goldDef.Create(backpack);
@@ -41,23 +38,7 @@ namespace SteamEngine.CompiledScripts {
 				" backpack=" + backpack.Uid);
 		}
 
-		/// <summary>Confirms the tiledata-fallback fix generalizes beyond gold to the other
-		/// real stackable categories (bandages, arrows, bolts, scrolls - potions excluded here,
-		/// i_potion_heal itself is missing from tracked content entirely, a pre-existing,
-		/// unrelated content gap, not a stacking bug).</summary>
-		[SteamFunction]
-		public static void TestReportStackableFlags(Character self) {
-			string[] defnames = { "i_gold", "i_bandage", "i_arrow", "i_bolt_jagged", "i_xbolt", "i_scroll_blank", "i_sword_broad_iron" };
-			foreach (string defname in defnames) {
-				ItemDef def = (ItemDef) ThingDef.GetByDefname(defname);
-				if (def == null) {
-					Console.WriteLine("STACKABLE_FLAG: " + defname + "=<missing>");
-					continue;
-				}
-				Console.WriteLine("STACKABLE_FLAG: " + defname + "=" + def.IsStackable);
-			}
-		}
-
+		/// <summary>Reports a pile UID's state, e.g. argument `42` gives `GOLD_STACK_RESULT: uid=42 exists=True amount=50` or `GOLD_STACK_RESULT: uid=42 exists=False`.</summary>
 		[SteamFunction]
 		public static void TestReportGoldPile(Character self, ScriptArgs sa) {
 			uint uid = Convert.ToUInt32(sa.Argv[0], CultureInfo.InvariantCulture);
@@ -68,5 +49,6 @@ namespace SteamEngine.CompiledScripts {
 			}
 			Console.WriteLine("GOLD_STACK_RESULT: uid=" + uid + " exists=True amount=" + item.Amount);
 		}
+
 	}
 }

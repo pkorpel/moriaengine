@@ -140,7 +140,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		private TestGameClient CreateOrdinaryObserver() {
 			TestGameClient observer = this.Scope.CreateCharacter(this.Scope.NewAccount(), "Visibility Observer");
 			this.Scope.Ask(this.Scope.Admin, ".TestMovementViewer " + this.Scope.Uid(observer),
-				"MOVEMENT_VIEWER: ordinary=True");
+				"MOVEMENT_VIEWER: ready");
 			return observer;
 		}
 

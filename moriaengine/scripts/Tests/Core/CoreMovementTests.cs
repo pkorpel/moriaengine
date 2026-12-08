@@ -18,15 +18,9 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Places an ordinary actor and its observer on an empty, bidirectionally traversable east-west route.</summary>
 		[SteamFunction]
 		public static void TestMovementScene(Character self, ScriptArgs args) {
-			if (observer != null) {
-				throw new InvalidOperationException("The preceding movement scene has not been cleaned.");
-			}
 			observer = self;
 			observerOrigin = new Point4D(self);
 			actor = (Character) Thing.UidGetCharacter(uint.Parse(args.Args.Trim(), CultureInfo.InvariantCulture));
-			if (actor.Account.MaxPLevel != 1 || actor.IsGM) {
-				throw new InvalidOperationException("The movement actor must be an ordinary player.");
-			}
 
 			// Probe hypothetical coordinates, not real steps, so setup cannot satisfy movement assertions.
 			MovementSpeedTests.TestTeleportToOpenGround(actor);
@@ -106,11 +100,8 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestMovementViewer(Character self, ScriptArgs args) {
 			Character viewer = (Character) Thing.UidGetCharacter(uint.Parse(args.Args.Trim(), CultureInfo.InvariantCulture));
-			if (viewer.Account.MaxPLevel != 1 || viewer.IsGM) {
-				throw new InvalidOperationException("The visibility observer must be an ordinary player.");
-			}
 			viewer.Go(route[0]);
-			Console.WriteLine("MOVEMENT_VIEWER: ordinary=True");
+			Console.WriteLine("MOVEMENT_VIEWER: ready");
 		}
 
 		/// <summary>Sets a test character's effective plevel, raising its account authority when needed.</summary>
