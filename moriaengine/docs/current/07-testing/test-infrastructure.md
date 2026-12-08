@@ -156,7 +156,8 @@ disconnects its setup client before returning and disposes the pair when finishe
 Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` constants.
 `GameServerPairCollection` uses this admin-enabled fixture for `LoginHandshakeTests`,
 `LogoutTests`, `CharacterMovementTests`, `WorldVisibilityTests`, `ItemTransferTests` and
-`BigContainerDeleteTests`. xUnit owns the pair, so these classes
+`BigContainerDeleteTests`, as well as `CommandTests`, `MenuStyleTests` and `InfoDialogTests`.
+xUnit owns the pair, so these classes
 share one boot in a mixed filtered run and never dispose it themselves. Other collections
 and independently owned lifecycle tests keep their own fixtures.
 
@@ -257,6 +258,15 @@ and wear without holding, and the non-wearable item's fallback to the pack.
 timed and open containers, and checks that a viewer receives only the parent deletion
 while a separately deleted child remains observable. Owned objects are cleaned after
 partial setup or failure.
+
+`CommandTests` uses disposable accounts for privilege checks and restores the administrator's
+position after `.go` parsing checks. `MenuStyleTests` sends real replies to deterministic
+gump and picture menus, including stale replies and both-mode first-answer behavior.
+`InfoDialogTests` targets owned characters and a corpse with `.x info`, then navigates the
+rendered data views. The separate `InfoDialogCollection` remains available to gameplay tests.
+`CommandSetupPermissionTests` uses a separate pair so an authorization regression cannot start
+world setup in the shared fixture. `MenuGameplayTests` checks real Tracking, Summon and
+Polymorph choices separately from the generic adapter tests.
 
 **Both clients' sockets have a 15-second default `ReadTimeout`**, set once in each
 constructor. Real bug found and fixed here: this was missing entirely until it was - every
