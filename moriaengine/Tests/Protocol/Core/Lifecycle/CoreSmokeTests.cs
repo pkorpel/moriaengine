@@ -1,5 +1,4 @@
 using System;
-using System.Buffers.Binary;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
@@ -8,6 +7,7 @@ using System.Text.Json;
 using System.Threading;
 using SteamEngine.CompiledScripts;
 using Xunit;
+using static SteamEngine.Tests.Fixtures.WorldPackets;
 
 namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 	/// <summary>One ordinary player's public actions reach an admin observer before and after a saved-world recompile.</summary>
@@ -77,7 +77,7 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			// Setup reports serials and geometry, but every interaction in the exercise phases comes from client packets.
 			Scene initial = State(servers, observer, ".TestCoreSmokeSetup");
 			Assert.Equal(1, initial.PLevel);
-			ExpectPackets(observer,
+			observer.ExpectPackets(
 				(0x78, "actor entering view", p => Uid(p, 2) == initial.Actor),
 				(0x1A, "ground torch", p => GroundItem(p, initial.Torch, initial.TorchModel, initial.X, initial.Y, initial.Z)),
 				(0x1A, "ground marker", p => Uid(p, 2) == initial.Ground),
@@ -114,7 +114,7 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 
 			// Broadcasts use ASCII speech (43-byte payload header, then text and one terminating NUL),
 			// unlike the player's Unicode speech. Require delivery to the observer as well as a log line.
-			ExpectPackets(observer, (0x1C, "recompile completion",
+			observer.ExpectPackets((0x1C, "recompile completion",
 				p => Encoding.ASCII.GetString(p, 43, p.Length - 44) == "Script recompiling finished."));
 			Scene loaded = State(servers, observer);
 
@@ -209,21 +209,21 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			// Reading through it on the observer drains older packets before any action assertion below.
 			string speech = "core smoke " + (beforeReload ? "before " : "after ") + scene.Token;
 			actor.SendSpeech(speech);
-			ExpectPackets(observer, (0xAE, "player speech", p => Speech(p, speech, scene.Actor)));
+			observer.ExpectPackets((0xAE, "player speech", p => Speech(p, speech, scene.Actor)));
 
 			// The torch starts on the ground in the first phase and equipped in the second.
 			// Both paths begin with dragging it, then dropping it at the actor's current world coordinates.
 			actor.SendPickUpItem((uint) scene.Torch, 1);
-			ExpectPackets(observer, (0x1D, "picked-up torch removed", p => Uid(p, 0) == scene.Torch));
+			observer.ExpectPackets((0x1D, "picked-up torch removed", p => Uid(p, 0) == scene.Torch));
 			actor.SendDropItem((uint) scene.Torch, (ushort) scene.X, (ushort) scene.Y, (sbyte) scene.Z, -1);
-			ExpectPackets(observer, (0x1A, "dropped torch", p => GroundItem(p, scene.Torch, scene.TorchModel, scene.X, scene.Y, scene.Z)));
+			observer.ExpectPackets((0x1A, "dropped torch", p => GroundItem(p, scene.Torch, scene.TorchModel, scene.X, scene.Y, scene.Z)));
 
 			// Open the backpack through the client before using it. Its contents update is private to the actor;
 			// the observer only sees the torch disappear from the ground, not where inside the pack it lands.
 			actor.SendDoubleClick((uint) scene.Pack);
 			actor.ReadPacketPayload(0x24, Wait);
 			actor.SendPickUpItem((uint) scene.Torch, 1);
-			ExpectPackets(observer, (0x1D, "torch leaving ground", p => Uid(p, 0) == scene.Torch));
+			observer.ExpectPackets((0x1D, "torch leaving ground", p => Uid(p, 0) == scene.Torch));
 			actor.SendDropItem((uint) scene.Torch, 30, 30, 0, scene.Pack);
 			actor.ReadContainerItem((uid, _, container) => (uid & 0x3FFFFFFF) == scene.Torch &&
 				(container & 0x3FFFFFFF) == scene.Pack, Wait);
@@ -231,14 +231,14 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			// Equipping is public again: verify the same item, appearance, layer and wearer on the other client.
 			actor.SendPickUpItem((uint) scene.Torch, 1);
 			actor.SendDropToWearItem((uint) scene.Torch, (uint) scene.Actor);
-			ExpectPackets(observer, (0x2E, "equipped torch", p => Uid(p, 0) == scene.Torch &&
+			observer.ExpectPackets((0x2E, "equipped torch", p => Uid(p, 0) == scene.Torch &&
 				U16(p, 4) == scene.TorchModel && p[7] == scene.TorchLayer &&
 				Uid(p, 8) == scene.Actor && U16(p, 12) == scene.TorchColor));
 
 			// .UseHand dispatches to the equipped torch, whose double-click sets model 0xA12 (lit).
 			// After reload it is already lit; the command still sends the equipment update to the observer.
 			actor.SendSpeech(".UseHand");
-			ExpectPackets(observer, (0x2E, "UseHand reached the torch", p => Uid(p, 0) == scene.Torch &&
+			observer.ExpectPackets((0x2E, "UseHand reached the torch", p => Uid(p, 0) == scene.Torch &&
 				U16(p, 4) == 0xA12 && p[7] == scene.TorchLayer && Uid(p, 8) == scene.Actor));
 
 			// Setup faces the actor away from the outward route. After reload it faces outward, so reversing
@@ -247,14 +247,14 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			int direction = beforeReload ? scene.Direction : (scene.Direction + 4) % 8;
 			byte sequence = beforeReload ? (byte) 0 : (byte) 2;
 			actor.SendMoveRequest(direction, false, sequence);
-			ExpectPackets(actor, (0x22, "turn acknowledged", p => p[0] == sequence));
-			ExpectPackets(observer, (0x77, "turn broadcast", p => MobileAt(p, scene.Actor, scene.X, scene.Y, scene.Z, direction)));
+			actor.ExpectPackets((0x22, "turn acknowledged", p => p[0] == sequence));
+			observer.ExpectPackets((0x77, "turn broadcast", p => MobileAt(p, scene.Actor, scene.X, scene.Y, scene.Z, direction)));
 			actor.SendMoveRequest(direction, false, ++sequence);
-			ExpectPackets(actor, (0x22, "step acknowledged", p => p[0] == sequence));
+			actor.ExpectPackets((0x22, "step acknowledged", p => p[0] == sequence));
 			int x = beforeReload ? scene.StepX : scene.OriginX;
 			int y = beforeReload ? scene.StepY : scene.OriginY;
 			int z = beforeReload ? scene.StepZ : scene.OriginZ;
-			ExpectPackets(observer, (0x77, "step broadcast", p => MobileAt(p, scene.Actor, x, y, z, direction)));
+			observer.ExpectPackets((0x77, "step broadcast", p => MobileAt(p, scene.Actor, x, y, z, direction)));
 
 			// Selecting Tracking opens its deterministic category dialog; this does not assert a random skill roll.
 			// The dialog is private to the actor and is cancelled through a real client response.
@@ -268,36 +268,10 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			// require all three on the observer. The caller separately checks the actor's strength/plugin state.
 			int potion = beforeReload ? scene.BeforePotion : scene.AfterPotion;
 			actor.SendDoubleClick((uint) potion);
-			ExpectPackets(observer,
+			observer.ExpectPackets(
 				(0x54, "drinking sound", p => U16(p, 1) == 0x31 && U16(p, 5) == x && U16(p, 7) == y),
 				(0xC0, "potion sparkle", p => Uid(p, 1) == scene.Actor && U16(p, 9) == 0x373A),
 				(0x1D, "consumed potion deleted", p => Uid(p, 0) == potion));
-		}
-
-		/// <summary>Consumes each required event once, in any arrival order, with a single bounded deadline.</summary>
-		private static void ExpectPackets(TestGameClient client,
-				params (byte Id, string Name, Func<byte[], bool> Matches)[] expected) {
-			var pending = expected.ToList();
-			var seen = new List<string>();
-			DateTime deadline = DateTime.UtcNow + Wait;
-			while (pending.Count != 0) {
-				// Consume every packet once so expecting one event cannot discard another event from the same action.
-				TimeSpan remaining = deadline - DateTime.UtcNow;
-				if (remaining <= TimeSpan.Zero) {
-					Assert.Fail("Missing: " + string.Join(", ", pending.Select(p => p.Name)) + "; seen: " + string.Join(", ", seen));
-				}
-				(byte id, byte[] payload) packet;
-				try {
-					packet = client.ReadPacket(remaining);
-				} catch (TimeoutException e) {
-					throw new Xunit.Sdk.XunitException("Missing: " + string.Join(", ", pending.Select(p => p.Name)) + "; " + e.Message);
-				}
-				seen.Add("0x" + packet.id.ToString("X2"));
-				int index = pending.FindIndex(p => p.Id == packet.id && p.Matches(packet.payload));
-				if (index >= 0) {
-					pending.RemoveAt(index);
-				}
-			}
 		}
 
 		/// <summary>Reads scene JSON from setup/preparation or the read-only state command used for reload comparisons.</summary>
@@ -305,31 +279,6 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			string line = CommandPermissionTests.Ask(servers, observer, command, StateMarker);
 			return JsonSerializer.Deserialize<Scene>(line.Substring(StateMarker.Length));
 		}
-
-		/// <summary>Matches a ground-item packet, accounting for optional stack amount and direction fields.</summary>
-		private static bool GroundItem(byte[] p, int uid, int model, int x, int y, int z) {
-			// Payloads omit the opcode but retain the dynamic packet's two-byte length.
-			// The serial's high bit inserts an amount after the model; X's high bit inserts a direction before Z.
-			int offset = (BinaryPrimitives.ReadUInt32BigEndian(p.AsSpan(2)) & 0x80000000) != 0 ? 10 : 8;
-			int rawX = U16(p, offset);
-			int rawY = U16(p, offset + 2);
-			int zOffset = offset + 4 + ((rawX & 0x8000) != 0 ? 1 : 0);
-			return Uid(p, 2) == uid && U16(p, 6) == model &&
-				(rawX & 0x7FFF) == x && (rawY & 0x3FFF) == y && (sbyte) p[zOffset] == z;
-		}
-
-		/// <summary>Matches a mobile-update packet's serial, position and facing, ignoring movement flags.</summary>
-		private static bool MobileAt(byte[] p, int uid, int x, int y, int z, int direction) =>
-			Uid(p, 0) == uid && U16(p, 6) == x && U16(p, 8) == y && (sbyte) p[10] == z && (p[11] & 7) == direction;
-
-		/// <summary>Matches Unicode speech text and, when supplied, the speaker's serial.</summary>
-		private static bool Speech(byte[] p, string text, int? uid = null) =>
-			(!uid.HasValue || Uid(p, 2) == uid.Value) && Encoding.BigEndianUnicode.GetString(p, 47, p.Length - 49) == text;
-
-		/// <summary>Decodes a flagged big-endian serial: bytes 40 00 00 09 at offset zero yield 9.</summary>
-		private static int Uid(byte[] p, int offset) => (int) (BinaryPrimitives.ReadUInt32BigEndian(p.AsSpan(offset)) & 0x3FFFFFFF);
-		/// <summary>Decodes a big-endian unsigned word: bytes 0A 12 at offset zero yield 2578.</summary>
-		private static int U16(byte[] p, int offset) => BinaryPrimitives.ReadUInt16BigEndian(p.AsSpan(offset));
 
 		/// <summary>Enumerates timestamped snapshots inside the save root's date folders, not the date folders themselves.</summary>
 		private static IEnumerable<string> SnapshotDirectories(string saves) =>

@@ -1,8 +1,9 @@
 using System;
 using System.Linq;
+using SteamEngine.Networking;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>Read-only session probes and owned-account cleanup for shared Core protocol tests.</summary>
+	/// <summary>Shared session/world probes and owned-account cleanup for Core protocol tests.</summary>
 	public static class CoreSessionTests {
 		/// <summary>Reports ordinary-player authority and attachment without changing it.</summary>
 		[SteamFunction]
@@ -15,6 +16,13 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestSessionFence(Character self) {
 			self.SysMessage("SESSION_FENCE");
+		}
+
+		/// <summary>Publishes pending world updates before sending an ordered, uniquely named private fence.</summary>
+		[SteamFunction]
+		public static void TestWorldFence(Character self, ScriptArgs args) {
+			SyncQueue.ProcessAll();
+			self.SysMessage("WORLD_FENCE:" + args.Args.Trim().Trim('"'));
 		}
 
 		/// <summary>Deletes only a disposable, disconnected account and verifies deletion of its characters.</summary>

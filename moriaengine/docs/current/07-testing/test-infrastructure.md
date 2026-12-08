@@ -154,8 +154,8 @@ test method might print (see
 administrator account and character, and enables automatic account creation. It
 disconnects its setup client before returning and disposes the pair when finished.
 Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` constants.
-`GameServerPairCollection` uses this admin-enabled fixture for `LoginHandshakeTests`
-and `LogoutTests`. xUnit owns the pair, so these classes
+`GameServerPairCollection` uses this admin-enabled fixture for `LoginHandshakeTests`,
+`LogoutTests`, `CharacterMovementTests` and `WorldVisibilityTests`. xUnit owns the pair, so these classes
 share one boot in a mixed filtered run and never dispose it themselves. Other collections
 and independently owned lifecycle tests keep their own fixtures.
 
@@ -221,6 +221,32 @@ it here rather than hand-rolling bytes inline in the test itself.
 caller-owned stream, reusing the client's fixed-width ASCII encoding. Its returned cipher
 can be passed to `ReadOneCompressedFrame`, which shares Huffman framing between plaintext
 and encrypted responses.
+
+`Fixtures/WorldPackets` contains stateless payload readers and matchers for the reload smoke
+and movement/visibility tests; it does not read connections or perform assertions.
+`TestGameClient.ExpectPackets` consumes required events in any arrival order under one bounded
+deadline, using the supplied payload predicates.
+`TestGameClient.UntilSpeech` checks every packet through a positive ordered response fence.
+`TestGameClient.MoveAndExpectAcknowledgement` sends movement and verifies its sequence;
+`FenceWorldTraffic` drains pending updates through a unique private reply, optionally
+rejecting mobile/speech traffic for an explicitly supplied character UID. Its server command,
+`TestWorldFence`, is part of the shared session/world test support. Scene arrangement,
+geometry and route-based assertions stay in `Protocol/Core/MovementScene`, beside the
+movement and visibility tests.
+
+`CharacterMovementTests` covers ordinary-client turn/walk/run acknowledgements and observer
+updates, owned-horse mount/dismount through double-clicks and blocked-step rejection/recovery.
+`WorldVisibilityTests` walks across the observer's actual view boundary and checks appearance,
+movement, speech, removal and re-entry, plus exclusion on another plane. Direct `Flag_Insubst`
+coverage compares an actor's plevel with a staff observer's: lower-ranked actors appear
+faded, while equal-or-higher actors are excluded. An ordinary observer sees none of them
+while the flag is set, including real turning/walking updates. Clearing the flag restores
+ordinary appearance at the walked-to position. Skills, spells and `.invis` are not invoked.
+Scene setup probes terrain without walking
+the route; cleanup deletes only owned objects, clears scene references and restores the
+administrator's position. Negative assertions follow confirmed actor activity and a private
+observer fence that drains pending synchronization before replying. No fixed sleeps are
+used to establish absence.
 
 **Both clients' sockets have a 15-second default `ReadTimeout`**, set once in each
 constructor. Real bug found and fixed here: this was missing entirely until it was - every
