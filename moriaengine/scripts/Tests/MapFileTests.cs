@@ -10,7 +10,7 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>
 	/// #1217 - map sectors are read from memory-mapped .mul files. Every tile id and height and every static of a set of
 	/// sectors on facet 0 and facet 2 must equal what this test reads independently from the same files with plain FileStream
-	/// reads. Client side: Tests/Protocol/Core/MapFileTests.cs.
+	/// reads. Client side: Tests/Protocol/Core/WIP/MapFileTests.cs.
 	/// </summary>
 	public static class MapFileTests {
 

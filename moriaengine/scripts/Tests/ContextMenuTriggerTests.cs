@@ -2,7 +2,7 @@ using System;
 using System.Collections.Generic;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>Server-side helper for Tests/Protocol/Core/ContextMenuTriggerTests.cs.</summary>
+	/// <summary>Server-side helper for Tests/Protocol/Core/WIP/ContextMenuTriggerTests.cs.</summary>
 	public static class ContextMenuTriggerTests {
 		internal static readonly List<string> log = new List<string>();
 

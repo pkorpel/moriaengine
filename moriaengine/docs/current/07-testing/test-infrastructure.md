@@ -29,6 +29,10 @@ Infrastructure-focused protocol tests live in `Tests/Protocol/Core/`, in the
 `scripts/test-full.sh 'FullyQualifiedName~SteamEngine.Tests.Protocol.Core.'`. A filtered run
 uses one test invocation; it does not merge fixtures or eliminate their server boots.
 
+`Core/WIP/` holds tests awaiting the coverage and fixture-ownership overhaul tracked in
+[#1719](https://github.com/pkorpel/moriaengine/issues/1719). They retain their namespaces
+and remain compiled and runnable; the folder marks conversion status, not disabled tests.
+
 `Core/Lifecycle/CoreSmokeTests` owns an admin-enabled pair for a two-client happy-path
 scenario. An ordinary player acts while the fixture's administrator observes public
 speech, movement, item pickup/drop/equipment and potion sound/effect/deletion packets.

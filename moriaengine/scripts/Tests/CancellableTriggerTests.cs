@@ -2,7 +2,7 @@ using System;
 using SteamEngine.Common;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>Server-side helpers for Tests/Protocol/Core/CancellableTriggerTests.cs:
+	/// <summary>Server-side helpers for Tests/Protocol/Core/WIP/CancellableTriggerTests.cs:
 	/// cancellation and exception propagation on items, characters and accounts.</summary>
 	public static class CancellableTriggerTests {
 		private static readonly TriggerKey testTK = TriggerKey.Acquire("testcancellable");

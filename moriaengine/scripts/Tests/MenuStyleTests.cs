@@ -3,7 +3,7 @@ using SteamEngine.Timers;
 
 namespace SteamEngine.CompiledScripts {
 
-	/// <summary>#1004 - helpers for Tests/Protocol/Core/MenuStyleTests.cs.</summary>
+	/// <summary>#1004 - helpers for Tests/Protocol/Core/WIP/MenuStyleTests.cs.</summary>
 	public static class MenuStyleTestHelpers {
 		private static SpellBook book;
 		private static NPC rabbit;

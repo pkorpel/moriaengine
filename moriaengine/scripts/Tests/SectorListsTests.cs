@@ -7,7 +7,7 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>
 	/// #1214 - a map sector keeps characters and ground items in two lists. Every range query must still find each thing once,
 	/// and only things of its kind, as they are made, moved across sectors, disconnected, picked up, dropped and deleted.
-	/// Client side: Tests/Protocol/Core/SectorListsTests.cs.
+	/// Client side: Tests/Protocol/Core/WIP/SectorListsTests.cs.
 	/// </summary>
 	public static class SectorListsTests {
 		private const int Range = 3;

@@ -4,7 +4,7 @@ using SteamEngine.Persistence;
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1387 - a plugin removing itself during a trigger: the plugins after it still hear the trigger, through
 	/// all four PluginHolder trigger methods; one removing the plugin after it keeps that one from running. Protocol
-	/// side: Tests/Protocol/Core/CancellableTriggerTests.cs.</summary>
+	/// side: Tests/Protocol/Core/WIP/CancellableTriggerTests.cs.</summary>
 	public static class PluginLoopTests {
 		private static readonly TriggerKey tkLoopTest = TriggerKey.Acquire("loopTest");
 		private static readonly PluginKey firstKey = PluginKey.Acquire("_loopTestFirst_"), secondKey = PluginKey.Acquire("_loopTestSecond_"),
@@ -182,7 +182,7 @@ namespace SteamEngine.CompiledScripts {
 	}
 
 	/// <summary>#1389 - trigger groups removed during a trigger don't run, the ones after a removed one still do.
-	/// Protocol side: Tests/Protocol/Core/CancellableTriggerTests.cs.</summary>
+	/// Protocol side: Tests/Protocol/Core/WIP/CancellableTriggerTests.cs.</summary>
 	public static class TriggerGroupLoopTests {
 		private static readonly TriggerKey tkLoopTest = TriggerKey.Acquire("loopTest");
 
