@@ -201,7 +201,7 @@ namespace SteamEngine.Tests.Perf {
 
 		private void Run(string rects) {
 			Log("==== run scale=" + Scale + " players=" + Players + " phases=" + Phases + " config=" + (Environment.GetEnvironmentVariable("PERF_CONFIG") ?? "Debug"));
-			using var gm = CommandPermissionTests.Connect("perfgm", "Perf Gm");
+			using var gm = TestCommands.Connect("perfgm", "Perf Gm");
 			this.Do(gm, "autoaccounts");
 			var walkers = new List<Walker>();
 
@@ -222,7 +222,7 @@ namespace SteamEngine.Tests.Perf {
 
 			if (this.Phase("players")) {
 				for (int i = 0; i < Players; i++) {
-					TestGameClient c = CommandPermissionTests.Connect("perf" + i.ToString("00"), Letters(i));
+					TestGameClient c = TestCommands.Connect("perf" + i.ToString("00"), Letters(i));
 					walkers.Add(new Walker(c, i));
 				}
 				this.Do(gm, "players");

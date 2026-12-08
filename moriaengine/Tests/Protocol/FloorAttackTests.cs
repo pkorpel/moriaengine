@@ -14,7 +14,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Do(TestGameClient client, string what) {
-			return CommandPermissionTests.Ask(this.fixture, client, ".TestFloorAttack \"" + what + "\"", "FLOOR_TEST: " + what + " ");
+			return TestCommands.Ask(this.fixture, client, ".TestFloorAttack \"" + what + "\"", "FLOOR_TEST: " + what + " ");
 		}
 
 		private void Expect(TestGameClient client, string what, string expected) {
@@ -24,7 +24,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void NothingReachesThroughTheHouseFloor() {
-			using var client = CommandPermissionTests.Connect("floortests", "Floor Walker");
+			using var client = TestCommands.Connect("floortests", "Floor Walker");
 			//the user's spot: a house floor (0x2E6C, Surface, not Noshoot) at z 45 over the street at z 0
 			this.Expect(client, "probe", "at=2946,1229,45 col=land=0 [0x2E6C z45 h0 Background, Surface]");
 			//below can't see up through it, beside below neither, nor the player down; on the same floor they can

@@ -16,7 +16,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void Expect(TestGameClient client, params string[] patterns) {
@@ -46,7 +46,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void TellsOwnerHungerAndFoodBySkill() {
-			using var client = CommandPermissionTests.Connect("loretest", "Lore Tester");
+			using var client = TestCommands.Connect("loretest", "Lore Tester");
 			this.Ask(client, ".TestLorePrepare \"1100\"", "LORE_PREPARED:");
 
 			//a wild one is its own master, and always fed

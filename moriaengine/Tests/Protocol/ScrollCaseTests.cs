@@ -16,7 +16,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void Expect(TestGameClient client, string pattern) {
@@ -35,7 +35,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void ScrollsCastAndTheCaseHoldsThem() {
-			using var client = CommandPermissionTests.Connect("scrollcase", "Scroll Tester");
+			using var client = TestCommands.Connect("scrollcase", "Scroll Tester");
 			string ready = this.Ask(client, ".TestScrollReady", "SCROLL_READY:");
 			client.SendDoubleClick(Uid(ready, "pack"));
 			Thread.Sleep(300);

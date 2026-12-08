@@ -14,12 +14,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void AShrunkPetLooksLikeThePet() {
-			using var client = CommandPermissionTests.Connect(Account, "Figurine Tester");
+			using var client = TestCommands.Connect(Account, "Figurine Tester");
 			Assert.Contains("broken=2 ", this.Ask(client, ".TestFigurineIcons", "FIGURINE_ICONS:"));
 			foreach (string pet in new[] { "c_ostard_zostrich i_pet_ostard_zostrich", "c_horse_tan i_pet_horse_tan", "c_ostard_forest i_pet_ostard_forest" }) {
 				string figurine = this.Ask(client, ".TestFigurineOf \"" + pet + "\"", "FIGURINE_OF:");
@@ -38,14 +38,14 @@ namespace SteamEngine.Tests.Protocol {
 		[Fact]
 		public void AFigurineKeepsItsLook() {
 			using (var first = new GameServerPairFixture()) {
-				using (var client = CommandPermissionTests.Connect(Account, "Figurine Saver")) {
-					CommandPermissionTests.Ask(first, client, ".TestFigurineOf \"c_ostard_zostrich i_pet_ostard_zostrich\"", "FIGURINE_OF:");
-					CommandPermissionTests.Ask(first, client, ".TestTriggerGlobalSave", "TEST_SAVE: done");
+				using (var client = TestCommands.Connect(Account, "Figurine Saver")) {
+					TestCommands.Ask(first, client, ".TestFigurineOf \"c_ostard_zostrich i_pet_ostard_zostrich\"", "FIGURINE_OF:");
+					TestCommands.Ask(first, client, ".TestTriggerGlobalSave", "TEST_SAVE: done");
 				}
 			}
 			using (var second = GameServerPairFixture.BootPreservingSaves()) {
-				using (var client = CommandPermissionTests.Connect(Account, "Figurine Loader")) {
-					Assert.Contains("notLlama=True", CommandPermissionTests.Ask(second, client, ".TestFigurineLoaded", "FIGURINE_LOADED:"));
+				using (var client = TestCommands.Connect(Account, "Figurine Loader")) {
+					Assert.Contains("notLlama=True", TestCommands.Ask(second, client, ".TestFigurineLoaded", "FIGURINE_LOADED:"));
 				}
 			}
 		}

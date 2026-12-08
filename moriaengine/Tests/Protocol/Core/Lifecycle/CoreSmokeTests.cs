@@ -177,7 +177,7 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			actor.Dispose();
 			Assert.True(servers.WaitForGameOutputSince("IP=127.0.0.1:" + port + ") closed:", mark, Wait),
 				"The smoke actor did not disconnect.");
-			Assert.Contains("True", CommandPermissionTests.Ask(servers, observer,
+			Assert.Contains("True", SteamEngine.Tests.Fixtures.TestCommands.Ask(servers, observer,
 				".TestCoreSmokeCleanup", "CORE_SMOKE_CLEANED:"));
 		}
 
@@ -276,7 +276,7 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 
 		/// <summary>Reads scene JSON from setup/preparation or the read-only state command used for reload comparisons.</summary>
 		private static Scene State(GameServerPairFixture servers, TestGameClient observer, string command = ".TestCoreSmokeState") {
-			string line = CommandPermissionTests.Ask(servers, observer, command, StateMarker);
+			string line = SteamEngine.Tests.Fixtures.TestCommands.Ask(servers, observer, command, StateMarker);
 			return JsonSerializer.Deserialize<Scene>(line.Substring(StateMarker.Length));
 		}
 

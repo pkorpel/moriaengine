@@ -14,14 +14,14 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void TheLastThreeDaysCount() {
-			using var killer = CommandPermissionTests.Connect("ringkiller", "Ring Killer");
+			using var killer = TestCommands.Connect("ringkiller", "Ring Killer");
 			this.Ask(killer, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
-			using var victim = CommandPermissionTests.Connect("ringvictim", "Ring Victim");
+			using var victim = TestCommands.Connect("ringvictim", "Ring Victim");
 			this.Ask(killer, ".TestRingKiller", "RING_KILLER:");
 			this.Ask(victim, ".TestRingVictim \"30\"", "RING_VICTIM:");
 

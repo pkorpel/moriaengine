@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private string Pay(TestGameClient client, int amount, string source) {
@@ -38,7 +38,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void MoneyLeavesOneWay() {
-			using var client = CommandPermissionTests.Connect(Account, "Gold Payer");
+			using var client = TestCommands.Connect(Account, "Gold Payer");
 			Assert.Contains("pack=100 bag=200 bank=400 locked=800 gm=False", this.Ask(client, ".TestPayReset", "PAY_RESET:"));
 
 			//the pack, its bags, then the bank
@@ -65,7 +65,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void AChequeDoesNotDrawOnThePack() {
-			using var client = CommandPermissionTests.Connect(Account, "Gold Writer");
+			using var client = TestCommands.Connect(Account, "Gold Writer");
 			this.Ask(client, ".TestPayReset", "PAY_RESET:");
 			client.SendSpeech(".check 5000");
 			SeeMessage(client, "V bance nemas dostatek penez. Potrebujes 5000 gp.");

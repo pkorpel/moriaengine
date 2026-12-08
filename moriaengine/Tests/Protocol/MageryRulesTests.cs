@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void Expect(TestGameClient client, string pattern) {
@@ -26,7 +26,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void ValuesRulesAndPayment() {
-			using var client = CommandPermissionTests.Connect("rulestest", "Rules Tester");
+			using var client = TestCommands.Connect("rulestest", "Rules Tester");
 			Assert.Contains("time=3.5 mana=30 difficulty=700 scroll=350", this.Ask(client, ".TestRulesValues", "RULES_VALUES:"));
 
 			this.Ask(client, ".TestRulesPrepare \"1100\"", "RULES_READY:");

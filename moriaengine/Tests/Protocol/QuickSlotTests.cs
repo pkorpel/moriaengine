@@ -22,8 +22,8 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void SlotsRememberAndAct() {
-			using var client = CommandPermissionTests.Connect("slottest", "Slot Tester");
-			string ready = CommandPermissionTests.Ask(this.fixture, client, ".TestSlotsReady", "SLOTS_READY:");
+			using var client = TestCommands.Connect("slottest", "Slot Tester");
+			string ready = TestCommands.Ask(this.fixture, client, ".TestSlotsReady", "SLOTS_READY:");
 			uint npc = uint.Parse(Regex.Match(ready, @"npc=#(\d+)").Groups[1].Value), item = uint.Parse(Regex.Match(ready, @"item=#(\d+)").Groups[1].Value);
 
 			client.SendSpeech(".equip3");

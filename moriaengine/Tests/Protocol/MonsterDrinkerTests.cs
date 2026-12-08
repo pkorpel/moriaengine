@@ -12,12 +12,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void TheyDoWhatEreborsDid() {
-			using var client = CommandPermissionTests.Connect("drinkers", "Drink Tester");
+			using var client = TestCommands.Connect("drinkers", "Drink Tester");
 			this.Ask(client, ".TestDrinkReady", "DRINK_READY:");
 
 			//the first blow never counts

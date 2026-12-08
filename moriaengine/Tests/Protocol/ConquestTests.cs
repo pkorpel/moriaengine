@@ -16,7 +16,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void SeeMessage(TestGameClient client, string text) {
@@ -38,9 +38,9 @@ namespace SteamEngine.Tests.Protocol {
 		/// <summary>Step 8: declaring at the stone, the queue, the war clock, the end, a cancel, a lapse.</summary>
 		[Fact]
 		public void DeclareQueueRunAndEnd() {
-			using var first = CommandPermissionTests.Connect("conquest", "Conquest Tester");
+			using var first = TestCommands.Connect("conquest", "Conquest Tester");
 			this.Ask(first, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
-			using var second = CommandPermissionTests.Connect("conquestsecond", "Conquest Second");
+			using var second = TestCommands.Connect("conquestsecond", "Conquest Second");
 			string ready = this.Ask(first, ".TestConquestReady", "CONQUEST_READY:");
 			Assert.Contains("name=Gondorsky vyhlasovac valky second=True", ready);
 			uint stone = uint.Parse(ready.Substring(ready.IndexOf("stone=") + 6).Split(' ')[0]);
@@ -104,12 +104,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void NorbertSellsTheRightToDeclareWar() {
-			using var client = CommandPermissionTests.Connect("conquest", "Conquest Buyer");
+			using var client = TestCommands.Connect("conquest", "Conquest Buyer");
 			string ready = this.Ask(client, ".TestLieutenantReady \"29\"", "LIEUTENANT_READY:");
 			uint npc = uint.Parse(ready.Substring(ready.IndexOf("npc=") + 4).Split(' ')[0]);
 			//level 29: too green, nothing paid
@@ -141,7 +141,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static uint Uid(string line, string key) {
@@ -150,9 +150,9 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void BreachCounterCaptureAndTheCashBox() {
-			using var attacker = CommandPermissionTests.Connect("conquest", "Conquest Attacker");
+			using var attacker = TestCommands.Connect("conquest", "Conquest Attacker");
 			this.Ask(attacker, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
-			using var defender = CommandPermissionTests.Connect("conquestsecond", "Conquest Defender");
+			using var defender = TestCommands.Connect("conquestsecond", "Conquest Defender");
 			string spots = this.Ask(attacker, ".TestConquestSpots", "CONQUEST_SPOTS:");
 			Assert.True(!spots.Contains("False"), spots);
 			string ready = this.Ask(attacker, ".TestPalantirReady", "PALANTIR_READY:");
@@ -196,7 +196,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static (int, string, List<string>) GumpWith(TestGameClient client, string text) {
@@ -211,9 +211,9 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void AppointHireFreeGuardsAndHandOverOnCapture() {
-			using var gm = CommandPermissionTests.Connect("conquest", "Conquest Keeper");
+			using var gm = TestCommands.Connect("conquest", "Conquest Keeper");
 			this.Ask(gm, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
-			using var captain = CommandPermissionTests.Connect("conquestsecond", "Conquest Captain");
+			using var captain = TestCommands.Connect("conquestsecond", "Conquest Captain");
 			string ready = this.Ask(gm, ".TestCaptainReady", "CAPTAIN_READY:");
 			Assert.Contains("inKeep=True", ready);
 			uint stone = uint.Parse(ready.Substring(ready.IndexOf("stone=") + 6).Split(' ')[0]);
@@ -257,16 +257,16 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void TheCaptainBlacklistsAndTheKeepsGuardsTurnOnThem() {
-			using var first = CommandPermissionTests.Connect("conquest", "Conquest Ban Opener");
+			using var first = TestCommands.Connect("conquest", "Conquest Ban Opener");
 			this.Ask(first, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
 			first.Dispose();
-			using var outlaw = CommandPermissionTests.Connect("conquestsecond", "Conquest Outlaw");
-			using var captain = CommandPermissionTests.Connect("conquestthird", "Conquest Ban Captain");
+			using var outlaw = TestCommands.Connect("conquestsecond", "Conquest Outlaw");
+			using var captain = TestCommands.Connect("conquestthird", "Conquest Ban Captain");
 			string ready = this.Ask(captain, ".TestBanReady", "BAN_READY:");
 			Assert.Contains("captain=True guard=True", ready);
 			uint outlawUid = uint.Parse(ready.Substring(ready.IndexOf("outlaw=") + 7).Split(' ')[0]);
@@ -309,12 +309,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void PointsBoostersAndTheWeeklyPalantir() {
-			using var client = CommandPermissionTests.Connect("conquestsecond", "Conquest Rewardee");
+			using var client = TestCommands.Connect("conquestsecond", "Conquest Rewardee");
 			this.Ask(client, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
 			string ready = this.Ask(client, ".TestRewardsReady", "REWARDS_READY:");
 			Assert.Contains("declared=True", ready);
@@ -338,7 +338,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void SeeMessage(TestGameClient client, string text) {
@@ -355,7 +355,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void RecallAndGateKeepToTheirOwnBattlefields() {
-			using var client = CommandPermissionTests.Connect("conquestthird", "Conquest Traveller");
+			using var client = TestCommands.Connect("conquestthird", "Conquest Traveller");
 			this.Ask(client, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
 			this.Ask(client, ".TestTravelReady", "TRAVEL_READY");
 			//the other realm's keep
@@ -383,12 +383,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void ACompleteSetTakesTheRealmsColoursForItsMonths() {
-			using var client = CommandPermissionTests.Connect("conquestthird", "Conquest Uniformed");
+			using var client = TestCommands.Connect("conquestthird", "Conquest Uniformed");
 			this.Ask(client, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
 			this.Ask(client, ".TestUniformReady", "UNIFORM_READY");
 			//no cape yet: nothing changes

@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void WaitForMessage(TestGameClient client, string pattern) {
@@ -26,7 +26,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void SnoopingAgainstDexterityAndNoStealing() {
-			using var client = CommandPermissionTests.Connect("snooptest", "Snoop Tester");
+			using var client = TestCommands.Connect("snooptest", "Snoop Tester");
 
 			//no skill against 100 Dex: it fails, as a flat difficulty needn't
 			string hard = this.Ask(client, ".TestSnoopReady \"0 100\"", "SNOOP_READY:");

@@ -17,8 +17,8 @@ namespace SteamEngine.Tests.Protocol.Core {
 		/// throw.</summary>
 		[Fact]
 		public void EnumeratingThingsWorksAsTheArrayFills() {
-			using var client = CommandPermissionTests.Connect("thingsarray", "Array Tester");
-			Assert.Contains("good made=2100", CommandPermissionTests.Ask(this.fixture, client, ".TestThingsFillingTheArray", "THINGS_ARRAY:"));
+			using var client = TestCommands.Connect("thingsarray", "Array Tester");
+			Assert.Contains("good made=2100", TestCommands.Ask(this.fixture, client, ".TestThingsFillingTheArray", "THINGS_ARRAY:"));
 		}
 	}
 

@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static uint Uid(string report, string name) {
@@ -40,7 +40,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void ALockHoldsUntilPicked() {
-			using var client = CommandPermissionTests.Connect("lockpicktest", "Lock Tester");
+			using var client = TestCommands.Connect("lockpicktest", "Lock Tester");
 			string setup = this.Ask(client, ".TestLockpickSetup", "LOCKPICK_SETUP:");
 			uint locked = Uid(setup, "locked");
 			client.SendDoubleClick(Uid(setup, "pack")); //a client can only reach into what it has open

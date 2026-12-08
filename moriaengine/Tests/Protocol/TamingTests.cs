@@ -16,7 +16,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void WaitForMessage(TestGameClient client, string pattern) {
@@ -59,7 +59,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void TheChecksComeInEreborsOrder() {
-			using var client = CommandPermissionTests.Connect("tametest", "Tame Tester");
+			using var client = TestCommands.Connect("tametest", "Tame Tester");
 			this.Prepare(client, "1000 1000 open");
 			string table = this.Ask(client, ".TestMountTable", "MOUNT_TABLE:");
 			Assert.Contains("rows=18 missing=0 first=Lama,1,100,8438", table);
@@ -97,7 +97,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void TalkingItRoundLeavesTheSpawnAndCountsTheKnowledge() {
-			using var client = CommandPermissionTests.Connect("tametest", "Tame Spawner");
+			using var client = TestCommands.Connect("tametest", "Tame Spawner");
 			this.Prepare(client, "1400 1000 open");
 			this.Crook(client, "i_shepherds_crook_copper");
 
@@ -136,7 +136,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void TheRollAndWhatEndsItEarly() {
-			using var client = CommandPermissionTests.Connect("tametest", "Tame Roller");
+			using var client = TestCommands.Connect("tametest", "Tame Roller");
 			this.Prepare(client, "100 1000 open");
 			this.Crook(client, "i_shepherds_crook_copper");
 
@@ -168,7 +168,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void TheKnowledgeDialogShowsWhatYouTamed() {
-			using var client = CommandPermissionTests.Connect("tametest", "Tame Reader");
+			using var client = TestCommands.Connect("tametest", "Tame Reader");
 			this.Prepare(client, "1000 1000 open");
 			this.Ask(client, ".TestMountCount \"100\"", "MOUNT_COUNTED:");
 			client.SendSpeech(".TestMountDialog");

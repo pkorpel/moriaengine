@@ -14,12 +14,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Do(TestGameClient client, string what) {
-			return CommandPermissionTests.Ask(this.fixture, client, ".TestDragon \"" + what + "\"", "DRAGON_TEST: " + what + " ");
+			return TestCommands.Ask(this.fixture, client, ".TestDragon \"" + what + "\"", "DRAGON_TEST: " + what + " ");
 		}
 
 		[Fact]
 		public void BreathBombSpinAurasCageBloodAndBrain() {
-			using var client = CommandPermissionTests.Connect("dragontests", "Dragon Fighter");
+			using var client = TestCommands.Connect("dragontests", "Dragon Fighter");
 			this.Do(client, "ready");
 			//the breath: the brown dragon's own 120 from its .def, a strong tile, the black fire's stamina drain after
 			string cone = this.Do(client, "cone");
@@ -68,13 +68,13 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Do(TestGameClient client, string what) {
-			return CommandPermissionTests.Ask(this.fixture, client, ".TestBoss \"" + what + "\"", "BOSS_TEST: " + what + " ");
+			return TestCommands.Ask(this.fixture, client, ".TestBoss \"" + what + "\"", "BOSS_TEST: " + what + " ");
 		}
 
 		[Fact]
 		public void SummonsSightDeathsAndForms() {
-			using var client = CommandPermissionTests.Connect("dragontests", "Boss Fighter");
-			CommandPermissionTests.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
+			using var client = TestCommands.Connect("dragontests", "Boss Fighter");
+			TestCommands.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
 			//the fire lord: columns, two phoenixes and an eye of its own; dying, it blasts whoever fought it
 			string lord = this.Do(client, "firelord");
 			Assert.Contains("phoenixes=2 eyes=1 columns=True", lord);
@@ -104,13 +104,13 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Do(TestGameClient client, string what) {
-			return CommandPermissionTests.Ask(this.fixture, client, ".TestDeathBoss \"" + what + "\"", "DEATHBOSS_TEST: " + what + " ");
+			return TestCommands.Ask(this.fixture, client, ".TestDeathBoss \"" + what + "\"", "DEATHBOSS_TEST: " + what + " ");
 		}
 
 		[Fact]
 		public void LavaKamikazeGatesRisingHelpersAndUndead() {
-			using var client = CommandPermissionTests.Connect("dragontests", "Dying Fighter");
-			CommandPermissionTests.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
+			using var client = TestCommands.Connect("dragontests", "Dying Fighter");
+			TestCommands.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
 			//Rascal: no bomb before his cooldown since the first blow, then one lit bomb nobody can pick up, Rascal's own 10 s
 			Assert.Contains("first=0 bombs=1 armed=True cooldown=10", this.Do(client, "lava"));
 			//the ghost: its fuse, a second later the blast and it's gone
@@ -146,7 +146,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Do(TestGameClient client, string what) {
-			string line = CommandPermissionTests.Ask(this.fixture, client, ".TestDamageRule \"" + what + "\"", "DAMAGERULE_TEST: " + what + " ");
+			string line = TestCommands.Ask(this.fixture, client, ".TestDamageRule \"" + what + "\"", "DAMAGERULE_TEST: " + what + " ");
 			return line;
 		}
 
@@ -157,8 +157,8 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void BalrogRinaldHelmDruidAndTitan() {
-			using var client = CommandPermissionTests.Connect("dragontests", "Rule Fighter");
-			CommandPermissionTests.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
+			using var client = TestCommands.Connect("dragontests", "Rule Fighter");
+			TestCommands.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
 			//the Balrog: its fire burns, else weakens; a blow comes back; its shadow curse stops casting, one at a time
 			this.Expect(client, "balrog", "burnt=True stam=0 reflected=True cursed=True noCast=True oneAtATime=True castsAgain=True");
 			//Rinald: hitting him early makes him tougher; nobody but players hurts him; a warrior takes his armor, a mage his fire
@@ -174,9 +174,9 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void DarkmoonTakesAFormWithItsAbilitiesAndNumbers() {
-			using var client = CommandPermissionTests.Connect("dragontests", "Moon Fighter");
-			CommandPermissionTests.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
-			string line = CommandPermissionTests.Ask(this.fixture, client, ".TestDarkmoon", "DARKMOON_TEST: ");
+			using var client = TestCommands.Connect("dragontests", "Moon Fighter");
+			TestCommands.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
+			string line = TestCommands.Ask(this.fixture, client, ".TestDarkmoon", "DARKMOON_TEST: ");
 			//a worker: its look, its bleed and numbers, not her own dispel bomb; the queen: no bleed, the queen's lightnings and magery
 			Assert.True(line.Contains("worker=True bleed=True dispelGone=True keepsMorph=True blunt=600 magery=0 bleedChance=300 hitsFit=True"), line);
 			Assert.True(line.Contains("queen: bleed=False lightnings=True magery=4500"), line);
@@ -199,14 +199,14 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private void Expect(TestGameClient client, string what, string expected) {
-			string line = CommandPermissionTests.Ask(this.fixture, client, ".TestHaldaMolle \"" + what + "\"", "HALDA_TEST: " + what + " ");
+			string line = TestCommands.Ask(this.fixture, client, ".TestHaldaMolle \"" + what + "\"", "HALDA_TEST: " + what + " ");
 			Assert.True(line.Contains(expected), line);
 		}
 
 		[Fact]
 		public void SplitFrostEggsAndWarniaks() {
-			using var client = CommandPermissionTests.Connect("hmtests", "Halda Fighter");
-			CommandPermissionTests.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
+			using var client = TestCommands.Connect("hmtests", "Halda Fighter");
+			TestCommands.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
 			//Bezejmenny splits: 90% for it, 81% for the copy worth a third; nothing hurts it until the copy is gone
 			this.Expect(client, "split", "copies=2 bossHits90=True copyHits81=True copyExp=True copyFloorChance=35 guarded=True released=True");
 			//its frost wave: 59 hits whatever the armor and frozen
@@ -232,14 +232,14 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private void Expect(TestGameClient client, string what, string expected) {
-			string line = CommandPermissionTests.Ask(this.fixture, client, ".TestHcn \"" + what + "\"", "HCN_TEST: " + what + " ");
+			string line = TestCommands.Ask(this.fixture, client, ".TestHcn \"" + what + "\"", "HCN_TEST: " + what + " ");
 			Assert.True(line.Contains(expected), line);
 		}
 
 		[Fact]
 		public void PursuitPoisonMadnessAndKarma() {
-			using var client = CommandPermissionTests.Connect("hcntests", "Tomb Fighter");
-			CommandPermissionTests.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
+			using var client = TestCommands.Connect("hcntests", "Tomb Fighter");
+			TestCommands.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
 			//a wraith remembers the players, dashes its own 4 tiles, hates a mage over a ranger, and rangers count at all
 			this.Expect(client, "pursuit", "remembers=True steps=4 closer=True mageOverRanger=100 rangerCounts=True");
 			//the snake poisons on a blow that did damage only
@@ -253,9 +253,9 @@ namespace SteamEngine.Tests.Protocol {
 		/// <summary>#1146 - proactive bosses.</summary>
 		[Fact]
 		public void BossesActOnTheirOwnInitiative() {
-			using var client = CommandPermissionTests.Connect("hcntests", "Bold Fighter");
-			CommandPermissionTests.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
-			string line = CommandPermissionTests.Ask(this.fixture, client, ".TestProactive", "PROACTIVE_TEST: ");
+			using var client = TestCommands.Connect("hcntests", "Bold Fighter");
+			TestCommands.Ask(this.fixture, client, ".TestDragon \"ready\"", "DRAGON_TEST: ready ");
+			string line = TestCommands.Ask(this.fixture, client, ".TestProactive", "PROACTIVE_TEST: ");
 			//the tick: a full interval into the fight, then the fire lord's phoenixes, then it waits
 			Assert.True(line.Contains("first=False due=True phoenixes=2 again=False"), line);
 			//its own blow rolls too, unless switched off; an ability on the off list stays a reaction

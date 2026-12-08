@@ -25,7 +25,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		/// in. The change queue grows under the thread, and the thread must keep firing timers afterwards.</summary>
 		[Fact]
 		public void ABurstOfTimerChangesLeavesTheThreadRunning() {
-			using var client = CommandPermissionTests.Connect(Account, "Burst Tester");
+			using var client = TestCommands.Connect(Account, "Burst Tester");
 			// Each round arms and deletes a door's close timer 20000 times: about 20000 queued changes a round.
 			for (int round = 0; round < 3; round++) {
 				Ask(client, ".TestTimerBurst", "TIMER_BURST: done");
@@ -51,7 +51,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		/// firing every few tenths, not seconds apart.</summary>
 		[Fact]
 		public void AFrequentTimerKeepsFiringThroughAnOverload() {
-			using var client = CommandPermissionTests.Connect(Account, "Flood Tester");
+			using var client = TestCommands.Connect(Account, "Flood Tester");
 			// 2000 timers a second, each busy for 1 ms: twice what the thread can run. Beside them a probe due every 0.1 s
 			// records its longest gap between two fires.
 			string started = Ask(client, ".TestTimerFloodStart \"2000 1\"", "TIMER_FLOOD: started");
@@ -75,7 +75,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		/// world's timers, including one it holds while the recompile has globalLock.</summary>
 		[Fact]
 		public void ARecompileHandsTheThreadTheReloadedTimersOnly() {
-			using var client = CommandPermissionTests.Connect(Account, "Recompile Tester");
+			using var client = TestCommands.Connect(Account, "Recompile Tester");
 			// A saved door whose close timer is due after the recompile.
 			string armed = Ask(client, ".TestTimerArmSaved 20", "TIMER_SAVED:");
 			Assert.Contains("open=True", armed);
@@ -112,7 +112,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		/// <summary>Repeats a command until its answer contains expected or the limit passes. Returns the last answer, or null

@@ -16,7 +16,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void Expect(TestGameClient client, params string[] patterns) {
@@ -40,7 +40,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void EachDoesItsLittle() {
-			using var client = CommandPermissionTests.Connect("smalltest", "Small Tester");
+			using var client = TestCommands.Connect("smalltest", "Small Tester");
 			this.Ask(client, ".TestSmallPrepare", "SMALL_PREPARED:");
 			uint sheep = Uid(this.Ask(client, ".TestSmallThing \"c_a_jackrabbit\"", "SMALL_THING:"));
 

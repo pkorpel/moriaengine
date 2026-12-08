@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void Expect(TestGameClient client, string pattern) {
@@ -30,7 +30,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void ATrapBitesOnceAndAQuiverHoldsArrows() {
-			using var client = CommandPermissionTests.Connect("traptest", "Trap Tester");
+			using var client = TestCommands.Connect("traptest", "Trap Tester");
 			string ready = this.Ask(client, ".TestTrapReady", "TRAP_READY:");
 
 			client.SendDoubleClick(Uid(ready, "trap"));

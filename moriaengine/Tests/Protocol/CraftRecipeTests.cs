@@ -13,14 +13,14 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void RecipesAreTheLiveOnes() {
-			using var client = CommandPermissionTests.Connect("craftrecipes", "Recipe Tester");
-			string all = CommandPermissionTests.Ask(this.fixture, client, ".TestRecipesParse", "RECIPES:");
+			using var client = TestCommands.Connect("craftrecipes", "Recipe Tester");
+			string all = TestCommands.Ask(this.fixture, client, ".TestRecipesParse", "RECIPES:");
 			Assert.Contains("broken=0", all);
 
-			string dagger = CommandPermissionTests.Ask(this.fixture, client, ".TestRecipeOf \"i_dagger_copper\"", "RECIPE_OF:");
+			string dagger = TestCommands.Ask(this.fixture, client, ".TestRecipeOf \"i_dagger_copper\"", "RECIPE_OF:");
 			Assert.Contains("2 ", dagger);
 			Assert.Contains("ingot", dagger);
-			string boots = CommandPermissionTests.Ask(this.fixture, client, ".TestRecipeOf \"i_boots_calf\"", "RECIPE_OF:");
+			string boots = TestCommands.Ask(this.fixture, client, ".TestRecipeOf \"i_boots_calf\"", "RECIPE_OF:");
 			Assert.Contains("8 ", boots);
 			Assert.Contains("2 ", boots);
 		}

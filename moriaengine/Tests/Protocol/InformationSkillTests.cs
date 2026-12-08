@@ -16,7 +16,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void Expect(TestGameClient client, params string[] patterns) {
@@ -46,7 +46,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void EachTellsWhatItKnows() {
-			using var client = CommandPermissionTests.Connect("infotest", "Info Tester");
+			using var client = TestCommands.Connect("infotest", "Info Tester");
 			this.Ask(client, ".TestInfoPrepare \"1100\"", "INFO_PREPARED:");
 			uint rabbit = Uid(this.Ask(client, ".TestInfoNpc", "INFO_NPC:"));
 

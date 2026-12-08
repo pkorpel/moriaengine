@@ -15,11 +15,11 @@ namespace SteamEngine.Tests.Protocol {
 		/// <summary>Checks converted tevent abilities and deletion of the helper's owned titan.</summary>
 		[Fact]
 		public void TitanGetsStubAbilitiesForUnresolvedTevents() {
-			using var client = CommandPermissionTests.Connect("protocoltest", "InfoTeventTester");
+			using var client = TestCommands.Connect("protocoltest", "InfoTeventTester");
 			client.SendSpeech(".TestSetGmOn");
 			Thread.Sleep(500);
 
-			string result = CommandPermissionTests.Ask(this.fixture, client, ".TestCheckTitanTeventAbilities", "TEVENT_ABILITIES:");
+			string result = TestCommands.Ask(this.fixture, client, ".TestCheckTitanTeventAbilities", "TEVENT_ABILITIES:");
 			Assert.Contains("hasMonster=True", result);
 			Assert.Contains("hasCharacter=True", result);
 			Assert.Contains("hasKnockback=True", result);

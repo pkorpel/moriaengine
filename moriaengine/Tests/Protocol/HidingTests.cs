@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void WaitForMessage(TestGameClient client, string pattern) {
@@ -26,7 +26,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void HiddenUntilAStepOrASearchFindsYou() {
-			using var client = CommandPermissionTests.Connect("hidetest", "Hide Tester");
+			using var client = TestCommands.Connect("hidetest", "Hide Tester");
 			this.Ask(client, ".TestHideReady \"2000\"", "HIDE_READY:");
 
 			//a timer, not at once, and Stealth's button does the same

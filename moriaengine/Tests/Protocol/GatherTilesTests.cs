@@ -18,12 +18,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void CaveFloorAndRockMineAndTrunksChop() {
-			using var client = CommandPermissionTests.Connect(AdminAccount, "Gather Tester");
+			using var client = TestCommands.Connect(AdminAccount, "Gather Tester");
 			string mine = this.Ask(client, ".TestGatherSpot \"5311 35 mine\"", "GATHER_SPOT:");
 			Assert.Contains("0x53b=True", mine); //t_rock itself
 			Assert.Contains("0x53d=True", mine); //its dupes
@@ -48,10 +48,10 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void AnyoneOpensTheChestAndPaysInIt() {
-			using var admin = CommandPermissionTests.Connect(AdminAccount, "Chest Admin");
+			using var admin = TestCommands.Connect(AdminAccount, "Chest Admin");
 			this.Ask(admin, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
 			uint chest = (uint) Number(this.Ask(admin, ".TestChestSetup", "CHEST_SETUP:"), "chest");
-			using var visitor = CommandPermissionTests.Connect(VisitorAccount, "Chest Visitor");
+			using var visitor = TestCommands.Connect(VisitorAccount, "Chest Visitor");
 			string came = this.Ask(visitor, ".TestChestVisitor", "CHEST_VISITOR:");
 			Assert.Contains("gm=False", came);
 			uint gold = (uint) Number(came, "gold"), junk = (uint) Number(came, "junk");

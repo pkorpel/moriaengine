@@ -14,12 +14,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void ManaAStrokeAtATimeUntilAStep() {
-			using var client = CommandPermissionTests.Connect("medtest", "Med Tester");
+			using var client = TestCommands.Connect("medtest", "Med Tester");
 			//the opening roll can fail, so a few goes
 			bool filled = false;
 			for (int i = 0; (i < 8) && !filled; i++) {

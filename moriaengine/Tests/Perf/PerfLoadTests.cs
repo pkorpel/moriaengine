@@ -25,7 +25,7 @@ namespace SteamEngine.Tests.Perf {
 					File.AppendAllText(OutFile, "    " + line.Trim() + "\n");
 				}
 			}
-			using var gm = CommandPermissionTests.Connect("perfgm", "Perf Gm Two");
+			using var gm = TestCommands.Connect("perfgm", "Perf Gm Two");
 			int mark = servers.GameOutputSnapshot().Length;
 			gm.SendSpeech(".TestPerf \"counts\"");
 			Assert.True(servers.WaitForGameOutputSince("PERF_PROBE: counts", mark, TimeSpan.FromSeconds(120)));

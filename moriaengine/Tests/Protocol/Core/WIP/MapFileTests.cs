@@ -10,7 +10,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		[Fact]
 		public void SectorsReadFromMappedFilesEqualTheFiles() {
 			using (var fixture = new GameServerPairFixture())
-			using (var client = CommandPermissionTests.Connect("mapfiles", "Map Reader")) {
+			using (var client = TestCommands.Connect("mapfiles", "Map Reader")) {
 				int mark = fixture.GameOutputSnapshot().Length;
 				client.SendSpeech(".TestMapFiles");
 				bool ended = fixture.WaitForGameOutputSince("MAP_FILES_END", mark, TimeSpan.FromSeconds(60));

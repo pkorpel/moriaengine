@@ -14,12 +14,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void DifficultyAndLossAreSpheres() {
-			using var client = CommandPermissionTests.Connect("craftingrules", "Craft Tester");
+			using var client = TestCommands.Connect("craftingrules", "Craft Tester");
 			Assert.Contains("dagger=150 boots=750", this.Ask(client, ".TestCraftDifficulty", "CRAFT_DIFFICULTY:"));
 
 			//a recipe of 2: 49% of 2 rounds down to nothing, 50% takes one
@@ -40,12 +40,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void APlayerMakesSomethingFromTheMenu() {
-			using var client = CommandPermissionTests.Connect("craftmenu", "Menu Tester");
+			using var client = TestCommands.Connect("craftmenu", "Menu Tester");
 			//every item of every menu can be made, and metal and wood look it. Spruce is undyed on Erebor, as plain iron things are
 			Assert.Contains("coloured=", this.Ask(client, ".TestCraftColours", "CRAFT_COLOURS:"));
 			Assert.Contains("CRAFT_UNCREATABLE: 0 ", this.fixture.GameOutputSnapshot());
@@ -99,7 +99,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static uint Uid(string report, string name) {
@@ -121,7 +121,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void StagesAreSpheres() {
-			using var client = CommandPermissionTests.Connect("craftstage", "Smith Tester");
+			using var client = TestCommands.Connect("craftstage", "Smith Tester");
 			string strokes = this.Ask(client, ".TestStageStrokes", "STAGE_STROKES:");
 			Assert.Contains("Blacksmith=3-6@1/1", strokes);
 			Assert.Contains("Carpentry=3-5@1/1", strokes);
@@ -217,12 +217,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void BrewingAndScribingAreEreborsOwn() {
-			using var client = CommandPermissionTests.Connect("craftpotion", "Potion Tester");
+			using var client = TestCommands.Connect("craftpotion", "Potion Tester");
 			Assert.Contains("thief=True mage=False", this.Ask(client, ".TestStageBrew", "STAGE_BREW:"));
 
 			//a stroke a second at full skill: the second reagent is in by 2.3 s, the third isn't
@@ -261,7 +261,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static uint Uid(string report, string name) {
@@ -282,7 +282,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void WoolBecomesYarnAndYarnCloth() {
-			using var client = CommandPermissionTests.Connect("craftcloth", "Cloth Tester");
+			using var client = TestCommands.Connect("craftcloth", "Cloth Tester");
 			string ready = this.Ask(client, ".TestClothReady \"1000\"", "CLOTH_READY:");
 			uint wool = Uid(ready, "wool"), yarn = Uid(ready, "yarn"), wheel = Uid(ready, "wheel"), loom = Uid(ready, "loom");
 			int still = int.Parse(Regex.Match(ready, @"still=(\d+)").Groups[1].Value);
@@ -334,7 +334,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void WaitForMessage(TestGameClient client, string pattern) {
@@ -349,7 +349,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void AQueueEndsAsEreborsDoes() {
-			using var client = CommandPermissionTests.Connect("craftqueue", "Queue Tester");
+			using var client = TestCommands.Connect("craftqueue", "Queue Tester");
 			string setup = this.Ask(client, ".TestQueueSetup \"2\"", "QUEUE_SETUP:");
 			uint pack = uint.Parse(Regex.Match(setup, @"pack=(\d+)").Groups[1].Value);
 			client.SendDoubleClick(pack);

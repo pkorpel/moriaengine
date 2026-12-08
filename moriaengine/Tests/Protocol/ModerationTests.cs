@@ -14,7 +14,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static uint Number(string text, string key) {
@@ -29,7 +29,7 @@ namespace SteamEngine.Tests.Protocol {
 		/// <summary>Sphere's JAIL and FORGIVE, through the real cursor commands.</summary>
 		[Fact]
 		public void JailAndForgive() {
-			using var client = CommandPermissionTests.Connect("moderation", "Jail Tester");
+			using var client = TestCommands.Connect("moderation", "Jail Tester");
 			string ready = this.Ask(client, ".TestJailReady", "JAIL_READY:");
 			uint self = Number(ready, "uid=");
 
@@ -57,7 +57,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private void Say(TestGameClient client, string speech, int times) {
@@ -69,7 +69,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void TheCampFromSentenceToRelease() {
-			using var client = CommandPermissionTests.Connect("moderation", "Camp Tester");
+			using var client = TestCommands.Connect("moderation", "Camp Tester");
 			string ready = this.Ask(client, ".TestCampReady", "CAMP_READY:");
 			uint self = uint.Parse(ready.Substring(ready.IndexOf("uid=") + 4).Trim());
 
@@ -105,11 +105,11 @@ namespace SteamEngine.Tests.Protocol {
 			//the camp, its other character waits in the jail at a login; the first login after, it goes home
 			this.Ask(client, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST:");
 			try {
-				using (var other = CommandPermissionTests.Connect(AltAccount, "Alt Other")) {
+				using (var other = TestCommands.Connect(AltAccount, "Alt Other")) {
 					this.Ask(other, ".TestCampAltHome", "CAMP_ALT_HOME:"); //and no logout delay: each login below is a real one
 					Assert.Contains("inJail=False home=True waits=False", this.Ask(other, ".TestCampAltReport", "CAMP_ALT:"));
 				}
-				using (var convict = CommandPermissionTests.Connect(AltAccount, "Alt Convict")) {
+				using (var convict = TestCommands.Connect(AltAccount, "Alt Convict")) {
 					Assert.Contains("inCamp=True convict=True", this.Ask(convict, ".TestCampAltSend", "CAMP_ALT_SENT:"));
 				}
 				using (var other = SelectExisting(AltAccount, "Alt Other")) {
@@ -126,7 +126,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		private const string AltAccount = "campalt";
 
-		/// <summary>Logs in as a character the account already has (CommandPermissionTests.Connect always makes a new one).</summary>
+		/// <summary>Logs in as a character the account already has (TestCommands.Connect always makes a new one).</summary>
 		private static TestGameClient SelectExisting(string account, string charName) {
 			for (int attempt = 0; ; attempt++) {
 				TestGameClient client = null;
@@ -164,7 +164,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static string Field(string line, string key) {
@@ -188,7 +188,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void TheCheckItsFailuresAndTheCamp() {
-			using var client = CommandPermissionTests.Connect("moderation", "Afk Tester");
+			using var client = TestCommands.Connect("moderation", "Afk Tester");
 			string ready = this.Ask(client, ".TestAfkReady", "AFK_READY:");
 			uint self = uint.Parse(ready.Substring(ready.IndexOf("uid=") + 4).Trim());
 
@@ -235,7 +235,7 @@ namespace SteamEngine.Tests.Protocol {
 		/// delete.</summary>
 		[Fact]
 		public void TheLogPunishesPardonsFiltersAndDeletes() {
-			using var client = CommandPermissionTests.Connect("moderation", "Afk Log Tester");
+			using var client = TestCommands.Connect("moderation", "Afk Log Tester");
 			this.Ask(client, ".TestAfkLogSetup", "AFKLOG_SETUP:");
 
 			client.SendSpeech(".afklog");
@@ -275,7 +275,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private void Targeted(TestGameClient client, string command, uint target) {
@@ -307,7 +307,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void SummonFreezeGoClientsKick() {
-			using var client = CommandPermissionTests.Connect("moderation", "Gm Tools Tester");
+			using var client = TestCommands.Connect("moderation", "Gm Tools Tester");
 			string ready = this.Ask(client, ".TestGmToolsReady", "GMTOOLS_READY:");
 			uint wolf = uint.Parse(ready.Substring(ready.IndexOf("wolf=") + 5).Trim());
 

@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void Expect(TestGameClient client, string pattern) {
@@ -30,7 +30,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void TheBookHoldsNecroSpellsAndTheyHit() {
-			using var client = CommandPermissionTests.Connect("necrotest", "Necro Tester");
+			using var client = TestCommands.Connect("necrotest", "Necro Tester");
 			int mark = this.fixture.GameOutputSnapshot().Length;
 			string ready = this.Ask(client, ".TestNecroReady", "NECRO_READY:");
 			Assert.Contains("NECRO_NEW_BOOK: circle3=True circle4=False summon=True necro=63", this.fixture.GameOutputSnapshot().Substring(mark));
@@ -78,7 +78,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 		[Fact]
 		public void SpellEffectsAsErebor() {
-			using var client = CommandPermissionTests.Connect("necrotest", "Necro Auditor");
+			using var client = TestCommands.Connect("necrotest", "Necro Auditor");
 			this.Ask(client, ".TestNecroReady", "NECRO_READY:");
 			string audit = this.Ask(client, ".TestSpellAudit", "SPELL_AUDIT:");
 			Assert.Contains("unskilled=100 skilled=75 hidden=False paralyzed=False", audit);
@@ -87,7 +87,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void DeadRiseAndSummonsAndBones() {
-			using var client = CommandPermissionTests.Connect("necrotest", "Necro Raiser");
+			using var client = TestCommands.Connect("necrotest", "Necro Raiser");
 			this.Ask(client, ".TestNecroReady", "NECRO_READY:");
 			string ready = this.Ask(client, ".TestAnimateReady", "ANIMATE_READY:");
 			Assert.Contains("dead=False", ready);

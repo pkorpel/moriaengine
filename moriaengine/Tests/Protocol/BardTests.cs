@@ -16,7 +16,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void Expect(TestGameClient client, params string[] patterns) {
@@ -50,7 +50,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void DiscordanceWeakensAndWearsOff() {
-			using var client = CommandPermissionTests.Connect("bardtest", "Bard Weaken");
+			using var client = TestCommands.Connect("bardtest", "Bard Weaken");
 			this.Ask(client, ".TestBardPrepare \"1100 1000\"", "BARD_PREPARED:");
 			uint rabbit = this.Animal(client, "0");
 			client.SendSkillUse(DiscordanceSkill);
@@ -85,7 +85,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void PeacemakingPutsToSleepAndItWakesAngry() {
-			using var client = CommandPermissionTests.Connect("bardtest", "Bard Calmer");
+			using var client = TestCommands.Connect("bardtest", "Bard Calmer");
 			this.Ask(client, ".TestBardPrepare \"1100 1000\"", "BARD_PREPARED:");
 			this.Ask(client, ".TestBardInstrument", "BARD_INSTRUMENT:");
 
@@ -115,7 +115,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void ProvocationSetsThemOnEachOther() {
-			using var client = CommandPermissionTests.Connect("bardtest", "Bard Provoke");
+			using var client = TestCommands.Connect("bardtest", "Bard Provoke");
 			this.Ask(client, ".TestBardPrepare \"1100 1000\"", "BARD_PREPARED:");
 			client.SendSkillUse(22);
 			Expect(client, "Provokace se vyvolava prikazem .provo");
@@ -150,7 +150,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void PlayingAnInstrument() {
-			using var client = CommandPermissionTests.Connect("bardtest", "Bard Player");
+			using var client = TestCommands.Connect("bardtest", "Bard Player");
 			this.Ask(client, ".TestBardPrepare \"0 0\"", "BARD_PREPARED:");
 			client.SendSpeech(".TestBardPlayMany");
 			Expect(client, "You play poorly", "Hrajes falesne");
