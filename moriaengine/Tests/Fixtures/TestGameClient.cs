@@ -358,7 +358,9 @@ namespace SteamEngine.Tests.Fixtures {
 			}
 		}
 
-		/// <summary>Writes an ASCII string into a fixed-size, zero-terminated packet field.</summary>
+		/// <summary>Copies ASCII into a zero-filled fixed-width field, reserving its last byte for termination.
+		/// With offset 0 and fieldLength 4: "AB" -> [41 42 00 00], "ABCD" -> [41 42 43 00],
+		/// null -> [00 00 00 00] (all bytes hexadecimal).</summary>
 		private static void EncodeAsciiFixed(string text, byte[] buffer, int offset, int fieldLength) {
 			byte[] ascii = Encoding.ASCII.GetBytes(text ?? "");
 			int copyLen = Math.Min(ascii.Length, fieldLength - 1);

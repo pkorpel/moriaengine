@@ -84,6 +84,7 @@ namespace SteamEngine.Tests.Fixtures {
 		internal void Disconnect(IDisposable client) {
 			var registration = this.clients[client];
 			if (!registration.Closed) {
+				// Mark the registration closed only after the server confirms socket detachment.
 				TestCommands.Disconnect(this.servers, client, registration.Port, this.start);
 				this.clients[client] = (registration.Port, true);
 			}
