@@ -102,7 +102,9 @@ The outbound queue accounts for queued and in-flight bytes plus 64 bytes per ent
 block the producer; exceeding its budget closes that connection with an explicit reason rather than
 silently dropping or reordering packets. Closing cancels both pumps and closes the transport. The reader returns
 its buffers after it has stopped using them, and queued immutable payloads remain valid until the
-writer sends or abandons them. A connection can also close after draining its queued sends.
+writer sends or abandons them. A connection can also stop dispatching incoming packets and close after
+draining its queued sends; login denials use this path. A drain that takes longer than the connection's
+drain timeout (10 seconds by default) closes and abandons the remaining output.
 `[ports] maxPendingBytes` configures the game client's budget (default 16 MiB). This default is an
 engineering safety limit, not a gameplay tuning value. Generic transport hosts can supply their own
 `ConnectionOptions`.

@@ -41,6 +41,11 @@ namespace SteamEngine.Networking {
 			PacketGroup pg = loginDeniedPGs[(int) why];
 			conn.SendPacketGroup(pg);
 		}
+		/// <summary>Queues a login denial and closes the session.</summary>
+		public static void SendLoginDeniedAndClose(IConnectionSender conn, LoginDeniedReason why, string reason) {
+			SendLoginDenied(conn, why);
+			conn.CloseAfterPendingSends(reason);
+		}
 		#endregion LoginDenied
 
 		#region TargetCursorCommands

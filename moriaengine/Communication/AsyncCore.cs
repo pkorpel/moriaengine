@@ -90,7 +90,7 @@ namespace SteamEngine.Communication {
 		internal void HandlePacket(byte id, TConnection conn, TState state, IncomingPacket<TConnection, TState, TEndPoint> packet) {
 			long perfW0 = PerfCounters.Now();
 			lock (this.host.SyncRoot) {
-				if (conn.IsClosing) return;
+				if (conn.IsClosing || conn.IsDraining) return;
 				long perfT0 = PerfCounters.Acquired(perfW0);
 				try {
 					this.host.Dispatch(id, conn, state, packet);

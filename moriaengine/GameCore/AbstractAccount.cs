@@ -401,11 +401,9 @@ namespace SteamEngine {
 		public override bool IsDeleted { get { return this.deleted; } }
 
 		public override void Delete() {
-			Commands.AuthorizeCommandThrow(Globals.Src, "DeleteAccount");
-
+			Commands.AuthorizeAnywhereThrow("DeleteAccount");
 			if (this.gameState != null) {
-				PreparedPacketGroups.SendLoginDenied(this.gameState.Sender, LoginDeniedReason.NoAccount);
-				this.gameState.Sender.Close("Account is being deleted.");
+				throw new InvalidOperationException("Cannot delete a connected account. Disconnect the account first.");
 			}
 
 			//delete characters

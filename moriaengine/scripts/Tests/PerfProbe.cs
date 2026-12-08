@@ -70,8 +70,8 @@ namespace SteamEngine.CompiledScripts {
 
 		private static int TimerCount {
 			get {
-				object pq = typeof(Timer).GetField("priorityQueue", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
-				return (int) pq.GetType().GetProperty("Count", BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance).GetValue(pq);
+				object scheduler = typeof(Timer).GetProperty("Scheduler", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
+				return (int) scheduler.GetType().GetProperty("ScheduledCount", BindingFlags.NonPublic | BindingFlags.Instance).GetValue(scheduler);
 			}
 		}
 

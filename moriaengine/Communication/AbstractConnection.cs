@@ -41,6 +41,7 @@ namespace SteamEngine.Communication {
 		private string closeReason;
 		private bool detached;
 		internal bool IsClosing => Volatile.Read(ref this.closing) != 0;
+		internal bool IsDraining => Volatile.Read(ref this.draining) != 0;
 		public Task Completion { get; private set; } = Task.CompletedTask;
 
 		protected Buffer receivingBuffer;
@@ -448,11 +449,28 @@ namespace SteamEngine.Communication {
 
 		/// <summary>Stops accepting sends and closes after queued bytes have reached the transport.</summary>
 		public void CloseAfterPendingSends(string reason) {
+			CancellationToken cancellationToken;
 			lock (this.outgoingGate) {
 				if (!this.accepting) return;
 				this.accepting = false;
 				this.closeAfterSendReason = reason;
+				Volatile.Write(ref this.draining, 1);
+				cancellationToken = this.stop.Token;
 				this.outgoing.Writer.TryComplete();
+			}
+			// Timeout teardown must not acquire the host gate while holding the outgoing gate.
+			_ = this.EnforceDrainTimeout(cancellationToken);
+		}
+
+		/// <summary>Closes a connection whose queued output cannot drain within the configured timeout.</summary>
+		private async Task EnforceDrainTimeout(CancellationToken cancellationToken) {
+			try {
+				await Task.Delay(this.core.Options.DrainTimeout, cancellationToken).ConfigureAwait(false);
+				this.Close("Outgoing drain timed out");
+			} catch (OperationCanceledException) when (cancellationToken.IsCancellationRequested) {
+				// Normal close cancels the timeout.
+			} catch (Exception error) {
+				this.core.Log.WriteError("Exception closing timed-out connection", error);
 			}
 		}
 
@@ -460,6 +478,7 @@ namespace SteamEngine.Communication {
 		private static int PendingCost(PreparedPacketGroup payload) => payload.Bytes.Length + 64;
 
 		private string closeAfterSendReason;
+		private int draining;
 
 		/// <summary>Encrypts and fully writes each prepared payload in queue order.</summary>
 		private async Task WritePump() {

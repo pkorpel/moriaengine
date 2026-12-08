@@ -848,11 +848,16 @@ namespace SteamEngine {
 			this.InternalDelete();
 		}
 
+		/// <summary>Deletes a player with command authorization.</summary>
 		public void DeletePlayer() {
+			Commands.AuthorizeAnywhereThrow("DeletePlayer");
 			this.InternalDelete();
 		}
 
 		internal void InternalDelete() {
+			if (this is AbstractCharacter character && character.GameState != null) {
+				throw new InvalidOperationException("Cannot delete a connected player. Disconnect the player first.");
+			}
 			if (this.IsDeleted) {
 				return;
 			}

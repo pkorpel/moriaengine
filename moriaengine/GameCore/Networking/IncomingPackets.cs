@@ -505,20 +505,16 @@ namespace SteamEngine.Networking {
 
 					break;
 				case LoginAttemptResult.Failed_AlreadyOnline:
-					PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.SomeoneIsAlreadyUsingThisAccount);
-					conn.Close("Account '" + acc + "' already online.");
+					PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.SomeoneIsAlreadyUsingThisAccount, "Account '" + acc + "' already online.");
 					break;
 				case LoginAttemptResult.Failed_BadPassword:
-					PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.InvalidAccountCredentials);
-					conn.Close("Bad password for account '" + acc + "'");
+					PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.InvalidAccountCredentials, "Bad password for account '" + acc + "'");
 					break;
 				case LoginAttemptResult.Failed_Blocked:
-					PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.Blocked);
-					conn.Close("Account '" + acc + "' blocked.");
+					PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.Blocked, "Account '" + acc + "' blocked.");
 					break;
 				case LoginAttemptResult.Failed_NoSuchAccount:
-					PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.NoAccount);
-					conn.Close("No account '" + this.accName + "'");
+					PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.NoAccount, "No account '" + this.accName + "'");
 					break;
 			}
 		}
@@ -893,8 +889,7 @@ namespace SteamEngine.Networking {
 			AbstractAccount acc = state.Account;
 			if (!acc.HasFreeSlot) {
 				state.WriteLine(Loc<IncomingPacketsLoc>.Get(state.Language).MaxAccCharsReached);
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("Tried to create more chars than allowed");
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Tried to create more chars than allowed");
 				return;
 			}
 
@@ -902,37 +897,32 @@ namespace SteamEngine.Networking {
 			for (int a = 0; a < charname.Length; a++) {
 				if (!(charname[a] == ' ' || (charname[a] >= 'a' && charname[a] <= 'z') || (charname[a] >= 'A' && charname[a] <= 'Z'))) {
 					state.WriteLine(Loc<IncomingPacketsLoc>.Get(state.Language).IllegalCharsInName);
-					PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-					conn.Close("Illegal name - Contains something other than letters and spaces.");
+					PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Illegal name - Contains something other than letters and spaces.");
 					return;
 				}
 			}
 			if (charname[0] == ' ' || charname[charname.Length - 1] == ' ') {
 				state.WriteLine(Loc<IncomingPacketsLoc>.Get(state.Language).IllegalTrailingSpacesInName);
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("Illegal name - Starts or ends with spaces.");
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Illegal name - Starts or ends with spaces.");
 				return;
 			}
 			if (charname.IndexOf("  ") > -1) {
 				state.WriteLine(Loc<IncomingPacketsLoc>.Get(state.Language).IllegalLongSpacesInName);
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("Illegal name - More than one space in a row.");
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Illegal name - More than one space in a row.");
 				return;
 			}
 			if (this.args.gender < 0 || this.args.gender > 1) {
 				state.WriteLine(string.Format(CultureInfo.InvariantCulture, 
 					Loc<IncomingPacketsLoc>.Get(state.Language).IllegalGender,
 					this.args.gender));
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("Illegal gender=" + this.args.gender);
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Illegal gender=" + this.args.gender);
 				return;
 			}
 			if (this.args.SkinColor < 0x3ea || this.args.SkinColor > 0x422) {
 				state.WriteLine(string.Format(CultureInfo.InvariantCulture, 
 					Loc<IncomingPacketsLoc>.Get(state.Language).IllegalSkinColor,
 					this.args.SkinColor));
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("Illegal skinColor=" + this.args.SkinColor);
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Illegal skinColor=" + this.args.SkinColor);
 				return;
 			}
 			if (this.args.HairStyle == 0) {
@@ -941,16 +931,14 @@ namespace SteamEngine.Networking {
 				state.WriteLine(string.Format(CultureInfo.InvariantCulture, 
 					Loc<IncomingPacketsLoc>.Get(state.Language).IllegalHairStyle,
 					this.args.HairStyle));
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("Illegal hairStyle=" + this.args.HairStyle);
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Illegal hairStyle=" + this.args.HairStyle);
 				return;
 			}
 			if (this.args.HairColor < 0x44e || this.args.HairColor > 0x4ad) {
 				state.WriteLine(string.Format(CultureInfo.InvariantCulture, 
 					Loc<IncomingPacketsLoc>.Get(state.Language).IllegalHairColor,
 					this.args.HairColor));
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("Illegal hairColor=" + this.args.HairColor);
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Illegal hairColor=" + this.args.HairColor);
 				return;
 			}
 			if (this.args.FacialHair == 0) {
@@ -958,8 +946,7 @@ namespace SteamEngine.Networking {
 				state.WriteLine(string.Format(CultureInfo.InvariantCulture, 
 					Loc<IncomingPacketsLoc>.Get(state.Language).IllegalFacialhair,
 					this.args.FacialHair));
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("Illegal facialHair=" + this.args.FacialHair);
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Illegal facialHair=" + this.args.FacialHair);
 				return;
 			}
 			if (this.args.FacialHairColor == 0) {
@@ -967,24 +954,21 @@ namespace SteamEngine.Networking {
 				state.WriteLine(string.Format(CultureInfo.InvariantCulture, 
 					Loc<IncomingPacketsLoc>.Get(state.Language).IllegalFacialHairColor,
 					this.args.FacialHairColor));
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("Illegal facialHairColor=" + this.args.FacialHairColor);
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Illegal facialHairColor=" + this.args.FacialHairColor);
 				return;
 			}
 			if (this.args.ShirtColor < 0x02 || this.args.ShirtColor > 0x3e9) {
 				state.WriteLine(string.Format(CultureInfo.InvariantCulture, 
 					Loc<IncomingPacketsLoc>.Get(state.Language).IllegalShirtColor,
 					this.args.ShirtColor));
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("Illegal shirtColor=" + this.args.ShirtColor);
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Illegal shirtColor=" + this.args.ShirtColor);
 				return;
 			}
 			if (this.args.PantsColor < 0x02 || this.args.PantsColor > 0x3e9) {
 				state.WriteLine(string.Format(CultureInfo.InvariantCulture, 
 					Loc<IncomingPacketsLoc>.Get(state.Language).IllegalPantsColor,
 					this.args.PantsColor));
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("Illegal pantsColor=" + this.args.PantsColor);
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "Illegal pantsColor=" + this.args.PantsColor);
 				return;
 			}
 
@@ -995,8 +979,7 @@ namespace SteamEngine.Networking {
 
 			AbstractCharacter cre = o as AbstractCharacter;
 			if (cre == null) {
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.CommunicationsProblem);
-				conn.Close("The CreatePlayerCharacter function failed to create a new character.");
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.CommunicationsProblem, "The CreatePlayerCharacter function failed to create a new character.");
 				return;
 			}
 			int charSlot = cre.MakeBePlayer(acc);

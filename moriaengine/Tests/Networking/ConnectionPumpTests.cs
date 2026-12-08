@@ -8,6 +8,8 @@ using System.Threading.Tasks;
 using SteamEngine.Common;
 using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
+using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 using SteamEngine.Tests.Fixtures;
 using Xunit;
 
@@ -304,9 +306,52 @@ namespace SteamEngine.Tests.Networking {
 			await io.WriteStarted.Task.WaitAsync(timeout.Token);
 			conn.CloseAfterPendingSends("drained");
 			Assert.False(host.Closed.Task.IsCompleted);
+			core.HandlePacket(0x42, conn, conn.State, new MarkerInPacket());
+			Assert.False(host.Value.Task.IsCompleted);
 			io.ReleaseWrites();
 			Assert.Equal("drained", await host.Closed.Task.WaitAsync(timeout.Token));
 			Assert.Equal(new byte[] { 0x55, 3 }, io.Bytes);
+		}
+
+		/// <summary>A login refusal reaches the transport before the connection closes.</summary>
+		[Fact]
+		public async Task LoginDenialDrainsBeforeClosing() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			var host = new Host();
+			using var core = new TestCore(host);
+			var io = new FakeTransport(blockWrites: true);
+			var conn = core.Connect(io);
+			var features = new ClientFeaturesConfiguration();
+			ConfigurationRegistry.Register(typeof(ClientFeaturesConfiguration), features);
+
+			try {
+				PreparedPacketGroups.SendLoginDeniedAndClose(conn, LoginDeniedReason.Blocked, "blocked");
+				await io.WriteStarted.Task.WaitAsync(timeout.Token);
+				Assert.False(host.Closed.Task.IsCompleted);
+				io.ReleaseWrites();
+				Assert.Equal("blocked", await host.Closed.Task.WaitAsync(timeout.Token));
+				Assert.Equal(new byte[] { 0x82, (byte) LoginDeniedReason.Blocked }, io.Bytes);
+			} finally {
+				ConfigurationRegistry.Unregister(typeof(ClientFeaturesConfiguration), features);
+			}
+		}
+
+		/// <summary>A stalled drain closes the session and cancels its pending write.</summary>
+		[Fact]
+		public async Task StalledDrainTimesOut() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(10));
+			Assert.Throws<ArgumentOutOfRangeException>(() => new ConnectionOptions { DrainTimeout = TimeSpan.FromTicks(1) }.Validate());
+			var host = new Host();
+			using var core = new TestCore(host, new ConnectionOptions { DrainTimeout = TimeSpan.FromMilliseconds(1) });
+			var io = new FakeTransport(blockWrites: true);
+			var conn = core.Connect(io);
+			conn.SendSinglePacket(new MarkerPacket(1));
+			await io.WriteStarted.Task.WaitAsync(timeout.Token);
+			conn.CloseAfterPendingSends("drain");
+
+			Assert.Equal("Outgoing drain timed out", await host.Closed.Task.WaitAsync(timeout.Token));
+			await conn.Completion.WaitAsync(timeout.Token);
+			Assert.Empty(io.Bytes);
 		}
 
 		/// <summary>Disposing the owner closes an idle connection with a pending read.</summary>

@@ -72,6 +72,7 @@ namespace SteamEngine.Tests.Networking {
 				this.SendPacketGroup(group);
 			}
 			public void Close(string reason) => throw new NotSupportedException();
+			public void CloseAfterPendingSends(string reason) => throw new NotSupportedException();
 		}
 	}
 }

@@ -157,8 +157,7 @@ namespace SteamEngine.Networking {
 				ch = this.account.GetCharacterInSlot(charSlot);
 			}
 			if (ch == null) {
-				PreparedPacketGroups.SendLoginDenied(this.sender, LoginDeniedReason.CommunicationsProblem);
-				this.sender.Close("Client tried to choose nonexisting character.");
+				PreparedPacketGroups.SendLoginDeniedAndClose(this.sender, LoginDeniedReason.CommunicationsProblem, "Client tried to choose nonexisting character.");
 				return;
 			}
 
@@ -177,8 +176,7 @@ namespace SteamEngine.Networking {
 			} else {
 				this.character = null;//we don't want @logout called when @login was cancelled
 
-				PreparedPacketGroups.SendLoginDenied(this.sender, LoginDeniedReason.CommunicationsProblem);
-				this.sender.Close("Login denied by scripts or no character in that slot.");
+				PreparedPacketGroups.SendLoginDeniedAndClose(this.sender, LoginDeniedReason.CommunicationsProblem, "Login denied by scripts or no character in that slot.");
 			}
 		}
 
@@ -426,7 +424,7 @@ namespace SteamEngine.Networking {
 			return menuUid;
 		}
 
-		/// <summary>Consumes a menu response, translating the client's one-based choice to a zero-based index.</summary>
+		/// <summary>Consumes a menu response: choice 1 becomes index 0, choice 2 becomes index 1, and 0 invokes cancellation.</summary>
 		internal void HandleMenu(int menuUid, int oneBasedIndex) {
 			MenuResponseEntry entry;
 			if (this.menuEntries.TryGetValue(menuUid, out entry)) {
