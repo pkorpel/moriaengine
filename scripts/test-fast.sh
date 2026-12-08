@@ -3,7 +3,7 @@
 # No server processes are needed for the tests; the pre-push hook runs this script.
 #
 #   scripts/test-fast.sh                # build + generator tests + fast tier
-#   scripts/test-fast.sh <filter>       # extra filter for fast-tier tests; generator tests still all run
+#   scripts/test-fast.sh <filter>       # extra filter for both fast-tier projects; generator tests still all run
 set -eu
 
 root=$(cd "$(dirname "$0")/.." && pwd)
@@ -30,4 +30,5 @@ filter="FullyQualifiedName!~SteamEngine.Tests.Protocol&FullyQualifiedName!~Steam
 cd "$root"
 lean_build_shutdown_compiler   # #1212 - the builds are done, the tests compile nothing
 dotnet test moriaengine/Tools/SteamEngine.Generators.Tests/SteamEngine.Generators.Tests.csproj --no-build -c Debug
+dotnet test moriaengine/AuxiliaryServer.Tests/SteamEngine.AuxiliaryServer.Tests.csproj --no-build -c Debug --filter "$filter"
 exec dotnet test moriaengine/Tests/SteamEngine.Tests.csproj --no-build -c Debug --filter "$filter"

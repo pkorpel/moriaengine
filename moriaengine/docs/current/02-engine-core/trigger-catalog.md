@@ -236,7 +236,7 @@ not hurt or kill its own holder.
 | - | `@openLoadStream` | globals | notification | regular | Custom stream preparation for load | Bind custom load stream |
 | - | `@afterLoad` | globals | notification | regular | Runs after load completes | Restore runtime-only systems |
 | - | `@command` | globals/command handlers | calculation/implementation | regular | Command routing/authorization/handling | Handle custom admin command |
-| - | `@clientAttach` | globals | notification | regular | Client attached | Session init hooks |
+| - | `@denyClientAttach` (`DenyClientAttachArgs`: result and remote IP address) | globals | deny | cancellable | Before game session creation; refusal closes the connection | Firewall block list |
 
 ## 2.2 Character lifecycle and communication group
 
@@ -324,7 +324,7 @@ A door has no triggers of its own: it is the double click chain (1.10).
 
 | Step | Trigger key | Class | Category | Shape | Meaning | Example script usage |
 |---|---|---|---|---|---|---|
-| - | `@startup`, `@shutdown`, `@beforeSave`, `@afterSave`, `@beforeLoad`, `@afterLoad`, `@command`, `@clientAttach` | globals | mixed | mixed | server lifecycle and command handling | startup policies, command routing |
+| - | `@startup`, `@shutdown`, `@beforeSave`, `@afterSave`, `@beforeLoad`, `@afterLoad`, `@command`, `@denyClientAttach` | globals | mixed | mixed | server lifecycle and command handling | startup policies, command routing |
 | - | `@login`, `@logout`, `@step`, `@newPosition`, `@say`, `@hear`, `@enter`, `@exit`, `@warModeChange`, `@death` | character | mixed | mixed | character lifecycle, movement, social, combat state | state setup/cleanup, zone behavior |
 | - | `@create`, `@destroy`, `@dupe`, `@dClick`, `@denyPickup`, `@denyPutInItem`, `@putOnItem`, `@equip`, `@splitFromStack`, `@timer` | item/plugin | mixed | mixed | item lifecycle and interaction/effect mechanics | item rules, effect ownership |
 | - | `@itemEnter`, `@itemLeave`, `@denyPutItemIn`, `@denyPickupItemFrom`, `@containerOpen` | container item | mixed | mixed | receiving/removing items and containment policy | inventory/container rules |

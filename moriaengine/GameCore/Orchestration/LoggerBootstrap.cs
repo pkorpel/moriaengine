@@ -1,4 +1,5 @@
 using System;
+using SteamEngine.Common;
 
 namespace SteamEngine.Orchestration {
 	internal static class LoggerBootstrap {

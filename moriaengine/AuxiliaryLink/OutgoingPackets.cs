@@ -3,7 +3,7 @@ using SteamEngine.Communication;
 
 namespace SteamEngine.AuxiliaryLink {
 
-	public class IdentifyGameServerPacket : OutgoingPacket {
+	public sealed class IdentifyGameServerPacket : OutgoingPacket {
 		string steamengineIniPath;
 
 		public void Prepare(string shardDirectory) {
@@ -22,7 +22,7 @@ namespace SteamEngine.AuxiliaryLink {
 	}
 
 
-	public class LogStringPacket : OutgoingPacket {
+	public sealed class LogStringPacket : OutgoingPacket {
 		string str;
 
 		[SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "str")]
@@ -41,7 +41,7 @@ namespace SteamEngine.AuxiliaryLink {
 		}
 	}
 
-	public class ReplyAccountLoginPacket : OutgoingPacket {
+	public sealed class ReplyAccountLoginPacket : OutgoingPacket {
 		int consoleId;
 		string accName;
 		bool loginSuccessful;
@@ -66,11 +66,11 @@ namespace SteamEngine.AuxiliaryLink {
 		}
 	}
 
-	internal class StartupFinishedPacket : OutgoingPacket {
+	internal sealed class StartupFinishedPacket : OutgoingPacket {
 		public static readonly PacketGroup group = InitGroup();
 
 		private static PacketGroup InitGroup() {
-			PacketGroup group = PacketGroup.CreateFreePG();
+			PacketGroup group = PacketGroup.Create();
 			group.AddPacket(new StartupFinishedPacket());
 			return group;
 		}
@@ -85,7 +85,7 @@ namespace SteamEngine.AuxiliaryLink {
 		}
 	}
 
-	public class ConsoleWriteLinePacket : OutgoingPacket {
+	public sealed class ConsoleWriteLinePacket : OutgoingPacket {
 		int consoleId;
 		string line;
 

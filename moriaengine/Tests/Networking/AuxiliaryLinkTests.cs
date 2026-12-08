@@ -37,7 +37,7 @@ namespace SteamEngine.Tests.Networking {
 			fileLogger.Init();
 			var host = new ConsoleHost();
 			string name = NewPipeName();
-			using var link = new AuxiliaryLinkClient(name, "/test-shard", capture, host);
+			using var link = new AuxiliaryLinkClient(name, "/test-shard", capture, host, new RecordingLogger());
 			link.Start();
 			Logger.StaticWriteLine("startup while aux is absent");
 			link.AnnounceReady();
@@ -91,7 +91,7 @@ namespace SteamEngine.Tests.Networking {
 			using var logs = new ConsoleLogRelay(10);
 			var host = new ConsoleHost();
 			string name = NewPipeName();
-			using var link = new AuxiliaryLinkClient(name, "/reconnect", logs, host);
+			using var link = new AuxiliaryLinkClient(name, "/reconnect", logs, host, new RecordingLogger());
 			link.Start();
 			link.AnnounceReady();
 			Action<string> oldOutput;
@@ -114,6 +114,51 @@ namespace SteamEngine.Tests.Networking {
 			Assert.Equal("new output", await ReadText(second, timeout.Token));
 		}
 
+		/// <summary>An oversized response may close its pipe, but the link reconnects and accepts later commands.</summary>
+		[Fact]
+		public async Task OversizedConsoleResponseDoesNotStopReconnectingService() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+			using var logs = new ConsoleLogRelay(0);
+			string name = NewPipeName();
+			using var link = new AuxiliaryLinkClient(name, "/reconnect", logs, new ConsoleHost(), new RecordingLogger());
+			link.Start();
+			link.AnnounceReady();
+
+			// Serialization exceeds the transport's scratch buffer inside the action dispatcher.
+			using (var first = NewPeer(name)) {
+				await Handshake(first, timeout.Token);
+				link.SendConsoleLine(42, new string('x', 60 * 1024));
+				Assert.Equal(0, await ReadEnd(first, timeout.Token));
+			}
+
+			// A new handshake and command prove both reconnect and action workers survived the bad output.
+			using var second = NewPeer(name);
+			await Handshake(second, timeout.Token);
+			await SendCommand(second, "after oversized response", timeout.Token);
+			await AssertConsoleLine(second, "command: after oversized response", timeout.Token);
+		}
+
+		/// <summary>A dispatcher failure closes the active transport without waiting for the failing worker.</summary>
+		[Fact]
+		public async Task DispatcherFailureClosesActiveConnection() {
+			using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(15));
+			using var logs = new ConsoleLogRelay(0);
+			var log = new RecordingLogger();
+			string name = NewPipeName();
+			using var link = new AuxiliaryLinkClient(name, "/reconnect", logs, new ConsoleHost(), log);
+			link.Start();
+			link.AnnounceReady();
+			using var peer = NewPeer(name);
+			await Handshake(peer, timeout.Token);
+
+			// A failing dispatcher action stops the worker and its active session.
+			var post = typeof(AuxiliaryLinkClient).GetMethod("Post", BindingFlags.Instance | BindingFlags.NonPublic);
+			post.Invoke(link, [(Action) (() => throw new InvalidOperationException("test dispatcher failure"))]);
+			Assert.Equal(0, await ReadEnd(peer, timeout.Token));
+			Assert.Contains(log.Entries, entry => entry.Kind == LogKind.Error && entry.Display.Contains("Auxiliary link dispatch failed"));
+			await Task.Run(link.Dispose).WaitAsync(timeout.Token);
+		}
+
 		/// <summary>
 		/// If GameCore shuts down while AuxiliaryServer is offline, a pending connect must not hold up shutdown
 		/// or reconnect afterward. The logger must also release the console capture even if no peer ever connected.
@@ -124,7 +169,7 @@ namespace SteamEngine.Tests.Networking {
 			capture.Start();
 			AssertSubscribed(capture, expected: true);
 			string name = NewPipeName();
-			var link = new AuxiliaryLinkClient(name, "/absent", capture, new ConsoleHost());
+			var link = new AuxiliaryLinkClient(name, "/absent", capture, new ConsoleHost(), new RecordingLogger());
 			link.Start();
 			await Task.Run(link.Dispose).WaitAsync(TimeSpan.FromSeconds(5));
 			capture.Dispose();
@@ -150,7 +195,7 @@ namespace SteamEngine.Tests.Networking {
 			var host = new ConsoleHost { AllowLogin = false };
 			string name = NewPipeName();
 			using var peer = NewPeer(name);
-			using var link = new AuxiliaryLinkClient(name, "/pending", logs, host);
+			using var link = new AuxiliaryLinkClient(name, "/pending", logs, host, new RecordingLogger());
 			link.Start();
 			await peer.WaitForConnectionAsync(timeout.Token);
 			Assert.Equal(1, await ReadByte(peer, timeout.Token));

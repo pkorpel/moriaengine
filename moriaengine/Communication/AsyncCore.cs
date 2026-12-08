@@ -16,148 +16,90 @@
 */
 
 using System;
-using System.Collections.Concurrent;
-using System.Threading;
+using System.Collections.Generic;
 using SteamEngine.Common;
 
 namespace SteamEngine.Communication {
-	public abstract class AsyncCore<TConnection, TState, TEndPoint> : Disposable//,
-		//IAsyncCore<TConnection, TState, TEndPoint>
+	/// <summary>Associates a protocol and host with connections created by a listener or client factory.</summary>
+	public abstract class AsyncCore<TConnection, TState, TEndPoint> : Disposable
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
-
-
-
-		private AutoResetEvent outgoingPacketEnqueued = new AutoResetEvent(false);
-		private ManualResetEvent outgoingPacketsSentEvent = new ManualResetEvent(true);
-		private readonly object outgoingStateGate = new object();
-
-
-		private BlockingCollection<OutgoingMessage> outgoingPackets;
-
+		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 		internal readonly IProtocol<TConnection, TState, TEndPoint> protocol;
+		internal readonly IConnectionHost<TConnection, TState, TEndPoint> host;
+		internal ILogger Log { get; }
+		private readonly HashSet<TConnection> connections = new();
+		protected object LifecycleGate { get; } = new();
+		private bool stopping;
+		protected bool IsStopping => this.stopping;
+		internal ConnectionOptions Options { get; }
 
-		private object lockObject;
-		private CancellationToken exitToken;
-
-		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol, object lockObject, CancellationToken exitToken) {
+		/// <summary>Associates injected protocol/host policy with validated session options.</summary>
+		public AsyncCore(IProtocol<TConnection, TState, TEndPoint> protocol,
+				IConnectionHost<TConnection, TState, TEndPoint> host, ILogger log, ConnectionOptions options = null) {
 			this.protocol = protocol;
-			this.lockObject = lockObject;
-			this.exitToken = exitToken;
-
-			this.outgoingPackets = new BlockingCollection<OutgoingMessage>(new ConcurrentQueue<OutgoingMessage>());
-
-			string threadsName = Tools.TypeToString(this.GetType());
-			this.CreateAndStartWorkerThread(threadsName + "_Worker");
+			this.host = host;
+			this.Log = log ?? throw new ArgumentNullException(nameof(log));
+			this.Options = options ?? new ConnectionOptions();
+			this.Options.Validate();
 		}
 
-		private Thread CreateAndStartWorkerThread(string name) {
-			Thread t = new Thread(this.WorkerThreadMethod);
-			t.Name = name;
-			t.IsBackground = true;
-			t.Start();
-			return t;
-		}
-
-		public object LockObject {
-			get { return this.lockObject; }
-		}
-
-		/// <summary>Creates the state of one connection; factories may supply an owner-aware implementation.</summary>
-		protected internal virtual TState CreateState() => new TState();
-
-		internal class OutgoingMessage {
-			internal readonly TConnection conn;
-			internal readonly PacketGroup group;
-
-			internal OutgoingMessage(TConnection conn, PacketGroup group) {
-				this.conn = conn;
-				this.group = group;
+		/// <summary>Stops accepting sessions, then closes the registered connections without holding the lifecycle gate.</summary>
+		public override void Dispose() {
+			List<TConnection> snapshot;
+			lock (this.LifecycleGate) {
+				this.stopping = true;
+				snapshot = new List<TConnection>(this.connections);
 			}
+			// Host callbacks can reenter this owner; never wait for them while holding the lifecycle gate.
+			foreach (var connection in snapshot) {
+				try {
+					connection.Close("Connection owner disposed");
+				} catch (Exception e) {
+					this.Log.WriteError("Connection shutdown failed", e);
+				}
+			}
+			base.Dispose();
 		}
 
+		/// <summary>Rejects new transport work after shutdown begins. Caller holds the lifecycle gate.</summary>
+		protected void ThrowIfStopping() {
+			if (this.stopping) throw new ObjectDisposedException(this.GetType().Name);
+		}
+
+		/// <summary>Registers a connection before invoking its host and starting the I/O pumps.</summary>
 		protected void InitNewConnection(TConnection newConn) {
 			try {
-				lock (this.lockObject) {
-					newConn.Init(this);
+				lock (this.LifecycleGate) {
+					this.ThrowIfStopping();
+					newConn.Prepare(this);
+					this.connections.Add(newConn);
 				}
+				newConn.Init();
 			} catch (Exception e) {
-				Logger.WriteError(e);
+				this.Log.WriteError(e);
 				newConn.Close(e.Message);
 			}
 		}
 
-		//from main loop
-		internal void EnqueueOutgoing(TConnection conn, PacketGroup group) {
-			group.Enqueued();
-			lock (this.outgoingStateGate) {
-				this.outgoingPacketsSentEvent.Reset();
-				this.outgoingPackets.Add(new OutgoingMessage(conn, group));
-				this.outgoingPacketEnqueued.Set();
-			}
+		/// <summary>Removes a closed connection from the owner's registry.</summary>
+		internal void RemoveConnection(TConnection connection) {
+			lock (this.LifecycleGate) this.connections.Remove(connection);
 		}
 
-		//from async background thread
-		internal void HandlePacket(TConnection conn, TState state, IncomingPacket<TConnection, TState, TEndPoint> packet) {
-			//lock (this.incomingPackets) {
-			//    this.incomingPackets.Enqueue(new IncomingMessage(conn, packet));
-			//}
-			long perfW0 = PerfCounters.Now(); //#1179
-			lock (this.lockObject) {
+		/// <summary>Delivers a decoded packet under the same gate as attachment and teardown.</summary>
+		internal void HandlePacket(byte id, TConnection conn, TState state, IncomingPacket<TConnection, TState, TEndPoint> packet) {
+			long perfW0 = PerfCounters.Now();
+			lock (this.host.SyncRoot) {
+				if (conn.IsClosing || conn.IsDraining) return;
 				long perfT0 = PerfCounters.Acquired(perfW0);
 				try {
-					state.On_PacketBeingHandled(packet);
-					packet.Handle(conn, state);
+					this.host.Dispatch(id, conn, state, packet);
 				} catch (FatalException) {
 					throw;
 				} catch (Exception e) {
-					Logger.WriteCritical("Exception while handling packet " + packet, e);
+					this.Log.WriteCritical("Exception while handling packet " + packet, e);
 				}
 				PerfCounters.Held(packet.GetType(), perfT0);
-			}
-			packet.Dispose();
-		}
-
-		public void WaitForAllSent() {
-			this.outgoingPacketsSentEvent.WaitOne();
-		}
-
-		//outgoing packets
-		private void WorkerThreadMethod() {
-			try {
-
-				foreach (var msg in this.outgoingPackets.GetConsumingEnumerable(this.exitToken)) {
-					Exception failure = null;
-					lock (msg.conn) {
-						if (!msg.conn.IsDisposed) {
-							failure = msg.conn.ProcessSending(msg.group);
-						} else {
-							msg.group.Dequeued();
-						}
-					}
-					// Closing can take the factory lock; never take it while holding the connection monitor.
-					if (failure != null) {
-						Logger.WriteError("Exception while sending", failure);
-						ThreadPool.QueueUserWorkItem(_ => {
-							try {
-								msg.conn.Close(failure.Message);
-							} catch (Exception ex) {
-								Logger.WriteError("Exception closing failed connection", ex);
-							}
-						});
-					}
-
-					lock (this.outgoingStateGate) {
-						if (this.outgoingPackets.Count == 0) this.outgoingPacketsSentEvent.Set();
-					}
-				}
-			} catch (OperationCanceledException) { }
-			catch (Exception e) {
-				//this is the ONE thread that sends every outgoing packet for every
-				//connection - losing it silently would freeze every connected client at
-				//once with nothing in the log to explain why.
-				Logger.WriteFatal("Outgoing-packet worker thread dying", e);
-				throw;
 			}
 		}
 	}

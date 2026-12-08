@@ -1,18 +1,21 @@
 using System;
 using System.Net;
 using System.Net.Sockets;
+using System.Threading;
 using SteamEngine.Common;
 using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.RemoteConsole {
-	public class ConsoleClient : //Disposable,
+	public sealed class ConsoleClient : //Disposable,
 		IConnectionState<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> {
 
 		static TcpClientFactory<ConsoleClient> factory = new TcpClientFactory<ConsoleClient>(
-			ConsoleProtocol.instance, MainClass.globalLock, MainClass.exitTokenSource.Token);
+			ConsoleProtocol.instance, MainClass.globalLock, () => new ConsoleClient(),
+			(state, connection) => state.On_Init(connection), MainClass.Log);
 
 
+		private static int shuttingDown;
 		private static ConsoleClient connectedInstance;
 		private TcpConnection<ConsoleClient> conn;
 
@@ -59,19 +62,28 @@ namespace SteamEngine.RemoteConsole {
 			//conn.SendSinglePacket(packet);
 		}
 
-		private delegate void NoParamDeleg();
-
+		/// <summary>Updates the console after a disconnect without blocking the transport's host gate.</summary>
 		public void On_Close(string reason) {
 			IPEndPoint ep = this.conn.EndPoint;
 			Console.WriteLine("Disconnected from " + ep + ": " + reason);
-
 			connectedInstance = null;
-			MainClass.mainForm.Invoke(new NoParamDeleg(MainClass.mainForm.SetConnectedFalse));
-			MainClass.mainForm.Invoke(new NoParamDeleg(MainClass.mainForm.ClearCmdLineDisplays));
+			if (Volatile.Read(ref shuttingDown) != 0) return;
 
-			if (this.endPointSetting.KeepReconnecting) {
-				MainClass.mainForm.DelayReconnect(this.endPointSetting);
-			}
+			// The window may begin closing while a disconnect is being posted.
+			try {
+				MainClass.mainForm.BeginInvoke((Action) (() => {
+					if (Volatile.Read(ref shuttingDown) != 0 || connectedInstance != null) return;
+					MainClass.mainForm.SetConnectedFalse();
+					MainClass.mainForm.ClearCmdLineDisplays();
+					if (this.endPointSetting.KeepReconnecting) MainClass.mainForm.DelayReconnect(this.endPointSetting);
+				}));
+			} catch (InvalidOperationException) when (Volatile.Read(ref shuttingDown) != 0) { }
+		}
+
+		/// <summary>Stops the console transport without scheduling reconnects during window shutdown.</summary>
+		internal static void Shutdown() {
+			Interlocked.Exchange(ref shuttingDown, 1);
+			factory.Dispose();
 		}
 
 		public static void SendCommand(GameUid id, string command) {
@@ -123,16 +135,7 @@ namespace SteamEngine.RemoteConsole {
 			}
 		}
 
-		public bool PacketGroupsJoiningAllowed {
-			get {
-				return false;
-			}
-		}
 
-
-		public void On_PacketBeingHandled(IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> packet) {
-
-		}
 	}
 }
 

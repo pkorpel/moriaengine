@@ -19,18 +19,17 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Net;
 using SteamEngine.Common;
-using SteamEngine.Communication.TCP;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Networking;
 using SteamEngine.Persistence;
 
 namespace SteamEngine.CompiledScripts {
 	public partial class E_Firewall_Global : CompiledTriggerGroup {
-		public void On_ClientAttach(Globals ignored, GameState state, TcpConnection<GameState> conn) {
-			if (Firewall.IsBlockedIP(conn.EndPoint.Address)) {
-				PreparedPacketGroups.SendLoginDenied(conn, LoginDeniedReason.Blocked);
-				conn.Close("IP Blocked");
-			}
+		/// <summary>Refuses sessions from addresses on the firewall block list.</summary>
+		public TriggerResult On_DenyClientAttach(Globals ignored, DenyClientAttachArgs args) {
+			if (!Firewall.IsBlockedIP(args.Address)) return TriggerResult.Continue;
+			args.Result = DenyResultMessages.Deny_NoMessage;
+			return TriggerResult.Cancel;
 		}
 	}
 

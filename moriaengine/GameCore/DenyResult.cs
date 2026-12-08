@@ -18,7 +18,7 @@
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
-using SteamEngine.Communication.TCP;
+using SteamEngine.Communication;
 using SteamEngine.Networking;
 
 namespace SteamEngine {
@@ -41,36 +41,30 @@ namespace SteamEngine {
 		public void SendDenyMessage(AbstractCharacter ch) {
 			GameState state = ch.GameState;
 			if (state != null) {
-				this.SendDenyMessage(ch, state, state.Conn);
+				this.SendDenyMessage(ch, state, state.Sender);
 			}
 		}
 
-		public abstract void SendDenyMessage(AbstractCharacter ch, GameState state, TcpConnection<GameState> conn);
+		public abstract void SendDenyMessage(AbstractCharacter ch, GameState state, IConnectionSender conn);
 
 		#region convenience methods
-		public void SendDenyMessage(AbstractCharacter ch, TcpConnection<GameState> conn, GameState state) {
+		public void SendDenyMessage(AbstractCharacter ch, IConnectionSender conn, GameState state) {
 			this.SendDenyMessage(ch, state, conn);
 		}
 
 		public void SendDenyMessage(AbstractCharacter ch, GameState state) {
 			if (state != null) {
-				this.SendDenyMessage(ch, state, state.Conn);
+				this.SendDenyMessage(ch, state, state.Sender);
 			}
 		}
 
-		public void SendDenyMessage(AbstractCharacter ch, TcpConnection<GameState> conn) {
-			if (conn != null) {
-				this.SendDenyMessage(ch, conn.State, conn);
-			}
-		}
-
-		public void SendDenyMessage(TcpConnection<GameState> conn, GameState state) {
+		public void SendDenyMessage(IConnectionSender conn, GameState state) {
 			if (state != null) {
 				this.SendDenyMessage(state.Character, state, conn);
 			}
 		}
 
-		public void SendDenyMessage(GameState state, TcpConnection<GameState> conn) {
+		public void SendDenyMessage(GameState state, IConnectionSender conn) {
 			if (state != null) {
 				this.SendDenyMessage(state.Character, state, conn);
 			}
@@ -85,9 +79,9 @@ namespace SteamEngine {
 			this.message = message;
 		}
 
-		public override void SendDenyMessage(AbstractCharacter ch, GameState state, TcpConnection<GameState> conn) {
-			if (!string.IsNullOrEmpty(this.message)) {
-				PacketSequences.SendSystemMessage(conn, this.message, -1);
+		public override void SendDenyMessage(AbstractCharacter ch, GameState state, IConnectionSender conn) {
+			if (conn != null && !string.IsNullOrEmpty(this.message)) {
+				PacketSequences.SendSystemMessage(conn, this.message, -1, state.ClientLanguage);
 			}
 		}
 	}
@@ -106,7 +100,7 @@ namespace SteamEngine {
 			this.color = color;
 		}
 
-		public override void SendDenyMessage(AbstractCharacter ch, GameState state, TcpConnection<GameState> conn) {
+		public override void SendDenyMessage(AbstractCharacter ch, GameState state, IConnectionSender conn) {
 			PacketSequences.SendClilocSysMessage(conn, this.message, this.color);
 		}
 	}
@@ -117,14 +111,14 @@ namespace SteamEngine {
 			: base(true) {
 		}
 
-		public override void SendDenyMessage(AbstractCharacter ch, GameState state, TcpConnection<GameState> conn) {
+		public override void SendDenyMessage(AbstractCharacter ch, GameState state, IConnectionSender conn) {
 			Logger.WriteWarning("Can't send DenyMessage when the result is Allow.", 
 				new StackTrace());
 		}
 	}
 	
 	public class DenyResult_NoMessage : DenyResult {
-		public override void SendDenyMessage(AbstractCharacter ch, GameState state, TcpConnection<GameState> conn) {
+		public override void SendDenyMessage(AbstractCharacter ch, GameState state, IConnectionSender conn) {
 		}
 	}
 

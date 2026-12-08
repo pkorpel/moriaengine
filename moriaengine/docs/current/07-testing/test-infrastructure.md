@@ -11,7 +11,8 @@ mistake to avoid.
 Group tests into folders by the system they exercise (`Gameplay/`, `World/`, `Networking/`, `Timers/`),
 with namespaces under `SteamEngine.Tests`. The folder is organizational; the namespace determines
 the tier. The fixture restores the previous process working directory before removing its temp
-directory.
+directory. `AuxiliaryServer.Tests/` contains AuxiliaryServer-only tests and references AuxiliaryServer
+without GameCore or game scripts.
 
 **Full-boot tier** (`Tests/Protocol/`, namespace `SteamEngine.Tests.Protocol`) - real end-to-end tests that spawn actual
 `AuxiliaryServer.dll`/`GameCore.dll` child processes (the same binaries `build.ps1`

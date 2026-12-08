@@ -19,6 +19,7 @@ using SteamEngine.Networking;
 using SteamEngine.Persistence;
 using SteamEngine.Regions;
 using SteamEngine.Timers;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -210,7 +211,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		private static void RefreshAllPlayers() {
-			foreach (Player p in GameServer.GetAllPlayers()) {
+			foreach (Player p in Service<IGameClients>.I.GetAllPlayers()) {
 				p.SendGlobalLightLevel(GetLightAt(p));
 				p.SendSeasonalInformation(currentSeason, CursorType.Normal);
 			}

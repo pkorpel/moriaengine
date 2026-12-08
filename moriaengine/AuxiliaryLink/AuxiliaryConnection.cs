@@ -38,7 +38,5 @@ namespace SteamEngine.AuxiliaryLink {
 
 		public IEncryption Encryption => null;
 		public ICompression Compression => null;
-		public bool PacketGroupsJoiningAllowed => false;
-		public void On_PacketBeingHandled(IncomingPacket<NamedPipeConnection<AuxiliaryConnection>, AuxiliaryConnection, string> packet) { }
 	}
 }

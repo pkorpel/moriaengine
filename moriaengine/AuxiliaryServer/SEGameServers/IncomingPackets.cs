@@ -7,14 +7,10 @@ using SteamEngine.Communication;
 using SteamEngine.Communication.NamedPipes;
 
 namespace SteamEngine.AuxiliaryServer.SEGameServers {
-	public class SEGameServerProtocol : IProtocol<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> {
-		[SuppressMessage("Microsoft.Naming", "CA1709:IdentifiersShouldBeCasedCorrectly", MessageId = "Member")]
-		[SuppressMessage("Microsoft.Security", "CA2104:DoNotDeclareReadOnlyMutableReferenceTypes")]
-		public static readonly SEGameServerProtocol instance = new SEGameServerProtocol();
-
+	public sealed class SEGameServerProtocol : IProtocol<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> {
 		[SuppressMessage("Microsoft.Design", "CA1006:DoNotNestGenericTypesInMemberSignatures")]
-		public IncomingPacket<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> GetPacketImplementation(byte id, NamedPipeConnection<SEGameServerClient> conn, SEGameServerClient state, out bool discardAfterReading) {
-			discardAfterReading = false;
+		/// <summary>Acquires the decoder for an incoming shard-link packet ID.</summary>
+		public IncomingPacket<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> GetPacketImplementation(byte id) {
 			switch (id) {
 				case 0x01:
 					return Pool<IdentifyGameServerPacket>.Acquire();
@@ -42,7 +38,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 	public abstract class SEGameServerIncomingPacket : IncomingPacket<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> {
 	}
 
-	public class IdentifyGameServerPacket : SEGameServerIncomingPacket {
+	public sealed class IdentifyGameServerPacket : SEGameServerIncomingPacket {
 		string steamengineIniPath;
 
 		protected override ReadPacketResult Read() {
@@ -55,20 +51,20 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 			Console.WriteLine(state + " identified (steamengine.ini at '" + this.steamengineIniPath + "')");
 			SEGameServerSetup setup = Settings.RememberGameServer(this.steamengineIniPath);
 			state.SetIdentificationData(setup);
-			GameServersManager.AddGameServer(state);
+			state.Host.GameServers.AddGameServer(state);
 
-			if (ConsoleServer.ConsoleServer.AllConsolesCount > 0) {
-				foreach (ConsoleClient console in ConsoleServer.ConsoleServer.AllConsoles) {
+			if (state.Host.Consoles.AllConsolesCount > 0) {
+				foreach (ConsoleClient console in state.Host.Consoles.AllConsoles) {
 					console.OpenCmdWindow(state.Setup.Name, state.ServerUid);
 					console.TryLoginToGameServer(state);
 				}
 			}
 			// A forwarding decision completes the link handshake even when no consoles are connected.
-			state.RequestSendingLogStr(ConsoleServer.ConsoleServer.AllConsolesCount > 0);
+			state.RequestSendingLogStr(state.Host.Consoles.AllConsolesCount > 0);
 		}
 	}
 
-	public class LogStringPacket : SEGameServerIncomingPacket {
+	public sealed class LogStringPacket : SEGameServerIncomingPacket {
 		string str;
 
 		protected override ReadPacketResult Read() {
@@ -83,7 +79,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 	}
 
 	[SuppressMessage("Microsoft.Performance", "CA1812:AvoidUninstantiatedInternalClasses")]
-	internal class ConsoleLoginReplyPacket : SEGameServerIncomingPacket {
+	internal sealed class ConsoleLoginReplyPacket : SEGameServerIncomingPacket {
 		int consoleId;
 		string accName;
 		bool loginSuccessful;
@@ -98,7 +94,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 		protected override void Handle(NamedPipeConnection<SEGameServerClient> conn, SEGameServerClient state) {
 			state.SetStartupFinished(true);
 
-			ConsoleClient console = ConsoleServer.ConsoleServer.GetClientByUid(
+			ConsoleClient console = state.Host.Consoles.GetClientByUid(
 				(ConsoleId) this.consoleId);
 			if (console != null) {
 				if (this.loginSuccessful) {
@@ -106,7 +102,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 				} else {
 					console.CloseCmdWindow(state.ServerUid);
 
-					ICollection<GameServer> serversLoggedIn = GameServersManager.AllServersWhereLoggedIn(console);
+					ICollection<GameServer> serversLoggedIn = state.Host.GameServers.AllServersWhereLoggedIn(console);
 					if (serversLoggedIn.Count == 0) {
 						Settings.ForgetUser(console.AccountName);
 						console.SendLoginFailedAndClose("GameServer '" + state.Setup.Name + "' rejected username '" + this.accName + "' and/or it's password.");
@@ -117,7 +113,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 	}
 
 
-	public class StartupFinishedPacket : SEGameServerIncomingPacket {
+	public sealed class StartupFinishedPacket : SEGameServerIncomingPacket {
 		protected override ReadPacketResult Read() {
 			return ReadPacketResult.Success;
 		}
@@ -128,7 +124,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 	}
 
 	[SuppressMessage("Microsoft.Performance", "CA1812:AvoidUninstantiatedInternalClasses")]
-	internal class ConsoleWriteLinePacket : SEGameServerIncomingPacket {
+	internal sealed class ConsoleWriteLinePacket : SEGameServerIncomingPacket {
 		int consoleId;
 		string line;
 
@@ -139,7 +135,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 		}
 
 		protected override void Handle(NamedPipeConnection<SEGameServerClient> conn, SEGameServerClient state) {
-			ConsoleClient console = ConsoleServer.ConsoleServer.GetClientByUid((ConsoleId) this.consoleId);
+			ConsoleClient console = state.Host.Consoles.GetClientByUid((ConsoleId) this.consoleId);
 			if (console != null) {
 				console.WriteLine(state.ServerUid, this.line);
 			}
@@ -157,8 +153,8 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 		}
 
 		protected override void Handle(NamedPipeConnection<SEGameServerClient> conn, SEGameServerClient state) {
-			var console = ConsoleServer.ConsoleServer.GetClientByUid(consoleId);
-			if (console != null && GameServersManager.IsLoggedIn(console, state)) {
+			var console = state.Host.Consoles.GetClientByUid(consoleId);
+			if (console != null && state.Host.GameServers.IsLoggedIn(console, state)) {
 				console.Write(state.ServerUid, text);
 			}
 		}

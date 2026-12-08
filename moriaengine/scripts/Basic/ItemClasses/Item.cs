@@ -15,6 +15,7 @@ Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
 Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
+using SteamEngine.Communication;
 using System;
 using System.Collections;
 using System.Collections.Generic;
@@ -621,16 +622,16 @@ namespace SteamEngine.CompiledScripts {
 		public void ClickMessage(Character clicker, string text) {
 			GameState state = clicker.GameState;
 			if (state != null) {
-				PacketSequences.SendNameFrom(state.Conn, this, text, 0);
+				PacketSequences.SendNameFrom(state, this, text, 0);
 			}
 		}
 
-		public override void On_Click(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_Click(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			int amount = this.Amount;
 			if (this.Amount <= 1) {
-				PacketSequences.SendNameFrom(clickerConn, this, this.Name, 0);
+				PacketSequences.SendNameFrom(clickerState, this, this.Name, 0);
 			} else {
-				PacketSequences.SendNameFrom(clickerConn, this, string.Concat(amount.ToString(), " ", this.Name), 0);
+				PacketSequences.SendNameFrom(clickerState, this, string.Concat(amount.ToString(), " ", this.Name), 0);
 			}
 			MagicItems.OnClick(this, clicker); //#1017 - tmi_info's lines
 		}

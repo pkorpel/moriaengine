@@ -24,7 +24,6 @@ using System.Globalization;
 using System.Text.RegularExpressions;
 using SteamEngine.Common;
 using SteamEngine.Communication;
-using SteamEngine.Communication.TCP;
 using SteamEngine.Networking;
 using SteamEngine.Persistence;
 using SteamEngine.Regions;
@@ -849,11 +848,16 @@ namespace SteamEngine {
 			this.InternalDelete();
 		}
 
+		/// <summary>Deletes a player with command authorization.</summary>
 		public void DeletePlayer() {
+			Commands.AuthorizeAnywhereThrow("DeletePlayer");
 			this.InternalDelete();
 		}
 
 		internal void InternalDelete() {
+			if (this is AbstractCharacter character && character.GameState != null) {
+				throw new InvalidOperationException("Cannot delete a connected player. Disconnect the player first.");
+			}
 			if (this.IsDeleted) {
 				return;
 			}
@@ -919,7 +923,7 @@ namespace SteamEngine {
 
 			GameState clickerState = clicker.GameState;
 			if (clickerState != null) {
-				TcpConnection<GameState> clickerConn = clickerState.Conn;
+				IConnectionSender clickerConn = clickerState.Sender;
 				if (!clicker.CanSeeForUpdate(this).Allow) {
 					PacketSequences.SendRemoveFromView(clickerConn, this.FlaggedUid);
 				} else {
@@ -944,7 +948,7 @@ namespace SteamEngine {
 
 			GameState clickerState = clicker.GameState;
 			if (clickerState != null) {
-				TcpConnection<GameState> clickerConn = clickerState.Conn;
+				IConnectionSender clickerConn = clickerState.Sender;
 				if (!clicker.CanSeeForUpdate(this).Allow) {
 					PacketSequences.SendRemoveFromView(clickerConn, this.FlaggedUid);
 				} else {
@@ -970,16 +974,16 @@ namespace SteamEngine {
 		//Thing`s implementation of trigger @Click,
 		//sends the name (DecoratedName) of this Thing as plain overheadmessage
 		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member")]
-		public virtual void On_Click(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
-			PacketSequences.SendNameFrom(clicker.GameState.Conn, this,
+		public virtual void On_Click(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
+			PacketSequences.SendNameFrom(clickerState, this,
 				this.Name, 0);
 		}
 
 		[SuppressMessage("Microsoft.Naming", "CA1707:IdentifiersShouldNotContainUnderscores", MessageId = "Member")]
-		public virtual void On_AosClick(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public virtual void On_AosClick(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			//aos client basically only clicks on incoming characters and corpses
 			AosToolTips toolTips = this.GetAosToolTips(clicker.Language);
-			PacketSequences.SendClilocNameFrom(clicker.GameState.Conn, this,
+			PacketSequences.SendClilocNameFrom(clickerState.Sender, this,
 				toolTips.FirstId, 0, toolTips.FirstArgument);
 		}
 
@@ -1176,7 +1180,7 @@ namespace SteamEngine {
 		public void RemoveFromView() {
 			DeleteObjectOutPacket p = Pool<DeleteObjectOutPacket>.Acquire();
 			p.Prepare(this);
-			GameServer.SendToClientsWhoCanSee(this, p);
+			Service<IGameClients>.I.SendToClientsWhoCanSee(this, p);
 		}
 
 		public abstract void Resend();
@@ -1309,7 +1313,7 @@ namespace SteamEngine {
 
 		public void Message(string arg, int color) {
 			this.ThrowIfDeleted();
-			PacketSequences.SendOverheadMessageFrom(Globals.SrcTcpConnection, this, arg, color);
+			PacketSequences.SendOverheadMessageFrom(Globals.SrcGameState, this, arg, color);
 		}
 
 		/// <summary>#1502 - Message for `viewer` only. Message goes to Globals.Src, the packet's sender; a timer has none
@@ -1318,7 +1322,7 @@ namespace SteamEngine {
 			this.ThrowIfDeleted();
 			GameState state = (viewer == null) ? null : viewer.GameState;
 			if (state != null) {
-				PacketSequences.SendOverheadMessageFrom(state.Conn, this, arg, color);
+				PacketSequences.SendOverheadMessageFrom(state, this, arg, color);
 			}
 		}
 
@@ -1327,28 +1331,28 @@ namespace SteamEngine {
 			this.ThrowIfDeleted();
 			GameState state = (viewer == null) ? null : viewer.GameState;
 			if (state != null) {
-				PacketSequences.SendClilocMessageFrom(state.Conn, this, msg, 0, args);
+				PacketSequences.SendClilocMessageFrom(state.Sender, this, msg, 0, args);
 			}
 		}
 
 		public void ClilocMessage(int msg, string args) {
 			this.ThrowIfDeleted();
-			PacketSequences.SendClilocMessageFrom(Globals.SrcTcpConnection, this, msg, 0, args);
+			PacketSequences.SendClilocMessageFrom(Globals.SrcGameState?.Sender, this, msg, 0, args);
 		}
 
 		public void ClilocMessage(int msg, params string[] args) {
 			this.ThrowIfDeleted();
-			PacketSequences.SendClilocMessageFrom(Globals.SrcTcpConnection, this, msg, 0, args);
+			PacketSequences.SendClilocMessageFrom(Globals.SrcGameState?.Sender, this, msg, 0, args);
 		}
 
 		public void ClilocMessage(int msg, int color, string args) {
 			this.ThrowIfDeleted();
-			PacketSequences.SendClilocMessageFrom(Globals.SrcTcpConnection, this, msg, color, args);
+			PacketSequences.SendClilocMessageFrom(Globals.SrcGameState?.Sender, this, msg, color, args);
 		}
 
 		public void ClilocMessage(int msg, int color, params string[] args) {
 			this.ThrowIfDeleted();
-			PacketSequences.SendClilocMessageFrom(Globals.SrcTcpConnection, this, msg, color, args);
+			PacketSequences.SendClilocMessageFrom(Globals.SrcGameState?.Sender, this, msg, color, args);
 		}
 
 		//public void SoundTo(ushort soundId, GameState toClient) {
@@ -1367,7 +1371,7 @@ namespace SteamEngine {
 					if (state != null) {
 						PlaySoundEffectOutPacket p = Pool<PlaySoundEffectOutPacket>.Acquire();
 						p.Prepare(this, soundId);
-						state.Conn.SendSinglePacket(p);
+						state.Sender.SendSinglePacket(p);
 					}
 				}
 			}
@@ -1598,18 +1602,18 @@ namespace SteamEngine {
 			others = Starred(others);
 			self = Starred(self);
 			forTarget = Starred(forTarget);
-			foreach (TcpConnection<GameState> conn in map.GetConnectionsWhoCanSee(this)) {
-				AbstractCharacter viewer = conn.State.Character;
+			foreach (GameState state in map.GetConnectionsWhoCanSee(this)) {
+				AbstractCharacter viewer = state.Character;
 				if (viewer == this) {
 					if (self != null) {
-						PacketSequences.InternalSendMessage(conn, this, self, this.Name, SpeechType.Emote, ClientFont.Unified, color);
+						PacketSequences.InternalSendMessage(state, this, self, this.Name, SpeechType.Emote, ClientFont.Unified, color);
 					}
 				} else if (viewer == target) {
 					if (forTarget != null) {
-						PacketSequences.InternalSendMessage(conn, this, forTarget, this.Name, SpeechType.Name, ClientFont.Unified, color);
+						PacketSequences.InternalSendMessage(state, this, forTarget, this.Name, SpeechType.Name, ClientFont.Unified, color);
 					}
 				} else if (others != null) {
-					PacketSequences.InternalSendMessage(conn, this, others, this.Name, SpeechType.Emote, ClientFont.Unified, color);
+					PacketSequences.InternalSendMessage(state, this, others, this.Name, SpeechType.Emote, ClientFont.Unified, color);
 				}
 			}
 		}
@@ -1818,7 +1822,7 @@ namespace SteamEngine {
 					var state = listener.GameState;
 					if (state != null) {
 						if (pg == null) {
-							pg = PacketGroup.AcquireMultiUsePG();
+							pg = PacketGroup.Create();
 							if (msg == null) {
 								pg.AcquirePacket<ClilocMessageOutPacket>().Prepare(this, clilocMsg, this.Name, type, font, color,
 									args == null ? null : string.Join("\t", args));
@@ -1828,7 +1832,7 @@ namespace SteamEngine {
 							}
 						}
 
-						state.Conn.SendPacketGroup(pg);
+						state.Sender.SendPacketGroup(pg);
 					}
 				}
 			} finally {

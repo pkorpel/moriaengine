@@ -21,7 +21,7 @@ using System.Collections;
 using System.Collections.Generic;
 using System.Diagnostics.CodeAnalysis;
 using SteamEngine.Common;
-using SteamEngine.Communication.TCP;
+using SteamEngine.Communication;
 using SteamEngine.Networking;
 using SteamEngine.Persistence;
 using SteamEngine.Regions;
@@ -436,7 +436,7 @@ namespace SteamEngine {
 				if (this.IsLingering || this.IsLeftByItsAccount) { //#1487 - not the account's other character's connection
 					this.SetFlag_Disconnected(true);
 				} else if (!this.Flag_Disconnected) {
-					this.GameState.Conn.Close("LogoutFully called.");
+					this.GameState.Sender.Close("LogoutFully called.");
 					this.SetFlag_Disconnected(true);
 				}	//else already logged out fully, do nothing
 			} else {
@@ -456,7 +456,7 @@ namespace SteamEngine {
 				if (this.IsLingering || this.IsLeftByItsAccount) { //#1487 - not the account's other character's connection
 					this.SetFlag_Disconnected(true);
 				} else if (!this.Flag_Disconnected) {
-					this.GameState.Conn.Close("Disconnect called.");
+					this.GameState.Sender.Close("Disconnect called.");
 				}	//else already logged out fully, do nothing
 			} else {
 				this.SetFlag_Disconnected(true);
@@ -670,55 +670,55 @@ namespace SteamEngine {
 		public void SysMessage(string arg) {
 			GameState state = this.GameState;
 			if (state != null) {
-				PacketSequences.SendSystemMessage(state.Conn, arg, -1);
+				PacketSequences.SendSystemMessage(state.Sender, arg, -1, state.ClientLanguage);
 			}
 		}
 
 		public void SysMessage(string arg, int color) {
 			GameState state = this.GameState;
 			if (state != null) {
-				PacketSequences.SendSystemMessage(state.Conn, arg, color);
+				PacketSequences.SendSystemMessage(state.Sender, arg, color, state.ClientLanguage);
 			}
 		}
 
 		public void ClilocSysMessage(int msg) {
 			GameState state = this.GameState;
 			if (state != null) {
-				PacketSequences.SendClilocSysMessage(state.Conn, msg, -1, "");
+				PacketSequences.SendClilocSysMessage(state.Sender, msg, -1, "");
 			}
 		}
 
 		public void ClilocSysMessage(int msg, string args) {
 			GameState state = this.GameState;
 			if (state != null) {
-				PacketSequences.SendClilocSysMessage(state.Conn, msg, -1, args);
+				PacketSequences.SendClilocSysMessage(state.Sender, msg, -1, args);
 			}
 		}
 		public void ClilocSysMessage(int msg, params string[] args) {
 			GameState state = this.GameState;
 			if (state != null) {
-				PacketSequences.SendClilocSysMessage(state.Conn, msg, -1, args);
+				PacketSequences.SendClilocSysMessage(state.Sender, msg, -1, args);
 			}
 		}
 
 		public void ClilocSysMessage(int msg, int color) {
 			GameState state = this.GameState;
 			if (state != null) {
-				PacketSequences.SendClilocSysMessage(state.Conn, msg, color, "");
+				PacketSequences.SendClilocSysMessage(state.Sender, msg, color, "");
 			}
 		}
 
 		public void ClilocSysMessage(int msg, int color, string args) {
 			GameState state = this.GameState;
 			if (state != null) {
-				PacketSequences.SendClilocSysMessage(state.Conn, msg, color, args);
+				PacketSequences.SendClilocSysMessage(state.Sender, msg, color, args);
 			}
 		}
 
 		public void ClilocSysMessage(int msg, int color, params string[] args) {
 			GameState state = this.GameState;
 			if (state != null) {
-				PacketSequences.SendClilocSysMessage(state.Conn, msg, color, args);
+				PacketSequences.SendClilocSysMessage(state.Sender, msg, color, args);
 			}
 		}
 		#endregion ISrc, messages sending
@@ -966,7 +966,7 @@ namespace SteamEngine {
 					state.SentGump(instance);
 					SendGumpMenuDialogPacket p = Pool<SendGumpMenuDialogPacket>.Acquire();
 					p.Prepare(instance);
-					state.Conn.SendSinglePacket(p);
+					state.Sender.SendSinglePacket(p);
 					return instance;
 				}
 			}
@@ -982,7 +982,7 @@ namespace SteamEngine {
 			if (state != null) {
 				CloseGenericGumpOutPacket p = Pool<CloseGenericGumpOutPacket>.Acquire();
 				p.Prepare(gumpUid, buttonId);
-				state.Conn.SendSinglePacket(p);
+				state.Sender.SendSinglePacket(p);
 			}
 		}
 
@@ -1056,12 +1056,12 @@ namespace SteamEngine {
 			if (viewer != null) {
 				GameState state = viewer.GameState;
 				if (state != null) {
-					this.ShowPaperdollTo(viewer, state, state.Conn);
+					this.ShowPaperdollTo(viewer, state, state.Sender);
 				}
 			}
 		}
 
-		public void ShowPaperdollTo(AbstractCharacter viewer, GameState viewerState, TcpConnection<GameState> viewerConn) {
+		public void ShowPaperdollTo(AbstractCharacter viewer, GameState viewerState, IConnectionSender viewerConn) {
 			bool canEquip = true;
 			if (viewer != this) {
 				canEquip = viewer.CanEquipItemsOn(this);
@@ -1143,7 +1143,7 @@ namespace SteamEngine {
 
 		#region Status, skills, stats
 		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public void ShowStatusBarTo(AbstractCharacter viewer, TcpConnection<GameState> viewerConn) {
+		public void ShowStatusBarTo(AbstractCharacter viewer, IConnectionSender viewerConn) {
 			StatusBarInfoOutPacket packet = Pool<StatusBarInfoOutPacket>.Acquire();
 
 			if (this == viewer) {
@@ -1158,7 +1158,7 @@ namespace SteamEngine {
 		}
 
 		[SuppressMessage("Microsoft.Design", "CA1011:ConsiderPassingBaseTypesAsParameters")]
-		public void ShowSkillsTo(TcpConnection<GameState> viewerConn, GameState viewerState) {
+		public void ShowSkillsTo(IConnectionSender viewerConn, GameState viewerState) {
 			SendSkillsOutPacket packet = Pool<SendSkillsOutPacket>.Acquire();
 			packet.PrepareAllSkillsUpdate(this.Skills, viewerState.Version.DisplaySkillCaps);
 			viewerConn.SendSinglePacket(packet);
@@ -1238,9 +1238,9 @@ namespace SteamEngine {
 		public void Resync() {
 			GameState state = this.GameState;
 			if (state != null) {
-				TcpConnection<GameState> conn = state.Conn;
+				IConnectionSender conn = state.Sender;
 
-				//PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+				//PacketGroup pg = PacketGroup.Create();
 
 				//pg.AcquirePacket<SeasonalInformationOutPacket>().Prepare(this.Season, this.Cursor);
 				//pg.AcquirePacket<SetFacetOutPacket>().Prepare(this.GetMap().Facet);
@@ -1267,12 +1267,12 @@ namespace SteamEngine {
 		public void SendNearbyStuff() {
 			GameState state = this.GameState;
 			if (state != null) {
-				TcpConnection<GameState> conn = state.Conn;
+				IConnectionSender conn = state.Sender;
 				this.SendNearbyStuffTo(state, conn);
 			}
 		}
 
-		private void SendNearbyStuffTo(GameState state, TcpConnection<GameState> conn) {
+		private void SendNearbyStuffTo(GameState state, IConnectionSender conn) {
 			ImmutableRectangle rect = new ImmutableRectangle(this, this.UpdateRange);
 			Map map = this.GetMap();
 
@@ -1287,7 +1287,7 @@ namespace SteamEngine {
 			}
 		}
 
-		private void ProcessSendNearbyThing(GameState state, TcpConnection<GameState> conn, Thing t) {
+		private void ProcessSendNearbyThing(GameState state, IConnectionSender conn, Thing t) {
 			AbstractItem item = t as AbstractItem;
 			if (item != null) {
 				if (this.CanSeeForUpdate(item).Allow) {
@@ -1334,7 +1334,7 @@ namespace SteamEngine {
 			if (acc != null) {
 				GameState state = acc.GameState;
 				if ((state != null) && (state.Character == this)) {
-					state.Conn.Close("Character being deleted");
+					state.Sender.Close("Character being deleted");
 				}
 
 				acc.DetachCharacter(this);
@@ -1403,7 +1403,7 @@ namespace SteamEngine {
 		public void Anim(int animId, int numAnims, bool backwards, bool undo, byte frameDelay) {
 			CharacterAnimationOutPacket p = Pool<CharacterAnimationOutPacket>.Acquire();
 			p.Prepare(this, animId, numAnims, backwards, undo, frameDelay);
-			GameServer.SendToClientsWhoCanSee(this, p);
+			Service<IGameClients>.I.SendToClientsWhoCanSee(this, p);
 		}
 
 		public abstract HighlightColor GetHighlightColorFor(AbstractCharacter viewer);
@@ -1417,7 +1417,7 @@ namespace SteamEngine {
 		public void CancelTarget() {
 			GameState state = this.GameState;
 			if (state != null) {
-				PreparedPacketGroups.SendCancelTargettingCursor(state.Conn);
+				PreparedPacketGroups.SendCancelTargettingCursor(state.Sender);
 			}
 		}
 

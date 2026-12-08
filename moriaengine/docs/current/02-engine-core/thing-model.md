@@ -130,6 +130,10 @@ worked around.
 
 ## Deleting a Thing (#206, #786)
 
+Deleting a connected player or account throws an exception; the client must disconnect first.
+`DeletePlayer()` and account deletion also authorize their respective command names, including when called from
+another command.
+
 `Thing.InternalDeleteNoRFV()` (the core of every `Delete()`) runs in this order:
 1. `Trigger_Destroy()` - fires `@destroy`, deletes contained items, and (characters) removes
    it from the map and marks it **limbo**.

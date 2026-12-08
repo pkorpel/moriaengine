@@ -18,6 +18,7 @@
 using System.Collections.Generic;
 using SteamEngine.Common;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine {
 	public static class OpenedContainers {
@@ -169,19 +170,19 @@ namespace SteamEngine {
 
 		//info about opened containers is cleared, clients should know.
 		internal static void SendRemoveAllOpenedContainersFromView() {
-			foreach (GameState state in GameServer.AllClients) {
+			foreach (GameState state in Service<IGameClients>.I.AllClients) {
 				AbstractCharacter onlineChar = state.Character;
 				if (onlineChar != null) {
 					HashSet<AbstractItem> conts;
 					if (containersByChar.TryGetValue(onlineChar, out conts)) {
 						foreach (AbstractItem cont in conts) {
-							PacketSequences.SendRemoveFromView(state.Conn, cont.FlaggedUid);
+							PacketSequences.SendRemoveFromView(state.Sender, cont.FlaggedUid);
 							if (cont.IsOnGround) {
-								cont.GetOnGroundUpdater().SendTo(onlineChar, state, state.Conn);
+								cont.GetOnGroundUpdater().SendTo(onlineChar, state, state.Sender);
 							} else if (cont.IsEquipped) {
 								WornItemOutPacket packet = Pool<WornItemOutPacket>.Acquire();
 								packet.PrepareItem(onlineChar.FlaggedUid, cont);
-								state.Conn.SendSinglePacket(packet);
+								state.Sender.SendSinglePacket(packet);
 							} //else it's in some other container, which gets closed too so we don't want it automatically visible
 						}
 					}

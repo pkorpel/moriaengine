@@ -59,6 +59,7 @@ namespace SteamEngine.Tests.Protocol {
 					output = fixture.GameOutputSnapshot();
 				}
 				string report = output.Substring(start, output.IndexOf(" |", start, StringComparison.Ordinal) - start);
+				Assert.Matches(@"\btimers=\d+\b", report);
 				var m = System.Text.RegularExpressions.Regex.Match(report, @"gcMaxPauseMs=([0-9.]+) \(([^)]*)\) gcSampled=([0-9]+) background=[0-9]+ fullBlocking=([0-9]+)");
 				Assert.True(m.Success, "no GC pause sampling in: " + report);
 				Assert.True(int.Parse(m.Groups[4].Value) >= 1, "the forced gen2 wasn't counted: " + report);

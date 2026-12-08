@@ -20,6 +20,10 @@ namespace SteamEngine.AuxiliaryServer {
 
 		private readonly int exitLaterParam;
 		private readonly DateTime exitLaterDailySchedule;
+		private readonly object exitlaterGate = new object();
+		private readonly Action<GameServersManager> invokeExitLater;
+		private Timer exitlaterTimer;
+		private object hostGate;
 
 		private readonly string adminAccount;
 		private readonly string adminPassword;
@@ -32,7 +36,11 @@ namespace SteamEngine.AuxiliaryServer {
 		//    ReadSphereIni(this.hardDiscIniPath, out this.name, out this.port);
 		//}
 
-		internal SphereServerSetup(IniFileSection section) {
+		internal SphereServerSetup(IniFileSection section) : this(section, ReadSphereDetails, null) { }
+
+		/// <summary>Reads a setup with an injected Sphere configuration reader and exitlater action.</summary>
+		internal SphereServerSetup(IniFileSection section, Func<string, (string name, int port)> readSphere,
+				Action<GameServersManager> invokeExitLater) {
 			this.iniID = section.GetValue("number", 0, "Number to order the servers in shard list. Should be unique, starting with 0.");
 			this.hardDiscIniPath = Path.GetFullPath(section.GetValue("hardDiscIniPath", Path.GetFullPath("."), "path to sphere.ini of this instance"));
 			this.ramdiscIniPath = Path.GetFullPath(section.GetValue("ramdiscIniPath", this.hardDiscIniPath, "path to sphere.ini of this instance on ramdisc. Optional."));
@@ -43,9 +51,10 @@ namespace SteamEngine.AuxiliaryServer {
 			this.adminAccount = section.GetValue("adminAccount", "administrator", "Sphere account to login to via it's telnet capability.");
 			this.adminPassword = section.GetValue("adminPassword", "123456", "Sphere account password.");
 
-			ReadSphereIni(this.hardDiscIniPath, out this.name, out this.port);
-
-			this.StartExitlaterScheduler();
+			var details = readSphere(this.hardDiscIniPath);
+			this.name = details.name;
+			this.port = details.port;
+			this.invokeExitLater = invokeExitLater ?? this.InvokeExitLater;
 		}
 
 		internal void WriteToIniSection(IniFileSection section) {
@@ -57,6 +66,12 @@ namespace SteamEngine.AuxiliaryServer {
 
 			section.GetValue("adminAccount", this.adminAccount, "Sphere account to login to via it's telnet capability.");
 			section.GetValue("adminPassword", this.adminPassword, "Sphere account password.");
+		}
+
+		/// <summary>Reads the configured Sphere name and port from its ini directory.</summary>
+		private static (string name, int port) ReadSphereDetails(string iniPath) {
+			ReadSphereIni(iniPath, out string name, out int port);
+			return (name, port);
 		}
 
 		private static void ReadSphereIni(string iniPath, out string name, out int port) {
@@ -183,50 +198,69 @@ namespace SteamEngine.AuxiliaryServer {
 			Process.Start(path);
 		}
 
-		private void StartExitlaterScheduler() {
-			if (this.exitLaterParam >= 0) {
+		/// <summary>Starts the enabled daily scheduler using the owning host's registry and gate.</summary>
+		internal void StartExitlaterScheduler(GameServersManager gameServers, object gate) {
+			if (this.exitLaterParam < 0) return;
+			lock (this.exitlaterGate) {
+				if (this.exitlaterTimer != null) throw new InvalidOperationException("Sphere scheduler is already running.");
+				this.hostGate = gate;
+				this.exitlaterTimer = new Timer(this.ScheduledExitLater, gameServers, Timeout.Infinite, Timeout.Infinite);
+				this.ScheduleNextExitLater();
+			}
+		}
+
+		/// <summary>Stops scheduling and waits for any callback using this setup's registry.</summary>
+		internal void StopExitlaterScheduler() {
+			lock (this.exitlaterGate) {
+				this.exitlaterTimer?.Dispose();
+				this.exitlaterTimer = null;
+			}
+		}
+
+		/// <summary>Schedules the next check if the host still owns this timer.</summary>
+		private void ScheduleNextExitLater() {
+			lock (this.exitlaterGate) {
+				if (this.exitlaterTimer == null) return;
 				DateTime now = DateTime.Now;
 				DateTime schedule = now.Date + this.exitLaterDailySchedule.TimeOfDay;
-				if (now > schedule) { //too late today
-					schedule = schedule.AddDays(1); //schedule for tomorrow
-				}
+				if (now > schedule) schedule = schedule.AddDays(1);
 				TimeSpan span = schedule - now;
-
-				Console.WriteLine(string.Concat(
-					"Automatic exitlater scheduled for sphereserver at ", this.HardDiscIniPath, " for ",
-					this.exitLaterDailySchedule.ToShortTimeString(),
-					" which is in "+span));
-
-				new Timer(this.ScheduledExitLater, "", 1000, //(int) (span.TotalMilliseconds + 1), //+1 ms so it should't need to reschedule, just a failsafe
-					Timeout.Infinite
-					//1000
-					);
+				Console.WriteLine(string.Concat("Automatic exitlater scheduled for sphereserver at ", this.HardDiscIniPath,
+					" for ", this.exitLaterDailySchedule.ToShortTimeString(), " which is in ", span));
+				this.exitlaterTimer.Change(1000, Timeout.Infinite);
 			}
 		}
 
-		private void ScheduledExitLater(object ignored) {
-			Console.WriteLine("ScheduledExitLater in");
-			try {
-				DateTime now = DateTime.Now;
-				DateTime schedule = now.Date + this.exitLaterDailySchedule.TimeOfDay;
-				if (now > schedule) { //so it doesn't happen too early today, reschedules if needed
-					Console.WriteLine(string.Concat(
-						"Invoking exitlater ", this.exitLaterParam.ToString(), " for sphereserver at ", this.HardDiscIniPath));
-
-					SphereServerClient sphere = GameServersManager.GetInstanceByIniID(this.iniID) as SphereServerClient;
-					if (sphere != null) {
-						sphere.ExitLater(null, TimeSpan.FromMinutes(this.exitLaterParam));
-					} else {
-						Console.WriteLine(string.Concat(
-							"Sphereserver at ", this.HardDiscIniPath, " offline, exitlater not invoked."));
+		/// <summary>Runs a due exitlater under the host gate and always schedules the next check.</summary>
+		private void ScheduledExitLater(object state) {
+			lock (this.exitlaterGate) {
+				if (this.exitlaterTimer == null) return;
+				try {
+					// The registry belongs to the host supplied when this timer was started.
+					DateTime now = DateTime.Now;
+					DateTime schedule = now.Date + this.exitLaterDailySchedule.TimeOfDay;
+					if (now > schedule) {
+						lock (this.hostGate) this.invokeExitLater((GameServersManager) state);
 					}
+				} catch (Exception e) {
+					Common.Logger.WriteError("Unexpected error in timer callback method", e);
+				} finally {
+					this.ScheduleNextExitLater();
 				}
-
-				this.StartExitlaterScheduler();
-			} catch (Exception e) {
-				Common.Logger.WriteError("Unexpected error in timer callback method", e);
 			}
-			Console.WriteLine("ScheduledExitLater out");
 		}
+
+		/// <summary>Requests exitlater from this setup's connected Sphere shard, if present.</summary>
+		private void InvokeExitLater(GameServersManager gameServers) {
+			Console.WriteLine(string.Concat("Invoking exitlater ", this.exitLaterParam.ToString(),
+				" for sphereserver at ", this.HardDiscIniPath));
+			SphereServerClient sphere = gameServers.GetInstanceByIniID(this.iniID) as SphereServerClient;
+			if (sphere != null) {
+				sphere.ExitLater(null, TimeSpan.FromMinutes(this.exitLaterParam));
+			} else {
+				Console.WriteLine(string.Concat("Sphereserver at ", this.HardDiscIniPath, " offline, exitlater not invoked."));
+			}
+		}
+
 	}
 }

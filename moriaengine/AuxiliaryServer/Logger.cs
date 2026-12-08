@@ -5,11 +5,9 @@ using System.IO;
 namespace SteamEngine.AuxiliaryServer {
 	public class Logger : Common.Logger {
 
-		public static void Init() {
-			OpenFile(new Logger());
+		internal void Init() {
+			OpenFile(this);
 
-			OnConsoleWrite += ConsoleServer.ConsoleServer.WriteAsAux;
-			OnConsoleWriteLine += ConsoleServer.ConsoleServer.WriteLineAsAux;
 		}
 
 

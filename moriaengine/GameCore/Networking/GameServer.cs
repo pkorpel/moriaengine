@@ -1,186 +1,113 @@
-/*
-	This program is free software; you can redistribute it and/or modify
-	it under the terms of the GNU General Public License as published by
-	the Free Software Foundation; either version 2 of the License, or
-	(at your option) any later version.
-
-	This program is distributed in the hope that it will be useful,
-	but WITHOUT ANY WARRANTY; without even the implied warranty of
-	MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
-	GNU General Public License for more details.
-
-	You should have received a copy of the GNU General Public License
-	along with this program; if not, write to the Free Software
-	Foundation, Inc., 59 Temple Place, Suite 330, Boston, MA  02111-1307  USA
-	Or visit http://www.gnu.org/copyleft/gpl.html
-*/
-
-using System.Collections.Generic;
-using System.Diagnostics.CodeAnalysis;
+using System;
+using System.Net;
 using SteamEngine.Common;
 using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.Networking {
-	/// <summary>The connected game clients and broadcasts to them. GameListenerService owns the listener.</summary>
-	public static class GameServer {
+	/// <summary>Supplies the synchronization gate used by game dispatch and session lifecycle.</summary>
+	internal sealed record GameServerGate(object SyncRoot);
 
-		private static HashSet<GameState> clients = new HashSet<GameState>();
-		private static ReadOnlyCollectionWrapper<GameState> clientsReadOnly = CreateClientsWrapper();
+	/// <summary>A connection permission check for a remote IP address.</summary>
+	public sealed class DenyClientAttachArgs(IPAddress address) : DenyTriggerArgs(DenyResultMessages.Allow, address) {
+		public IPAddress Address => (IPAddress) this.Argv[1];
+	}
 
-		static ReadOnlyCollectionWrapper<GameState> CreateClientsWrapper() {
-			return new ReadOnlyCollectionWrapper<GameState>(clients);
+	/// <summary>Accepts game client connections while the world is running.</summary>
+	internal interface IGameServer {
+		/// <summary>The bound local endpoint, or null when not listening.</summary>
+		IPEndPoint BoundEndpoint { get; }
+
+		/// <summary>Binds the game port. A failed bind leaves nothing running and throws.</summary>
+		void StartListening();
+
+		/// <summary>Closes the listener and cancels its connections. Does nothing when not listening.</summary>
+		void StopListening();
+	}
+
+	/// <summary>Process-lifetime owner of the game client transport.</summary>
+	internal sealed class GameServer(GameListenerConfiguration settings, ILogger log,
+			IProtocol<TcpConnection<GameState>, GameState, IPEndPoint> protocol,
+			GameServerGate gate, IGameClients clients, ClientTextConfiguration text)
+			: ICoreService, IGameServer, IConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint>, IDisposable {
+		private TcpServer<GameState> server;
+
+		public IPEndPoint BoundEndpoint => server?.BoundTo;
+		public object SyncRoot => gate.SyncRoot;
+
+		// Binding waits for the loaded world, so Main calls StartListening later.
+		public void Init() { }
+
+		/// <summary>Binds the configured port and starts accepting connections.</summary>
+		public void StartListening() {
+			if (server != null) {
+				throw new InvalidOperationException("The game listener is already listening.");
+			}
+
+			// The transport closes its connections on disposal.
+			server = new TcpServer<GameState>(protocol, this, log,
+				new ConnectionOptions { MaxPendingBytes = settings.maxPendingBytes });
+			try {
+				server.Bind(new IPEndPoint(IPAddress.Any, settings.game));
+			} catch {
+				StopListening();
+				throw;
+			}
+			log.WriteLine("Listening on port " + server.BoundTo.Port);
 		}
 
-		internal static void On_ClientInit(GameState gc) {
-			clients.Add(gc);
-
-			SyncQueue.Enable();
-		}
-
-		internal static void On_ClientClose(GameState gc) {
-			clients.Remove(gc);
-
-			if (clients.Count == 0) {
-				SyncQueue.Disable();
-			}
-		}
-
-		public static ReadOnlyCollectionWrapper<GameState> AllClients {
-			get {
-				return clientsReadOnly;
-			}
-		}
-
-		[SuppressMessage("Microsoft.Design", "CA1024:UsePropertiesWhereAppropriate")]
-		public static IEnumerable<AbstractCharacter> GetAllPlayers() {
-			foreach (GameState state in clients) {
-			    AbstractCharacter ch = state.Character;
-			    if (ch != null) {
-			        yield return ch;
-			    }
-			}
-		}
-
-		public static void SendToClientsWhoCanSee(Thing thing, OutgoingPacket outPacket) {
-			PacketGroup pg = null;
-
-			AbstractItem asItem = thing as AbstractItem;
-			if (asItem != null) {
-				AbstractItem contAsItem = asItem.Cont as AbstractItem;
-				if (contAsItem != null) {
-					foreach (AbstractCharacter viewer in OpenedContainers.GetViewers(contAsItem)) {
-						GameState state = viewer.GameState;
-						if (state != null) {
-							if (pg == null) {
-								pg = PacketGroup.AcquireMultiUsePG();
-								pg.AddPacket(outPacket);
-							}
-							state.Conn.SendPacketGroup(pg);
-						}
-					}
-					return;
-				}
-			}
-
-			foreach (TcpConnection<GameState> conn in thing.TopObj().GetMap().GetConnectionsWhoCanSee(thing)) {
-				if (pg == null) {
-					pg = PacketGroup.AcquireMultiUsePG();
-					pg.AddPacket(outPacket);
-				}
-				conn.SendPacketGroup(pg);
-			}
-
-			if (pg == null) {//wasn't sent
-				outPacket.Dispose();
-			} else {
-				pg.Dispose();
-			}
-		}
-
-		public static void SendToClientsWhoCanSee(AbstractCharacter ch, OutgoingPacket outPacket) {
-			PacketGroup pg = null;
-
-			foreach (TcpConnection<GameState> conn in ch.GetMap().GetConnectionsWhoCanSee(ch)) {
-				if (pg == null) {
-					pg = PacketGroup.AcquireMultiUsePG();
-					pg.AddPacket(outPacket);
-				}
-				conn.SendPacketGroup(pg);
-			}
-			if (pg == null) {//wasn't sent
-				outPacket.Dispose();
-			} else {
-				pg.Dispose();
-			}
-		}
-
-		public static void SendToClientsWhoCanSee(AbstractItem item, OutgoingPacket outPacket) {
-			PacketGroup pg = null;
-
-			AbstractItem contAsItem = item.Cont as AbstractItem;
-			if (contAsItem != null) {
-				foreach (AbstractCharacter viewer in OpenedContainers.GetViewers(contAsItem)) {
-					GameState state = viewer.GameState;
-					if (state != null) {
-						if (pg == null) {
-							pg = PacketGroup.AcquireMultiUsePG();
-							pg.AddPacket(outPacket);
-						}
-						state.Conn.SendPacketGroup(pg);
-					}
-				}
+		/// <summary>Stops accepting connections and cancels the connections from this listener run.</summary>
+		public void StopListening() {
+			if (server == null) {
 				return;
 			}
-			foreach (TcpConnection<GameState> conn in item.GetMap().GetConnectionsWhoCanSee(item)) {
-				if (pg == null) {
-					pg = PacketGroup.AcquireMultiUsePG();
-					pg.AddPacket(outPacket);
-				}
-				conn.SendPacketGroup(pg);
-			}
 
-			if (pg == null) {//wasn't sent
-				outPacket.Dispose();
+			IPEndPoint bound = server.BoundTo;
+			server.Dispose();
+			server = null;
+			if (bound != null) {
+				log.WriteLine("Stopped listening on port " + bound.Port);
+			}
+		}
+
+		public void Dispose() => StopListening();
+
+		/// <summary>
+		/// Creates a game session for an allowed address, or returns null to refuse the connection.
+		/// The connection has no state yet, so this method must not send or close it.
+		/// </summary>
+		public GameState CreateAndAttach(TcpConnection<GameState> connection) {
+			if (!Globals.Instance.Trigger_DenyClientAttach(connection.EndPoint.Address).Allow) return null;
+			var state = new GameState(text.defaultLanguage, connection, connection.EndPoint, log);
+			clients.On_ClientInit(state);
+			log.WriteLine(LogStr.Ident(state.ToString()) + (" connected from " + connection.EndPoint));
+			return state;
+		}
+
+		/// <summary>Unregisters a disconnected session and logs out its character and account.</summary>
+		public void Detach(GameState state, string reason) {
+			log.WriteLine(LogStr.Ident(state.ToString()) + LogStr.Warning(" closed: ") + reason);
+			clients.On_ClientClose(state);
+			state.On_Close(reason);
+		}
+
+		/// <summary>Runs a packet handler only if its ID is allowed at this stage of character login.</summary>
+		public void Dispatch(byte id, TcpConnection<GameState> connection, GameState state,
+				IncomingPacket<TcpConnection<GameState>, GameState, IPEndPoint> packet) {
+			// The host gate covers both the authorization check and any state change in the handler.
+			bool allowed = id switch {
+				0x00 or 0x5d => state.IsLoggedIn, // Create or select a character.
+				0x01 or 0xbd => true, // Disconnect or report client version.
+				0x83 => state.IsLoggedIn && state.Character == null, // Delete a character.
+				0x91 => !state.IsLoggedIn, // Log in to the game server.
+				_ => state.IsLoggedIn && state.Character != null
+			};
+			if (allowed) {
+				Globals.SetSrc(state.Character);
+				ConnectionHost<TcpConnection<GameState>, GameState, IPEndPoint>.DispatchPacket(id, connection, state, packet, log);
 			} else {
-				pg.Dispose();
-			}
-		}
-
-		public static void SendToClientsInRange(IPoint4D point, int range, OutgoingPacket outPacket) {
-			point = point.TopPoint;
-			PacketGroup pg = null;
-
-			foreach (TcpConnection<GameState> conn in point.GetMap().GetConnectionsInRange(point.X, point.Y, range)) {
-				if (pg == null) {
-					pg = PacketGroup.AcquireMultiUsePG();
-					pg.AddPacket(outPacket);
-				}
-				conn.SendPacketGroup(pg);
-			}
-
-			if (pg == null) {//wasn't sent
-				outPacket.Dispose();
-			} else {
-				pg.Dispose();
-			}
-		}
-
-		internal static void BackupLinksToCharacters() {
-			foreach (GameState state in clients) {
-				state.BackupLinksToCharacters();
-			}
-		}
-
-		internal static void ReLinkCharacters() {
-			foreach (GameState state in clients) {
-				state.RelinkCharacter();
-			}
-		}
-
-		internal static void RemoveBackupLinks() {
-			foreach (GameState state in clients) {
-				state.RemoveBackupLinks();
+				log.WriteDebug("Discarding packet 0x" + id.ToString("x") + " (" + packet.GetType().Name + ")");
 			}
 		}
 	}

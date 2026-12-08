@@ -20,6 +20,7 @@ namespace SteamEngine.Tests.Protocol {
 		private readonly NetworkStream stream;
 		private readonly Queue<(byte Id, byte[] Payload)> packetQueue = new Queue<(byte, byte[])>();
 		private readonly List<byte> seenIds = new List<byte>();
+		public int LocalPort => ((System.Net.IPEndPoint) this.tcp.Client.LocalEndPoint).Port;
 
 		/// <summary>Default read timeout for any socket read that doesn't compute its own
 		/// deadline (currently just ReadOneCompressedFrame, used by ReadCharacterList during

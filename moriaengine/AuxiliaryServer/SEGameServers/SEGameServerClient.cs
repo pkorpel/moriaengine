@@ -6,9 +6,14 @@ using SteamEngine.Communication;
 using SteamEngine.Communication.NamedPipes;
 
 namespace SteamEngine.AuxiliaryServer.SEGameServers {
-	public class SEGameServerClient : GameServer,
+	public sealed class SEGameServerClient : GameServer,
 		IConnectionState<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> {
 
+
+		internal AuxiliaryServerHost Host { get; }
+
+		public SEGameServerClient() { }
+		internal SEGameServerClient(AuxiliaryServerHost host) => this.Host = host;
 
 		NamedPipeConnection<SEGameServerClient> conn;
 
@@ -58,13 +63,13 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 			Console.WriteLine(this + " connected.");
 			this.conn = conn;
 
-			GameServersManager.AddGameServer(this);
+			this.Host.GameServers.AddGameServer(this);
 		}
 
 		public void On_Close(string reason) {
 			Console.WriteLine(this + " closed: " + reason);
 
-			GameServersManager.RemoveGameServer(this);
+			this.Host.GameServers.RemoveGameServer(this);
 		}
 
 		public override string ToString() {
@@ -78,11 +83,11 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 
 		internal void WriteToMyConsoles(string str) {
 			if (this.startupFinished) {
-				foreach (ConsoleClient console in GameServersManager.AllConsolesIn(this)) {
+				foreach (ConsoleClient console in this.Host.GameServers.AllConsolesIn(this)) {
 					console.Write(this.ServerUid, str);
 				}
 			} else {
-				foreach (ConsoleClient console in ConsoleServer.ConsoleServer.AllConsoles) {
+				foreach (ConsoleClient console in this.Host.Consoles.AllConsoles) {
 					console.Write(this.ServerUid, str);
 				}
 			}
@@ -94,11 +99,6 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 			this.conn.SendSinglePacket(packet);
 		}
 
-		public bool PacketGroupsJoiningAllowed {
-			get {
-				return false;
-			}
-		}
 
 		public override void SendCommand(ConsoleClient console, string cmd) {
 			ConsoleCommandLinePacket p = Pool<ConsoleCommandLinePacket>.Acquire();
@@ -112,9 +112,5 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 			this.Conn.SendSinglePacket(loginRequest);
 		}
 
-
-		public void On_PacketBeingHandled(IncomingPacket<NamedPipeConnection<SEGameServerClient>, SEGameServerClient, string> packet) {
-
-		}
 	}
 }

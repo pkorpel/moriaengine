@@ -9,8 +9,7 @@ using SteamEngine.Common;
 namespace SteamEngine.RemoteConsole {
 	static class MainClass {
 		public static readonly object globalLock = new object();
-
-		public static readonly CancellationTokenSource exitTokenSource = new CancellationTokenSource();
+		internal static readonly Logger Log = new Logger();
 
 		public static MainForm mainForm;
 
@@ -33,7 +32,7 @@ namespace SteamEngine.RemoteConsole {
 
 			mainForm = new MainForm();
 
-			Logger.Init(mainForm.SystemDisplay);
+			Log.Init(mainForm.SystemDisplay);
 
 			Application.ThreadException += Application_ThreadException;
 

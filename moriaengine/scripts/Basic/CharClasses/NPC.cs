@@ -2021,7 +2021,7 @@ namespace SteamEngine.CompiledScripts {
 		public virtual void On_NpcRefuseItem(Character giver, AbstractItem item) {
 			GameState state = giver.GameState;
 			if (state != null) {
-				PacketSequences.SendOverheadMessageFrom(state.Conn, this, "They don't appear to want the item.", 0);
+				PacketSequences.SendOverheadMessageFrom(state, this, "They don't appear to want the item.", 0);
 			}
 		}
 

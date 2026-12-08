@@ -88,8 +88,8 @@ namespace SteamEngine.CompiledScripts {
 					Query("npcsLoaded", () => { int c = 0; foreach (AbstractCharacter t in map.GetNPCsInLoadedSectors(rect14)) { c++; } return c; }),
 					Query("players", () => { int c = 0; foreach (AbstractCharacter t in map.GetPlayersInRange(cx, cy, 18)) { c++; } return c; }),
 					Query("disconnects", () => { int c = 0; foreach (Thing t in map.GetDisconnectsInRange(cx, cy, 18)) { c++; } return c; }),
-					Query("connections", () => { int c = 0; foreach (TcpConnection<GameState> t in map.GetConnectionsInRange(cx, cy, 18)) { c++; } return c; }),
-					Query("whoCanSee", () => { int c = 0; foreach (TcpConnection<GameState> t in map.GetConnectionsWhoCanSee(seen)) { c++; } return c; }),
+					Query("connections", () => { int c = 0; foreach (GameState t in map.GetConnectionsInRange(cx, cy, 18)) { c++; } return c; }),
+					Query("whoCanSee", () => { int c = 0; foreach (GameState t in map.GetConnectionsWhoCanSee(seen)) { c++; } return c; }),
 					Query("statics", () => { int c = 0; foreach (AbstractInternalItem t in map.GetStaticsAndMultiComponentsInRange(hx, hy, 18)) { c++; } return c; }),
 					Query("onCoords", () => { int c = 0; foreach (AbstractInternalItem t in map.GetStaticsAndMultiComponentsOnCoords(hx + 1, hy)) { c++; } return c; }),
 					Query("multis", () => { int c = 0; foreach (MultiItemComponent t in map.GetMultiComponentsInRange(cx, cy, 18)) { c++; } return c; })
@@ -158,7 +158,7 @@ namespace SteamEngine.CompiledScripts {
 			var conns = new List<object>();
 			foreach (AbstractCharacter player in Brute(m, rect, t => (t is AbstractCharacter) && t.IsPlayer && !t.Flag_Disconnected)) {
 				if (player.GameState != null) {
-					conns.Add(player.GameState.Conn);
+					conns.Add(player.GameState);
 				}
 			}
 			Compare("connections@" + at, map.GetConnectionsInRange(x, y, range), conns, mismatches);

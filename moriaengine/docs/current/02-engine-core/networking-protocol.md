@@ -36,14 +36,92 @@ live may see some of those lines again at login. In `steamengine.ini`, `[auxilia
 The protocol and reconnecting client are in the `SteamEngine.AuxiliaryLink` project; the generic
 named-pipe transport is in `Communication`.
 
+AuxiliaryServer composes its own listeners and registries in `AuxiliaryServerHost`, created by
+`MainClass` with the process gate, endpoints, pipe name, timezone and Sphere-start
+callback. The host owns the login listener, remote-console listener, SE named-pipe listener and
+`GameServersManager`; the console listener owns its connected-console collection. Each listener accepts
+an injected protocol and connection host. Production session factories receive their process host rather
+than locating listener singletons. Startup binds login, console and SE listeners before invoking Sphere
+startup; a failed start disposes the listeners. Shutdown stops login, console, then SE listeners so
+console detachment can still notify shards.
+
+The host subscribes to log forwarding at startup and unsubscribes during disposal. Log callbacks snapshot
+consoles under a short registry lock, then send under each session's forwarding lock without taking the
+host gate. Detachment disables forwarding before disposing the connection. Sphere setup checks start
+after host publication, use the host's registry and gate, and stop with the host; callback failure is
+logged and the next check is scheduled in `finally`.
+
+This is process-owned constructor composition, not a second service orchestrator. AuxiliaryServer settings,
+logging events and Sphere reconnect machinery remain static. Legacy Sphere callers reach the process
+registries through `MainClass.Host`; connection-level Sphere reconnect timers remain outside host ownership.
+
 ## Game listener ownership
 
-The game port (`[ports] game`, default 2595) belongs to a core service, `GameListenerService`.
-It owns the `TcpServer<GameState>` and its outgoing-packet worker. GameCore starts listening after
+The game port (`[ports] game`, default 2595) belongs to a core service, `GameServer`.
+It owns the `TcpServer<GameState>`. GameCore starts listening after
 the world loads, before `Map.Init`, and stops listening at the start of shutdown, before `@shutdown`
 runs. Script recompiles keep the listener and its connections. A failed bind leaves nothing running
-and stops the boot. `GameServer` holds the connected clients, the broadcast helpers and the
-character links kept across a recompile.
+and stops the boot. `GameClients`, published as `IGameClients`, owns connected clients,
+broadcasts and the character links kept across a recompile.
+Disposing the transport closes the listener and its connected sessions.
+
+The composition root supplies the packet protocol, game synchronization gate, client registry,
+language settings and logger to `GameServer`, which also acts as the connection host.
+Before creating a `GameState`, it runs the global
+`@denyClientAttach` check with the remote IP address; a refusal closes the connection without a
+game session or a login-denied packet. An allowed state is created and registered with those
+dependencies and its sender. A session uses
+`IConnectionSender` for game-facing sends; the TCP connection implements it directly.
+Gameplay helpers use the sender and receive session state separately when they need the character,
+language or client version. Map session queries retain their allocation-free struct enumerators.
+The incoming protocol and socket diagnostics use the concrete TCP connection. Transport factories and
+listeners accept an `IConnectionHost`, allowing other processes and tests to substitute dispatch and
+lifecycle handling without depending on GameCore.
+Each connection host creates its state with the connection in one operation, returning null to refuse a
+connection. The game listener registers the state with `GameClients` on attachment and removes it on
+detachment. The connection stores the returned state. The standard `ConnectionHost` takes a state factory
+and an attachment callback; state types need no parameterless constructor.
+The protocol maps a wire ID to a pooled decoder without consulting login or character state.
+`GameServer` checks that state and handles the decoded packet under the game lock.
+A test can run `TcpServer` on an ephemeral port with a recording host that copies decoded
+values before the packet returns to its pool, without running game handlers or loading a world.
+
+Each connection owns a duplex byte transport, an asynchronous reader and one ordered writer.
+TCP and named pipes use the same pumps. Framing, I/O and transport bookkeeping run outside the host gate;
+the host gate serializes session attachment, packet dispatch and detachment. A separate lifecycle gate
+protects the owner's connection registry and named-pipe listener. No lifecycle gate is held while
+invoking host callbacks. The reader publishes the negotiated encryption mode after initialization;
+a writer arriving during an initialization attempt waits for it. `IEncryption` implementations
+must keep send and receive state independent, so encryption and decryption can run concurrently.
+Socket writes continue until all bytes are written.
+Transport owners receive an `ILogger` from their process and supply it to connections and packet
+decoders. GameCore supplies its logger service; AuxiliaryServer and RemoteConsole supply their
+process loggers. These use the process-wide logger underneath. A pooled decoder releases its logger when returned.
+
+The outbound queue accounts for queued and in-flight bytes plus 64 bytes per entry. It does not
+block the producer; exceeding its budget closes that connection with an explicit reason rather than
+silently dropping or reordering packets. Closing cancels both pumps and closes the transport. The reader returns
+its buffers after it has stopped using them, and queued immutable payloads remain valid until the
+writer sends or abandons them. A connection can also stop dispatching incoming packets and close after
+draining its queued sends; login denials use this path. A drain that takes longer than the connection's
+drain timeout (10 seconds by default) closes and abandons the remaining output.
+`[ports] maxPendingBytes` configures the game client's budget (default 16 MiB). This default is an
+engineering safety limit, not a gameplay tuning value. Generic transport hosts can supply their own
+`ConnectionOptions`.
+
+Packet serialization or compression failure is logged and closes the affected connection without throwing
+the preparation error into its producer. A reconnecting auxiliary link can establish another session after
+bad output; its action dispatcher does not own the failed packet's exception.
+`PacketGroup.Create()` creates a group for a single recipient, a broadcast, or a cached packet sequence.
+
+The console server's writer coalesces queued groups for up to 333 ms into a bounded send buffer,
+flushing early when the batch reaches half the buffer or the next queued group cannot fit.
+Game connections send without that delay. Batching uses the writer task, not a separate timer callback.
+`Completion` finishes after both connection pumps have stopped and their receive buffers are released.
+Listener disposal closes its sessions without waiting on I/O tasks. Session detachment runs under the
+host gate; transport teardown runs after the connection releases its own acquisition of that gate.
+Named-pipe acceptance and unbinding share the lifecycle gate, and an accept callback cannot create
+another listener after shutdown begins.
 
 ## Disconnect, lingering, and the logout delay (#261)
 
@@ -146,8 +224,10 @@ look identical from the outside (see [known testing gotchas](../07-testing/known
   doesn't desync the stream.
 
 Outgoing packets are built via pooled packet objects (`Pool<T>.Acquire()`) and often grouped
-into a `PacketGroup` for one atomic send, broadcast to every connection that can currently
-see the relevant object via `GameServer.SendToClientsWhoCanSee`.
+into a `PacketGroup` for one send. A broadcast such as `IGameClients.SendToClientsWhoCanSee`
+shares the group among its recipients. The sender serializes the packets once and prepares
+wire bytes for each compression profile before enqueueing. Queues hold immutable bytes
+independently of the builder's lifetime; the writer applies encryption for its own connection.
 
 ### Worked example: `GumpMenuSelectionInPacket` (`0xB1`)
 

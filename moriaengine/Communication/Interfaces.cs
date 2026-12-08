@@ -19,26 +19,6 @@
 
 namespace SteamEngine.Communication {
 
-	public interface IClientFactory<TConnection, TState, TEndPoint> //:
-		//IAsyncCore<TProtocol, TConnection, TState, TEndPoint>
-		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
-
-		TConnection Connect(TEndPoint endpoint);
-	}
-
-	public interface IServer<TConnection, TState, TEndPoint> //:
-		//IAsyncCore<TProtocol, TConnection, TState, TEndPoint>
-		//where TProtocol : IProtocol<TConnection, TState, TEndPoint>, new()
-		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
-
-		void Bind(TEndPoint endpoint);
-		TEndPoint BoundTo { get; }
-		bool IsBound { get; }
-		void UnBind();
-	}
-
 	//public interface IAsyncCore<TProtocol, TConnection, TState, TEndPoint>
 	//    where TProtocol : IProtocol<TProtocol, TConnection, TState, TEndPoint>, new()
 	//    where TConnection : AbstractConnection<TProtocol, TConnection, TState, TEndPoint>, new()
@@ -50,29 +30,28 @@ namespace SteamEngine.Communication {
 	public interface IProtocol<TConnection, TState, TEndPoint>
 		//where TProtocol : IProtocol<TProtocol, TConnection, TState, TEndPoint>, new()
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
+		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 
-		IncomingPacket<TConnection, TState, TEndPoint> GetPacketImplementation(byte id, TConnection conn, TState state, out bool discardAfterReading);
+		IncomingPacket<TConnection, TState, TEndPoint> GetPacketImplementation(byte id);
 	}
 
 	public interface IConnectionState<TConnection, TState, TEndPoint> //: IDisposable
 		//where TProtocol : IProtocol<TProtocol, TConnection, TState, TEndPoint>, new()
 		where TConnection : AbstractConnection<TConnection, TState, TEndPoint>, new()
-		where TState : IConnectionState<TConnection, TState, TEndPoint>, new() {
+		where TState : class, IConnectionState<TConnection, TState, TEndPoint> {
 
 		IEncryption Encryption { get; }
 
 		ICompression Compression { get; }
 
-		void On_Init(TConnection conn);
-
 		void On_Close(string reason);
 
-		void On_PacketBeingHandled(IncomingPacket<TConnection, TState, TEndPoint> packet);
-
-		bool PacketGroupsJoiningAllowed { get; }
 	}
 
+	/// <summary>Per-connection encryption with independent send and receive state.</summary>
+	/// <remarks>The connection calls Init on the reader, before invoking Encrypt or Decrypt. After
+	/// successful initialization, Encrypt and Decrypt may run concurrently; implementations must
+	/// keep their mutable state independent. Calls within each direction are serialized by the connection.</remarks>
 	public interface IEncryption {
 		// 
 		EncryptionInitResult Init(byte[] bytesIn, int offsetIn, int lengthIn, out int bytesUsed);

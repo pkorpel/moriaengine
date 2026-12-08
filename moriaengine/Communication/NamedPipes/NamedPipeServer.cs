@@ -17,7 +17,6 @@
 
 using System;
 using System.IO.Pipes;
-using System.Threading;
 using SteamEngine.Common;
 
 namespace SteamEngine.Communication.NamedPipes {
@@ -25,43 +24,47 @@ namespace SteamEngine.Communication.NamedPipes {
 	// since .NET Core 2.1, so this is a real named pipe implementation on every platform
 	// .NET 8 runs on - no TCP-loopback workaround needed.
 	public class NamedPipeServer<TState> :
-		AsyncCore<NamedPipeConnection<TState>, TState, string>,
-		IServer<NamedPipeConnection<TState>, TState, string>
-		where TState : IConnectionState<NamedPipeConnection<TState>, TState, string>, new() {
+		AsyncCore<NamedPipeConnection<TState>, TState, string>
+		where TState : class, IConnectionState<NamedPipeConnection<TState>, TState, string> {
 
 		private string pipeName;
 
 		private AsyncCallback onAccept;
 		private NamedPipeServerStream listener;
 
-		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject, CancellationToken cancelToken)
-			: base(protocol, lockObject, cancelToken) {
+		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol, object lockObject,
+				Func<TState> createState, Action<TState, NamedPipeConnection<TState>> attach, ILogger log)
+			: this(protocol, new ConnectionHost<NamedPipeConnection<TState>, TState, string>(lockObject, createState, attach, log), log) { }
+
+		public NamedPipeServer(IProtocol<NamedPipeConnection<TState>, TState, string> protocol,
+				IConnectionHost<NamedPipeConnection<TState>, TState, string> host, ILogger log,
+				ConnectionOptions options = null) : base(protocol, host, log, options) {
 			this.onAccept = this.OnAccept;
 		}
 
+		/// <summary>Starts accepting sessions under the same gate as owner disposal.</summary>
 		public void Bind(string pipeName) {
-			if (this.IsBound) {
-				throw new SEException("Already bound");
-			}
-
-			this.pipeName = pipeName;
-
-
-			try {
-				Console.WriteLine("Listening on named pipe " + pipeName);
-
-				this.NewBeginWaitForConnection();
-			} catch (Exception e) {
-				throw new FatalException("Server socket bind failed.", e);
+			lock (this.LifecycleGate) {
+				this.ThrowIfStopping();
+				if (this.IsBound) throw new SEException("Already bound");
+				this.pipeName = pipeName;
+				try {
+					Console.WriteLine("Listening on named pipe " + pipeName);
+					this.NewBeginWaitForConnection();
+				} catch (Exception e) {
+					throw new FatalException("Server socket bind failed.", e);
+				}
 			}
 		}
 
+		/// <summary>Creates one pending listener while the lifecycle gate protects its ownership.</summary>
 		private void NewBeginWaitForConnection() {
 			try {
 				this.listener = new NamedPipeServerStream(this.pipeName, PipeDirection.InOut, 100, //why is there a maximum is beyond me
 					PipeTransmissionMode.Byte, PipeOptions.Asynchronous);
 				this.listener.BeginWaitForConnection(this.onAccept, this.listener);
 			} catch {
+				this.listener?.Dispose();
 				this.listener = null;
 				throw;
 			}
@@ -75,44 +78,55 @@ namespace SteamEngine.Communication.NamedPipes {
 
 		public bool IsBound {
 			get {
-				return (this.listener != null);
+				lock (this.LifecycleGate) return this.listener != null;
 			}
 		}
 
+		/// <summary>Transfers an accepted stream to a session and rearms only while this listener still owns acceptance.</summary>
 		private void OnAccept(IAsyncResult asyncResult) {
 			NamedPipeServerStream accepted = (NamedPipeServerStream) asyncResult.AsyncState;
 
 			try {
-				this.listener.EndWaitForConnection(asyncResult);
+				accepted.EndWaitForConnection(asyncResult);
 			} catch (ObjectDisposedException) {
 				return;
 			} catch (Exception e) {
-				Logger.WriteError(e);
+				this.Log.WriteError(e);
+				accepted.Dispose();
+				return;
 			}
 
-			if (accepted != null) {
+			NamedPipeConnection<TState> connection;
+			// Transfer the accepted stream and rearm before releasing listener ownership.
+			lock (this.LifecycleGate) {
+				if (this.IsStopping || this.listener != accepted) {
+					accepted.Dispose();
+					return;
+				}
 				NamedPipeConnection<TState> newConn = new NamedPipeConnection<TState>();
 				newConn.SetFields(this.pipeName, accepted);
-				this.InitNewConnection(newConn);
+				this.listener = null;
+				try {
+					this.NewBeginWaitForConnection();
+				} catch (ObjectDisposedException) {
+				} catch (Exception e) {
+					this.Log.WriteError(e);
+				}
+				connection = newConn;
 			}
-
-			//continue in accepting
-			try {
-				this.NewBeginWaitForConnection();
-			} catch (ObjectDisposedException) {
-			} catch (Exception e) {
-				Logger.WriteError(e);
-			}
+			// Attachment can call back into the owner and must not hold its lifecycle gate.
+			this.InitNewConnection(connection);
 		}
 
+		/// <summary>Withdraws the pending listener and prevents its accept callback from rearming it.</summary>
 		public void UnBind() {
-			if (this.IsBound) {
+			lock (this.LifecycleGate) {
+				var pending = this.listener;
+				if (pending == null) return;
+				this.listener = null;
 				Console.WriteLine("Stopped listening on named pipe " + this.pipeName);
+				pending.Dispose();
 			}
-			try {
-				this.listener.Close();
-			} catch { }
-			this.listener = null;
 		}
 
 		protected override void On_DisposeUnmanagedResources() {

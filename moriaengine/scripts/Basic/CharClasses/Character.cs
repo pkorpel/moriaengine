@@ -19,7 +19,6 @@ using System;
 using System.Collections.Generic;
 using SteamEngine.Common;
 using SteamEngine.Communication;
-using SteamEngine.Communication.TCP;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Generators.Abstractions;
 using SteamEngine.Networking;
@@ -1541,17 +1540,18 @@ namespace SteamEngine.CompiledScripts {
 				}
 
 				GameState state = this.GameState;
-				TcpConnection<GameState> conn = null;
+				IConnectionSender conn = null;
 				if (state != null) {
-					conn = state.Conn;
+					conn = state.Sender;
 					PreparedPacketGroups.SendYouAreDeathMessage(conn);
 				}
 
 				PacketGroup pg = null;
-				foreach (TcpConnection<GameState> viewerConn in this.GetMap().GetConnectionsWhoCanSee(this)) {
+				foreach (GameState viewerState in this.GetMap().GetConnectionsWhoCanSee(this)) {
+					IConnectionSender viewerConn = viewerState.Sender;
 					if (conn != viewerConn) {
 						if (pg == null) {
-							pg = PacketGroup.AcquireMultiUsePG();
+							pg = PacketGroup.Create();
 							pg.AcquirePacket<DisplayDeathActionOutPacket>().Prepare(this.FlaggedUid, corpse);
 						}
 						viewerConn.SendPacketGroup(pg);
@@ -1676,7 +1676,7 @@ namespace SteamEngine.CompiledScripts {
 
 				GameState state = this.GameState;
 				if (state != null) {
-					PreparedPacketGroups.SendResurrectMessage(state.Conn);
+					PreparedPacketGroups.SendResurrectMessage(state.Sender);
 				}
 			}
 		}
@@ -2781,7 +2781,7 @@ namespace SteamEngine.CompiledScripts {
 		/// above) was already rendering the correct notoriety color. Both need to agree, so this
 		/// uses the exact same GetHighlightColorFor result, just converted to the separate hue
 		/// value the name-text packet needs (Notoriety.GetNameHue).</summary>
-		public override void On_Click(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_Click(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			HpSight.ShowOnClick(clicker, this); //#927
 			NPC asNpc = this as NPC;
 			Character clickingChar = clicker as Character;
@@ -2789,27 +2789,27 @@ namespace SteamEngine.CompiledScripts {
 				return; //#827 e_healer turned a realm outcast away (Sphere's @userclick return 1)
 			}
 			if ((clickingChar != null) && clickingChar.IsGM) {
-				this.ShowStatusToGm(clickerConn);
+				this.ShowStatusToGm(clickerState);
 			}
-			int hue = this.ClickedNameHue(clicker, clickerConn);
-			PacketSequences.SendNameFrom(clickerConn, this, Guild.NameWithAbbreviation(this), hue);
+			int hue = this.ClickedNameHue(clicker, clickerState);
+			PacketSequences.SendNameFrom(clickerState, this, Guild.NameWithAbbreviation(this), hue);
 		}
 
 		/// <summary>#1022 - e_character's @userclick: a GM sees what's on someone and what they're doing.</summary>
-		private void ShowStatusToGm(TcpConnection<GameState> clickerConn) {
+		private void ShowStatusToGm(GameState clickerState) {
 			string status = (this.Flag_Hidden ? "[hidden]" : "") + (this.Flag_InvisByMagic ? "[invis]" : "") + (this.Flag_Insubst ? "[insubst]" : "") +
 				(ParalyzeEffectPluginDef.IsParalyzed(this) ? "[frozen]" : "") + (this.Flag_Invulnerable ? "[invul]" : "") + (ChatSystem.IsSilenced(this) ? "[squelched]" : "");
 			if (status.Length > 0) {
-				PacketSequences.SendNameFrom(clickerConn, this, status, 0);
+				PacketSequences.SendNameFrom(clickerState, this, status, 0);
 			}
 			SkillName action = this.CurrentSkillName;
-			PacketSequences.SendNameFrom(clickerConn, this, "(" + ((action == SkillName.None) ? "-" : action.ToString()) + ")", 0);
+			PacketSequences.SendNameFrom(clickerState, this, "(" + ((action == SkillName.None) ? "-" : action.ToString()) + ")", 0);
 		}
 
 		/// <summary>#892 - showname_old, getNameHue: a Nazgul is announced, and named in their color.</summary>
-		private int ClickedNameHue(AbstractCharacter clicker, TcpConnection<GameState> clickerConn) {
+		private int ClickedNameHue(AbstractCharacter clicker, GameState clickerState) {
 			if (NazgulRings.IsNazgul(this)) {
-				PacketSequences.SendNameFrom(clickerConn, this, "NAZGUL", NazgulHue);
+				PacketSequences.SendNameFrom(clickerState, this, "NAZGUL", NazgulHue);
 				return NazgulHue;
 			}
 			return Notoriety.GetNameHue(this.GetHighlightColorFor(clicker));
@@ -2838,15 +2838,15 @@ namespace SteamEngine.CompiledScripts {
 			RealmUniform.RefreshSoon(this);
 		}
 
-		public override void On_AosClick(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_AosClick(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			HpSight.ShowOnClick(clicker, this); //#927
 			if ((this is NPC asNpc) && (clicker is Character clickingChar) && MonsterSpecialAttacks.TryHealerClick(asNpc, clickingChar)) {
 				return; //#1122 - an AOS client's click (TazUO) comes here, not to On_Click: a ghost clicking a healer was never brought back
 			}
-			int hue = this.ClickedNameHue(clicker, clickerConn);
+			int hue = this.ClickedNameHue(clicker, clickerState);
 			string shownName = Guild.NameWithAbbreviation(this);
 			if ((shownName != this.Name) || NazgulRings.IsNazgul(this)) { //#884 a cliloc name has no room for the [abbreviation]
-				PacketSequences.SendNameFrom(clickerConn, this, shownName, hue);
+				PacketSequences.SendNameFrom(clickerState, this, shownName, hue);
 				return;
 			}
 			AosToolTips toolTips = this.GetAosToolTips(clicker.Language);

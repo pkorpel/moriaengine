@@ -3,7 +3,7 @@ using SteamEngine.AuxiliaryServer.ConsoleServer;
 using SteamEngine.Communication;
 
 namespace SteamEngine.AuxiliaryServer.SEGameServers {
-	public class RequestSendingLogStringsPacket : OutgoingPacket {
+	public sealed class RequestSendingLogStringsPacket : OutgoingPacket {
 		bool sendLogStrings;
 
 		[SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "sendLogStrings")]
@@ -22,7 +22,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 		}
 	}
 
-	public class ConsoleLoginRequestPacket : OutgoingPacket {
+	public sealed class ConsoleLoginRequestPacket : OutgoingPacket {
 		int consoleId;
 		string accName, password;
 
@@ -46,7 +46,7 @@ namespace SteamEngine.AuxiliaryServer.SEGameServers {
 		}
 	}
 
-	public class ConsoleCommandLinePacket : OutgoingPacket {
+	public sealed class ConsoleCommandLinePacket : OutgoingPacket {
 		int consoleId;
 		string accName, password;
 		private string command;

@@ -17,7 +17,6 @@ Or visit http://www.gnu.org/copyleft/gpl.html
 
 using SteamEngine.Common;
 using SteamEngine.Communication;
-using SteamEngine.Communication.TCP;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Generators.Abstractions;
 using SteamEngine.Networking;
@@ -74,10 +73,10 @@ namespace SteamEngine.CompiledScripts {
 		public void DisplayTo(Character viewer) {
 			GameState state = viewer.GameState;
 			if (state != null) {
-				TcpConnection<GameState> conn = state.Conn;
+				IConnectionSender conn = state.Sender;
 
 				//this is probably not necessary. We'll see if it breaks :)
-				//PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+				//PacketGroup pg = PacketGroup.Create();
 				//Thing cont = this.Cont;
 				//if (cont == null) {
 				//    ItemOnGroundUpdater updater = this.GetOnGroundUpdater();
@@ -89,11 +88,11 @@ namespace SteamEngine.CompiledScripts {
 				//}
 				//conn.SendPacketGroup(pg);
 
-				PacketGroup pg = PacketGroup.AcquireSingleUsePG();
+				PacketGroup pg = PacketGroup.Create();
 				pg.AcquirePacket<DrawContainerOutPacket>().PrepareSpellbook(this.FlaggedUid);
 				conn.SendPacketGroup(pg);
 
-				pg = PacketGroup.AcquireSingleUsePG();//the 2 packets can't be in one group. Don't ask me why.
+				pg = PacketGroup.Create();//the 2 packets can't be in one group. Don't ask me why.
 				if (state.Version.NeedsNewSpellbook) {
 					pg.AcquirePacket<NewSpellbookOutPacket>().Prepare(this.FlaggedUid, this.Model, this.FirstSpellId, this.contents);
 				} else {

@@ -1,0 +1,23 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFramework>$(SteamEngineTargetFramework)</TargetFramework>
+    <AssemblyName>SteamEngine.AuxiliaryServer.Tests</AssemblyName>
+    <IsPackable>false</IsPackable>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>disable</ImplicitUsings>
+    <NoWarn>$(NoWarn);NETSDK1188</NoWarn>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PackageReference Include="Microsoft.NET.Test.Sdk" Version="18.12.0" />
+    <PackageReference Include="xunit" Version="2.9.3" />
+    <PackageReference Include="xunit.runner.visualstudio" Version="3.1.5" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\AuxiliaryServer\SteamEngine.AuxiliaryServer.csproj" />
+    <Compile Include="..\Tests\Fixtures\RecordingLogger.cs" Link="Fixtures\RecordingLogger.cs" />
+  </ItemGroup>
+
+</Project>

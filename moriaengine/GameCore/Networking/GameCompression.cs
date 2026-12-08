@@ -20,7 +20,8 @@ using SteamEngine.Communication;
 using Buffer = System.Buffer;
 
 namespace SteamEngine.Networking {
-	public class GameCompression : ICompression {
+	/// <summary>Encodes outgoing game frames with the protocol's Huffman table; incoming data is copied unchanged.</summary>
+	public sealed class GameCompression : ICompression {
 		// internal (not private) so Tests/Protocol's HuffmanDecompressor can build a decode
 		// table from the exact same data, instead of duplicating 257 rows by hand.
 		internal static int[] flatBitTable;
@@ -37,8 +38,7 @@ namespace SteamEngine.Networking {
 		}
 
 
-		//former "pack" method in Packets.Compression
-		//rewriting the other ones coming soon
+		/// <summary>Huffman-encodes the input, appends the frame terminator and pads to a byte boundary.</summary>
 		public int Compress(byte[] bytesIn, int offsetIn, byte[] bytesOut, int offsetOut, int length) {
 			int numBits;
 			int curByte = 0;
@@ -65,6 +65,7 @@ namespace SteamEngine.Networking {
 				}
 			}
 
+			// Symbol 256 marks the end of this compressed frame.
 			numBits = bitTable[256, 0];
 			value = bitTable[256, 1];
 
@@ -88,14 +89,13 @@ namespace SteamEngine.Networking {
 			return curByte;
 		}
 
+		/// <summary>Copies incoming bytes unchanged; the game protocol does not decompress them here.</summary>
 		public int Decompress(byte[] bytesIn, int offsetIn, byte[] bytesOut, int offsetOut, int length) {
 			Buffer.BlockCopy(bytesIn, offsetIn, bytesOut, offsetOut, length);
 			return length;
 		}
 
-		//This builds our compression-tables. bitAmtTable is used by some of the compression methods,
-		//but not the fastest ones.
-		//flatBitTable is faster to access than bitTable.
+		/// <summary>Initializes the protocol's Huffman tables.</summary>
 		[SuppressMessage("Microsoft.Performance", "CA1814:PreferJaggedArraysOverMultidimensional", MessageId = "Body")]
 		private static void ConstructBitTables() {
 			bitAmtTable = new uint[32];

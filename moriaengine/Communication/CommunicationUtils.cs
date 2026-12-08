@@ -23,12 +23,12 @@ namespace SteamEngine.Communication {
 	public static class CommunicationUtils {
 
 		[Conditional("DEBUG")]
-		public static void OutputPacketLog(byte[] array, int len) {
-			OutputPacketLog(array, 0, len);
+		public static void OutputPacketLog(ILogger log, byte[] array, int len) {
+			OutputPacketLog(log, array, 0, len);
 		}
 
 		[Conditional("DEBUG")]
-		public static void OutputPacketLog(byte[] array, int start, int len) {
+		public static void OutputPacketLog(ILogger log, byte[] array, int start, int len) {
 			StringBuilder sb = new StringBuilder();
 			sb.AppendLine("Packet Contents: (" + len + " bytes)");
 			for (int i = start, n = start + len; i < n; i++) {
@@ -52,7 +52,7 @@ namespace SteamEngine.Communication {
 					sb.AppendLine();
 				}
 			}
-			Logger.WriteDebug(sb);
+			log.WriteDebug(sb);
 		}
 	}
 }

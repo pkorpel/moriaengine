@@ -41,7 +41,7 @@ namespace SteamEngine {
 		//Lock ordering (#17): globalLock must always be acquired BEFORE any other lock that's
 		//also held nested with it (e.g. MovementState.queue) - never the reverse. This matters
 		//because globalLock is taken implicitly by every incoming packet handler
-		//(GameCore/Networking/GameListenerService.cs passes it to AsyncCore as its per-connection lock),
+		//(GameServer supplies the host gate used for dispatch and lifecycle),
 		//so any code path that's reachable from packet handling and also takes a second lock
 		//fixes that second lock's position as "nested inside globalLock" for every other caller
 		//of that same lock to stay consistent with. See MovementState.Cycle for a concrete case
@@ -68,12 +68,13 @@ namespace SteamEngine {
 			typeof(MultiDataCatalog),
 			typeof(CharDataCatalog),
 			typeof(MapDataCatalog),
-			typeof(GameListenerService),
+			typeof(GameClients),
+			typeof(GameServer),
 			typeof(TimerScheduler),
 		];
 
 		internal sealed record CoreRoot(ITileDataCatalog TileData, ICharDataCatalog CharData, IAuxiliaryLink AuxiliaryLink,
-			IGameListener GameListener, ITimerScheduler Timers);
+			IGameServer GameServer, IGameClients GameClients, ITimerScheduler Timers);
 
 		/// <summary>Starts the production core services using the shard's INI and first-run defaults.</summary>
 		internal static StartupResult<CoreRoot> StartCoreServices(string iniPath, AuxiliaryLinkEndpoint auxiliaryEndpoint = null) {
@@ -83,7 +84,7 @@ namespace SteamEngine {
 				settingsCandidates: ServiceOrchestrator.DiscoverSettings(typeof(MainClass).Assembly),
 				externals: [consoleLogs, new CoreAssemblies([typeof(MainClass).Assembly, typeof(LogStr).Assembly]),
 					auxiliaryEndpoint ?? new AuxiliaryLinkEndpoint(Tools.commonPipeName, Path.GetFullPath(".")),
-					new AuxiliaryConsoleHost(), new ProgressLogObserver()]);
+					new AuxiliaryConsoleHost(), new GameServerProtocol(), new GameServerGate(globalLock), new ProgressLogObserver()]);
 			var store = new SharpConfigStore(iniPath);
 			return coreServices.Start<CoreRoot>(store, allCandidates: true);
 		}
@@ -270,7 +271,7 @@ namespace SteamEngine {
 				//}
 
 				//Server.Init();
-				coreRoot.GameListener.StartListening();
+				coreRoot.GameServer.StartListening();
 
 				//Region.ResolveLoadedRegions();
 				Map.Init();   //Sectors are created and items sorted on startup.
@@ -372,7 +373,7 @@ namespace SteamEngine {
 					Logger.WriteDebug("triggering @shutdown");
 					Globals.Instance.TryTrigger(TriggerKey.shutdown, new ScriptArgs(false));
 					OpenedContainers.SendRemoveAllOpenedContainersFromView();
-					GameServer.BackupLinksToCharacters();
+					coreRoot.GameClients.BackupLinksToCharacters();
 
 					ForgetAll();
 					if (!LoadAll()) {
@@ -403,7 +404,7 @@ namespace SteamEngine {
 		private static void ScriptRecompilingSucceeded() {
 			CollectGarbage();
 			//RunLevelManager.SetPaused();	//Switch to paused until relinking & garbage collection have completed.
-			GameServer.RemoveBackupLinks();
+			coreRoot.GameClients.RemoveBackupLinks();
 
 			RunLevelManager.UnsetRecompiling();
 
@@ -475,7 +476,7 @@ namespace SteamEngine {
 			WorldSaver.Load(coreRoot.Timers);
 			ClassManager.CheckCodeMadeDefs(); //#1163, #1369
 			//}
-			GameServer.ReLinkCharacters();
+			coreRoot.GameClients.ReLinkCharacters();
 			Map.Init();
 			ClassManager.InitScripts();
 			PluginDef.Init();
@@ -569,7 +570,7 @@ namespace SteamEngine {
 				Logger.WriteError(e); //the rest of the shutdown must run
 			}
 			RunLevelManager.SetShutdown();
-			coreRoot?.GameListener.StopListening();
+			coreRoot?.GameServer.StopListening();
 			// Outside globalLock: the worker may be waiting for it with a due timer.
 			coreRoot?.Timers.Stop();
 			Console.WriteLine("Shutdown...");

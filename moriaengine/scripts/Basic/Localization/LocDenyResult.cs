@@ -16,7 +16,7 @@
 */
 
 using SteamEngine.Common;
-using SteamEngine.Communication.TCP;
+using SteamEngine.Communication;
 using SteamEngine.Networking;
 
 namespace SteamEngine.CompiledScripts {
@@ -29,11 +29,11 @@ namespace SteamEngine.CompiledScripts {
 			this.entryName = entryName;
 		}
 
-		public override void SendDenyMessage(AbstractCharacter ch, GameState state, TcpConnection<GameState> conn) {
-			if (ch != null) {
+		public override void SendDenyMessage(AbstractCharacter ch, GameState state, IConnectionSender conn) {
+			if (ch != null && conn != null) {
 				string msg = this.collection.GetEntry(this.entryName);
 				if (!string.IsNullOrEmpty(msg)) {
-					PacketSequences.SendSystemMessage(conn, msg, -1);
+					PacketSequences.SendSystemMessage(conn, msg, -1, state.ClientLanguage);
 				}
 			}
 		}
@@ -46,12 +46,12 @@ namespace SteamEngine.CompiledScripts {
 			this.entryName = entryName;
 		}
 
-		public override void SendDenyMessage(AbstractCharacter ch, GameState state, TcpConnection<GameState> conn) {
-			if (ch != null) {
+		public override void SendDenyMessage(AbstractCharacter ch, GameState state, IConnectionSender conn) {
+			if (ch != null && conn != null) {
 				CompiledLocStringCollection<T> loc = Loc<T>.Get(ch.Language);
 				string msg = loc.GetEntry(this.entryName);
 				if (!string.IsNullOrEmpty(msg)) {
-					PacketSequences.SendSystemMessage(conn, msg, -1);
+					PacketSequences.SendSystemMessage(conn, msg, -1, state.ClientLanguage);
 				}
 			}
 		}

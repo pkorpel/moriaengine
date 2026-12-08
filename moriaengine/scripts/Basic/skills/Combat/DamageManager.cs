@@ -105,9 +105,9 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		private static void ShowDamageNumber(Character attacker, Character defender, string text) {
-			var toDefender = defender.GameState?.Conn;
+			var toDefender = defender.GameState;
 			Networking.PacketSequences.SendOverheadMessageFrom(toDefender, defender, text, damageMessageColor);
-			var toAttacker = attacker?.GameState?.Conn;
+			var toAttacker = attacker?.GameState;
 			if ((toAttacker != null) && (toAttacker != toDefender)) {
 				Networking.PacketSequences.SendOverheadMessageFrom(toAttacker, defender, text, damageMessageColor);
 			}

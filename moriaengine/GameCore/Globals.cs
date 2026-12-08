@@ -19,9 +19,9 @@ using System;
 using System.Diagnostics;
 using System.Diagnostics.CodeAnalysis;
 using System.IO;
+using System.Net;
 using System.Reflection;
 using SteamEngine.Common;
-using SteamEngine.Communication.TCP;
 using SteamEngine.Networking;
 using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
@@ -144,16 +144,6 @@ namespace SteamEngine {
 			}
 		}
 
-		public static TcpConnection<GameState> SrcTcpConnection {
-			get {
-				AbstractCharacter ch = src as AbstractCharacter;
-				if (ch != null) {
-					return ch.GameState?.Conn; //#1156 - a src with no client (logged out, or an NPC) has no GameState
-				}
-				return null;
-			}
-		}
-
 		public static void SrcWriteLine(string str) {
 			if (src != null) {
 				src.WriteLine(str);
@@ -245,7 +235,7 @@ namespace SteamEngine {
 
 		public static int StatClients {
 			get {
-				return GameServer.AllClients.Count;
+				return Service<IGameClients>.I.AllClients.Count;
 			}
 		}
 
@@ -380,6 +370,20 @@ namespace SteamEngine {
 		public override string ToString() {
 			return ServerName;
 		}
+
+		/// <summary>Checks whether the remote address may create a game session.</summary>
+		public DenyResult Trigger_DenyClientAttach(IPAddress address) {
+			var args = new DenyClientAttachArgs(address);
+			if (this.TryCancellableTrigger(TriggerKey.denyClientAttach, args) != TriggerResult.Cancel) {
+				try {
+					this.On_DenyClientAttach(args);
+				} catch (FatalException) { throw; } catch (Exception e) { Logger.WriteError(e); }
+			}
+			return args.Result;
+		}
+
+		/// <summary>Provides the default connection permission check.</summary>
+		public virtual void On_DenyClientAttach(DenyClientAttachArgs args) { }
 
 		internal static void ClearAll() {
 			instance = new Globals();

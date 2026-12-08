@@ -15,21 +15,23 @@
 	Or visit http://www.gnu.org/copyleft/gpl.html
 */
 
+using System;
 using System.Net;
 using System.Net.Sockets;
-using System.Threading;
 using SteamEngine.Common;
 
 namespace SteamEngine.Communication.TCP {
 	public sealed class TcpClientFactory<TState> :
-		AsyncCore<TcpConnection<TState>, TState, IPEndPoint>,
-		IClientFactory<TcpConnection<TState>, TState, IPEndPoint>
-		where TState : IConnectionState<TcpConnection<TState>, TState, IPEndPoint>, new() {
+		AsyncCore<TcpConnection<TState>, TState, IPEndPoint>
+		where TState : class, IConnectionState<TcpConnection<TState>, TState, IPEndPoint> {
 
-		public TcpClientFactory(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol, object lockObject, CancellationToken cancelToken)
-			: base(protocol, lockObject, cancelToken) {
+		public TcpClientFactory(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol, object lockObject,
+				Func<TState> createState, Action<TState, TcpConnection<TState>> attach, ILogger log)
+			: this(protocol, new ConnectionHost<TcpConnection<TState>, TState, IPEndPoint>(lockObject, createState, attach, log), log) { }
 
-		}
+		public TcpClientFactory(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol,
+				IConnectionHost<TcpConnection<TState>, TState, IPEndPoint> host, ILogger log,
+				ConnectionOptions options = null) : base(protocol, host, log, options) { }
 
 		public TcpConnection<TState> Connect(IPEndPoint endpoint) {
 			Socket socket = TcpServer<TState>.CreateSocket(endpoint.AddressFamily);

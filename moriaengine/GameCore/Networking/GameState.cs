@@ -34,16 +34,25 @@ namespace SteamEngine.Networking {
 	public delegate void MenuRespose(GameState state, int index, object parameter);
 	public delegate void MenuCancel(GameState state, object parameter);
 
-	public class GameState : TagHolder, //IDisposable, 
+	/// <summary>Holds a game session's identity, character, protocol state and pending client interactions.</summary>
+	public sealed class GameState : TagHolder, //IDisposable,
 		IConnectionState<TcpConnection<GameState>, GameState, IPEndPoint> {
 
-		internal readonly MovementState movementState;
+		internal MovementState movementState;
 
-		public GameState() {
-			this.movementState = new MovementState(this);
-
+		/// <summary>Creates protocol state with an explicit initial language, before attachment to the game.</summary>
+		internal GameState(Language language) {
+			this.language = language;
 			this.encryption = new GameEncryption();
 			this.uid = uids++;
+		}
+
+		/// <summary>Creates a game session with its sender, logger and initial language.</summary>
+		internal GameState(Language language, IConnectionSender sender, IPEndPoint endpoint, ILogger log) : this(language) {
+			this.sender = sender ?? throw new ArgumentNullException(nameof(sender));
+			this.log = log ?? throw new ArgumentNullException(nameof(log));
+			this.ip = endpoint;
+			this.movementState = new MovementState(this);
 		}
 
 		#region Uid
@@ -82,7 +91,9 @@ namespace SteamEngine.Networking {
 		private AbstractAccount account;
 		private AbstractCharacter character;
 		private IPEndPoint ip;
-		private TcpConnection<GameState> conn;
+		private readonly ILogger log;
+		internal ILogger Log => this.log;
+		private IConnectionSender sender;
 
 
 		internal void SetLoggedIn(AbstractAccount acc) {
@@ -107,30 +118,11 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		public TcpConnection<GameState> Conn {
-			get {
-				return this.conn;
-			}
-		}
+		/// <summary>The game-facing sender for this session.</summary>
+		public IConnectionSender Sender => this.sender;
 
-		[SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "conn")]
-		public void On_Init(TcpConnection<GameState> conn) {
-			GameServer.On_ClientInit(this);
-
-			this.conn = conn;
-			this.ip = conn.EndPoint;
-
-			Console.WriteLine(LogStr.Ident(this.ToString()) + (" connected from " + conn.EndPoint));
-
-			Globals.Instance.TryTrigger(TriggerKey.clientAttach, new ScriptArgs(this, this.conn)); // 
-		}
-
+		/// <summary>Logs out the attached character and account.</summary>
 		public void On_Close(string reason) {
-			Console.WriteLine(LogStr.Ident(this.ToString()) + LogStr.Warning(" closed: ") + reason);
-
-			GameServer.On_ClientClose(this);
-
-
 			if (this.character != null) {
 				if (!this.character.IsDeleted) {
 					this.character.Trigger_LogOut();
@@ -149,35 +141,34 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		//this is called by InPackets.LoginChar
+		/// <summary>Logs in the lingering character or selected slot and schedules the start-game sequence.</summary>
 		internal void LoginCharacter(int charSlot) {
 			Sanity.IfTrueThrow(charSlot < 0 || charSlot >= AbstractAccount.maxCharactersPerGameAccount, "charSlot < 0 || charSlot >= AbstractAccount.maxCharactersPerGameAccount, charSlot = " + charSlot);
 			Sanity.IfTrueThrow(this.account == null, "this.account == null");
 
 			if (this.character != null) {
-				this.conn.Close("Character login with a character already logged, wtf?!");
+				this.sender.Close("Character login with a character already logged, wtf?!");
 				return;
 			}
 
 			AbstractCharacter ch = this.account.GetLingeringCharacter();
-			if (ch == null) {//if we've already a lingering char on this acc, we ignore the selection and login the lingering one
-				//otherwise, find the one in slot
+			// A lingering character takes precedence over the selected slot.
+			if (ch == null) {
 				ch = this.account.GetCharacterInSlot(charSlot);
 			}
 			if (ch == null) {
-				PreparedPacketGroups.SendLoginDenied(this.conn, LoginDeniedReason.CommunicationsProblem);
-				this.conn.Close("Client tried to choose nonexisting character.");
+				PreparedPacketGroups.SendLoginDeniedAndClose(this.sender, LoginDeniedReason.CommunicationsProblem, "Client tried to choose nonexisting character.");
 				return;
 			}
 
 			this.character = ch;
 			if (ch.TryLogIn()) {	//returns true for success
 				if (ch.Account == null || ch.Account != this.account) {
-					Logger.WriteWarning("Invalid account - Fixing.");
+					this.log.WriteWarning("Invalid account - Fixing.");
 					ch.MakeBePlayer(this.account);
 				}
 
-				//PreparedPacketGroups.SendClientVersionQuery(this.conn);
+				//PreparedPacketGroups.SendClientVersionQuery(this.sender);
 
 				PacketSequences.DelayedLoginTimer timer = new PacketSequences.DelayedLoginTimer(ch);
 				timer.DueInSeconds = 0;
@@ -185,8 +176,7 @@ namespace SteamEngine.Networking {
 			} else {
 				this.character = null;//we don't want @logout called when @login was cancelled
 
-				PreparedPacketGroups.SendLoginDenied(this.conn, LoginDeniedReason.CommunicationsProblem);
-				this.conn.Close("Login denied by scripts or no character in that slot.");
+				PreparedPacketGroups.SendLoginDeniedAndClose(this.sender, LoginDeniedReason.CommunicationsProblem, "Login denied by scripts or no character in that slot.");
 			}
 		}
 
@@ -205,11 +195,6 @@ namespace SteamEngine.Networking {
 			}
 		}
 
-		public bool PacketGroupsJoiningAllowed {
-			get {
-				return false;
-			}
-		}
 		#endregion Character, Account, Login, IConnection
 
 		#region ClientVersion
@@ -246,6 +231,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Sends a changed view range and reveals nearby objects when the range increases.</summary>
 		public void SyncUpdateRange() {
 			if (this.character != null) {
 				int oldUpdateRange = this.lastSentUpdateRange;
@@ -253,7 +239,7 @@ namespace SteamEngine.Networking {
 				if (oldUpdateRange != this.lastSentUpdateRange) {
 					ClientViewRangeOutPacket packet = Pool<ClientViewRangeOutPacket>.Acquire();
 					packet.Prepare(this.lastSentUpdateRange);
-					this.conn.SendSinglePacket(packet);
+					this.sender.SendSinglePacket(packet);
 
 					//if new > old, we send the stuff previously invisible
 					if (this.lastSentUpdateRange > oldUpdateRange) {
@@ -264,6 +250,7 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Calculates the sent view range from the character's vision and the client's request.</summary>
 		private void RecalcUpdateRange() {
 			int visionRange = this.character.VisionRange;
 			if (visionRange <= this.requestedUpdateRange) {
@@ -292,7 +279,7 @@ namespace SteamEngine.Networking {
 			this.targonDeleg = targonDeleg;
 			this.targonCancelDeleg = targonCancelDeleg;
 			this.targonParameters = targonParameters;
-			PreparedPacketGroups.SendTargettingCursor(this.conn, ground);
+			PreparedPacketGroups.SendTargettingCursor(this.sender, ground);
 		}
 
 		[SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "targonParameters"), SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "targonDeleg"), SuppressMessage("Microsoft.Maintainability", "CA1500:VariableNamesShouldNotMatchFieldNames", MessageId = "targonCancelDeleg")]
@@ -302,7 +289,7 @@ namespace SteamEngine.Networking {
 			this.targonParameters = targonParameters;
 			GiveBoatOrHousePlacementViewOutPacket packet = Pool<GiveBoatOrHousePlacementViewOutPacket>.Acquire();
 			packet.Prepare(model);
-			this.conn.SendSinglePacket(packet);
+			this.sender.SendSinglePacket(packet);
 		}
 
 		/// <summary>#905 - whose cursor waits on this client (the target def that opened it), or null.</summary>
@@ -324,14 +311,15 @@ namespace SteamEngine.Networking {
 			this.targonParameters = null;
 			this.targonCancelDeleg = null;
 			this.targonDeleg = null;
-			PreparedPacketGroups.SendCancelTargettingCursor(this.conn);
+			PreparedPacketGroups.SendCancelTargettingCursor(this.sender);
 			targ(this, thing, parameter);
 			return true;
 		}
 
+		/// <summary>Consumes a target response, validates its visibility and invokes the pending callback.</summary>
 		internal void HandleTarget(bool targGround, uint targetUid, ushort x, ushort y, sbyte z, ushort model) {
-			Logger.WriteDebug("HandleTarget: TG=" + targGround + " uid=" + targetUid + " x=" + x + " y=" + y + " z=" + z + " dispId=" + model);
-			//figure out what it is
+			this.log.WriteDebug("HandleTarget: TG=" + targGround + " uid=" + targetUid + " x=" + x + " y=" + y + " z=" + z + " dispId=" + model);
+			// Clear the pending cursor before invoking a callback, which may open another one.
 			object parameter = this.targonParameters;
 			this.targonParameters = null;
 			OnTargonCancel targonCancel = this.targonCancelDeleg;
@@ -340,6 +328,7 @@ namespace SteamEngine.Networking {
 			this.targonDeleg = null;
 			AbstractCharacter self = this.CharacterNotNull;
 
+			// The client uses this sentinel for a cancelled cursor.
 			if (x == 0xffff && y == 0xffff && targetUid == 0 && z == 0 && model == 0) {
 				//cancel
 				if (targonCancel != null) {
@@ -347,6 +336,7 @@ namespace SteamEngine.Networking {
 				}
 				return;
 			}
+			// Resolve dynamic objects or visible ground, static and multi targets.
 			if (targ != null) {
 				if (!targGround) {
 					Thing thing = Thing.UidGetThing(targetUid);
@@ -380,7 +370,7 @@ namespace SteamEngine.Networking {
 					}
 				}
 			}
-			PacketSequences.SendClilocSysMessage(this.conn, 1046439, 0);//That is not a valid target.
+			PacketSequences.SendClilocSysMessage(this.sender, 1046439, 0);//That is not a valid target.
 		}
 		#endregion Target
 
@@ -398,7 +388,7 @@ namespace SteamEngine.Networking {
 
 			OpenDialogBoxPacket packet = Pool<OpenDialogBoxPacket>.Acquire();
 			packet.Prepare(menuUid, allTexts);
-			this.conn.SendSinglePacket(packet);
+			this.sender.SendSinglePacket(packet);
 		}
 
 		public void Menu(string header, IEnumerable<string> choices, MenuRespose response, MenuCancel cancel, object parameter) {
@@ -406,7 +396,7 @@ namespace SteamEngine.Networking {
 
 			OpenDialogBoxPacket packet = Pool<OpenDialogBoxPacket>.Acquire();
 			packet.Prepare(menuUid, header, choices);
-			this.conn.SendSinglePacket(packet);
+			this.sender.SendSinglePacket(packet);
 		}
 
 		/// <summary>#1004 - Sphere's picture menu: the client takes a menu for a picture one when its first row has a model.</summary>
@@ -415,9 +405,10 @@ namespace SteamEngine.Networking {
 
 			OpenDialogBoxPacket packet = Pool<OpenDialogBoxPacket>.Acquire();
 			packet.Prepare(menuUid, header, choices);
-			this.conn.SendSinglePacket(packet);
+			this.sender.SendSinglePacket(packet);
 		}
 
+		/// <summary>Registers menu callbacks under a unique ID for this session.</summary>
 		private int PrepareMenu(MenuRespose response, MenuCancel cancel, object parameter) {
 			int menuUid;
 			do {
@@ -433,6 +424,7 @@ namespace SteamEngine.Networking {
 			return menuUid;
 		}
 
+		/// <summary>Consumes a menu response: choice 1 becomes index 0, choice 2 becomes index 1, and 0 invokes cancellation.</summary>
 		internal void HandleMenu(int menuUid, int oneBasedIndex) {
 			MenuResponseEntry entry;
 			if (this.menuEntries.TryGetValue(menuUid, out entry)) {
@@ -448,7 +440,7 @@ namespace SteamEngine.Networking {
 
 		#region Language
 		private string languageString = "enu";
-		private Language language = Conf<ClientTextConfiguration>.I.defaultLanguage;
+		private Language language;
 
 		public string ClientLanguage {
 			get {
@@ -522,11 +514,12 @@ namespace SteamEngine.Networking {
 			}
 		}
 
+		/// <summary>Relinks the session to its reloaded character and clears references to old gumps.</summary>
 		internal void RelinkCharacter() {
 			if (this.charBackupUid != -1) {
 				AbstractCharacter newChar = Thing.UidGetCharacter(this.charBackupUid);
 				if (newChar == null) {
-					this.conn.Close("Character lost while recompiling...?");
+					this.sender.Close("Character lost while recompiling...?");
 				} else {
 					newChar.Account.SetLoggedIn(this);
 					this.account = newChar.Account;
@@ -545,10 +538,7 @@ namespace SteamEngine.Networking {
 		#endregion Recompiling
 
 		#region LightLevel
-		//int.MinValue, not the default 0, is the "nothing sent yet" sentinel - 0 is also the
-		//real, common "full daylight"/"no personal light source" value, so defaulting these to
-		//0 made the very first light packet on any daytime login silently never send (found by
-		//the #76 verification pass; lastSentSeason below already used the correct pattern).
+		// int.MinValue means no light level has been sent; zero is a valid light level.
 		private int lastSentGlobalLightLevel = int.MinValue;
 		private int lastSentPersonalLightLevel = int.MinValue;
 
@@ -556,14 +546,14 @@ namespace SteamEngine.Networking {
 			if (personalLight != this.lastSentPersonalLightLevel) {
 				PersonalLightLevelOutPacket packet = Pool<PersonalLightLevelOutPacket>.Acquire();
 				packet.Prepare(this.CharacterNotNull.FlaggedUid, personalLight);
-				this.conn.SendSinglePacket(packet);
+				this.sender.SendSinglePacket(packet);
 				this.lastSentPersonalLightLevel = personalLight;
 			}
 		}
 
 		public void SendGlobalLightLevel(int globalLight) {
 			if (globalLight != this.lastSentGlobalLightLevel) {
-				PreparedPacketGroups.SendOverallLightLevel(this.conn, globalLight);
+				PreparedPacketGroups.SendOverallLightLevel(this.sender, globalLight);
 				this.lastSentGlobalLightLevel = globalLight;
 			}
 		}
@@ -574,7 +564,7 @@ namespace SteamEngine.Networking {
 
 		public void SendSeasonalInformation(Season season, CursorType cursor) {
 			if (season != this.lastSentSeason) {
-				PreparedPacketGroups.SendSeasonalInformation(this.conn, season, cursor);
+				PreparedPacketGroups.SendSeasonalInformation(this.sender, season, cursor);
 				this.lastSentSeason = season;
 			}
 		}
@@ -654,13 +644,8 @@ namespace SteamEngine.Networking {
 		}
 
 		public void WriteLine(string msg) {
-			PacketSequences.SendSystemMessage(this.conn, msg, -1);
+			PacketSequences.SendSystemMessage(this.sender, msg, -1, this.ClientLanguage);
 		}
 
-
-		public void On_PacketBeingHandled(IncomingPacket<TcpConnection<GameState>, GameState, IPEndPoint> packet) {
-			ISrc src = this.character;
-			Globals.SetSrc(src);
-		}
 	}
 }

@@ -21,6 +21,12 @@ namespace SteamEngine.RemoteConsole {
 			this.Close();
 		}
 
+		/// <summary>Closes the console transport while the window can still process its callbacks.</summary>
+		protected override void OnFormClosing(FormClosingEventArgs e) {
+			base.OnFormClosing(e);
+			if (!e.Cancel) ConsoleClient.Shutdown();
+		}
+
 		public LogStrDisplay SystemDisplay {
 			get {
 				return this.systemTabPage;

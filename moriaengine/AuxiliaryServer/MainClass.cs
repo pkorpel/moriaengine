@@ -8,19 +8,10 @@ using SteamEngine.Common;
 
 namespace SteamEngine.AuxiliaryServer {
 	public static class MainClass {
-		//public static ConsoleServer server = new ConsoleServer();
-
 		private static readonly object globalLock = new object();
+		internal static AuxiliaryServerHost Host { get; private set; }
 
 		private static readonly CancellationTokenSource exitTokenSource = new CancellationTokenSource();
-
-		public static object GlobalLock {
-			get { return globalLock; }
-		}
-
-		public static CancellationToken ExitSignalToken {
-			get { return exitTokenSource.Token; }
-		}
 
 		static void Main() {
 			Common.ParentProcessWatchdog.StartFromEnvironment(); //#785 - exit with the test run that started us, if any
@@ -58,21 +49,20 @@ namespace SteamEngine.AuxiliaryServer {
 			}
 		}
 
+		/// <summary>Composes the process host and starts its configured listeners.</summary>
 		private static void Init() {
-			Logger.Init();
 			Settings.Init();
+			var logger = new Logger();
+			Host = new AuxiliaryServerHost(globalLock, Settings.LoginServerEndpoint,
+				Settings.ConsoleServerEndpoint, Tools.commonPipeName, Settings.TimeZone, SphereServerClientFactory.Init, Settings.KnownGameServersList, logger);
+			logger.Init();
 			ServerUtils.Init();
-
-			LoginServer.LoginServer.Init();
-			ConsoleServer.ConsoleServer.Init();
-			SEGameServerServer.Init();
-			SphereServerClientFactory.Init();
+			Host.Start();
 		}
 
+		/// <summary>Closes any listeners constructed during startup.</summary>
 		private static void Exit() {
-			LoginServer.LoginServer.Exit();
-			ConsoleServer.ConsoleServer.Exit();
-			SEGameServerServer.Exit();
+			Host?.Dispose();
 		}
 
 		internal static void CommandExit() {

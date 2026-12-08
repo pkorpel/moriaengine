@@ -810,7 +810,7 @@ namespace SteamEngine.Regions {
 			return new InternalItemsInArea<MultiItemComponent>(this, rectangle.MinX, rectangle.MinY, rectangle.MaxX, rectangle.MaxY, false);
 		}
 
-		/// <summary>The connections of the players within update range of the thing's top object who can see it.
+		/// <summary>The sessions of the players within update range of the thing's top object who can see it.
 		/// The range is taken where the thing is now.</summary>
 		public ConnectionsInArea GetConnectionsWhoCanSee(Thing thing) {
 			Thing top = thing.TopObj();

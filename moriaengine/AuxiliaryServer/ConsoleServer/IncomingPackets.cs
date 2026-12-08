@@ -6,14 +6,10 @@ using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.AuxiliaryServer.ConsoleServer {
-	public class ConsoleServerProtocol : IProtocol<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> {
-		[SuppressMessage("Microsoft.Naming", "CA1709:IdentifiersShouldBeCasedCorrectly", MessageId = "Member")]
-		[SuppressMessage("Microsoft.Security", "CA2104:DoNotDeclareReadOnlyMutableReferenceTypes")]
-		public static readonly ConsoleServerProtocol instance = new ConsoleServerProtocol();
-
+	public sealed class ConsoleServerProtocol : IProtocol<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> {
 		[SuppressMessage("Microsoft.Design", "CA1006:DoNotNestGenericTypesInMemberSignatures")]
-		public IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> GetPacketImplementation(byte id, TcpConnection<ConsoleClient> conn, ConsoleClient state, out bool discardAfterReading) {
-			discardAfterReading = false;
+		/// <summary>Acquires the decoder for an incoming console packet ID.</summary>
+		public IncomingPacket<TcpConnection<ConsoleClient>, ConsoleClient, IPEndPoint> GetPacketImplementation(byte id) {
 
 			switch (id) {
 				case 0:
@@ -34,7 +30,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 
 	}
 
-	public class RequestLoginPacket : ConsoleIncomingPacket {
+	public sealed class RequestLoginPacket : ConsoleIncomingPacket {
 		private string accName;
 		private string password;
 
@@ -54,7 +50,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 				failed = true;
 			}
 
-			if (GameServersManager.AllIdentifiedGameServers.Count > 0) {
+			if (state.Host.GameServers.AllIdentifiedGameServers.Count > 0) {
 				state.TryLoginToGameServers();
 			} else if (failed) {
 				state.SendLoginFailedAndClose("The username '"+this.accName+"' either isn't cached in the AuxServer or the password is wrong.");
@@ -62,14 +58,14 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class RequestServersToStartPacket : ConsoleIncomingPacket {
+	public sealed class RequestServersToStartPacket : ConsoleIncomingPacket {
 		protected override ReadPacketResult Read() {
 			return ReadPacketResult.Success;
 		}
 
 		protected override void Handle(TcpConnection<ConsoleClient> conn, ConsoleClient state) {
 			List<int> runningServerIniIDs = new List<int>();
-			foreach (GameServer gsc in GameServersManager.AllIdentifiedGameServers) {
+			foreach (GameServer gsc in state.Host.GameServers.AllIdentifiedGameServers) {
 				runningServerIniIDs.Add(gsc.Setup.IniID);
 			}
 
@@ -79,7 +75,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class RequestStartGameServer : ConsoleIncomingPacket {
+	public sealed class RequestStartGameServer : ConsoleIncomingPacket {
 		private byte iniID;
 		private BuildType build;
 
@@ -91,7 +87,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 
 		protected override void Handle(TcpConnection<ConsoleClient> conn, ConsoleClient state) {
-			GameServer cli = GameServersManager.GetInstanceByIniID(this.iniID);
+			GameServer cli = state.Host.GameServers.GetInstanceByIniID(this.iniID);
 			if (cli != null) {
 				state.WriteLine(GameUid.AuxServer, "Server already online, ignoring start command.");
 				//server online, we do nothing
@@ -104,7 +100,7 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 		}
 	}
 
-	public class CommandLinePacket : ConsoleIncomingPacket {
+	public sealed class CommandLinePacket : ConsoleIncomingPacket {
 		private int id;
 		private string command;
 
@@ -122,9 +118,9 @@ namespace SteamEngine.AuxiliaryServer.ConsoleServer {
 					return;
 				}
 			} else {
-				GameServer cli = GameServersManager.GetInstanceByUid((GameUid) this.id);
+				GameServer cli = state.Host.GameServers.GetInstanceByUid((GameUid) this.id);
 				if (cli != null) {					
-					if (GameServersManager.IsLoggedIn(state, cli)) {
+					if (state.Host.GameServers.IsLoggedIn(state, cli)) {
 						cli.SendCommand(state, this.command);
 						return;
 					}

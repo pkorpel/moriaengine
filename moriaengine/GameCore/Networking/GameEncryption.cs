@@ -21,8 +21,9 @@ using SteamEngine.Communication;
 using Buffer = System.Buffer;
 
 namespace SteamEngine.Networking {
+	/// <summary>Maintains the game connection's independent inbound and outbound cipher streams.</summary>
 	[SuppressMessage("Microsoft.Design", "CA1001:TypesThatOwnDisposableFieldsShouldBeDisposable")]
-	public class GameEncryption : IEncryption {
+	public sealed class GameEncryption : IEncryption {
 
 		private TwofishEncryption engine;
 
@@ -31,8 +32,15 @@ namespace SteamEngine.Networking {
 		private byte[] cipherTable;
 		private byte[] xorData; // This table is used for encrypting the server->client stream
 
+		/// <summary>Detects a plaintext login or initializes cipher tables from the four-byte client seed.</summary>
 		public EncryptionInitResult Init(byte[] bytesIn, int offsetIn, int lengthIn, out int bytesUsed) {
 			if (lengthIn < 5) {//if it's just the seed it's not enough, we need the first packet to check if there's any encryption
+				bytesUsed = 0;
+				return EncryptionInitResult.NotEnoughData;
+			}
+
+			// A plaintext login is identified by its packet ID and the following four-byte seed.
+			if (bytesIn[offsetIn + 4] == 0x91 && lengthIn < 9) {
 				bytesUsed = 0;
 				return EncryptionInitResult.NotEnoughData;
 			}
@@ -79,6 +87,7 @@ namespace SteamEngine.Networking {
 			return EncryptionInitResult.SuccessUseEncryption;
 		}
 
+		/// <summary>Transforms the receive table and resets its position for the next 256 bytes.</summary>
 		private void refreshCipherTable() {
 			uint[] block = new uint[4];
 
@@ -91,6 +100,7 @@ namespace SteamEngine.Networking {
 			this.recvPos = 0;
 		}
 
+		/// <summary>XORs outgoing bytes with the repeating MD5-derived send table.</summary>
 		public int Encrypt(byte[] bytesIn, int offsetIn, byte[] bytesOut, int offsetOut, int length) {
 
 			for (int i = offsetIn, n = offsetIn + length; i < n; ++i) {
@@ -106,6 +116,7 @@ namespace SteamEngine.Networking {
 			return length;
 		}
 
+		/// <summary>XORs incoming bytes with the Twofish-derived table, refreshing it every 256 bytes.</summary>
 		public int Decrypt(byte[] bytesIn, int offsetIn, byte[] bytesOut, int offsetOut, int length) {
 			for (int i = offsetIn, n = offsetIn + length; i < n; ++i) {
 

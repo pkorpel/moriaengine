@@ -18,174 +18,44 @@
 using System;
 using System.Net;
 using System.Net.Sockets;
-using System.Threading;
-using SteamEngine.Common;
 
 namespace SteamEngine.Communication.TCP {
-	public sealed class TcpConnection<TState> :
-		AbstractConnection<TcpConnection<TState>, TState, IPEndPoint>
-		where TState : IConnectionState<TcpConnection<TState>, TState, IPEndPoint>, new() {
-
-
+	/// <summary>A TCP session backed by the common duplex connection pumps.</summary>
+	public sealed class TcpConnection<TState> : AbstractConnection<TcpConnection<TState>, TState, IPEndPoint>, IConnectionSender
+		where TState : class, IConnectionState<TcpConnection<TState>, TState, IPEndPoint> {
 		internal Socket socket;
+		private IPEndPoint endpoint;
 
-		private AsyncCallback onSend;
-		private AsyncCallback onReceieve;
-
-		public TcpConnection() {
-			this.onSend = this.OnSend;
-			this.onReceieve = this.OnReceieve;
+		/// <summary>Installs a duplex transport and endpoint for an independently constructed session.</summary>
+		internal void SetTransport(IDuplexTransport transport, IPEndPoint endpoint) {
+			base.SetTransport(transport);
+			this.endpoint = endpoint;
 		}
 
-		public override IPEndPoint EndPoint {
-			get {
-				return (IPEndPoint) this.socket.RemoteEndPoint;
+		/// <summary>Adapts an accepted socket before attaching its state; explicitly installed test transports are retained.</summary>
+		protected override void PrepareTransport() {
+			// Socket-backed sessions discover their remote endpoint only after the socket has connected.
+			if (this.socket != null) {
+				base.SetTransport(new SocketTransport(this.socket));
+				this.endpoint = (IPEndPoint) this.socket.RemoteEndPoint;
 			}
 		}
 
-		/// <summary>#1222 - whether the socket sends small packets at once (Nagle off), as the server sets it at accept.</summary>
-		public bool NoDelay {
-			get {
-				Socket s = this.socket;
-				try {
-					return (s != null) && s.NoDelay;
-				} catch (ObjectDisposedException) {
-					return false;
-				}
-			}
-		}
+		public override IPEndPoint EndPoint => this.endpoint;
+		public override bool IsConnected => !this.IsDisposed && this.Transport?.IsConnected == true;
 
-		public override bool IsConnected {
-			get {
-				if (this.socket != null) {
-					return this.socket.Connected;
-				}
-				return false;
-			}
-		}
-
-		protected override void On_Init() {
-			base.On_Init();
-			this.BeginReceive();
-		}
-
-		/// <summary>The socket associated with an asynchronous operation and its outgoing buffer, if any.</summary>
-		private sealed class CallState {
-			internal readonly Socket socket;
-			internal readonly Buffer buffer;
-
-			internal CallState(Socket socket, Buffer buffer) {
-				this.socket = socket;
-				this.buffer = buffer;
-			}
-		}
-
-		private void BeginReceive() {
-			int offset = this.receivedDataLength;
-			byte[] buffer = this.receivingBuffer.bytes;
-			Socket socket = this.socket;
-
-			socket.BeginReceive(buffer, offset,
-				buffer.Length - offset, SocketFlags.None, this.onReceieve, new CallState(socket, null));
-		}
-
-		private void OnReceieve(IAsyncResult asyncResult) {
-			CallState call = (CallState) asyncResult.AsyncState;
-			try {
-				int length = call.socket.EndReceive(asyncResult);
-				if (!this.IsDisposed && (this.socket != null) && (this.socket.Handle != IntPtr.Zero)) {
-
-					if (length > 0) {
-						//we have new data, but still possibly have some old data.
-						this.ProcessReceievedData(length);
-					} else {
-						this.Close("Connection lost");
-					}
-
-					if (this.IsConnected && !this.IsDisposed) {
-						this.BeginReceive();
-					}
-				}
-			} catch (FatalException e) {
-				Logger.WriteFatal("TcpConnection.OnReceieve", e);
-				if (!this.IsDisposed) this.Close(e.Message);
-			} catch (SocketException e) {
-				//expected churn - client disconnects/resets/times out constantly, not a bug
-				Logger.WriteDebug(e);
-				if (!this.IsDisposed) this.Close(e.Message);
-			} catch (ObjectDisposedException e) {
-				//the socket was closed under this call: the connection is gone already
-				Logger.WriteDebug(e);
-				if (!this.IsDisposed) this.Close(e.Message);
-			} catch (Exception e) {
-				//anything else here is unexpected - a real bug, not routine network churn
-				Logger.WriteError("TcpConnection.OnReceieve", e);
-				if (!this.IsDisposed) this.Close(e.Message);
-			}
-		}
-
+		/// <summary>Releases an accepted socket even if owner shutdown prevented session initialization.</summary>
 		protected override void On_DisposeUnmanagedResources() {
-			try {
-				this.socket.Shutdown(SocketShutdown.Both);
-			} catch { }
-			try {
-				this.socket.Close();
-			} catch { }
-			this.socket = null;
-
+			if (this.Transport == null) this.socket?.Dispose();
 			base.On_DisposeUnmanagedResources();
 		}
 
-		protected override void BeginSend(BufferToSend toSend) {
-			Socket socket = this.socket;
-			if (socket == null) { //#100 - closed meanwhile
-				toSend.buffer.Dispose();
-				return;
+		/// <summary>Whether the accepted socket has Nagle disabled.</summary>
+		public bool NoDelay {
+			get {
+				try { return this.socket != null && this.socket.NoDelay; }
+				catch (ObjectDisposedException) { return false; }
 			}
-			try {
-				socket.BeginSend(toSend.buffer.bytes, toSend.offset, toSend.len, SocketFlags.None, this.onSend, new CallState(socket, toSend.buffer));
-			} catch (ObjectDisposedException) { //#100 - the receiving thread closed it a moment ago: nobody to send to
-				toSend.buffer.Dispose();
-			}
-		}
-
-		private void OnSend(IAsyncResult asyncResult) {
-			CallState call = (CallState) asyncResult.AsyncState;
-
-			try {
-				SocketError err;
-				call.socket.EndSend(asyncResult, out err);
-
-				if ((err != SocketError.Success) && !this.IsDisposed) {
-					this.CloseAfterSend(err.ToString());
-				}
-			} catch (FatalException e) {
-				Logger.WriteFatal("TcpConnection.OnSend", e);
-				this.CloseAfterSend(e.Message);
-			} catch (SocketException e) {
-				Logger.WriteDebug(e);
-				this.CloseAfterSend(e.Message);
-			} catch (ObjectDisposedException e) {
-				Logger.WriteDebug(e); //the socket was closed while this was under way: the connection is gone already
-				this.CloseAfterSend(e.Message);
-			} catch (Exception e) {
-				Logger.WriteError("TcpConnection.OnSend", e);
-				this.CloseAfterSend(e.Message);
-			} finally {
-				call.buffer.Dispose();
-			}
-		}
-
-		/// <summary>Schedules a failed send's close after its callback releases the sender's connection lock.</summary>
-		private void CloseAfterSend(string reason) {
-			// BeginSend may invoke this callback inline while the outgoing worker holds the connection monitor.
-			ThreadPool.QueueUserWorkItem(_ => {
-				try {
-					if (!this.IsDisposed) this.Close(reason);
-				} catch (Exception e) {
-					Logger.WriteError("Exception closing failed connection", e);
-				}
-			});
 		}
 	}
 }

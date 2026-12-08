@@ -22,26 +22,15 @@ using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.Networking {
-	public class GameServerProtocol : IProtocol<TcpConnection<GameState>, GameState, IPEndPoint> {
-		[SuppressMessage("Microsoft.Naming", "CA1709:IdentifiersShouldBeCasedCorrectly", MessageId = "Member")]
-		[SuppressMessage("Microsoft.Security", "CA2104:DoNotDeclareReadOnlyMutableReferenceTypes")]
-		public static readonly GameServerProtocol instance = new GameServerProtocol();
-
+	/// <summary>Maps incoming game packet IDs to pooled packet decoders.</summary>
+	public sealed class GameServerProtocol : IProtocol<TcpConnection<GameState>, GameState, IPEndPoint> {
+		/// <summary>Acquires the decoder for a wire packet ID, or returns null for an unknown ID.</summary>
 		[SuppressMessage("Microsoft.Design", "CA1006:DoNotNestGenericTypesInMemberSignatures"), SuppressMessage("Microsoft.Maintainability", "CA1502:AvoidExcessiveComplexity")]
-		public IncomingPacket<TcpConnection<GameState>, GameState, IPEndPoint> GetPacketImplementation(byte id, TcpConnection<GameState> conn, GameState state, out bool discardAfterReading) {
-			bool isLoggedIn = state.IsLoggedIn;
-			bool hasChar = state.Character != null;
-
-			discardAfterReading = !isLoggedIn || !hasChar;
-			//general rule for most packets: if not logged in completely (i.e. both account and char), discard.
-			//exceptions are obviously the login packets and some "innocent" info packets
-
+		public IncomingPacket<TcpConnection<GameState>, GameState, IPEndPoint> GetPacketImplementation(byte id) {
 			switch (id) {
 				case 0x00:
-					discardAfterReading = !isLoggedIn; //discard if not yet logged into account
 					return Pool<CreateCharacterInPacket>.Acquire();
 				case 0x01:
-					discardAfterReading = false;
 					return Pool<DisconnectNotificationInPacket>.Acquire();
 				case 0x02:
 					return Pool<MoveRequestInPacket>.Acquire();
@@ -72,7 +61,6 @@ namespace SteamEngine.Networking {
 				case 0x34:
 					return Pool<GetPlayerStatusInPacket>.Acquire();
 				case 0x5d:
-					discardAfterReading = !isLoggedIn; //discard if not yet logged into account
 					return Pool<LoginCharacterInPacket>.Acquire();
 				case 0x6c:
 					return Pool<TargetCursorCommandsInPacket>.Acquire();
@@ -85,10 +73,8 @@ namespace SteamEngine.Networking {
 				case 0x7D:
 					return Pool<ResponseToDialogBox>.Acquire();
 				case 0x83:
-					discardAfterReading = !isLoggedIn || hasChar; //discard if not yet logged into account, or if already logged in char
 					return Pool<DeleteCharacterInPacket>.Acquire();
 				case 0x91:
-					discardAfterReading = isLoggedIn; //discard if already logged in
 					return Pool<GameServerLoginInPacket>.Acquire();
 				case 0x98:
 					return Pool<AllNamesInPacket>.Acquire();
@@ -99,7 +85,6 @@ namespace SteamEngine.Networking {
 				case 0xb1:
 					return Pool<GumpMenuSelectionInPacket>.Acquire();
 				case 0xbd:
-					discardAfterReading = false; //never discard
 					return Pool<ClientVersionInPacket>.Acquire();
 				case 0xbf:
 					return Pool<GeneralInformationInPacket>.Acquire();

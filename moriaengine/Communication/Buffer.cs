@@ -3,7 +3,7 @@ using SteamEngine.Common;
 
 namespace SteamEngine.Communication {
 
-	public class Buffer : Poolable {
+	public sealed class Buffer : Poolable {
 		public const int bufferLen = 50 * 1024;
 
 		public readonly byte[] bytes;
@@ -23,7 +23,7 @@ namespace SteamEngine.Communication {
 		}
 	}
 
-	public class ListBuffer<T> : Poolable {
+	public sealed class ListBuffer<T> : Poolable {
 		public readonly List<T> list = new List<T>();
 
 		protected override void On_Reset() {

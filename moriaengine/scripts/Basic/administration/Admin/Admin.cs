@@ -19,6 +19,7 @@ using System;
 using System.Collections;
 using System.Collections.Generic;
 using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts.Dialogs {
 
@@ -31,7 +32,7 @@ namespace SteamEngine.CompiledScripts.Dialogs {
 			//seznam lidi z parametru (if any)
 			ArrayList playersList = (ArrayList) args.GetTag(playersListTK);
 			if (playersList == null) {
-				playersList = ScriptUtil.ArrayListFromEnumerable(GameServer.GetAllPlayers());
+				playersList = ScriptUtil.ArrayListFromEnumerable(Service<IGameClients>.I.GetAllPlayers());
 				args.SetTag(playersListTK, playersList);//ulozime do parametru dialogu
 			}
 			//zjistit zda bude paging, najit maximalni index na strance

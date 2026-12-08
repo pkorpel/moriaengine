@@ -119,12 +119,12 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		private void SendMemberList() {
-			using (PacketGroup pg = PacketGroup.AcquireMultiUsePG()) {
+			using (PacketGroup pg = PacketGroup.Create()) {
 				pg.AcquirePacket<AddPartyMembersOutPacket>().Prepare(this.order);
 				foreach (Character ch in this.order) {
 					GameState state = ch.GameState;
 					if (state != null) {
-						state.Conn.SendPacketGroup(pg);
+						state.Sender.SendPacketGroup(pg);
 					}
 				}
 			}
@@ -156,7 +156,7 @@ namespace SteamEngine.CompiledScripts {
 				if (CharModelInfo.IsHumanModel(newCandidate.Model)) {
 					GameState leaderState = leader.GameState;
 					if (leaderState != null) {
-						PacketSequences.SendClilocMessageFrom(leaderState.Conn, newCandidate, 1005443, -1, (string) null); // Nay, I would rather stay here and watch a nail rust.
+						PacketSequences.SendClilocMessageFrom(leaderState.Sender, newCandidate, 1005443, -1, (string) null); // Nay, I would rather stay here and watch a nail rust.
 					}
 				} else {
 					leader.ClilocSysMessage(1005444); // The creature ignores your offer.
@@ -171,10 +171,10 @@ namespace SteamEngine.CompiledScripts {
 
 			GameState candidateState = newCandidate.GameState;
 			if (candidateState != null) {
-				PacketGroup pg = PacketGroup.AcquireMultiUsePG();
+				PacketGroup pg = PacketGroup.Create();
 				pg.AcquirePacket<PartyInvitationOutPacket>().Prepare(leader.FlaggedUid);
 				pg.AcquirePacket<ClilocMessageAffixOutPacket>().Prepare(null, 1008089, "System", SpeechType.Name, ClientFont.Unified, -1, AffixType.Prepend, leader.Name, "");//  : You are invited to join the party. Type /accept to join or /decline to decline the offer.
-				candidateState.Conn.SendPacketGroup(pg);
+				candidateState.Sender.SendPacketGroup(pg);
 
 				leader.ClilocSysMessage(1008090); // You have invited them to join the party.
 				if (!this.candidates.Contains(newCandidate)) {
@@ -196,12 +196,12 @@ namespace SteamEngine.CompiledScripts {
 
 		public void SendPublicMessage(AbstractCharacter self, string text) {
 			if (this.Members.Count > 0) {
-				using (PacketGroup pg = PacketGroup.AcquireMultiUsePG()) {
+				using (PacketGroup pg = PacketGroup.Create()) {
 					pg.AcquirePacket<TellFullPartyAMessageOutPacket>().Prepare(self.FlaggedUid, text);
 					foreach (Character target in this.Members) {
 						GameState state = target.GameState;
 						if (state != null) {
-							state.Conn.SendPacketGroup(pg);
+							state.Sender.SendPacketGroup(pg);
 						}
 					}
 				}
@@ -213,7 +213,7 @@ namespace SteamEngine.CompiledScripts {
 			if (state != null) {
 				TellPartyMemberAMessageOutPacket p = Pool<TellPartyMemberAMessageOutPacket>.Acquire();
 				p.Prepare(self.FlaggedUid, text);
-				state.Conn.SendSinglePacket(p);
+				state.Sender.SendSinglePacket(p);
 			}
 		}
 
@@ -250,7 +250,7 @@ namespace SteamEngine.CompiledScripts {
 			if (exState != null) {
 				RemoveAPartyMemberOutPacket empty = Pool<RemoveAPartyMemberOutPacket>.Acquire();
 				empty.Prepare(exMember, null);
-				exState.Conn.SendSinglePacket(empty);
+				exState.Sender.SendSinglePacket(empty);
 			}
 
 			if (beingDestroyed) {
@@ -260,13 +260,13 @@ namespace SteamEngine.CompiledScripts {
 
 				ICollection<Character> members = this.Members;
 				if (members.Count > 0) {
-					using (PacketGroup pg = PacketGroup.AcquireMultiUsePG()) {
+					using (PacketGroup pg = PacketGroup.Create()) {
 						pg.AcquirePacket<RemoveAPartyMemberOutPacket>().Prepare(exMember, members);
 						pg.AcquirePacket<ClilocMessageOutPacket>().Prepare(null, 1005452, "System", SpeechType.Speech, ClientFont.Unified, -1, ""); // 1005452 = A player has been removed from your party.
 						foreach (Character ch in members) {
 							GameState state = ch.GameState;
 							if (state != null) {
-								state.Conn.SendPacketGroup(pg);
+								state.Sender.SendPacketGroup(pg);
 							}
 						}
 					}

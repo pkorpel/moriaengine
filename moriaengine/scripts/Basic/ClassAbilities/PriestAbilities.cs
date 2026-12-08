@@ -1,3 +1,4 @@
+using SteamEngine.Communication;
 using System;
 using System.Globalization;
 using SteamEngine.Common;
@@ -51,12 +52,12 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
-		public override void On_Click(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_Click(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			base.On_Click(clicker, clickerState, clickerConn);
 			this.Tell(clicker as Character);
 		}
 
-		public override void On_AosClick(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_AosClick(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			base.On_AosClick(clicker, clickerState, clickerConn);
 			this.Tell(clicker as Character);
 		}

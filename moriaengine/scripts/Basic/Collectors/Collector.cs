@@ -1,3 +1,4 @@
+using SteamEngine.Communication;
 using System;
 using System.Globalization;
 using SteamEngine.Common;
@@ -73,14 +74,14 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		//overhead from the bag, as its name is: TazUO sends a click on hover, and a journal line each time would flood it (#958)
-		public override void On_Click(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_Click(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			base.On_Click(clicker, clickerState, clickerConn);
 			if (clicker is Character ch) {
 				this.ClickMessage(ch, this.Describe());
 			}
 		}
 
-		public override void On_AosClick(AbstractCharacter clicker, GameState clickerState, TcpConnection<GameState> clickerConn) {
+		public override void On_AosClick(AbstractCharacter clicker, GameState clickerState, IConnectionSender clickerConn) {
 			base.On_AosClick(clicker, clickerState, clickerConn);
 			if (clicker is Character ch) {
 				this.ClickMessage(ch, this.Describe());

@@ -6,6 +6,8 @@ using SteamEngine.Common;
 using SteamEngine.CompiledScripts.Dialogs;
 using SteamEngine.Persistence;
 using SteamEngine.Timers;
+using SteamEngine.Networking;
+using SteamEngine.Orchestration;
 
 namespace SteamEngine.CompiledScripts {
 
@@ -247,7 +249,7 @@ namespace SteamEngine.CompiledScripts {
 
 		/// <summary>One automatic round: every gathering or crafting player gets the warning.</summary>
 		internal static void Round() {
-			foreach (AbstractCharacter ch in new List<AbstractCharacter>(SteamEngine.Networking.GameServer.GetAllPlayers())) {
+			foreach (AbstractCharacter ch in new List<AbstractCharacter>(Service<IGameClients>.I.GetAllPlayers())) {
 				if ((ch is Player player) && player.IsOnline && !player.IsGM && !player.Flag_Dead && IsMacroing(player) && !HasCheck(player)) {
 					StartCountdown(player);
 				}

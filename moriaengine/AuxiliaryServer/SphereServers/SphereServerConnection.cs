@@ -9,7 +9,7 @@ using SteamEngine.Common;
 using Buffer = SteamEngine.Communication.Buffer;
 
 namespace SteamEngine.AuxiliaryServer.SphereServers {
-	public class SphereServerConnection : Disposable {
+	public sealed class SphereServerConnection : Disposable {
 		readonly Socket socket;
 		readonly SphereServerClient state;
 
@@ -150,7 +150,7 @@ namespace SteamEngine.AuxiliaryServer.SphereServers {
 			RegexOptions.Compiled | RegexOptions.Singleline | RegexOptions.IgnoreCase);
 
 		private void ModeLoggedIn(TextReader reader) {
-			if (ConsoleServer.ConsoleServer.AllConsolesCount > 0) { //no consoles = no point processing any text
+			if (MainClass.Host.Consoles.AllConsolesCount > 0) { //no consoles = no point processing any text
 				string line;
 				while ((line = reader.ReadLine()) != null) {
 					this.state.On_ReceievedLine(line);
@@ -283,7 +283,7 @@ namespace SteamEngine.AuxiliaryServer.SphereServers {
 
 	public delegate void ParserCallback<T>(IList<string> lines, T state);
 
-	public class CallbackCommandResponse<T> : CommandResponse {
+	public sealed class CallbackCommandResponse<T> : CommandResponse {
 		ParserCallback<T> callback;
 		T state;
 

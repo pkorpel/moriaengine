@@ -18,22 +18,25 @@
 using System;
 using System.Net;
 using System.Net.Sockets;
-using System.Threading;
 using SteamEngine.Common;
 
 namespace SteamEngine.Communication.TCP {
 	public class TcpServer<TState> :
-		AsyncCore<TcpConnection<TState>, TState, IPEndPoint>,
-		IServer<TcpConnection<TState>, TState, IPEndPoint>
-		where TState : IConnectionState<TcpConnection<TState>, TState, IPEndPoint>, new() {
+		AsyncCore<TcpConnection<TState>, TState, IPEndPoint>
+		where TState : class, IConnectionState<TcpConnection<TState>, TState, IPEndPoint> {
 
 		private AsyncCallback onAccept;
 		Socket listener;
 
-		public TcpServer(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol, object lockObject, CancellationToken cancelToken)
-			: base(protocol, lockObject, cancelToken) {
-			this.onAccept = this.OnAccept;
+		public TcpServer(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol, object lockObject,
+				Func<TState> createState, Action<TState, TcpConnection<TState>> attach, ILogger log)
+			: this(protocol, new ConnectionHost<TcpConnection<TState>, TState, IPEndPoint>(lockObject, createState, attach, log), log) { }
 
+		public TcpServer(IProtocol<TcpConnection<TState>, TState, IPEndPoint> protocol,
+				IConnectionHost<TcpConnection<TState>, TState, IPEndPoint> host, ILogger log,
+				ConnectionOptions options = null)
+			: base(protocol, host, log, options) {
+			this.onAccept = this.OnAccept;
 		}
 
 		internal static Socket CreateSocket(AddressFamily addressFamily) {
@@ -86,7 +89,7 @@ namespace SteamEngine.Communication.TCP {
 			} catch (ObjectDisposedException) {
 				return;
 			} catch (Exception e) {
-				Logger.WriteError(e);
+				this.Log.WriteError(e);
 			}
 
 			if (accepted != null) {
@@ -96,7 +99,7 @@ namespace SteamEngine.Communication.TCP {
 				try {
 					accepted.NoDelay = true;
 				} catch (Exception e) { //a socket reset before it was accepted: expected churn (a port scanner), not worth a warning
-					Logger.WriteDebug("Could not switch Nagle off on an accepted socket: " + e.Message);
+					this.Log.WriteDebug("Could not switch Nagle off on an accepted socket: " + e.Message);
 				}
 				TcpConnection<TState> newConn = new TcpConnection<TState>();
 				newConn.socket = accepted;
@@ -108,7 +111,7 @@ namespace SteamEngine.Communication.TCP {
 				listener.BeginAccept(this.onAccept, listener);
 			} catch (ObjectDisposedException) {
 			} catch (Exception e) {
-				Logger.WriteError(e);
+				this.Log.WriteError(e);
 			}
 		}
 

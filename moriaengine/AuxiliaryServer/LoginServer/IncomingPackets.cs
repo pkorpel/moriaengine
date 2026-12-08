@@ -6,15 +6,10 @@ using SteamEngine.Communication;
 using SteamEngine.Communication.TCP;
 
 namespace SteamEngine.AuxiliaryServer.LoginServer {
-	public class LoginServerProtocol : IProtocol<TcpConnection<LoginClient>, LoginClient, IPEndPoint> {
-		[SuppressMessage("Microsoft.Naming", "CA1709:IdentifiersShouldBeCasedCorrectly", MessageId = "Member")]
-		[SuppressMessage("Microsoft.Security", "CA2104:DoNotDeclareReadOnlyMutableReferenceTypes")]
-		public static readonly LoginServerProtocol instance = new LoginServerProtocol();
-
-
+	public sealed class LoginServerProtocol : IProtocol<TcpConnection<LoginClient>, LoginClient, IPEndPoint> {
 		[SuppressMessage("Microsoft.Design", "CA1006:DoNotNestGenericTypesInMemberSignatures")]
-		public IncomingPacket<TcpConnection<LoginClient>, LoginClient, IPEndPoint> GetPacketImplementation(byte id, TcpConnection<LoginClient> conn, LoginClient state, out bool discardAfterReading) {
-			discardAfterReading = false;
+		/// <summary>Acquires the decoder for an incoming login packet ID.</summary>
+		public IncomingPacket<TcpConnection<LoginClient>, LoginClient, IPEndPoint> GetPacketImplementation(byte id) {
 			switch (id) {
 				case 0x80:
 					return Pool<GameLoginPacket>.Acquire();
@@ -37,7 +32,7 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 
 	}
 
-	public class GameSpyPacket : LoginIncomingPacket {
+	public sealed class GameSpyPacket : LoginIncomingPacket {
 		protected override ReadPacketResult Read() {
 			this.SeekFromCurrent(148);
 			return ReadPacketResult.DiscardSingle;
@@ -63,7 +58,7 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 			ServersListPacket serverList = Pool<ServersListPacket>.Acquire();
 			byte[] remoteAddress = conn.EndPoint.Address.GetAddressBytes();
 
-			serverList.Prepare(ServerUtils.GetMatchingInterfaceAddress(remoteAddress));
+			serverList.Prepare(ServerUtils.GetMatchingInterfaceAddress(remoteAddress), state.Host.GameServers, state.Host.TimeZone);
 
 			conn.SendSinglePacket(serverList);
 		}
@@ -84,7 +79,7 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 
 	//dunno exactly what it means, but I think we can ignore it and just treat it as 0x80
 	//IGR=Internetgame room. I know no further details about thismechanismthough.
-	public class IgrLoginPacket : GameLoginPacket {
+	public sealed class IgrLoginPacket : GameLoginPacket {
 		protected override ReadPacketResult Read() {
 			base.Read();
 			this.SeekFromCurrent(16);
@@ -92,7 +87,7 @@ namespace SteamEngine.AuxiliaryServer.LoginServer {
 		}
 	}
 
-	public class ServerSelectPacket : LoginIncomingPacket {
+	public sealed class ServerSelectPacket : LoginIncomingPacket {
 		int chosenServer;
 
 		protected override ReadPacketResult Read() {
