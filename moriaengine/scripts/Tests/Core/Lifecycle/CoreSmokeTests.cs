@@ -2,6 +2,8 @@ using System;
 using System.Linq;
 using System.Text.Json;
 using SteamEngine.Common;
+using SteamEngine.Persistence;
+using SteamEngine.Timers;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>Owned scene setup, persistence inspection and cleanup for Protocol/Core/Lifecycle/CoreSmokeTests.</summary>
@@ -19,6 +21,7 @@ namespace SteamEngine.CompiledScripts {
 
 		// Each scene item's value is its actor reference. Cleanup can find it anywhere, even after it was moved.
 		private static readonly TagKey owner = TagKey.Acquire("_coreSmokeOwner_");
+		private const int TimerProbeCount = 500;
 
 		/// <summary>Scopes the fixed scene tag names to this test, e.g. "actor" becomes "_coreSmoke_actor".</summary>
 		private static TagKey Key(string name) => TagKey.Acquire("_coreSmoke_" + name);
@@ -111,6 +114,29 @@ namespace SteamEngine.CompiledScripts {
 			TestCoreSmokeState(self);
 		}
 
+		/// <summary>Arms Global-bound timers whose callbacks report if their original world survives recompilation.</summary>
+		[SteamFunction]
+		public static void TestCoreSmokeArmTimerProbes(Character self) {
+			for (int i = 0; i < TimerProbeCount; i++) {
+				Globals.Instance.AddTimer(TimerKey.Acquire("_coreSmokeTimer_" + i), new CoreSmokeTimerProbe()).PeriodInSeconds = 0.1;
+			}
+			Console.WriteLine("CORE_SMOKE_TIMERS_ARMED: count=" + TimerProbeCount);
+		}
+
+		/// <summary>Counts loaded probes after recompilation and deletes them from the replacement Globals.</summary>
+		[SteamFunction]
+		public static void TestCoreSmokeCheckTimerProbes(Character self) {
+			int found = 0;
+			for (int i = 0; i < TimerProbeCount; i++) {
+				TimerKey key = TimerKey.Acquire("_coreSmokeTimer_" + i);
+				if (Globals.Instance.GetTimer(key) is CoreSmokeTimerProbe) {
+					found++;
+					Globals.Instance.DeleteTimer(key);
+				}
+			}
+			Console.WriteLine("CORE_SMOKE_TIMERS: found=" + found + " fired=" + CoreSmokeTimerProbe.Fired);
+		}
+
 		/// <summary>Reports only existing state; this command never performs the scenario's actions.</summary>
 		[SteamFunction]
 		public static void TestCoreSmokeState(Character self) {
@@ -163,6 +189,11 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Deletes the disconnected actor/account and its tagged items wherever they are, and restores the observer.</summary>
 		[SteamFunction]
 		public static void TestCoreSmokeCleanup(Character self) {
+			// Remove probes even when setup or recompile assertions failed before the normal post-reload check.
+			for (int i = 0; i < TimerProbeCount; i++) {
+				Globals.Instance.DeleteTimer(TimerKey.Acquire("_coreSmokeTimer_" + i));
+			}
+
 			AbstractAccount account = AbstractAccount.GetByName(ActorAccount);
 			if (account != null) {
 				// Partial character creation can leave the account with no characters.
@@ -195,6 +226,24 @@ namespace SteamEngine.CompiledScripts {
 			self.RemoveTag(Key("actor"));
 			self.RemoveTag(Key("observerOrigin"));
 			Console.WriteLine("CORE_SMOKE_CLEANED: " + (AbstractAccount.GetByName(ActorAccount) == null));
+		}
+	}
+
+	/// <summary>Counts callbacks from the current smoke world and identifies callbacks from its replaced predecessor.</summary>
+	[SaveableClass, DeepCopyableClass]
+	public class CoreSmokeTimerProbe : BoundTimer {
+		internal static int Fired;
+
+		[LoadingInitializer, DeepCopyImplementation]
+		public CoreSmokeTimerProbe() {
+		}
+
+		/// <summary>Records a reloaded callback or reports that a timer ran for an obsolete Globals instance.</summary>
+		protected override void OnTimeout(TagHolder cont) {
+			Fired++;
+			if (cont != Globals.Instance) {
+				Console.WriteLine("CORE_SMOKE_STALE_TIMER: old Globals callback");
+			}
 		}
 	}
 }

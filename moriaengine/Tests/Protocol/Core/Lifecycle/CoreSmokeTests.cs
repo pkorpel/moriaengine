@@ -19,7 +19,7 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 	/// <item><description>Item handling (pickup/drop, backpack transfer, equipping/unequipping).</description></item>
 	/// <item><description>Command and skill dispatch (.UseHand, Tracking dialog and cancellation).</description></item>
 	/// <item><description>Potion use (strength change, sound, visual effect, item deletion).</description></item>
-	/// <item><description>Saved timer expiration (plugin removal, strength restoration).</description></item>
+	/// <item><description>Saved timer expiration and stale-Globals timer removal.</description></item>
 	/// </list>
 	/// </remarks>
 	[Collection(CoreSmokeCollection.Name)]
@@ -106,6 +106,9 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 
 		/// <summary>Recompiles on the live connections, verifies saved state and returns the loaded scene ready to drink again.</summary>
 		private static Scene RecompileAndVerifyPersistence(GameServerPairFixture servers, TestGameClient observer, Scene saved) {
+			// A timer attached to Globals survives only if the recompile saves and reloads the current world's timers.
+			CommandPermissionTests.Ask(servers, observer, ".TestCoreSmokeArmTimerProbes", "CORE_SMOKE_TIMERS_ARMED: count=500");
+
 			// The production command saves, replaces the scripts/world and relinks these same connections.
 			int mark = servers.GameOutputSnapshot().Length;
 			observer.SendSpeech(".serv.recompile");
@@ -117,6 +120,13 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			observer.ExpectPackets((0x1C, "recompile completion",
 				p => Encoding.ASCII.GetString(p, 43, p.Length - 44) == "Script recompiling finished."));
 			Scene loaded = State(servers, observer);
+
+			// Confirm loaded probes ran on the replacement Globals and no callback used the old instance.
+			string timerReport = CommandPermissionTests.Ask(servers, observer,
+				".TestCoreSmokeCheckTimerProbes", "CORE_SMOKE_TIMERS: ");
+			Assert.Contains("found=500", timerReport);
+			Assert.True(ParseInt(timerReport, "fired") > 0, timerReport);
+			Assert.DoesNotContain("CORE_SMOKE_STALE_TIMER: old Globals callback", servers.GameOutputSnapshot().Substring(mark));
 
 			// A fresh assembly must report a new generation, while every saved scene field stays equal.
 			// Compare the decreasing timer separately; it must still be armed, not paused/missing or reset longer.
@@ -135,6 +145,13 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			}
 			Assert.True(loaded.CanDrink, "The saved potion cooldown did not expire.");
 			return loaded;
+		}
+
+		/// <summary>Parses an integer field from the smoke helper's timer report.</summary>
+		private static int ParseInt(string report, string name) {
+			var match = System.Text.RegularExpressions.Regex.Match(report, @"\b" + name + @"=(\d+)");
+			Assert.True(match.Success, "No " + name + " in: " + report);
+			return int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
 		}
 
 		/// <summary>Waits for the saved effect's own timer to remove its plugin and restore the original strength.</summary>

@@ -1,0 +1,4 @@
+// TriggerDispatchTests attaches this group to cancel its test trigger.
+[triggergroup e_test_cancellable]
+on=@testcancellable
+return 1
