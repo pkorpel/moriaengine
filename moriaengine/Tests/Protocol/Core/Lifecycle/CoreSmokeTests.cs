@@ -19,7 +19,7 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 	/// <item><description>Item handling (pickup/drop, backpack transfer, equipping/unequipping).</description></item>
 	/// <item><description>Command and skill dispatch (.UseHand, Tracking dialog and cancellation).</description></item>
 	/// <item><description>Potion use (strength change, sound, visual effect, item deletion).</description></item>
-	/// <item><description>Saved timer expiration (plugin removal, strength restoration).</description></item>
+	/// <item><description>Saved timer expiration and stale-Globals timer removal.</description></item>
 	/// </list>
 	/// </remarks>
 	[Collection(CoreSmokeCollection.Name)]
@@ -42,8 +42,11 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 				TestCleanup.Run(() => {
 					Scene initial = CreateActorAndScene(servers, actor, observer, characters);
 					Scene saved = ExerciseBeforeRecompile(servers, actor, observer, initial);
+					int timerMark = servers.GameOutputSnapshot().Length;
 					Scene loaded = RecompileAndVerifyPersistence(servers, observer, saved);
 					loaded = VerifySavedEffectExpires(servers, observer, initial, loaded);
+					Assert.DoesNotContain("CORE_SMOKE_STALE_TIMER: old Globals callback",
+						servers.GameOutputSnapshot().Substring(timerMark));
 					ExerciseAfterRecompile(servers, actor, observer, initial, loaded);
 				}, () => DisconnectAndDeleteActor(servers, actor, observer));
 			}, () => StopServersAndRemoveCreatedSaves(fixture, originalSnapshots, originalDates));
@@ -106,6 +109,9 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 
 		/// <summary>Recompiles on the live connections, verifies saved state and returns the loaded scene ready to drink again.</summary>
 		private static Scene RecompileAndVerifyPersistence(GameServerPairFixture servers, TestGameClient observer, Scene saved) {
+			// A timer attached to Globals survives only if the recompile saves and reloads the current world's timers.
+			Fixtures.TestCommands.Ask(servers, observer, ".TestCoreSmokeArmTimerProbes", "CORE_SMOKE_TIMERS_ARMED: count=500");
+
 			// The production command saves, replaces the scripts/world and relinks these same connections.
 			int mark = servers.GameOutputSnapshot().Length;
 			observer.SendSpeech(".serv.recompile");
@@ -127,6 +133,20 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 				Generation = loaded.Generation, CanDrink = loaded.CanDrink, EffectSecondsLeft = loaded.EffectSecondsLeft
 			}, loaded);
 
+			// Wait for loaded dispatch without deleting the probes or assuming the worker has already run.
+			DateTime timerDeadline = DateTime.UtcNow + Wait;
+			string timerReport;
+			do {
+				timerReport = Fixtures.TestCommands.Ask(servers, observer,
+					".TestCoreSmokeCheckTimerProbes", "CORE_SMOKE_TIMERS: ");
+				Assert.Equal(500, ParseInt(timerReport, "found"));
+				if (ParseInt(timerReport, "fired") > 0) {
+					break;
+				}
+				Thread.Sleep(100);
+			} while (DateTime.UtcNow < timerDeadline);
+			Assert.True(ParseInt(timerReport, "fired") > 0, timerReport);
+
 			// Respect the saved potion cooldown even when compilation is faster than that cooldown.
 			DateTime deadline = DateTime.UtcNow + Wait;
 			while (!loaded.CanDrink && DateTime.UtcNow < deadline) {
@@ -135,6 +155,13 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			}
 			Assert.True(loaded.CanDrink, "The saved potion cooldown did not expire.");
 			return loaded;
+		}
+
+		/// <summary>Reads a named integer field: report "CORE_SMOKE_TIMERS: found=500 fired=4" and name "fired" yield 4.</summary>
+		private static int ParseInt(string report, string name) {
+			var match = System.Text.RegularExpressions.Regex.Match(report, @"\b" + name + @"=(\d+)");
+			Assert.True(match.Success, "No " + name + " in: " + report);
+			return int.Parse(match.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
 		}
 
 		/// <summary>Waits for the saved effect's own timer to remove its plugin and restore the original strength.</summary>

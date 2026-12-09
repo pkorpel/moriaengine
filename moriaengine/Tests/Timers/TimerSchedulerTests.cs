@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using SteamEngine.Common;
 using System.Collections.Generic;
 using System.Threading;
@@ -11,7 +12,7 @@ using Timer = SteamEngine.Timers.Timer;
 
 namespace SteamEngine.Tests.Timers {
 	/// <summary>The timer scheduler service and its parts: the change queue, the heap, and the worker's start, reset and stop.
-	/// The worker with a real world is covered by Protocol.Core.TimerWorkerTests.</summary>
+	/// World-object timer persistence and recompile behavior are covered by Protocol.Core.Lifecycle.CoreSmokeTests.</summary>
 	[Collection(EngineCollection.Name)]
 	public class TimerSchedulerTests {
 		private static readonly TimeSpan Limit = TimeSpan.FromSeconds(5);
@@ -146,6 +147,115 @@ namespace SteamEngine.Tests.Timers {
 			timer.DueInSpan = TimeSpan.Zero;
 
 			Assert.True(fired.Wait(Limit), "the idle worker never picked up the new timer");
+		}
+
+		/// <summary>A worker still fires a bound timer after repeated arm/delete bursts on an owner without world content.</summary>
+		[Fact]
+		public void WorkerRunsABoundTimerAfterBurstsOfChanges() {
+			using var fired = new ManualResetEventSlim();
+			using var host = StartScheduler(out var scheduler);
+			scheduler.StartDispatch();
+			var owner = new TagHolder();
+			TimerKey key = TimerKey.Acquire("_timerSchedulerBurst");
+
+			try {
+				// Repeatedly replace a distant timer so the worker must process a sustained change queue.
+				for (int round = 0; round < 3; round++) {
+					// Each arm/delete pair queues a change for a distinct timer.
+					for (int i = 0; i < 20000; i++) {
+						owner.AddTimer(key, new CallbackBoundTimer()).DueInSeconds = 60;
+						owner.DeleteTimer(key);
+					}
+				}
+
+				// A one-shot callback after the bursts proves that the worker is still dispatching timers.
+				owner.AddTimer(key, new CallbackBoundTimer(_ => fired.Set())).DueInSpan = TimeSpan.Zero;
+				Assert.True(fired.Wait(TimeSpan.FromSeconds(15)), "the worker did not fire a bound timer after the change bursts");
+				Assert.False(owner.HasTimer(key), "a fired one-shot timer remained attached to its owner");
+			} finally {
+				lock (MainClass.globalLock) {
+					owner.DeleteTimers();
+				}
+			}
+		}
+
+		/// <summary>A periodic callback keeps making progress while bound timers consume more worker time than is available.</summary>
+		[Fact]
+		public void PeriodicBoundTimerKeepsFiringThroughAnOverload() {
+			using var measurementFinished = new ManualResetEventSlim();
+			using var host = StartScheduler(out var scheduler);
+			var owner = new TagHolder();
+			var progress = new TimerProgress();
+
+			try {
+				// These callbacks use two worker seconds of CPU per second and start at staggered times.
+				for (int i = 0; i < 2000; i++) {
+					var timer = owner.AddTimer(TimerKey.Acquire("_timerSchedulerFlood_" + i), new BusyBoundTimer(progress));
+					timer.PeriodInSeconds = 1;
+					timer.DueInSeconds = (double) i / 2000;
+				}
+
+				// A separate periodic timer records its callback gaps through the full measurement window.
+				var probe = owner.AddTimer(TimerKey.Acquire("_timerSchedulerFloodProbe"),
+					new ProgressBoundTimer(progress, measurementFinished, TimeSpan.FromSeconds(8)));
+				probe.PeriodInSeconds = 0.1;
+				probe.DueInSeconds = 0.1;
+				scheduler.StartDispatch();
+				Assert.True(measurementFinished.Wait(TimeSpan.FromSeconds(15)), "the overload measurement did not finish");
+				Assert.True(progress.FloodFiresAtFinish >= 2000, "Expected active flood callbacks; got " + progress.FloodFiresAtFinish);
+				Assert.True(progress.Fires >= 20, "Expected at least 20 probe fires; got " + progress.Fires);
+				Assert.True(progress.MaxGapMilliseconds < 1000, "Longest probe gap was " + progress.MaxGapMilliseconds + " ms");
+			} finally {
+				lock (MainClass.globalLock) {
+					owner.DeleteTimers();
+				}
+			}
+		}
+
+		private sealed class CallbackBoundTimer(Action<TagHolder> onTimeout = null) : BoundTimer {
+			/// <summary>Invokes the callback supplied by the test when the owner-bound timer fires.</summary>
+			protected override void OnTimeout(TagHolder cont) => onTimeout?.Invoke(cont);
+		}
+
+		private sealed class BusyBoundTimer(TimerProgress progress) : BoundTimer {
+			/// <summary>Consumes one millisecond of worker time during each timeout.</summary>
+			protected override void OnTimeout(TagHolder cont) {
+				long until = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 1000;
+				// Keep the worker occupied rather than yielding to other threads.
+				while (Stopwatch.GetTimestamp() < until) {
+				}
+				progress.FloodFires++;
+			}
+		}
+
+		private sealed class ProgressBoundTimer(TimerProgress progress, ManualResetEventSlim finished, TimeSpan duration) : BoundTimer {
+			private readonly long startedAt = Stopwatch.GetTimestamp();
+			private long lastFire;
+
+			/// <summary>Records the callback interval and ends the periodic measurement after its duration.</summary>
+			protected override void OnTimeout(TagHolder cont) {
+				long now = Stopwatch.GetTimestamp();
+				// Only intervals after the first callback have a previous time to compare.
+				if (this.lastFire != 0) {
+					progress.MaxGapTicks = Math.Max(progress.MaxGapTicks, now - this.lastFire);
+				}
+				this.lastFire = now;
+				progress.Fires++;
+				// Delete the recurring probe as it completes its measurement window.
+				if (now - this.startedAt >= duration.TotalSeconds * Stopwatch.Frequency) {
+					progress.FloodFiresAtFinish = progress.FloodFires;
+					this.Delete();
+					finished.Set();
+				}
+			}
+		}
+
+		private sealed class TimerProgress {
+			internal int Fires;
+			internal int FloodFires;
+			internal int FloodFiresAtFinish;
+			internal long MaxGapTicks;
+			internal long MaxGapMilliseconds => MaxGapTicks * 1000 / Stopwatch.Frequency;
 		}
 
 		/// <summary>#1633 - an idle worker polls every 5 ms, so Stop joins it promptly.</summary>

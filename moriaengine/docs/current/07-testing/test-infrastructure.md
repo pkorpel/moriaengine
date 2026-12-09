@@ -40,6 +40,8 @@ The actor's private tracking dialog is checked on its own connection. Both sessi
 stay connected across `.serv.recompile`; the test compares saved scene state and repeats
 the interactions on the loaded world. Before the second potion, it verifies that the saved
 effect's timer remains armed and expires, removing the plugin and restoring baseline strength.
+It verifies that all 500 probe timers reload on `Globals`, at least one fires, and no probe
+logs an old-owner callback between arming the probes and the saved potion effect expiring.
 Setup and cleanup use server-side commands, not substitutes for the interactions under test.
 Cleanup removes the disposable account,
 owned scene items and save snapshots, and restores the observer's position.
@@ -156,8 +158,8 @@ disconnects its setup client before returning and disposes the pair when finishe
 Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` constants.
 `GameServerPairCollection` uses this admin-enabled fixture for `LoginHandshakeTests`,
 `LogoutTests`, `CharacterMovementTests`, `WorldVisibilityTests`, `ItemTransferTests`,
-`ItemStackingTests`, `CommandTests`, `MenuStyleTests`, `InfoDialogTests` and
-`Skills.MenuGameplayTests`.
+`ItemStackingTests`, `CommandTests`, `MenuStyleTests`, `InfoDialogTests`,
+`Skills.MenuGameplayTests` and `TriggerDispatchTests`.
 xUnit owns the pair, so these classes
 share one boot in a mixed filtered run and never dispose it themselves. Other collections
 and independently owned lifecycle tests keep their own fixtures.
@@ -203,6 +205,26 @@ provide their own verified restoration. They must never demote or delete the per
 administrator and must restore its position if they move it. Commands must capture a log
 position before sending and match only new output. Negative message assertions should
 use a positive ordered fence on the same connection rather than an arbitrary sleep.
+
+## Trigger and timer probes
+
+Generic dispatch over a holder's trigger groups and plugins is fast-tier coverage:
+`Tests/Scripting/PluginHolderDispatchTests` runs `Trigger`, `TryTrigger`,
+`CancellableTrigger` and `TryCancellableTrigger` on a bare `PluginHolder`. It covers
+removal of groups and plugins during dispatch, deletion of the holder, cancellation,
+exception swallowing, bulk plugin deletion and copied group membership. Neither class
+targets a particular `Trigger_*` method.
+
+The protocol `TriggerDispatchTests` keeps only what needs real things: a scripted
+`.scp` group cancelling an item's and an NPC's cancellable dispatch, and exceptions
+through item and account dispatch, which only the Try variants swallow. These cases
+should move to the fast tier once tests can create things there.
+
+`Tests/Timers/TimerSchedulerTests` exercises the real scheduler worker using a standalone
+`TagHolder`, without booting the world: it checks bound-timer dispatch after change bursts
+and periodic callback progress under overload, alongside scheduler startup, clearing and
+shutdown. `CoreSmokeTests` covers timers attached to saved world objects and the old
+`Globals` across a real recompile.
 
 ## `TestGameClient`/`TestLoginClient`
 
