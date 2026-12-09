@@ -12,12 +12,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void TheyAttackWhomTheyDontProtect() {
-			using var client = CommandPermissionTests.Connect("guardsight", "Sight Tester");
+			using var client = TestCommands.Connect("guardsight", "Sight Tester");
 
 			//a Gondor guard: its own criminals yes, no realm no, a criminal of no realm no
 			Assert.Contains("realm=Gondor", this.Ask(client, ".TestSightReady \"c_vguard_rohan_hala_jezdec\"", "SIGHT_READY:"));
@@ -43,7 +43,7 @@ namespace SteamEngine.Tests.Protocol {
 		/// from beyond 70 tiles of its spawn, teleports home from beyond 7 once the fight is over, and drops a town's NPC.</summary>
 		[Fact]
 		public void TheyRunAtTheirTargetAndGoHome() {
-			using var client = CommandPermissionTests.Connect("guardsight", "Pursuit Tester");
+			using var client = TestCommands.Connect("guardsight", "Pursuit Tester");
 
 			string run = this.Ask(client, ".TestPursuitRun", "PURSUIT_RUN:");
 			Assert.True(run.Contains("guard=True pursuing=True"), run);

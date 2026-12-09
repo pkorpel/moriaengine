@@ -15,13 +15,13 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Do(TestGameClient client, string what) {
-			return CommandPermissionTests.Ask(this.fixture, client, ".TestStaleSrc \"" + what + "\"", "STALESRC_TEST: " + what + " ");
+			return TestCommands.Ask(this.fixture, client, ".TestStaleSrc \"" + what + "\"", "STALESRC_TEST: " + what + " ");
 		}
 
 		[Fact]
 		public void KnockbackNeedsDamageAndSwingsGoOnAfterTheLastSenderLeaves() {
 			int mark;
-			using (var client = CommandPermissionTests.Connect("floortests", "Src Leaver")) {
+			using (var client = TestCommands.Connect("floortests", "Src Leaver")) {
 				string knock = this.Do(client, "knockback");
 				Assert.True(knock.Contains("noDamageNoPush=True hurt=True pushed=True"), knock);
 				mark = this.fixture.GameOutputSnapshot().Length; //before the setup: the server prints the hit line only after the logout
@@ -33,7 +33,7 @@ namespace SteamEngine.Tests.Protocol {
 			bool hit = this.fixture.WaitForGameOutputSince("STALESRC_TEST: hit |", mark, TimeSpan.FromSeconds(20));
 			Thread.Sleep(1000);
 			string log = this.fixture.GameOutputSnapshot().Substring(mark);
-			using var back = CommandPermissionTests.Connect("floortests", "Src Returner");
+			using var back = TestCommands.Connect("floortests", "Src Returner");
 			string after = this.Do(back, "after");
 			Assert.DoesNotContain("get_SrcGameState", log); //first: a #1156 regression throws before the push, so no hit line either
 			Assert.True(hit, "no hurting, pushing blow within 20 s after the logout; then: " + after);

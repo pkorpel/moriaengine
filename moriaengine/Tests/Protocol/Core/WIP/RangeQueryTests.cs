@@ -11,7 +11,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		[Fact]
 		public void RangeQueriesMatchABruteForceLookAndAllocateNothing() {
 			using (var fixture = new GameServerPairFixture())
-			using (var client = CommandPermissionTests.Connect("rangequeries", "Range Querier")) {
+			using (var client = TestCommands.Connect("rangequeries", "Range Querier")) {
 				int mark = fixture.GameOutputSnapshot().Length;
 				client.SendSpeech(".TestRangeQueries");
 				bool ended = fixture.WaitForGameOutputSince("RANGE_QUERIES_END", mark, TimeSpan.FromSeconds(60));

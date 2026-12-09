@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void WaitForMessage(TestGameClient client, string pattern) {
@@ -30,7 +30,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void PlayersHungerEatAndSuffer() {
-			using var client = CommandPermissionTests.Connect("hungertest", "Hunger Tester");
+			using var client = TestCommands.Connect("hungertest", "Hunger Tester");
 			Assert.Contains("food=15", this.Ask(client, ".TestHungerFood \"\"", "HUNGER_FOOD:")); //a new character is full
 
 			string ready = this.Ask(client, ".TestHungerReady \"15\"", "HUNGER_READY:");

@@ -14,12 +14,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Do(TestGameClient client, string what) {
-			return CommandPermissionTests.Ask(this.fixture, client, ".TestRiddenMount \"" + what + "\"", "MOUNT_TEST: " + what + " ");
+			return TestCommands.Ask(this.fixture, client, ".TestRiddenMount \"" + what + "\"", "MOUNT_TEST: " + what + " ");
 		}
 
 		[Fact]
 		public void ARiddenMountDoesNotWalkAfterItsRider() {
-			using var client = CommandPermissionTests.Connect("floortests", "Zostrich Rider");
+			using var client = TestCommands.Connect("floortests", "Zostrich Rider");
 			string ride = this.Do(client, "ride");
 			Assert.True(ride.Contains("riding=True mountOut=True"), ride);
 			Thread.Sleep(4000);

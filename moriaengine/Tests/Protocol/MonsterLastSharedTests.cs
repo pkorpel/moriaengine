@@ -12,12 +12,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void TheyDoWhatEreborsDid() {
-			using var client = CommandPermissionTests.Connect("lastshared", "Last Tester");
+			using var client = TestCommands.Connect("lastshared", "Last Tester");
 			this.Ask(client, ".TestLastReady", "LAST_READY:");
 			Assert.Contains("dead=True hurt=True corpses=0", this.Ask(client, ".TestLastBlowUp", "LAST_BLOW:"));
 			Assert.Contains("lit=True", this.Ask(client, ".TestLastFuse", "LAST_FUSE:"));

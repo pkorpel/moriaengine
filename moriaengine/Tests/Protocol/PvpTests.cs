@@ -15,13 +15,13 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		/// <summary>Step 1: Erebor's tag.arena and tag.bf come through the converter.</summary>
 		[Fact]
 		public void RegionsKnowArenasAndBattlefields() {
-			using var client = CommandPermissionTests.Connect("pvp", "Pvp Region Tester");
+			using var client = TestCommands.Connect("pvp", "Pvp Region Tester");
 			string regions = this.Ask(client, ".TestPvpRegionTags", "PVP_REGIONS:");
 			Assert.Contains("a_Arena_Mordor=True a_Mordorska_bojova_arena=True a_Nova_Arena_Equip_Room=True a_Arena_Lamy=False a_Murdoc=False", regions);
 			Assert.Contains("a_Pelenorska_pole=1 a_Anorien=2 a_Vychodni_breh=-1 a_Minas_Morgul=-2 a_Rhovanion=0", regions);
@@ -38,14 +38,14 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void KillsAssistsRulesBoardAndSeasons() {
-			using var killer = CommandPermissionTests.Connect("pvp", "Pvp Killer");
+			using var killer = TestCommands.Connect("pvp", "Pvp Killer");
 			this.Ask(killer, ".TestEnableAutoAccountCreation", "AUTO_ACCOUNT_TEST: ENABLED");
-			using var victim = CommandPermissionTests.Connect("pvpvictim", "Pvp Victim");
+			using var victim = TestCommands.Connect("pvpvictim", "Pvp Victim");
 			Assert.Contains("victim=True", this.Ask(killer, ".TestLeagueReady", "LEAGUE_READY:"));
 			//3 for the kill; nothing for a death right after dying, the same realm, a craftsman, rank 2, an arena, a GM
 			Assert.Contains("kill=3 recentlyDead=3 sameRealm=3 craftsman=3 rank2=3 arena=3 gm=3 again=6", this.Ask(killer, ".TestLeagueKill", "LEAGUE_KILL:"));
@@ -81,12 +81,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void GmSetsItThroughTheDialogsAndItMovesExperience() {
-			using var gm = CommandPermissionTests.Connect("pvp", "Rp Rank Tester");
+			using var gm = TestCommands.Connect("pvp", "Rp Rank Tester");
 			string ready = this.Ask(gm, ".TestReportMyUid", "MY_UID:");
 			uint self = uint.Parse(ready.Substring(ready.IndexOf("MY_UID:") + 7).Trim().Split(' ')[0]);
 			//Erebor's table: +70% at 7, -30% at -3; 8 is refused; the log keeps every change
@@ -124,12 +124,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void InForAFeeOutWithEverythingBack() {
-			using var client = CommandPermissionTests.Connect("pvp", "Arena Tester");
+			using var client = TestCommands.Connect("pvp", "Arena Tester");
 			this.Ask(client, ".TestArenaReady", "ARENA_READY");
 			client.SendSpeech("arena");
 			Thread.Sleep(500);
@@ -182,7 +182,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static int Value(string line, string key) {
@@ -191,7 +191,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void TeamsChestsAndOneEntryPerTournament() {
-			using var client = CommandPermissionTests.Connect("pvp", "Tournament Fighter");
+			using var client = TestCommands.Connect("pvp", "Tournament Fighter");
 			string ready = this.Ask(client, ".TestTournamentReady", "TOURNAMENT_READY:");
 			uint chest = (uint) Value(ready, "chest"), stone = (uint) Value(ready, "stone"), me = (uint) Value(ready, "me");
 

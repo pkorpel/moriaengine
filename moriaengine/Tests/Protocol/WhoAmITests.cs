@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static List<string> Open(TestGameClient client) {
@@ -25,7 +25,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void ItTellsWhoYouAreAndKeepsCount() {
-			using var client = CommandPermissionTests.Connect("whotest", "Who Tester");
+			using var client = TestCommands.Connect("whotest", "Who Tester");
 			this.Ask(client, ".TestWhoReady", "WHO_READY:");
 			this.Ask(client, ".TestWhoPlayer", "WHO_PLAYER:");
 

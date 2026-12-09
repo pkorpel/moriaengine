@@ -12,9 +12,9 @@ namespace SteamEngine.Tests.Protocol.Core {
 		[Fact]
 		public void RangeQueriesFindEachThingOnceThroughItsLife() {
 			using (var fixture = new GameServerPairFixture())
-			using (var client = CommandPermissionTests.Connect("sectorlists", "Sector Lister")) {
+			using (var client = TestCommands.Connect("sectorlists", "Sector Lister")) {
 				//the end marker, not the start: the start can be read while the rest of the line is still on its way
-				CommandPermissionTests.Ask(fixture, client, ".TestSectorLists", "SECTOR_LISTS_END");
+				TestCommands.Ask(fixture, client, ".TestSectorLists", "SECTOR_LISTS_END");
 				string output = fixture.GameOutputSnapshot();
 				int start = output.IndexOf("SECTOR_LISTS:", StringComparison.Ordinal);
 				string report = output.Substring(start, output.IndexOf("SECTOR_LISTS_END", start, StringComparison.Ordinal) - start).TrimEnd();

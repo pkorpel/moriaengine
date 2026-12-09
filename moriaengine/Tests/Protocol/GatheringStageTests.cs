@@ -14,7 +14,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void Expect(TestGameClient client, string pattern) {
@@ -25,7 +25,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void DarknessStopsABlow() {
-			using var client = CommandPermissionTests.Connect("gathertest", "Dark Fighter");
+			using var client = TestCommands.Connect("gathertest", "Dark Fighter");
 			this.Ask(client, ".TestDarkBlow", "DARK_BLOW:");
 			Expect(client, "Je spatne videt");
 			this.Ask(client, ".TestLightBack", "LIGHT_BACK:");
@@ -33,7 +33,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void ATryIsHeldBackAndChecked() {
-			using var client = CommandPermissionTests.Connect("gathertest", "Gather Tester");
+			using var client = TestCommands.Connect("gathertest", "Gather Tester");
 			this.Ask(client, ".TestGatherReady", "GATHER_READY:");
 
 			Assert.Contains("True hidden=False", this.Ask(client, ".TestGatherBegin \"1\"", "GATHER_BEGAN:"));

@@ -1,60 +1,63 @@
 using System;
-using SteamEngine.Timers;
+using System.Collections.Generic;
+using SteamEngine.Common;
 
 namespace SteamEngine.CompiledScripts {
 
-	/// <summary>#1004 - helpers for Tests/Protocol/Core/WIP/MenuStyleTests.cs.</summary>
+	/// <summary>Deterministic gump and picture-menu adapters for the protocol tests.</summary>
 	public static class MenuStyleTestHelpers {
-		private static SpellBook book;
-		private static NPC rabbit;
+		private static readonly TagKey answerCountTK = TagKey.Acquire("_menuStyleTestAnswerCount_");
+		private static readonly TagKey answerTK = TagKey.Acquire("_menuStyleTestAnswer_");
 
+		/// <summary>Shows a fixed two-row menu through the player's current menu style.</summary>
 		[SteamFunction]
-		public static void TestMenuReady(Character self) {
-			MovementSpeedTests.TestTeleportToOpenGround(self);
-			VerificationTestUtils.CleanupNearbyNpcs(self, 20);
-			((Player) self).Profession = Professions.Mage;
-			self.SetRealSkillValue((int) SkillName.Magery, 1000);
-			self.SetRealSkillValue((int) SkillName.Tracking, 1000);
-			book = (SpellBook) ThingDef.GetByDefname("i_spellbook").Create(self.Backpack);
-			book.AddSpell(SpellDef.GetByDefname("s_polymorph"));
-			book.AddSpell(SpellDef.GetByDefname("s_summon_creature"));
-			ThingDef.GetByDefname("i_sconce_lit").Create(self.X, self.Y + 1, self.Z, self.M);
-			rabbit = (NPC) ThingDef.GetByDefname("c_a_jackrabbit").Create(self.X + 2, self.Y, self.Z, self.M);
-			rabbit.DeleteTimer(TimerKey.Acquire("_npcAiTimer_"));
-			Console.WriteLine("MENU_READY: rabbit=" + rabbit.Name + " model=" + self.Model + " daemon=" + ThingDef.GetByDefname("c_daemon").Model + " man=" + ThingDef.GetByDefname("c_man").Model);
+		public static void TestMenuStyleShow(Player self) {
+			self.SetTag(answerCountTK, 0);
+			self.SetTag(answerTK, "none");
+			var rows = new List<PictureMenuRow> {
+				new PictureMenuRow(0x2120, "Alpha"),
+				new PictureMenuRow(0x20df, "Beta")
+			};
+			MenuStyles.Show(self, SingletonScript<D_MenuStyleTest>.Instance, new DialogArgs(), "Menu Style Test", rows,
+				index => Record(self, "choice=" + (index + 1)),
+				() => Record(self, "cancel"));
+			Console.WriteLine("MENU_STYLE_SHOW: ready");
 		}
 
+		/// <summary>Reports the player's current style and the last menu callback result.</summary>
 		[SteamFunction]
-		public static void TestMenuPlevel(Character self, ScriptArgs sa) {
-			self.Account.PLevel = Convert.ToByte(sa.Argv[0], System.Globalization.CultureInfo.InvariantCulture);
-			Console.WriteLine("MENU_PLEVEL: done");
+		public static void TestMenuStyleReport(Player self) {
+			int count = self.GetTag(answerCountTK) is int value ? value : 0;
+			string answer = self.GetTag(answerTK) as string ?? "none";
+			Console.WriteLine("MENU_STYLE_REPORT: style=" + MenuStyles.Of(self) + " count=" + count + " result=" + answer);
 		}
 
-		[SteamFunction]
-		public static void TestMenuTrack(Character self) {
-			self.SelectSkill(SkillName.Tracking);
-			Console.WriteLine("MENU_TRACK: done");
+		/// <summary>Records one selected or cancelled response for the test character.</summary>
+		internal static void Record(Player self, string answer) {
+			int count = self.GetTag(answerCountTK) is int value ? value : 0;
+			self.SetTag(answerCountTK, count + 1);
+			self.SetTag(answerTK, answer);
+		}
+	}
+
+	/// <summary>Small test dialog with the same choices as the paired picture-menu rows.</summary>
+	public class D_MenuStyleTest : CompiledGumpDef {
+		/// <summary>Draws a heading, cancel control and the two deterministic choices.</summary>
+		public override void Construct(Thing focus, AbstractCharacter sendTo, DialogArgs args) {
+			this.ResizePic(0, 0, 5054, 240, 150);
+			this.TextA(20, 15, 0x34, "Menu Style Test");
+			this.Button(20, 45, 4005, 4007, true, 0, 0);
+			this.TextA(55, 45, 0x34, "Cancel");
+			this.Button(20, 80, 4005, 4007, true, 0, 1);
+			this.TextA(55, 80, 0x34, "Alpha");
+			this.Button(20, 110, 4005, 4007, true, 0, 2);
+			this.TextA(55, 110, 0x34, "Beta");
 		}
 
-		[SteamFunction]
-		public static void TestMenuCast(Character self, ScriptArgs sa) {
-			self.Mana = self.MaxMana;
-			SkillSequenceArgs.Acquire(self, SkillName.Magery, null, null, book, SpellDef.GetByDefname(sa.Argv[0].ToString()), null).PhaseSelect();
-			Console.WriteLine("MENU_CAST: done");
-		}
-
-		[SteamFunction]
-		public static void TestMenuReport(Character self) {
-			Console.WriteLine("MENU_REPORT: tracking=" + (self.GetPlugin(NPCTrackingPlugin.npcTrackingPluginKey) != null)
-				+ " model=" + self.Model + " open=" + self.HasOpenedDialog(SingletonScript<D_PolymorphMenu>.Instance)
-				+ " skill=" + (self.CurrentSkillName != SkillName.None));
-		}
-
-		[SteamFunction]
-		public static void TestMenuEnd(Character self) {
-			PolymorphSpellDef.End(self);
-			self.DeletePlugin(NPCTrackingPlugin.npcTrackingPluginKey);
-			Console.WriteLine("MENU_END: done");
+		/// <summary>Records a gump choice or cancellation against the character who received it.</summary>
+		public override void OnResponse(Gump gi, GumpResponse gr, DialogArgs args) {
+			MenuStyleTestHelpers.Record((Player) gi.Cont,
+				gr.PressedButton == 0 ? "cancel" : "choice=" + gr.PressedButton);
 		}
 	}
 }

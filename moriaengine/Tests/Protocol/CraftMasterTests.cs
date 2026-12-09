@@ -14,8 +14,8 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void OnlyWhatYouMadeCountsAndLogsPayBySkill() {
-			using var client = CommandPermissionTests.Connect("mastertest", "Master Tester");
-			string line = CommandPermissionTests.Ask(this.fixture, client, ".TestMasterReady", "MASTER_READY:");
+			using var client = TestCommands.Connect("mastertest", "Master Tester");
+			string line = TestCommands.Ask(this.fixture, client, ".TestMasterReady", "MASTER_READY:");
 			Assert.Contains("foreign=0", line);
 			Assert.Contains("mine=118", line); //700 + 500 skill at 100 and 130, 38 ingots at 230, quality 100
 			Assert.Contains("logs=460", line); //10 at nastaveni_craftexp_i_log_obsidian 46

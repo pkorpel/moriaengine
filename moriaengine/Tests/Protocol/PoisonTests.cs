@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static void Expect(TestGameClient client, params string[] patterns) {
@@ -64,7 +64,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void EachKindDoesItsOwnAndCureEndsThem() {
-			using var client = CommandPermissionTests.Connect("poisontest", "Poison Kinds");
+			using var client = TestCommands.Connect("poisontest", "Poison Kinds");
 			this.Prepare(client, "0");
 			uint npc = this.Npc(client);
 
@@ -105,7 +105,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void ABottleOnABlade() {
-			using var client = CommandPermissionTests.Connect("poisontest", "Poison Blade");
+			using var client = TestCommands.Connect("poisontest", "Poison Blade");
 			this.Prepare(client, "1100");
 			uint bottle = this.Give(client, "i_potion_PoisonDeadly");
 			uint blade = this.Give(client, "i_katana");
@@ -129,7 +129,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void ABottleOnArrows() {
-			using var client = CommandPermissionTests.Connect("poisontest", "Poison Arrows");
+			using var client = TestCommands.Connect("poisontest", "Poison Arrows");
 			this.Prepare(client, "1100");
 			uint bottle = this.Give(client, "i_potion_PoisonDeadly");
 			uint tooMany = this.Give(client, "i_arrow_piercing_copper 51");
@@ -156,11 +156,11 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void APoisonIsItsPlugin() {
-			using var client = CommandPermissionTests.Connect("poisontest", "Poison Plugin");
-			CommandPermissionTests.Ask(this.fixture, client, ".TestPoisonPrepare \"0\"", "POISON_PREPARED:");
-			string made = CommandPermissionTests.Ask(this.fixture, client, ".TestPoisonNpc", "POISON_NPC:");
+			using var client = TestCommands.Connect("poisontest", "Poison Plugin");
+			TestCommands.Ask(this.fixture, client, ".TestPoisonPrepare \"0\"", "POISON_PREPARED:");
+			string made = TestCommands.Ask(this.fixture, client, ".TestPoisonNpc", "POISON_NPC:");
 			string npc = made.Substring(made.IndexOf('#') + 1).Trim();
-			CommandPermissionTests.Ask(this.fixture, client, ".TestPoisonPlugin " + npc, "POISON_PLUGIN_DONE");
+			TestCommands.Ask(this.fixture, client, ".TestPoisonPlugin " + npc, "POISON_PLUGIN_DONE");
 			string output = this.fixture.GameOutputSnapshot();
 			string failed = "";
 			foreach (string check in new[] { "isPlugin", "listed", "bleedingKeepsGreen", "greenGoesAfter", "deathEndsIt" }) {

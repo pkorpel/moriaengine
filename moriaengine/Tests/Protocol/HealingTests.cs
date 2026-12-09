@@ -15,7 +15,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static uint Uid(string report, string name) {
@@ -40,7 +40,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void BandagesHealWashAndRaise() {
-			using var client = CommandPermissionTests.Connect("healtest", "Heal Tester");
+			using var client = TestCommands.Connect("healtest", "Heal Tester");
 			string ready = this.Ask(client, ".TestHealReady \"priest\"", "HEAL_READY:");
 			uint me = Uid(ready, "me"), bandage = Uid(ready, "bandage");
 			int hurt = Number(ready, "hits");
@@ -70,7 +70,7 @@ namespace SteamEngine.Tests.Protocol {
 			//a priest raises a person whose ghost stands by in war mode
 			client.SendSpeech(".TestEnableAutoAccountCreation");
 			Thread.Sleep(300);
-			using var ghost = CommandPermissionTests.Connect("healghost", "Heal Ghost");
+			using var ghost = TestCommands.Connect("healghost", "Heal Ghost");
 			this.Ask(client, ".TestHealReady \"priest\"", "HEAL_READY:");
 			string died = this.Ask(ghost, ".TestHealDie", "HEAL_DIED:");
 			string at = Number(died, "x") + " " + Number(died, "y") + " " + Number(died, "z");

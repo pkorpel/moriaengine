@@ -17,7 +17,7 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		private static uint Uid(string line, string name) {
@@ -37,7 +37,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void RealForAGmButNotForAMage() {
-			using var client = CommandPermissionTests.Connect("coretest", "Core Tester");
+			using var client = TestCommands.Connect("coretest", "Core Tester");
 			string ready = this.Ask(client, ".TestCoreReady", "CORE_READY:");
 			string name = Regex.Match(ready, @"name=(.*?) model=").Groups[1].Value;
 			string model = Regex.Match(ready, @"model=(\d+)").Groups[1].Value;
@@ -127,8 +127,8 @@ namespace SteamEngine.Tests.Protocol {
 
 		[Fact]
 		public void PolymorphAndIncognitoAreTheirPlugins() {
-			using var client = CommandPermissionTests.Connect("coretest", "Morph Tester");
-			CommandPermissionTests.Ask(this.fixture, client, ".TestMorphPlugins", "MORPH_DONE");
+			using var client = TestCommands.Connect("coretest", "Morph Tester");
+			TestCommands.Ask(this.fixture, client, ".TestMorphPlugins", "MORPH_DONE");
 			string output = this.fixture.GameOutputSnapshot();
 			string failed = "";
 			foreach (string check in new[] { "incognitoIsPlugin", "secondIncognitoRenews", "incognitoTimesOut", "polymorphIsPlugin", "deathEndsBoth" }) {

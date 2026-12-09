@@ -15,12 +15,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void BaseEvents() {
-			using var client = CommandPermissionTests.Connect("basetest", "Base Tester");
+			using var client = TestCommands.Connect("basetest", "Base Tester");
 
 			//a monster's body goes by its kind, not its own name
 			string corpse = this.Ask(client, ".TestBaseCorpse", "BASE_CORPSE:");

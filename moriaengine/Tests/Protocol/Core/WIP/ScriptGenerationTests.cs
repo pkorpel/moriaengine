@@ -32,10 +32,10 @@ namespace SteamEngine.Tests.Protocol.Core {
 			AssertInOrder(boot, Load, Start, FilesLoaded);
 			string resyncFile = this.ResyncFilePath;
 			Assert.False(File.Exists(resyncFile), $"'{resyncFile}' is left over from an interrupted run and was loaded at boot; delete it.");
-			using var client = CommandPermissionTests.Connect(Account, "GenerationTester");
+			using var client = TestCommands.Connect(Account, "GenerationTester");
 			string oldFunction;
 			try {
-				oldFunction = CommandPermissionTests.Ask(this.fixture, client, ".TestScriptGenerationFunction",
+				oldFunction = TestCommands.Ask(this.fixture, client, ".TestScriptGenerationFunction",
 					FunctionResult + " resync=missing");
 				this.ResyncScriptFile(client, "[function f_test_script_generation_resync]\nreturn 11\n",
 					FunctionResult + " resync=11");
@@ -51,7 +51,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 			Assert.True(this.fixture.WaitForGameOutputSince(Load, mark, TimeSpan.FromSeconds(120)),
 				"The server did not load a replacement generation.");
 
-			string newFunction = CommandPermissionTests.Ask(this.fixture, client, ".TestScriptGenerationFunction", FunctionResult);
+			string newFunction = TestCommands.Ask(this.fixture, client, ".TestScriptGenerationFunction", FunctionResult);
 			Assert.NotEqual(oldFunction, newFunction);
 			string reload = this.fixture.GameOutputSnapshot().Substring(mark);
 			AssertInOrder(reload, Unload, Dispose, Load, Start, FilesLoaded);
@@ -75,7 +75,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 			client.SendSpeech(".TestScriptGenerationResync");
 			Assert.True(this.fixture.WaitForGameOutputSince("SCRIPT_GENERATION_RESYNC: complete", mark, TimeSpan.FromSeconds(30)),
 				"The live server did not complete script-file resync.");
-			CommandPermissionTests.Ask(this.fixture, client, ".TestScriptGenerationFunction", expectedFunctionResult);
+			TestCommands.Ask(this.fixture, client, ".TestScriptGenerationFunction", expectedFunctionResult);
 		}
 
 		// Gitignored, so an interrupted run can't commit it.
@@ -122,7 +122,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 				"The console did not deliver retry to the paused game server.");
 			Assert.True(this.fixture.WaitForGameOutputSince(FilesLoaded, mark, TimeSpan.FromSeconds(120)),
 				"Retry did not start a fresh script generation.");
-			string recovered = CommandPermissionTests.Ask(this.fixture, client, ".TestScriptGenerationFunction", FunctionResult);
+			string recovered = TestCommands.Ask(this.fixture, client, ".TestScriptGenerationFunction", FunctionResult);
 			Assert.NotEqual(previousFunction, recovered);
 			string retry = this.fixture.GameOutputSnapshot().Substring(mark);
 			AssertInOrder(retry, Load, Start, FilesLoaded, FunctionResult);

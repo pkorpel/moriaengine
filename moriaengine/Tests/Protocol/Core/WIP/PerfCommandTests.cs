@@ -16,17 +16,17 @@ namespace SteamEngine.Tests.Protocol.Core {
 		[Fact]
 		public void PerfCountersCountOnlyWhileOn() {
 			using (var fixture = new GameServerPairFixture())
-			using (var client = CommandPermissionTests.Connect(Account, "Perf Commander")) {
+			using (var client = TestCommands.Connect(Account, "Perf Commander")) {
 				//off, whatever this checkout's steamengine.ini says (its default, off, is checked in the fast tier)
-				CommandPermissionTests.Ask(fixture, client, ".perfoff", "PERF: counters off");
-				CommandPermissionTests.Ask(fixture, client, ".perfreset", "PERF: counters reset");
+				TestCommands.Ask(fixture, client, ".perfoff", "PERF: counters off");
+				TestCommands.Ask(fixture, client, ".perfreset", "PERF: counters reset");
 				client.SendSpeech("not counted");
 				Thread.Sleep(500);
 				string off = Report(fixture, client);
 				Assert.StartsWith("PERF: perfCounters off", off);
 				Assert.DoesNotContain("InPacket: n=", off);
 
-				CommandPermissionTests.Ask(fixture, client, ".perfon", "PERF: counters on");
+				TestCommands.Ask(fixture, client, ".perfon", "PERF: counters on");
 				client.SendSpeech("hello there"); //a packet the counters must see
 				Thread.Sleep(1500);
 				string on = Report(fixture, client);
@@ -34,9 +34,9 @@ namespace SteamEngine.Tests.Protocol.Core {
 				Assert.Contains("TalkRequestInPacket: n=", on);
 				Assert.Contains("lockWait n=", on);
 
-				CommandPermissionTests.Ask(fixture, client, ".perfoff", "PERF: counters off");
+				TestCommands.Ask(fixture, client, ".perfoff", "PERF: counters off");
 				Assert.StartsWith("PERF: perfCounters off", Report(fixture, client)); //what it counted stays readable
-				CommandPermissionTests.Ask(fixture, client, ".perfreset", "PERF: counters reset");
+				TestCommands.Ask(fixture, client, ".perfreset", "PERF: counters reset");
 				string reset = Report(fixture, client);
 				Assert.DoesNotContain("InPacket: n=", reset);
 				Assert.DoesNotContain("lockWait", reset);
@@ -48,9 +48,9 @@ namespace SteamEngine.Tests.Protocol.Core {
 		[Fact]
 		public void HarnessReportSamplesTheLongestGcPause() {
 			using (var fixture = new GameServerPairFixture())
-			using (var client = CommandPermissionTests.Connect(Account, "Perf Prober")) {
-				CommandPermissionTests.Ask(fixture, client, ".TestPerf \"start\"", "PERF_PROBE: start ok");
-				CommandPermissionTests.Ask(fixture, client, ".TestPerf \"gc\"", "PERF_PROBE: gc ok");
+			using (var client = TestCommands.Connect(Account, "Perf Prober")) {
+				TestCommands.Ask(fixture, client, ".TestPerf \"start\"", "PERF_PROBE: start ok");
+				TestCommands.Ask(fixture, client, ".TestPerf \"gc\"", "PERF_PROBE: gc ok");
 				int mark = fixture.GameOutputSnapshot().Length;
 				client.SendSpeech(".TestPerf \"report gctest\"");
 				Assert.True(fixture.WaitForGameOutputSince("PERF_PROBE: report gctest", mark, Wait), "No report after .TestPerf report");

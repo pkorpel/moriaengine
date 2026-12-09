@@ -12,12 +12,12 @@ namespace SteamEngine.Tests.Protocol {
 		}
 
 		private string Ask(TestGameClient client, string speech, string marker) {
-			return CommandPermissionTests.Ask(this.fixture, client, speech, marker);
+			return TestCommands.Ask(this.fixture, client, speech, marker);
 		}
 
 		[Fact]
 		public void TheyReact() {
-			using var client = CommandPermissionTests.Connect("hitreact", "Hit Reactor");
+			using var client = TestCommands.Connect("hitreact", "Hit Reactor");
 			Assert.Contains("gold=True", this.Ask(client, ".TestHitReactDrops", "HIT_DROP:"));
 			Assert.Contains("small=True", this.Ask(client, ".TestHitReactScales", "HIT_SCALES:"));
 
