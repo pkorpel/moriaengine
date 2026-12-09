@@ -96,8 +96,8 @@ namespace SteamEngine.CompiledScripts {
 
 		public static int Export(string path, out int residents) {
 			StringBuilder text = new StringBuilder();
-			text.Append("# #1240 venues, written by .venues export; .SetupWorld places those missing\n");
-			text.Append("# id|city|type|opens|closes|m|zmin|zmax|rects|title|counts (counts only where a GM changed them, #1315)\n");
+			text.AppendLine("# #1240 venues, written by .venues export; .SetupWorld places those missing");
+			text.AppendLine("# id|city|type|opens|closes|m|zmin|zmax|rects|title|counts (counts only where a GM changed them, #1315)");
 			List<CityVenue> venues = new List<CityVenue>(VenueRegistry.All);
 			venues.Sort((a, b) => string.Compare(a.VenueId, b.VenueId, StringComparison.OrdinalIgnoreCase));
 			foreach (CityVenue venue in venues) {
@@ -106,16 +106,16 @@ namespace SteamEngine.CompiledScripts {
 					.Append(venue.Opens.ToString(CultureInfo.InvariantCulture)).Append('|').Append(venue.Closes.ToString(CultureInfo.InvariantCulture)).Append('|')
 					.Append(venue.M.ToString(CultureInfo.InvariantCulture)).Append('|').Append(venue.ZMin.ToString(CultureInfo.InvariantCulture)).Append('|')
 					.Append(venue.ZMax.ToString(CultureInfo.InvariantCulture)).Append('|').Append(CityVenue.FormatRects(venue.Rectangles)).Append('|')
-					.Append(Clean(venue.Title)).Append(Counts(venue)).Append('\n');
+					.Append(Clean(venue.Title)).Append(Counts(venue)).AppendLine();
 			}
-			text.Append("# R|id|venue|role|female|name|home|traits|spot (#1242 residents; spot x,y,z only where a GM moved the gem, #1315)\n");
+			text.AppendLine("# R|id|venue|role|female|name|home|traits|spot (#1242 residents; spot x,y,z only where a GM moved the gem, #1315)");
 			List<Item> gems = new List<Item>(Residents.AllGems);
 			residents = gems.Count;
 			gems.Sort((a, b) => string.Compare(Residents.IdOf(a), Residents.IdOf(b), StringComparison.OrdinalIgnoreCase));
 			foreach (Item gem in gems) {
 				text.Append("R|").Append(Residents.IdOf(gem)).Append('|').Append(Residents.VenueIdOf(gem)).Append('|').Append(Residents.RoleKeyOf(gem)).Append('|')
 					.Append(Residents.IsFemale(gem) ? '1' : '0').Append('|').Append(Clean(Residents.NameOf(gem))).Append('|').Append(Residents.HomeIdOf(gem) ?? "").Append('|')
-					.Append(string.Join(",", Residents.TraitsOf(gem))).Append(MovedSpot(gem)).Append('\n');
+					.Append(string.Join(",", Residents.TraitsOf(gem))).Append(MovedSpot(gem)).AppendLine();
 			}
 			Directory.CreateDirectory(System.IO.Path.GetDirectoryName(path));
 			File.WriteAllText(path, text.ToString());

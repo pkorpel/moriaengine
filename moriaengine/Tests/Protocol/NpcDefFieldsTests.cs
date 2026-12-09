@@ -40,12 +40,22 @@ namespace SteamEngine.Tests.Protocol {
 				System.IO.File.WriteAllText(baseline, now);
 				Assert.Fail("No baseline: written " + baseline + " (" + now.Length + " chars).");
 			}
-			string[] was = System.IO.File.ReadAllText(baseline).Split('\n');
-			string[] got = now.Split('\n');
+			// The baseline is a committed file, so its endings depend on the checkout; ReadLine accepts either.
+			string[] was = ReadLines(System.IO.File.ReadAllText(baseline));
+			string[] got = ReadLines(now);
 			for (int i = 0; i < System.Math.Max(was.Length, got.Length); i++) {
 				string a = (i < was.Length) ? was[i] : "<end>", b = (i < got.Length) ? got[i] : "<end>";
 				Assert.True(a == b, "Line " + (i + 1) + " differs:\n was: " + a + "\n now: " + b);
 			}
+		}
+
+		private static string[] ReadLines(string text) {
+			var lines = new System.Collections.Generic.List<string>();
+			using var reader = new System.IO.StringReader(text);
+			for (string line = reader.ReadLine(); line != null; line = reader.ReadLine()) {
+				lines.Add(line);
+			}
+			return lines.ToArray();
 		}
 	}
 

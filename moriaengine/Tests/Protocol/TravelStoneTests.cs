@@ -183,7 +183,7 @@ namespace SteamEngine.Tests.Protocol {
 				string output = this.fixture.GameOutputSnapshot();
 				int at = output.IndexOf("TRAVEL_REPORT:", mark, StringComparison.Ordinal);
 				if ((at >= 0) && output.IndexOf('\n', at) > 0) {
-					return output.Substring(at, output.IndexOf('\n', at) - at);
+					return GameServerPairFixture.LineAt(output, at);
 				}
 				Thread.Sleep(100);
 			}
@@ -193,7 +193,7 @@ namespace SteamEngine.Tests.Protocol {
 		private string LastLine(string marker) {
 			string output = this.fixture.GameOutputSnapshot();
 			int at = output.LastIndexOf(marker, StringComparison.Ordinal);
-			return output.Substring(at, output.IndexOf('\n', at) - at);
+			return GameServerPairFixture.LineAt(output, at);
 		}
 
 		private static int Number(string line, string name) {

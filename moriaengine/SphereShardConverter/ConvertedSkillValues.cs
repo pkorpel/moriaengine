@@ -20,21 +20,21 @@ namespace SteamEngine.Converter {
 			foreach (string skill in SphereWorldVars.RecipeItems(DelayVar, EffectVar, AdvRateVar)) {
 				string ours = StringComparer.OrdinalIgnoreCase.Equals(skill, "skill_enticement") ? DiscordanceHere : skill; //its slot, Erebor's Discordance
 				if (HandWrittenScripts.IsDefined(ours)) {
-					output.Append("[SkillValuesDef skillvalues_").Append(skill).Append("]\n");
-					output.Append("Skill = ").Append(ours).Append('\n');
+					output.Append("[SkillValuesDef skillvalues_").Append(skill).AppendLine("]");
+					output.Append("Skill = ").Append(ours).AppendLine();
 					string delay = SphereWorldVars.GetString(DelayVar + skill);
 					if (delay != null) {
-						output.Append("Delay = ").Append(Scaled(delay, 10, true)).Append('\n');
+						output.Append("Delay = ").Append(Scaled(delay, 10, true)).AppendLine();
 					}
 					string effect = SphereWorldVars.GetString(EffectVar + skill);
 					if (effect != null) {
-						output.Append("Effect = ").Append(Scaled(effect, 1, true)).Append('\n');
+						output.Append("Effect = ").Append(Scaled(effect, 1, true)).AppendLine();
 					}
 					string advRate = SphereWorldVars.GetString(AdvRateVar + skill);
 					if (advRate != null) {
-						output.Append("AdvRate = ").Append((advRate == NoGain) ? "0" : Scaled(advRate, 10, false)).Append('\n');
+						output.Append("AdvRate = ").Append((advRate == NoGain) ? "0" : Scaled(advRate, 10, false)).AppendLine();
 					}
-					output.Append('\n');
+					output.AppendLine();
 				}
 			}
 			string target = Tools.CombineMultiplePaths(outputPath, "scripts", "systems", "skillvalues.def");

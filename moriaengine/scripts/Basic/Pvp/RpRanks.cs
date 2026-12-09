@@ -38,7 +38,7 @@ namespace SteamEngine.CompiledScripts {
 
 		public static List<string> Log(Character ch) {
 			string all = ch.GetTag(logTK) as string;
-			return string.IsNullOrEmpty(all) ? new List<string>() : new List<string>(all.Split('\n'));
+			return string.IsNullOrEmpty(all) ? new List<string>() : new List<string>(all.Split(new[] { "\r\n", "\n" }, StringSplitOptions.None));
 		}
 
 		/// <summary>The changer's OK. Null when it's done, else why not.</summary>
@@ -47,11 +47,11 @@ namespace SteamEngine.CompiledScripts {
 				return "RP Rank musi byt cele cislo mezi -3 a 7 !";
 			}
 			List<string> log = Log(ch);
-			log.Add(DateTime.Now.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture) + ": " + Of(ch) + "->" + rank + " - " + (reason ?? "").Replace('\n', ' '));
+			log.Add(DateTime.Now.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture) + ": " + Of(ch) + "->" + rank + " - " + (reason ?? "").ReplaceLineEndings(" "));
 			if (log.Count > LogLines) {
 				log.RemoveRange(0, log.Count - LogLines);
 			}
-			ch.SetTag(logTK, string.Join("\n", log));
+			ch.SetTag(logTK, string.Join(Environment.NewLine, log));
 			if (rank == 0) {
 				ch.RemoveTag(rankTK);
 			} else {

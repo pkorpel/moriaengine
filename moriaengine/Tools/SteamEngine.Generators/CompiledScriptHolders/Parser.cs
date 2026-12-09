@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using System.Linq;
+using System.Text;
 using System.Xml.Linq;
 using Microsoft.CodeAnalysis;
 using Microsoft.CodeAnalysis.CSharp;
@@ -96,7 +97,7 @@ internal static class Parser {
 			var summary = NormalizeDocText(doc.Root?.Element("summary")?.Value);
 			var remarks = NormalizeDocText(doc.Root?.Element("remarks")?.Value);
 			if (!string.IsNullOrEmpty(summary) && !string.IsNullOrEmpty(remarks)) {
-				return summary + "\n" + remarks;
+				return new StringBuilder(summary).AppendLine().Append(remarks).ToString();
 			}
 			return summary ?? remarks;
 		} catch {

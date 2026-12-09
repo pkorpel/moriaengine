@@ -27,7 +27,7 @@ namespace SteamEngine.Tests.Perf {
 		private const int LaneLength = 6;
 
 		private static void Log(string line) {
-			File.AppendAllText(OutFile, DateTime.Now.ToString("HH:mm:ss") + " " + line.Replace(" ## ", "\n    ") + "\n");
+			File.AppendAllText(OutFile, DateTime.Now.ToString("HH:mm:ss") + " " + line.Replace(" ## ", Environment.NewLine + "    ") + Environment.NewLine);
 			ProgressLog.Write("PERF " + (line.Length > 150 ? line.Substring(0, 150) : line));
 		}
 

@@ -90,7 +90,7 @@ namespace SteamEngine.Tests.Protocol {
 			string ready = this.Ask(gm, ".TestReportMyUid", "MY_UID:");
 			uint self = uint.Parse(ready.Substring(ready.IndexOf("MY_UID:") + 7).Trim().Split(' ')[0]);
 			//Erebor's table: +70% at 7, -30% at -3; 8 is refused; the log keeps every change
-			Assert.Contains("rank0=0 rank7=700 rank-3=-300 refused=True log=4", this.Ask(gm, ".TestRpRankGain", "RP_GAIN:"));
+			Assert.Contains("rank0=0 rank7=700 rank-3=-300 refused=True log=4 cleanLines=True", this.Ask(gm, ".TestRpRankGain", "RP_GAIN:"));
 
 			//.rprank, the info dialog, its button to the changer, OK with a rank and a reason
 			gm.SendSpeech(".rprank");

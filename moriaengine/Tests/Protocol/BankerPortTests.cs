@@ -184,8 +184,7 @@ namespace SteamEngine.Tests.Protocol {
 			string output = this.fixture.GameOutputSnapshot();
 			int index = output.LastIndexOf(marker, StringComparison.Ordinal);
 			Assert.True(index >= 0, "Could not find '" + marker + "'");
-			int end = output.IndexOf('\n', index);
-			return (end < 0) ? output.Substring(index) : output.Substring(index, end - index);
+			return GameServerPairFixture.LineAt(output, index);
 		}
 
 		private static uint ReadUid(byte[] payload, int offset) {

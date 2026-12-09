@@ -158,7 +158,12 @@ namespace SteamEngine.CompiledScripts {
 				line += " rank" + rank + "=" + RpRanks.Bonus(player, 1000);
 			}
 			RpRanks.Set(player, 0, "back");
-			Console.WriteLine("RP_GAIN:" + line + " refused=" + (RpRanks.Set(player, 8, "x") != null) + " log=" + RpRanks.Log(player).Count + " |");
+			// Read the history as if its save came from a CRLF platform.
+			var logKey = TagKey.Acquire("_rpRankLog_");
+			player.SetTag(logKey, ((string) player.GetTag(logKey)).ReplaceLineEndings("\r\n"));
+			List<string> log = RpRanks.Log(player);
+			Console.WriteLine("RP_GAIN:" + line + " refused=" + (RpRanks.Set(player, 8, "x") != null) + " log=" + log.Count +
+				" cleanLines=" + log.TrueForAll(entry => !entry.Contains('\r')) + " |");
 		}
 
 		[SteamFunction]

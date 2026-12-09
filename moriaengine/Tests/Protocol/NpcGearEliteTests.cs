@@ -91,8 +91,7 @@ namespace SteamEngine.Tests.Protocol {
 		private static string LastLine(string output, string marker) {
 			int idx = output.LastIndexOf(marker, StringComparison.Ordinal);
 			Assert.True(idx >= 0, "No '" + marker + "' in the output.");
-			int end = output.IndexOf('\n', idx);
-			return output.Substring(idx, (end < 0 ? output.Length : end) - idx);
+			return GameServerPairFixture.LineAt(output, idx);
 		}
 
 		private static int Value(string line, string key) {

@@ -26,7 +26,7 @@ namespace SteamEngine.Tests.Protocol {
 			using var client = this.Connect("Chat Rules", AccountA);
 			string result = this.Ask(client, ".TestChatRules", "CHAT_RULES:");
 			List<string> found = new List<string>();
-			foreach (string line in this.fixture.GameOutputSnapshot().Split('\n')) {
+			foreach (string line in GameServerPairFixture.Lines(this.fixture.GameOutputSnapshot())) {
 				if (line.Contains("CHAT_FAIL:")) {
 					found.Add(line);
 				}
@@ -203,8 +203,7 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.True(this.fixture.WaitForGameOutputSince(marker, mark, Wait), "No " + marker + " after " + command + ":\n" + this.fixture.GameOutputSnapshot());
 			string output = this.fixture.GameOutputSnapshot();
 			int index = output.LastIndexOf(marker, StringComparison.Ordinal);
-			int end = output.IndexOf('\n', index);
-			return (end < 0) ? output.Substring(index) : output.Substring(index, end - index);
+			return GameServerPairFixture.LineAt(output, index);
 		}
 
 		private TestGameClient Connect(string charName, string account) {

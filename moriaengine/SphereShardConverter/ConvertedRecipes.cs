@@ -24,7 +24,7 @@ namespace SteamEngine.Converter {
 			foreach (string part in skillMake.Split(',')) {
 				string[] words = part.Trim().Split((char[]) null, StringSplitOptions.RemoveEmptyEntries);
 				if ((words.Length == 2) && Array.Exists(questTagTools, t => string.Equals(t, words[1], StringComparison.OrdinalIgnoreCase))) {
-					output.Append("//").Append(words[1]).Append(" is a quest tag (#1266), the server checks it\n");
+					output.Append("//").Append(words[1]).AppendLine(" is a quest tag (#1266), the server checks it");
 				} else {
 					kept.Add(part.Trim());
 				}
@@ -38,16 +38,16 @@ namespace SteamEngine.Converter {
 			foreach (string item in fromVars) {
 				if (HandWrittenScripts.Items.Contains(item)) {
 					string resources = SphereWorldVars.GetRecipe(ResourcesVar + item);
-					output.Append("[CraftRecipeDef craftrecipe_").Append(item).Append("]\n");
+					output.Append("[CraftRecipeDef craftrecipe_").Append(item).AppendLine("]");
 					string skillMake = WithoutQuestTags(SphereWorldVars.GetRecipe(SkillMakeVar + item), output);
-					output.Append("Item = ").Append(item).Append('\n');
+					output.Append("Item = ").Append(item).AppendLine();
 					if (resources != null) {
-						output.Append("Resources = ").Append(resources).Append('\n');
+						output.Append("Resources = ").Append(resources).AppendLine();
 					}
 					if (skillMake != null) {
-						output.Append("SkillMake = ").Append(skillMake).Append('\n');
+						output.Append("SkillMake = ").Append(skillMake).AppendLine();
 					}
-					output.Append('\n');
+					output.AppendLine();
 				}
 			}
 			//#1017 - a hand-written item with no recipe in sphereworld keeps its own archive [ITEMDEF]'s, as the converter
@@ -62,16 +62,16 @@ namespace SteamEngine.Converter {
 				if ((resources == null) && (skillMake == null)) {
 					continue;
 				}
-				output.Append("[CraftRecipeDef craftrecipe_").Append(item).Append("]\n");
+				output.Append("[CraftRecipeDef craftrecipe_").Append(item).AppendLine("]");
 				skillMake = WithoutQuestTags(skillMake, output);
-				output.Append("Item = ").Append(item).Append('\n');
+				output.Append("Item = ").Append(item).AppendLine();
 				if (resources != null) {
-					output.Append("Resources = ").Append(resources).Append('\n');
+					output.Append("Resources = ").Append(resources).AppendLine();
 				}
 				if (skillMake != null) {
-					output.Append("SkillMake = ").Append(skillMake).Append('\n');
+					output.Append("SkillMake = ").Append(skillMake).AppendLine();
 				}
-				output.Append('\n');
+				output.AppendLine();
 			}
 			string target = Tools.CombineMultiplePaths(outputPath, "scripts", ConvertedCraftMenus.MenuFolder, "craftrecipes.def");
 			Tools.EnsureDirectory(Path.GetDirectoryName(target));

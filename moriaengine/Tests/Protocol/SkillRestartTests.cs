@@ -82,7 +82,7 @@ namespace SteamEngine.Tests.Protocol {
 			string output = fixture.GameOutputSnapshot();
 			int start = output.IndexOf("Init done.", StringComparison.Ordinal);
 			List<string> problems = new List<string>();
-			foreach (string line in output.Substring(start).Split('\n')) {
+			foreach (string line in GameServerPairFixture.Lines(output.Substring(start))) {
 				if (ProblemRE.IsMatch(line)) {
 					problems.Add(line.Trim());
 				}
@@ -94,7 +94,7 @@ namespace SteamEngine.Tests.Protocol {
 			string output = fixture.GameOutputSnapshot();
 			int end = output.IndexOf("Init done.", StringComparison.Ordinal);
 			List<string> problems = new List<string>();
-			foreach (string line in output.Substring(0, end).Split('\n')) {
+			foreach (string line in GameServerPairFixture.Lines(output.Substring(0, end))) {
 				if (ProblemRE.IsMatch(line)) {
 					problems.Add(line.Trim());
 				}
@@ -130,8 +130,7 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.True(fixture.WaitForGameOutputSince(marker, mark, Wait), "No '" + marker + "' after " + speech);
 			string output = fixture.GameOutputSnapshot();
 			int index = output.LastIndexOf(marker, StringComparison.Ordinal);
-			int end = output.IndexOf('\n', index);
-			return (end < 0) ? output.Substring(index) : output.Substring(index, end - index);
+			return GameServerPairFixture.LineAt(output, index);
 		}
 
 		private static int WaitForServerListingAndGetRedirectPort(string account) {

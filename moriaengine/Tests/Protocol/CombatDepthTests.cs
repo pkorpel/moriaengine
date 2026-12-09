@@ -168,8 +168,7 @@ namespace SteamEngine.Tests.Protocol {
 				engaged.SendSpeech(".TestDragonBreathConeReport");
 				Assert.True(this.Fixture.WaitForGameOutputSince("DRAGON_CONE: RESULT", mark, TimeSpan.FromSeconds(10)));
 				output = this.Fixture.GameOutputSnapshot();
-				string line = output.Substring(output.LastIndexOf("DRAGON_CONE: RESULT", StringComparison.Ordinal));
-				line = line.Substring(0, line.IndexOf('\n') < 0 ? line.Length : line.IndexOf('\n'));
+				string line = GameServerPairFixture.LineAt(output, output.LastIndexOf("DRAGON_CONE: RESULT", StringComparison.Ordinal));
 				int lostEngaged = int.Parse(Regex.Match(line, @"lostEngaged=(-?\d+)").Groups[1].Value);
 				int lostBeside = int.Parse(Regex.Match(line, @"lostBeside=(-?\d+)").Groups[1].Value);
 				Assert.True(line.Contains("besideInCone=True") && (lostEngaged > 0) && (lostBeside > 0), "Both players in the cone should burn: " + line);

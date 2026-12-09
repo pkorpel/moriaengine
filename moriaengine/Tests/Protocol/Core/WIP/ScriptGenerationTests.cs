@@ -28,7 +28,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		[Fact]
 		public void ScriptGenerationsReplaceRecoverAndUnloadThroughTheLiveServer() {
 			string boot = this.fixture.GameOutputSnapshot();
-			Assert.Single(boot.Split('\n'), line => line.Contains(Start));
+			Assert.Single(GameServerPairFixture.Lines(boot), line => line.Contains(Start));
 			AssertInOrder(boot, Load, Start, FilesLoaded);
 			string resyncFile = this.ResyncFilePath;
 			Assert.False(File.Exists(resyncFile), $"'{resyncFile}' is left over from an interrupted run and was loaded at boot; delete it.");

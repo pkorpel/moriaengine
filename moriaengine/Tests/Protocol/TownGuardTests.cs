@@ -121,8 +121,7 @@ namespace SteamEngine.Tests.Protocol {
 		private static string LastLine(string output, string marker) {
 			int index = output.LastIndexOf(marker, StringComparison.Ordinal);
 			Assert.True(index >= 0, "Could not find '" + marker + "'");
-			int end = output.IndexOf('\n', index);
-			return (end < 0) ? output.Substring(index) : output.Substring(index, end - index);
+			return GameServerPairFixture.LineAt(output, index);
 		}
 
 		private static double Number(string line, string key) {

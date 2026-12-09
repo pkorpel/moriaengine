@@ -90,8 +90,7 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.True(fixture.WaitForGameOutputSince(marker, mark, Wait), "no '" + marker + "' after " + speech + "\n" + fixture.GameOutputSnapshot());
 			string output = fixture.GameOutputSnapshot();
 			int at = output.LastIndexOf(marker, StringComparison.Ordinal);
-			int lineEnd = output.IndexOf('\n', at);
-			return output.Substring(at, ((lineEnd < 0) ? output.Length : lineEnd) - at);
+			return GameServerPairFixture.LineAt(output, at);
 		}
 	}
 

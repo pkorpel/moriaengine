@@ -43,8 +43,7 @@ namespace SteamEngine.Tests.Protocol {
 
 			string output = this.fixture.GameOutputSnapshot();
 			int idx = output.LastIndexOf("NPCAiTimer.TryCastSpell: Beneficial Spell Test Caster", StringComparison.Ordinal);
-			int end = output.IndexOf('\n', idx);
-			string line = output.Substring(idx, (end < 0 ? output.Length : end) - idx);
+			string line = GameServerPairFixture.LineAt(output, idx);
 			Assert.Contains("casts Magic Reflect at Beneficial Spell Test Caster", line);
 			Assert.DoesNotContain("casts Magic Reflect at Zajic", line);
 		}
