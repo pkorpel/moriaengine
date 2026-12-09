@@ -1,0 +1,11 @@
+# The commit below normalized tracked text from CRLF or mixed line endings to LF
+# in Git's stored files, without changing any other content. Checkouts use the
+# line endings selected by each clone's Git configuration.
+#
+# Without this list, git blame can attribute otherwise unchanged lines to that
+# normalization commit. To make local git blame skip the listed commit and show
+# the earlier commits responsible for those lines, run once per clone:
+# git config --local blame.ignoreRevsFile .git-blame-ignore-revs
+#
+# This changes only blame attribution, not files or commit history.
+841a8c17341b341457c9ad33367ce5551ad355b1

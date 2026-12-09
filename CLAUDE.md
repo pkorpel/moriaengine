@@ -63,10 +63,8 @@ Sessions die (OOM, mount drops), so the trail must exist before the work does:
 
 ## Editing files
 
-- **Check line endings before any scripted edit:** `open(p,'rb')`, then count `b'\r\n'`. A text-mode
-  Python read hides CRLF, and a write turns the whole file into LF (`Player.cs`, `ConvertedCharDef.cs`
-  and others are CRLF; most files are LF). Edit as bytes, and look at `git diff --stat` before
-  committing.
+- **Line endings:** Git normalizes text files (`.gitattributes`), so the working tree has the platform's
+  endings and an edit that changes them shows no diff. Look at `git diff --stat` before committing.
 - About 20 sources aren't UTF-8 (`GameCore/Gump.cs`, `GameCore/DenyResult.cs`,
   `scripts/Basic/Roles/Role.cs`; `Common/Tools.cs` is UTF-16). Grep skips them silently, so search with
   `grep -a`, and keep each file's encoding when editing.
