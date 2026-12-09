@@ -155,7 +155,9 @@ administrator account and character, and enables automatic account creation. It
 disconnects its setup client before returning and disposes the pair when finished.
 Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` constants.
 `GameServerPairCollection` uses this admin-enabled fixture for `LoginHandshakeTests`,
-`LogoutTests`, `CharacterMovementTests` and `WorldVisibilityTests`. xUnit owns the pair, so these classes
+`LogoutTests`, `CharacterMovementTests`, `WorldVisibilityTests`, `ItemTransferTests` and
+`ItemStackingTests`.
+xUnit owns the pair, so these classes
 share one boot in a mixed filtered run and never dispose it themselves. Other collections
 and independently owned lifecycle tests keep their own fixtures.
 
@@ -247,6 +249,15 @@ the route; cleanup deletes only owned objects, clears scene references and resto
 administrator's position. Negative assertions follow confirmed actor activity and a private
 observer fence that drains pending synchronization before replying. No fixed sleeps are
 used to establish absence.
+
+`ItemTransferTests` uses an ordinary actor to move one item through an opened pack and
+nested bag back to the ground, and to wear and unequip it. It checks observer packets,
+private container updates and item containment. It also checks unreachable pickup, drop
+and wear without holding, the non-wearable item's fallback to the pack, and deletion
+packets for an open container and a separately deleted child. Owned objects are cleaned
+after partial setup or failure.
+`ItemStackingTests` uses an ordinary client's pile-on-pile drop to verify that the source
+is deleted and the target amount increases.
 
 **Both clients' sockets have a 15-second default `ReadTimeout`**, set once in each
 constructor. Real bug found and fixed here: this was missing entirely until it was - every

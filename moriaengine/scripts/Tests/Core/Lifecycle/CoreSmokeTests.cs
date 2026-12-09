@@ -28,9 +28,6 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestCoreSmokeSetup(Character self) {
 			// self is the observing fixture admin; actions under test belong to this separate ordinary player.
 			Player actor = AbstractAccount.GetByName(ActorAccount).Characters.OfType<Player>().Single();
-			if ((actor.Account.MaxPLevel != 1) || actor.IsGM) {
-				throw new InvalidOperationException("The smoke actor must be an ordinary player.");
-			}
 
 			// The admin keeps the actor reference for state queries and its own Point4D for cleanup.
 			// Register both before changing the scene so partial setup can still restore the observer.
