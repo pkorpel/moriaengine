@@ -30,7 +30,7 @@ namespace SteamEngine.Tests.Scripting {
 			Fire(holder, dispatch);
 
 			Assert.Equal(new[] { "front", "back" }, this.calls);
-			Assert.False(holder.HasPlugin(front));
+			Assert.Null(holder.GetPlugin(Key("front")));
 		}
 
 		/// <summary>A plugin removing the next plugin mid-dispatch keeps that plugin from running.</summary>
@@ -44,6 +44,7 @@ namespace SteamEngine.Tests.Scripting {
 			Fire(holder, dispatch);
 
 			Assert.Equal(new[] { "front" }, this.calls);
+			Assert.Null(holder.GetPlugin(Key("back")));
 		}
 
 		/// <summary>A plugin removing itself and the next plugin still reaches the oldest one.</summary>
@@ -61,6 +62,8 @@ namespace SteamEngine.Tests.Scripting {
 			Fire(holder, dispatch);
 
 			Assert.Equal(new[] { "newest", "oldest" }, this.calls);
+			Assert.Null(holder.GetPlugin(Key("newest")));
+			Assert.Null(holder.GetPlugin(Key("middle")));
 		}
 
 		/// <summary>Plugins removed and added back in reverse order form a list visiting each one once.</summary>
@@ -273,7 +276,7 @@ namespace SteamEngine.Tests.Scripting {
 		/// <summary>Adds a recording plugin as the holder's newest, so it runs before those added earlier.</summary>
 		private ProbePlugin AddPlugin(PluginHolder holder, string name) {
 			var plugin = (ProbePlugin) this.def.Create();
-			plugin.Name = name;
+			plugin.Label = name;
 			plugin.Calls = this.calls;
 			holder.AddPlugin(Key(name), plugin);
 			return plugin;
@@ -328,7 +331,7 @@ namespace SteamEngine.Tests.Scripting {
 		}
 
 		private sealed class ProbePlugin : Plugin {
-			internal string Name;
+			internal string Label;
 			internal List<string> Calls;
 			internal Action<ProbePlugin, PluginHolder> OnProbe, OnUnAssign;
 			internal bool Cancels, Throws;
@@ -347,7 +350,7 @@ namespace SteamEngine.Tests.Scripting {
 				}
 
 				// The holder is read before the action, which may detach this plugin.
-				this.Calls.Add(this.Name);
+				this.Calls.Add(this.Label);
 				this.OnProbe?.Invoke(this, this.Cont);
 				if (this.Throws) {
 					throw new ProbeException();

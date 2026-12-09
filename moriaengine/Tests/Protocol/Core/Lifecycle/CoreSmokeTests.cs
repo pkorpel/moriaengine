@@ -42,8 +42,11 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 				TestCleanup.Run(() => {
 					Scene initial = CreateActorAndScene(servers, actor, observer, characters);
 					Scene saved = ExerciseBeforeRecompile(servers, actor, observer, initial);
+					int timerMark = servers.GameOutputSnapshot().Length;
 					Scene loaded = RecompileAndVerifyPersistence(servers, observer, saved);
 					loaded = VerifySavedEffectExpires(servers, observer, initial, loaded);
+					Assert.DoesNotContain("CORE_SMOKE_STALE_TIMER: old Globals callback",
+						servers.GameOutputSnapshot().Substring(timerMark));
 					ExerciseAfterRecompile(servers, actor, observer, initial, loaded);
 				}, () => DisconnectAndDeleteActor(servers, actor, observer));
 			}, () => StopServersAndRemoveCreatedSaves(fixture, originalSnapshots, originalDates));
@@ -107,7 +110,7 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 		/// <summary>Recompiles on the live connections, verifies saved state and returns the loaded scene ready to drink again.</summary>
 		private static Scene RecompileAndVerifyPersistence(GameServerPairFixture servers, TestGameClient observer, Scene saved) {
 			// A timer attached to Globals survives only if the recompile saves and reloads the current world's timers.
-			CommandPermissionTests.Ask(servers, observer, ".TestCoreSmokeArmTimerProbes", "CORE_SMOKE_TIMERS_ARMED: count=500");
+			Fixtures.TestCommands.Ask(servers, observer, ".TestCoreSmokeArmTimerProbes", "CORE_SMOKE_TIMERS_ARMED: count=500");
 
 			// The production command saves, replaces the scripts/world and relinks these same connections.
 			int mark = servers.GameOutputSnapshot().Length;
@@ -121,13 +124,6 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 				p => Encoding.ASCII.GetString(p, 43, p.Length - 44) == "Script recompiling finished."));
 			Scene loaded = State(servers, observer);
 
-			// Confirm loaded probes ran on the replacement Globals and no callback used the old instance.
-			string timerReport = CommandPermissionTests.Ask(servers, observer,
-				".TestCoreSmokeCheckTimerProbes", "CORE_SMOKE_TIMERS: ");
-			Assert.Contains("found=500", timerReport);
-			Assert.True(ParseInt(timerReport, "fired") > 0, timerReport);
-			Assert.DoesNotContain("CORE_SMOKE_STALE_TIMER: old Globals callback", servers.GameOutputSnapshot().Substring(mark));
-
 			// A fresh assembly must report a new generation, while every saved scene field stays equal.
 			// Compare the decreasing timer separately; it must still be armed, not paused/missing or reset longer.
 			// Timer remainder and cooldown readiness are excluded from the exact equality of other saved state.
@@ -136,6 +132,20 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			Assert.Equal(saved with {
 				Generation = loaded.Generation, CanDrink = loaded.CanDrink, EffectSecondsLeft = loaded.EffectSecondsLeft
 			}, loaded);
+
+			// Wait for loaded dispatch without deleting the probes or assuming the worker has already run.
+			DateTime timerDeadline = DateTime.UtcNow + Wait;
+			string timerReport;
+			do {
+				timerReport = Fixtures.TestCommands.Ask(servers, observer,
+					".TestCoreSmokeCheckTimerProbes", "CORE_SMOKE_TIMERS: ");
+				Assert.Equal(500, ParseInt(timerReport, "found"));
+				if (ParseInt(timerReport, "fired") > 0) {
+					break;
+				}
+				Thread.Sleep(100);
+			} while (DateTime.UtcNow < timerDeadline);
+			Assert.True(ParseInt(timerReport, "fired") > 0, timerReport);
 
 			// Respect the saved potion cooldown even when compilation is faster than that cooldown.
 			DateTime deadline = DateTime.UtcNow + Wait;
@@ -147,7 +157,7 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			return loaded;
 		}
 
-		/// <summary>Parses an integer field from the smoke helper's timer report.</summary>
+		/// <summary>Reads a named integer field: report "CORE_SMOKE_TIMERS: found=500 fired=4" and name "fired" yield 4.</summary>
 		private static int ParseInt(string report, string name) {
 			var match = System.Text.RegularExpressions.Regex.Match(report, @"\b" + name + @"=(\d+)");
 			Assert.True(match.Success, "No " + name + " in: " + report);

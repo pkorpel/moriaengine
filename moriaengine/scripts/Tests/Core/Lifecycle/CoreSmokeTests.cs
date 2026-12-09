@@ -117,21 +117,23 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Arms Global-bound timers whose callbacks report if their original world survives recompilation.</summary>
 		[SteamFunction]
 		public static void TestCoreSmokeArmTimerProbes(Character self) {
+			// Keep the original owner alive from any original timer still reachable by the scheduler.
+			var globals = Globals.Instance;
 			for (int i = 0; i < TimerProbeCount; i++) {
-				Globals.Instance.AddTimer(TimerKey.Acquire("_coreSmokeTimer_" + i), new CoreSmokeTimerProbe()).PeriodInSeconds = 0.1;
+				globals.AddTimer(TimerKey.Acquire("_coreSmokeTimer_" + i), new CoreSmokeTimerProbe(globals)).PeriodInSeconds = 0.1;
 			}
 			Console.WriteLine("CORE_SMOKE_TIMERS_ARMED: count=" + TimerProbeCount);
 		}
 
-		/// <summary>Counts loaded probes after recompilation and deletes them from the replacement Globals.</summary>
+		/// <summary>Reports how many probes are attached and how many callbacks have run on the current Globals.</summary>
 		[SteamFunction]
 		public static void TestCoreSmokeCheckTimerProbes(Character self) {
 			int found = 0;
+			// Count the restored probes without stopping them, so the caller can wait for a real callback.
 			for (int i = 0; i < TimerProbeCount; i++) {
 				TimerKey key = TimerKey.Acquire("_coreSmokeTimer_" + i);
 				if (Globals.Instance.GetTimer(key) is CoreSmokeTimerProbe) {
 					found++;
-					Globals.Instance.DeleteTimer(key);
 				}
 			}
 			Console.WriteLine("CORE_SMOKE_TIMERS: found=" + found + " fired=" + CoreSmokeTimerProbe.Fired);
@@ -233,16 +235,24 @@ namespace SteamEngine.CompiledScripts {
 	[SaveableClass, DeepCopyableClass]
 	public class CoreSmokeTimerProbe : BoundTimer {
 		internal static int Fired;
+		// Not saved: loaded probes bind only to the replacement owner.
+		private readonly Globals originalOwner;
 
 		[LoadingInitializer, DeepCopyImplementation]
 		public CoreSmokeTimerProbe() {
 		}
 
+		public CoreSmokeTimerProbe(Globals originalOwner) {
+			this.originalOwner = originalOwner;
+		}
+
 		/// <summary>Records a reloaded callback or reports that a timer ran for an obsolete Globals instance.</summary>
 		protected override void OnTimeout(TagHolder cont) {
-			Fired++;
-			if (cont != Globals.Instance) {
+			// A callback on the replaced owner reports independently of the loaded callback count.
+			if ((this.originalOwner ?? cont) != Globals.Instance) {
 				Console.WriteLine("CORE_SMOKE_STALE_TIMER: old Globals callback");
+			} else {
+				Fired++;
 			}
 		}
 	}

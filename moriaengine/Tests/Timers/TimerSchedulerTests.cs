@@ -152,15 +152,16 @@ namespace SteamEngine.Tests.Timers {
 		/// <summary>A worker still fires a bound timer after repeated arm/delete bursts on an owner without world content.</summary>
 		[Fact]
 		public void WorkerRunsABoundTimerAfterBurstsOfChanges() {
+			using var fired = new ManualResetEventSlim();
 			using var host = StartScheduler(out var scheduler);
 			scheduler.StartDispatch();
 			var owner = new TagHolder();
 			TimerKey key = TimerKey.Acquire("_timerSchedulerBurst");
-			using var fired = new ManualResetEventSlim();
 
 			try {
 				// Repeatedly replace a distant timer so the worker must process a sustained change queue.
 				for (int round = 0; round < 3; round++) {
+					// Each arm/delete pair queues a change for a distinct timer.
 					for (int i = 0; i < 20000; i++) {
 						owner.AddTimer(key, new CallbackBoundTimer()).DueInSeconds = 60;
 						owner.DeleteTimer(key);
@@ -172,23 +173,24 @@ namespace SteamEngine.Tests.Timers {
 				Assert.True(fired.Wait(TimeSpan.FromSeconds(15)), "the worker did not fire a bound timer after the change bursts");
 				Assert.False(owner.HasTimer(key), "a fired one-shot timer remained attached to its owner");
 			} finally {
-				owner.DeleteTimers();
+				lock (MainClass.globalLock) {
+					owner.DeleteTimers();
+				}
 			}
 		}
 
 		/// <summary>A periodic callback keeps making progress while bound timers consume more worker time than is available.</summary>
 		[Fact]
 		public void PeriodicBoundTimerKeepsFiringThroughAnOverload() {
-			using var host = StartScheduler(out var scheduler);
-			scheduler.StartDispatch();
-			var owner = new TagHolder();
 			using var measurementFinished = new ManualResetEventSlim();
+			using var host = StartScheduler(out var scheduler);
+			var owner = new TagHolder();
 			var progress = new TimerProgress();
 
 			try {
 				// These callbacks use two worker seconds of CPU per second and start at staggered times.
 				for (int i = 0; i < 2000; i++) {
-					var timer = owner.AddTimer(TimerKey.Acquire("_timerSchedulerFlood_" + i), new BusyBoundTimer());
+					var timer = owner.AddTimer(TimerKey.Acquire("_timerSchedulerFlood_" + i), new BusyBoundTimer(progress));
 					timer.PeriodInSeconds = 1;
 					timer.DueInSeconds = (double) i / 2000;
 				}
@@ -198,11 +200,15 @@ namespace SteamEngine.Tests.Timers {
 					new ProgressBoundTimer(progress, measurementFinished, TimeSpan.FromSeconds(8)));
 				probe.PeriodInSeconds = 0.1;
 				probe.DueInSeconds = 0.1;
+				scheduler.StartDispatch();
 				Assert.True(measurementFinished.Wait(TimeSpan.FromSeconds(15)), "the overload measurement did not finish");
+				Assert.True(progress.FloodFiresAtFinish >= 2000, "Expected active flood callbacks; got " + progress.FloodFiresAtFinish);
 				Assert.True(progress.Fires >= 20, "Expected at least 20 probe fires; got " + progress.Fires);
 				Assert.True(progress.MaxGapMilliseconds < 1000, "Longest probe gap was " + progress.MaxGapMilliseconds + " ms");
 			} finally {
-				owner.DeleteTimers();
+				lock (MainClass.globalLock) {
+					owner.DeleteTimers();
+				}
 			}
 		}
 
@@ -211,12 +217,14 @@ namespace SteamEngine.Tests.Timers {
 			protected override void OnTimeout(TagHolder cont) => onTimeout?.Invoke(cont);
 		}
 
-		private sealed class BusyBoundTimer : BoundTimer {
+		private sealed class BusyBoundTimer(TimerProgress progress) : BoundTimer {
 			/// <summary>Consumes one millisecond of worker time during each timeout.</summary>
 			protected override void OnTimeout(TagHolder cont) {
 				long until = Stopwatch.GetTimestamp() + Stopwatch.Frequency / 1000;
+				// Keep the worker occupied rather than yielding to other threads.
 				while (Stopwatch.GetTimestamp() < until) {
 				}
+				progress.FloodFires++;
 			}
 		}
 
@@ -235,6 +243,7 @@ namespace SteamEngine.Tests.Timers {
 				progress.Fires++;
 				// Delete the recurring probe as it completes its measurement window.
 				if (now - this.startedAt >= duration.TotalSeconds * Stopwatch.Frequency) {
+					progress.FloodFiresAtFinish = progress.FloodFires;
 					this.Delete();
 					finished.Set();
 				}
@@ -243,6 +252,8 @@ namespace SteamEngine.Tests.Timers {
 
 		private sealed class TimerProgress {
 			internal int Fires;
+			internal int FloodFires;
+			internal int FloodFiresAtFinish;
 			internal long MaxGapTicks;
 			internal long MaxGapMilliseconds => MaxGapTicks * 1000 / Stopwatch.Frequency;
 		}

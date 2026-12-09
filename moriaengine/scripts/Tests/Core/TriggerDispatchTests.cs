@@ -66,6 +66,7 @@ namespace SteamEngine.CompiledScripts {
 				call();
 				return false;
 			} catch (Exception error) {
+				// Compiled dispatch can wrap the probe exception; unrelated failures must escape.
 				for (Exception cause = error; cause != null; cause = cause.InnerException) {
 					if (cause is E_TestThrows.ProbeException) {
 						return true;

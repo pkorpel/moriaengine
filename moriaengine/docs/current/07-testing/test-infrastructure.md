@@ -40,9 +40,9 @@ The actor's private tracking dialog is checked on its own connection. Both sessi
 stay connected across `.serv.recompile`; the test compares saved scene state and repeats
 the interactions on the loaded world. Before the second potion, it verifies that the saved
 effect's timer remains armed and expires, removing the plugin and restoring baseline strength.
-It also verifies that timers attached to the old `Globals` do not fire after the reload and
-that their saved replacements run on the loaded `Globals`. Setup and cleanup use server-side
-commands, not substitutes for the interactions under test.
+It verifies that all 500 probe timers reload on `Globals`, at least one fires, and no probe
+logs an old-owner callback between arming the probes and the saved potion effect expiring.
+Setup and cleanup use server-side commands, not substitutes for the interactions under test.
 Cleanup removes the disposable account,
 owned scene items and save snapshots, and restores the observer's position.
 
@@ -206,7 +206,7 @@ administrator and must restore its position if they move it. Commands must captu
 position before sending and match only new output. Negative message assertions should
 use a positive ordered fence on the same connection rather than an arbitrary sleep.
 
-### Live trigger and timer probes
+## Trigger and timer probes
 
 Generic dispatch over a holder's trigger groups and plugins is fast-tier coverage:
 `Tests/Scripting/PluginHolderDispatchTests` runs `Trigger`, `TryTrigger`,
