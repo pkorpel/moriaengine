@@ -507,16 +507,6 @@ namespace SteamEngine.Persistence {
 
 		private static long loadedBytes;
 
-		/// <summary>#1360 - the size of the save files the last load read.</summary>
-		public static long LastLoadedBytes {
-			get { return loadedBytes; }
-		}
-
-		/// <summary>#1360 - save buffer chunks (1 MB each) waiting in the pool.</summary>
-		public static int PooledSaveChunks {
-			get { return SaveBuffer.PooledChunks; }
-		}
-
 		private static void InvokeLoad(StreamReader stream, string filename) {
 			if (stream.BaseStream.CanSeek) {
 				loadedBytes += stream.BaseStream.Length;

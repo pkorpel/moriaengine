@@ -37,9 +37,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 			// Re-enter before moving again so setup cannot hide a broken login facet or position.
 			this.Scope.Disconnect(actor);
 			var (relogged, characters) = this.Scope.Connect(account);
-			int slot = Array.IndexOf(characters, CharacterName);
-			Assert.InRange(slot, 0, characters.Length - 1);
-			relogged.SendSelectCharacter(slot);
+			TestCommands.Select(relogged, characters, CharacterName);
 			Assert.Equal(2, relogged.ReadFacetChange(Wait));
 			relogged.ReadPacketPayload(0x55, Wait);
 			Assert.Equal(uid, this.Scope.Uid(relogged));

@@ -16,8 +16,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 	/// deliberately triggers a real Globals.Save(), which other Facts sharing a fixture
 	/// shouldn't have to deal with mid-run.
 	/// </summary>
-	[Collection(DefPersistenceRegressionCollection.Name)]
-	public class DefPersistenceRegressionTests {
+	public class DefPersistenceRegressionTests : IClassFixture<GameServerPairFixture> {
 		// Deliberately NOT "protocoltest" - this test triggers a real Globals.Save(), which
 		// persists whatever account/character it uses into the shared saves/ directory on disk.
 		// Several OTHER test classes' own fixtures boot separate server processes that also load
@@ -102,10 +101,5 @@ namespace SteamEngine.Tests.Protocol.Core {
 			}
 			throw new TimeoutException("Game server never appeared in AuxiliaryServer's list.", lastFailure);
 		}
-	}
-
-	[CollectionDefinition(Name, DisableParallelization = true)]
-	public class DefPersistenceRegressionCollection : ICollectionFixture<GameServerPairFixture> {
-		public const string Name = "DefPersistenceRegressionPair";
 	}
 }

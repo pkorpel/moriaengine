@@ -16,14 +16,14 @@
 */
 
 using System;
-using System.Collections.Generic;
 using System.Globalization;
 using SteamEngine.Regions;
 
 namespace SteamEngine.CompiledScripts {
 
-	/// <summary>#813 - server-side helpers for Tests/Protocol/Core/WIP/RegionArchiveTests.cs.</summary>
-	public static class RegionArchiveTests {
+	/// <summary>Reports archive regions and the map's lookup for Tests/Protocol/Core/RegionTests.cs.</summary>
+	public static class RegionTests {
+		/// <summary>Counts all regions, those loaded from the archive and those a GM changed.</summary>
 		[SteamFunction]
 		public static void TestRegionCount(Character self) {
 			int all = 0, fromScripts = 0, gmModified = 0;
@@ -35,6 +35,7 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("REGION_COUNT: all=" + all + " fromScripts=" + fromScripts + " gmModified=" + gmModified);
 		}
 
+		/// <summary>Reports one region's data, or that it doesn't exist.</summary>
 		[SteamFunction]
 		public static void TestRegionReport(Character self, ScriptArgs sa) {
 			string defname = (string) sa.Argv[0];
@@ -49,20 +50,26 @@ namespace SteamEngine.CompiledScripts {
 				" group=" + r.Group + " parent=" + ((r.Parent == null) ? "none" : r.Parent.Defname) + " rects=" + r.Rectangles.Count + " realm=" + r.Realm + " realmTag=" + r.RealmTag + " city=" + r.City + " end");
 		}
 
-		/// <summary>#818 - teleports self into the archive region (a spot the map lookup really
-		/// puts in it) and reports whether a spell (Clumsy) passes the cast's region check there.</summary>
+		/// <summary>
+		/// Moves the character "uid defname" names to a spot the map lookup really puts in the archive region, and reports
+		/// whether a spell (Clumsy) passes the cast's region check there.
+		/// </summary>
 		[SteamFunction]
 		public static void TestRegionCanCast(Character self, ScriptArgs sa) {
-			string defname = sa.Args.Trim().Trim('"');
+			string[] args = sa.Args.Trim().Trim('"').Split(' ');
+			Character caster = (Character) Thing.UidGetCharacter(uint.Parse(args[0], CultureInfo.InvariantCulture));
+			string defname = args[1];
 			FlaggedRegion region = (FlaggedRegion) StaticRegion.GetByDefname(defname);
 			Map map = Map.GetMap(region.Mapplane);
+
+			// The first tile of the region's rectangles that isn't inside a child region.
 			foreach (ImmutableRectangle rect in region.Rectangles) {
 				for (int x = rect.MinX; x <= rect.MaxX; x++) {
 					for (int y = rect.MinY; y <= rect.MaxY; y++) {
 						if (map.GetRegionFor(x, y) == region) {
-							self.Go(x, y, map.GetTileZ(x, y), region.Mapplane);
-							Console.WriteLine("REGION_CAN_CAST: " + defname + " in=" + (self.Region == region) +
-								" cast=" + SpellDef.GetById(1).CheckPermissionOutgoing(self));
+							caster.Go(x, y, map.GetTileZ(x, y), region.Mapplane);
+							Console.WriteLine("REGION_CAN_CAST: " + defname + " in=" + (caster.Region == region) +
+								" cast=" + SpellDef.GetById(1).CheckPermissionOutgoing(caster));
 							return;
 						}
 					}
@@ -79,19 +86,6 @@ namespace SteamEngine.CompiledScripts {
 			int y = Convert.ToInt32(sa.Argv[2], CultureInfo.InvariantCulture);
 			Region r = Map.GetMap(m).GetRegionFor(x, y);
 			Console.WriteLine("REGION_AT: " + m + "," + x + "," + y + " -> " + ((r == null) ? "none" : r.Defname));
-		}
-
-		/// <summary>Like a GM would in-game: turns NoPvp on for an archive region, deletes another
-		/// archive region, and creates a brand new one inside the world region.</summary>
-		[SteamFunction]
-		public static void TestRegionGmEdits(Character self) {
-			FlaggedRegion edited = (FlaggedRegion) StaticRegion.GetByDefname("a_Ereborsky_dul");
-			edited.Flags = edited.Flags | RegionFlags.NoPvp;
-			StaticRegion.GetByDefname("a_dum_2").Delete();
-			FlaggedRegion created = new FlaggedRegion("a_test_gm_region", StaticRegion.GetByDefname("a_world"));
-			bool ok = created.InitializeNewRegion("Test GM Region", new Point4D(100, 100, 0, 0),
-				new List<ImmutableRectangle> { new ImmutableRectangle(90, 90, 110, 110) });
-			Console.WriteLine("REGION_GM_EDITS: done created=" + ok);
 		}
 	}
 }

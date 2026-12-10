@@ -1,14 +1,16 @@
 using System;
+using System.Collections.Generic;
 using System.Linq;
 using System.Text.Json;
 using SteamEngine.Common;
 using SteamEngine.Persistence;
+using SteamEngine.Regions;
 using SteamEngine.Timers;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>Owned scene setup, persistence inspection and cleanup for Protocol/Core/Lifecycle/CoreSmokeTests.</summary>
 	/// <remarks>
-	/// Recompile replaces both this script assembly and the world objects. Scene bookkeeping therefore lives
+	/// Both a recompile and a restart replace this script assembly and the world objects. Scene bookkeeping therefore lives
 	/// in saved tags on the observer, actor and items, not in static fields. Saved object references resolve
 	/// to their loaded counterparts, so the state and cleanup commands can find the same scene after reload.
 	/// These tags are test bookkeeping, not gameplay ownership or behavior.
@@ -22,6 +24,13 @@ namespace SteamEngine.CompiledScripts {
 		// Each scene item's value is its actor reference. Cleanup can find it anywhere, even after it was moved.
 		private static readonly TagKey owner = TagKey.Acquire("_coreSmokeOwner_");
 		private const int TimerProbeCount = 500;
+
+		// Slots of the scene's plugins on the observing admin, so cleanup can remove them.
+		private static readonly PluginKey ignitionKey = PluginKey.Acquire("_coreSmokeIgnition_");
+		private static readonly PluginKey craftingKey = PluginKey.Acquire("_coreSmokeCrafting_");
+
+		// The admin's scene plugins, three so their trigger order after the reload means something.
+		private static readonly PluginKey[] observerKeys = { ignitionKey, craftingKey, SnoopingPlugin.snoopedPluginKey };
 
 		/// <summary>Scopes the fixed scene tag names to this test, e.g. "actor" becomes "_coreSmoke_actor".</summary>
 		private static TagKey Key(string name) => TagKey.Acquire("_coreSmoke_" + name);
@@ -88,7 +97,78 @@ namespace SteamEngine.CompiledScripts {
 			// The second stays on the ground through reload and is consumed by the repeated client scenario.
 			actor.SetTag(Key("beforePotion"), Own(actor, "i_potion_StrengthLess", origin).Uid);
 			actor.SetTag(Key("afterPotion"), Own(actor, "i_potion_StrengthLess", origin).Uid);
+
+			AddPluginsMadeInCode(self, actor, origin);
+			EditRegions();
 			TestCoreSmokeState(self);
+		}
+
+		/// <summary>
+		/// #1163 - puts three plugins whose defs are made in code on the observing admin, so the load must find those defs,
+		/// and they must keep their trigger order (#1483).
+		/// </summary>
+		/// <remarks>The admin holds them, not the actor, whose client walks, drinks and equips in this scene.</remarks>
+		private static void AddPluginsMadeInCode(Character self, Player actor, Point4D origin) {
+			// Ignition changes regeneration when it starts and gives it back when it ends, two hours from now.
+			// Keep the value from before, so ending it after the reload can be compared.
+			actor.SetTag(Key("observerRegen"), self.HitsRegenSpeed);
+			IgnitionEffectPlugin ignition = (IgnitionEffectPlugin) IgnitionEffectPluginDef.instance.Create();
+			ignition.Init(self, EffectFlag.FromAbility | EffectFlag.HarmfulEffect, 0.5, TimeSpan.FromHours(2));
+			self.AddPlugin(ignitionKey, ignition);
+
+			// Two more after ignition, for the order check.
+			self.AddNewPlugin(craftingKey, CraftingProcessPluginDef.instance);
+			SnoopingPlugin snoop = (SnoopingPlugin) self.AddNewPlugin(SnoopingPlugin.snoopedPluginKey, SnoopingPluginDef.instance);
+			snoop.Timer = 7200;
+		}
+
+		/// <summary>
+		/// #813 - edits the archive's static regions as a GM would: a flag on one, another deleted, a new one created.
+		/// The save holds only these changes, applied on top of the archive map when the world loads.
+		/// </summary>
+		/// <remarks>Nothing restores these regions: the edits stay in this test's own world, whose snapshots teardown removes.</remarks>
+		private static void EditRegions() {
+			FlaggedRegion edited = (FlaggedRegion) StaticRegion.GetByDefname("a_Ereborsky_dul");
+			edited.Flags = edited.Flags | RegionFlags.NoPvp;
+			StaticRegion.GetByDefname("a_dum_2").Delete();
+			FlaggedRegion created = new FlaggedRegion("a_test_gm_region", StaticRegion.GetByDefname("a_world"));
+			if (!created.InitializeNewRegion("Test GM Region", new Point4D(100, 100, 0, 0),
+					new List<ImmutableRectangle> { new ImmutableRectangle(90, 90, 110, 110) })) {
+				throw new InvalidOperationException("The smoke scene's new region could not be created.");
+			}
+		}
+
+		/// <summary>#1483 - a dupe of an item hears its triggers in the original's plugin order.</summary>
+		[SteamFunction]
+		public static void TestCoreSmokeDupe(Character self) {
+			Player actor = (Player) self.GetTag(Key("actor"));
+			Item original = (Item) ThingDef.GetByDefname("i_dagger").Create(actor.Backpack);
+			original.SetTag(owner, actor);
+			int n = 0;
+			foreach (PluginDef def in new PluginDef[] { ConvictPluginDef.instance, CraftingProcessPluginDef.instance, HiddenPluginDef.instance, HungerPluginDef.instance }) {
+				original.AddNewPlugin(PluginKey.Acquire("_coreSmokeDupe" + (n++) + "_"), def);
+			}
+			Item copy = (Item) original.Dupe();
+			copy.SetTag(owner, actor);
+			string originalOrder = PluginOrder(original);
+			string copyOrder = PluginOrder(copy);
+			copy.Delete();
+			original.Delete();
+			Console.WriteLine("CORE_SMOKE_DUPE: original=" + originalOrder + " copy=" + copyOrder);
+		}
+
+		/// <summary>The order in which the holder's plugins hear its triggers.</summary>
+		private static string PluginOrder(PluginHolder holder) =>
+			string.Join(",", holder.GetNonSimplePlugins().Select(plugin => plugin.Def.PrettyDefname));
+
+		/// <summary>Ends ignition after the reload and reports whether the regeneration it took came back.</summary>
+		[SteamFunction]
+		public static void TestCoreSmokeEndEffects(Character self) {
+			Player actor = (Player) self.GetTag(Key("actor"));
+			self.DeletePlugin(ignitionKey);
+			double regenBefore = ConvertTools.ToDouble(actor.GetTag(Key("observerRegen")));
+			Console.WriteLine("CORE_SMOKE_EFFECTS_ENDED: regenRestored=" + (Math.Abs(self.HitsRegenSpeed - regenBefore) < 1e-6) +
+				" regen=" + self.HitsRegenSpeed);
 		}
 
 		/// <summary>Creates an item whose ownership remains discoverable after a script/world reload.</summary>
@@ -178,8 +258,57 @@ namespace SteamEngine.CompiledScripts {
 				// Remaining duration/cooldown readiness change with time; Linked checks the restored player session.
 				Strength = actor.Str, Effect = effect != null, EffectSecondsLeft = effect?.Timer ?? -1,
 				CanDrink = PotionDrinking.CanDrinkNow(actor), PLevel = actor.Account.MaxPLevel,
-				Linked = actor.GameState != null
+				Linked = actor.GameState != null,
+
+				// Which of the plugins made in code are present, their order, the regeneration ignition changed next to
+				// the value from before it, and the edited regions: all must read the same after the reload.
+				Plugins = PresentPlugins(self), PluginOrder = ScenePluginOrder(self),
+				Regen = self.HitsRegenSpeed, RegenBefore = ConvertTools.ToDouble(actor.GetTag(Key("observerRegen"))),
+				Regions = RegionReport()
 			}));
+		}
+
+		/// <summary>Names the scene's plugins that are present, in a fixed order, e.g. "ignition,crafting".</summary>
+		private static string PresentPlugins(Character self) {
+			var present = new (string Name, bool Found)[] {
+				("ignition", self.GetPlugin(ignitionKey) is IgnitionEffectPlugin),
+				("crafting", self.GetPlugin(craftingKey) is CraftingProcessPlugin),
+				("snoop", self.GetPlugin(SnoopingPlugin.snoopedPluginKey) is SnoopingPlugin),
+			};
+			return string.Join(",", present.Where(p => p.Found).Select(p => p.Name));
+		}
+
+		/// <summary>#1483 - the trigger order of the scene's plugins on the admin, ignoring any other plugin the admin has.</summary>
+		private static string ScenePluginOrder(Character self) {
+			var scene = new HashSet<Plugin>(observerKeys.Select(self.GetPlugin).Where(plugin => plugin != null));
+			return string.Join(",", self.GetNonSimplePlugins().Where(scene.Contains).Select(plugin => plugin.Def.PrettyDefname));
+		}
+
+		/// <summary>The region counts and the edited regions as GMs and the map lookup see them.</summary>
+		private static string RegionReport() {
+			FlaggedRegion edited = (FlaggedRegion) StaticRegion.GetByDefname("a_Ereborsky_dul");
+			StaticRegion created = StaticRegion.GetByDefname("a_test_gm_region");
+			Map map = Map.GetMap(0);
+			// Counts catch a load that drops or duplicates archive regions while it applies the saved edits.
+			int all = 0, fromScripts = 0, gmEdited = 0;
+			foreach (StaticRegion region in StaticRegion.AllRegions) {
+				all++;
+				if (region.IsFromScripts) {
+					fromScripts++;
+				}
+				// GM-created regions are left out: they reload without the GM-modified marker (#1747).
+				if (region.IsFromScripts && region.IsGmModified) {
+					gmEdited++;
+				}
+			}
+			// The edited archive region keeps its origin, events and resources; only its flags change.
+			return "all=" + all + " fromScripts=" + fromScripts + " gmEdited=" + gmEdited +
+				" edited=0x" + ((int) edited.Flags).ToString("x", System.Globalization.CultureInfo.InvariantCulture) +
+				" editedGm=" + edited.IsGmModified + " editedFromScripts=" + edited.IsFromScripts +
+				" events=" + string.Join("+", edited.RegionEvents) + " resources=" + string.Join("+", edited.RegionResources) +
+				" deleted=" + (StaticRegion.GetByDefname("a_dum_2") == null) +
+				" created=" + ((created != null) && !created.IsFromScripts ? created.Name : "none") +
+				" at100=" + map.GetRegionFor(100, 100)?.Defname + " at4740=" + map.GetRegionFor(4740, 2190)?.Defname;
 		}
 
 		/// <summary>
@@ -207,16 +336,21 @@ namespace SteamEngine.CompiledScripts {
 						throw new InvalidOperationException("Disconnect the smoke actor before cleanup.");
 					}
 
-					// Match the owner tag rather than deleting nearby world content. Search all items because
+					// Match the owner tag rather than deleting nearby world content. Search all things because
 					// an assertion can fail with the torch on the ground, in the backpack or equipped.
 					// Materialize before deletion, which mutates Thing.AllThings.
-					foreach (AbstractItem item in Thing.AllThings.OfType<AbstractItem>().Where(i => i.GetTag(owner) == actor).ToArray()) {
-						item.Delete();
+					foreach (Thing thing in Thing.AllThings.Where(t => t.GetTag(owner) == actor).ToArray()) {
+						thing.Delete();
 					}
 				}
 
 				// Account deletion removes the disposable characters, their remaining carried items and scene tags.
 				account.Delete();
+			}
+
+			// The scene's plugins on the admin outlive the actor; remove them by their slots.
+			foreach (PluginKey key in observerKeys) {
+				self.DeletePlugin(key);
 			}
 
 			// observerOrigin belongs to the admin, not the disposable actor, so restore it explicitly,

@@ -53,8 +53,8 @@ namespace SteamEngine.Tests.Fixtures {
 			return new GameServerPairFixture(true);
 		}
 
-		/// <summary>Boots the real world before starting its optional auxiliary peer.</summary>
-		internal static GameServerPairFixture BootWithoutAuxiliary() => new(false, startAuxiliary: false);
+		/// <summary>Boots the last saved world without its auxiliary peer, which the caller starts when it wants it.</summary>
+		internal static GameServerPairFixture BootSavedWorldWithoutAuxiliary() => new(true, startAuxiliary: false);
 
 		private static string ServerRoot => Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "..", "..", ".."));
 
@@ -273,6 +273,23 @@ namespace SteamEngine.Tests.Fixtures {
 
 		/// <summary>The lines of output captured on this machine, without their <see cref="Environment.NewLine"/> endings.</summary>
 		public static string[] Lines(string output) => output.Split(Environment.NewLine);
+
+		/// <summary>Fails on any ERROR, WARNING, CRITICAL or FATAL line GameCore logged before "Init done.".</summary>
+		/// <remarks>Loading drops what it can't read with a logged problem and boots anyway, so a clean log is the only sign.</remarks>
+		internal void AssertCleanBoot() {
+			string output = this.GameOutputSnapshot();
+			string boot = output.Substring(0, output.IndexOf("Init done.", StringComparison.Ordinal));
+			var problems = new List<string>();
+			foreach (string line in Lines(boot)) {
+				if (ProblemRE.IsMatch(line)) {
+					problems.Add(line.Trim());
+				}
+			}
+			Assert.True(problems.Count == 0, problems.Count + " problems at boot:" + Environment.NewLine +
+				string.Join(Environment.NewLine, problems));
+		}
+
+		private static readonly System.Text.RegularExpressions.Regex ProblemRE = new(@"\b(ERROR|WARNING|CRITICAL|FATAL):");
 
 		public bool WaitForGameOutput(string marker, TimeSpan timeout) {
 			DateTime deadline = DateTime.UtcNow + timeout;

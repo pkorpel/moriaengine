@@ -56,9 +56,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 
 			// Reuse the account, not a second newly created character.
 			var (rejoined, characters) = this.Scope.Connect(account);
-			int slot = Array.IndexOf(characters, "Session Player");
-			Assert.True(slot >= 0);
-			rejoined.SendSelectCharacter(slot);
+			TestCommands.Select(rejoined, characters, "Session Player");
 			rejoined.ReadPacketPayload(0x55, TimeSpan.FromSeconds(30));
 			Assert.Equal(uid, this.Scope.Uid(rejoined));
 			Assert.Contains("max=1 gm=False linked=True",

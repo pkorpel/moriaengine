@@ -1,3 +1,5 @@
+using System.Collections.Generic;
+using SteamEngine.CompiledScripts;
 using SteamEngine.Generators.DeepCopyImplementors;
 using Xunit;
 
@@ -82,5 +84,66 @@ public sealed class Rune {
 		Assert.NotSame((object)rune, (object)copy.First);
 		Assert.Same((object)copy.First, (object)copy.Second);
 		Assert.Equal(9, (int)copy.First.Power);
+	}
+
+	/// <summary>
+	/// A generated implementor hands list and array members to the scripts' collection implementors (GenericListSaver,
+	/// ArraySaver): the copy gets new collections with the same items, and one collection held by two members stays shared.
+	/// </summary>
+	[Fact]
+	public void GetCopy_CopiesListAndArrayMembersThroughTheScriptsImplementors() {
+		const string source = """
+using System.Collections.Generic;
+using SteamEngine;
+
+namespace DeepCopySandbox;
+
+[DeepCopyableClass]
+public sealed class Spellbook {
+	[CopyableData]
+	public List<string> Names;
+
+	[CopyableData]
+	public int[] Circles;
+
+	[CopyableData]
+	public List<string> SameNames;
+
+	public Spellbook() {
+	}
+
+	[DeepCopyImplementation]
+	public Spellbook(Spellbook copyFrom) {
+	}
+}
+""";
+
+		var assembly = EngineRuntimeHarness.Compile(new DeepCopyImplementorsGenerator(), source);
+		// The scripts' collection implementors may already be registered by another test in this process.
+		foreach (IDeepCopyImplementor implementor in new IDeepCopyImplementor[] { new GenericListSaver(), new ArraySaver() }) {
+			try {
+				DeepCopyFactory.RegisterImplementor(implementor);
+			} catch (OverrideNotAllowedException) {
+			}
+		}
+		foreach (var implementor in EngineRuntimeHarness.CreateAll<IDeepCopyImplementor>(assembly)) {
+			DeepCopyFactory.RegisterImplementor(implementor);
+		}
+
+		var names = new List<string> { "Clumsy", "Heal" };
+		int[] circles = { 1, 4 };
+		dynamic original = EngineRuntimeHarness.Create(assembly, "DeepCopySandbox.Spellbook");
+		original.Names = names;
+		original.Circles = circles;
+		original.SameNames = names;
+
+		dynamic copy = DeepCopyFactory.GetCopy((object)original);
+		// New collections with the same items, not the original's instances.
+		Assert.NotSame((object)names, (object)copy.Names);
+		Assert.Equal(names, (List<string>)copy.Names);
+		Assert.NotSame(circles, (object)copy.Circles);
+		Assert.Equal(circles, (int[])copy.Circles);
+		// Two members holding one list still hold one copied list.
+		Assert.Same((object)copy.Names, (object)copy.SameNames);
 	}
 }

@@ -176,6 +176,6 @@ utterance (not the whole of it), stops at the first matching `ON=` (Sphere goes 
 treats a body with no return as not handled (Sphere treats it as handled). `SpeechStub` uses Sphere's
 whole-utterance matching.
 
-Tests: `LScriptSpeechRegistrarTests` (fast tier: resync identity and name collisions) and `BootLogTests`
+Tests: `LScriptSpeechRegistrarTests` (fast tier: resync identity and name collisions) and `CoreSmokeTests`
 (protocol: every converted `TSPEECH` reference resolves without a boot warning). The stubs themselves have no
 tests.

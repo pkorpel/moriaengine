@@ -10,8 +10,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 	/// "missing" sentinel - catches the resx migration silently dropping/mis-keying an
 	/// entry (e.g. a field rename that doesn't get mirrored into the resx key).
 	/// </summary>
-	[Collection(LocalizationVerificationCollection.Name)]
-	public class LocalizationVerificationTests {
+	public class LocalizationVerificationTests : IClassFixture<GameServerPairFixture> {
 		private const string Account = "protocoltest";
 		private const string Password = "protocoltest";
 
@@ -89,10 +88,5 @@ namespace SteamEngine.Tests.Protocol.Core {
 			}
 			throw new TimeoutException("Game server never appeared in AuxiliaryServer's list.", lastFailure);
 		}
-	}
-
-	[CollectionDefinition(Name, DisableParallelization = true)]
-	public class LocalizationVerificationCollection : ICollectionFixture<GameServerPairFixture> {
-		public const string Name = "LocalizationVerificationPair";
 	}
 }
