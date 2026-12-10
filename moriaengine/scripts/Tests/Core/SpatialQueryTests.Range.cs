@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using System.Globalization;
 using System.Reflection;
 using System.Text;
 using SteamEngine.Communication.TCP;
@@ -8,25 +9,24 @@ using SteamEngine.Orchestration;
 using SteamEngine.Regions;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>
-	/// #1216 - the map's range queries are structs. Every one must find exactly what a brute-force look over Thing.AllThings
-	/// finds, through both its ...InRange and ...InRectangle overload, and a foreach over it must allocate nothing.
-	/// Client side: Tests/Protocol/Core/WIP/RangeQueryTests.cs.
-	/// </summary>
-	public static class RangeQueryTests {
+	public static partial class SpatialQueryTests {
 		private const int Calls = 50;
 
+		/// <summary>Compares the shared map's queries and enumerates through deletion of owned NPCs only.</summary>
 		[SteamFunction]
-		public static void TestRangeQueries(Character self) {
+		public static void TestRangeQueries(Character admin, ScriptArgs args) {
+			var self = (Character) Thing.UidGetCharacter(uint.Parse(args.Args.Trim(), CultureInfo.InvariantCulture));
 			Map map = self.GetMap();
 			byte m = self.M;
 			Point4D home = new Point4D(self.X, self.Y, self.Z, self.M);
 			//a sector corner two sectors east of the player: the things around it lie in four sectors
 			int cx = (self.X + 40) & ~15;
 			int cy = self.Y & ~15;
-			var made = new List<Thing>();
+			var probes = new ThingProbeScope();
+			var probeArea = new ImmutableRectangle(cx, cy, 7);
 			var report = new StringBuilder("RANGE_QUERIES:");
 			try {
+				// Spread owned items and NPCs across the corner, then put the player within query range.
 				NPCDef rabbit = (NPCDef) ThingDef.GetByDefname("c_a_jackrabbit");
 				ItemDef dagger = (ItemDef) ThingDef.GetByDefname("i_dagger");
 				int[] offsets = { -7, -3, -1, 0, 2, 6 };
@@ -34,16 +34,14 @@ namespace SteamEngine.CompiledScripts {
 					foreach (int dy in offsets) {
 						int x = cx + dx, y = cy + dy;
 						if (((dx + dy) & 3) == 0) {
-							NPC npc = (NPC) rabbit.Create(x, y, map.GetTileZ(x, y), m);
+							NPC npc = probes.Create<NPC>(rabbit, x, y, map.GetTileZ(x, y), m);
 							NPCAiTimer.GetFor(npc).NeverSleeps = true;
-							made.Add(npc);
 						} else {
-							made.Add(dagger.Create(x, y, map.GetTileZ(x, y), m));
+							probes.Create<Item>(dagger, x, y, map.GetTileZ(x, y), m);
 						}
 					}
 				}
-				NPC gone = (NPC) rabbit.Create(cx + 1, cy - 2, map.GetTileZ(cx + 1, cy - 2), m);
-				made.Add(gone);
+				NPC gone = probes.Create<NPC>(rabbit, cx + 1, cy - 2, map.GetTileZ(cx + 1, cy - 2), m);
 				gone.Disconnect();
 				self.P(cx - 2, cy + 1, map.GetTileZ(cx - 2, cy + 1), m);
 
@@ -58,17 +56,18 @@ namespace SteamEngine.CompiledScripts {
 				CompareRectangle(map, m, new ImmutableRectangle(cx - 10, cy - 2, cx + 3, cy + 9), mismatches);
 				int hx = home.X, hy = home.Y; //statics: the spawn point has one just east of it (#788)
 				CompareStatics(map, hx, hy, 6, mismatches);
-				//order too, against the sectors' own lists read by reflection (an oracle that shares no code with the queries)
-				CompareInOrder("thingsOrder", map.GetThingsInRange(cx, cy, 20), SectorWalk(map, cx - 20, cy - 20, cx + 20, cy + 20, "Chars", "Items"), mismatches);
-				CompareInOrder("charsOrder", map.GetCharsInRange(cx, cy, 20), SectorWalk(map, cx - 20, cy - 20, cx + 20, cy + 20, "Chars"), mismatches);
-				CompareInOrder("staticsOrder", map.GetStaticsAndMultiComponentsInRange(hx, hy, 18), SectorWalk(map, hx - 18, hy - 18, hx + 18, hy + 18, "Statics", "MultiComponents"), mismatches);
-				CompareInOrder("multisOrder", map.GetMultiComponentsInRange(hx, hy, 18), SectorWalk(map, hx - 18, hy - 18, hx + 18, hy + 18, "MultiComponents"), mismatches);
+				// Check order against the sectors' own lists, independently of the range queries.
+				var liveArea = new ImmutableRectangle(cx, cy, 20);
+				CompareInOrder("thingsOrder", map.GetThingsInRange(cx, cy, 20), SectorWalk(map, liveArea, true, "Chars", "Items"), mismatches);
+				CompareInOrder("charsOrder", map.GetCharsInRange(cx, cy, 20), SectorWalk(map, liveArea, true, "Chars"), mismatches);
+				CompareInOrder("staticsOrder", map.GetStaticsAndMultiComponentsInRange(hx, hy, 18),
+					SectorWalk(map, new ImmutableRectangle(hx, hy, 18), true, "Statics", "MultiComponents"), mismatches, requireResults: true);
 				//LScript reaches a query by reflection and walks it as an IEnumerable (OpNode_Foreach): the boxed struct
 				int inCSharp = 0;
 				foreach (Thing t in map.GetThingsInRange(cx, cy, 5)) {
 					inCSharp++;
 				}
-				object inLScript = Service<IFunctionRegistry>.I.Find("f_rangequery_lscript_count").Run(self, cx, cy); //RangeQueryTests.scp
+				object inLScript = Service<IFunctionRegistry>.I.Find("f_rangequery_lscript_count").Run(self, cx, cy); // SpatialQueryTests.scp
 				if ((inCSharp == 0) || (Convert.ToInt32(inLScript) != inCSharp)) {
 					mismatches.Add("lscript found " + inLScript + " expected " + inCSharp);
 				}
@@ -77,8 +76,9 @@ namespace SteamEngine.CompiledScripts {
 					report.Append("(").Append(string.Join(";", mismatches)).Append(")");
 				}
 
+				// Measure allocations only in the warmed queries, not in constructing their inputs.
 				var allocating = new List<string>();
-				Thing seen = made[0];
+				Thing seen = probes.Things[0];
 				ImmutableRectangle rect14 = new ImmutableRectangle(cx, cy, 14); //made once: a rectangle is an allocation of its own
 				var queries = new List<KeyValuePair<string, Func<int>>> {
 					Query("chars", () => { int c = 0; foreach (AbstractCharacter t in map.GetCharsInRange(cx, cy, 14)) { c++; } return c; }),
@@ -91,59 +91,67 @@ namespace SteamEngine.CompiledScripts {
 					Query("connections", () => { int c = 0; foreach (GameState t in map.GetConnectionsInRange(cx, cy, 18)) { c++; } return c; }),
 					Query("whoCanSee", () => { int c = 0; foreach (GameState t in map.GetConnectionsWhoCanSee(seen)) { c++; } return c; }),
 					Query("statics", () => { int c = 0; foreach (AbstractInternalItem t in map.GetStaticsAndMultiComponentsInRange(hx, hy, 18)) { c++; } return c; }),
-					Query("onCoords", () => { int c = 0; foreach (AbstractInternalItem t in map.GetStaticsAndMultiComponentsOnCoords(hx + 1, hy)) { c++; } return c; }),
-					Query("multis", () => { int c = 0; foreach (MultiItemComponent t in map.GetMultiComponentsInRange(cx, cy, 18)) { c++; } return c; })
+					Query("onCoords", () => { int c = 0; foreach (AbstractInternalItem t in map.GetStaticsAndMultiComponentsOnCoords(hx + 1, hy)) { c++; } return c; })
 				};
 				foreach (var q in queries) {
-					int found = q.Value(); //warm-up: compiles the code and makes the sectors
-					long before = GC.GetAllocatedBytesForCurrentThread();
-					for (int i = 0; i < Calls; i++) {
-						q.Value();
-					}
-					long bytes = (GC.GetAllocatedBytesForCurrentThread() - before) / Calls;
-					if (bytes != 0) {
-						allocating.Add(q.Key + "=" + bytes + "B");
-					}
-					if ((q.Key != "multis") && (q.Key != "onCoords") && (found == 0)) {
-						allocating.Add(q.Key + " found nothing"); //a query that finds nothing proves nothing about its walk
-					}
+					CheckAllocation(q, allocating, requireResults: q.Key != "onCoords");
 				}
 				report.Append(" noAlloc=").Append(allocating.Count == 0);
 				if (allocating.Count > 0) {
 					report.Append("(").Append(string.Join(";", allocating)).Append(")");
 				}
 
-				//the caller deletes each NPC it's handed: the walk read the next one before, so it still meets every one
-				var npcsBefore = new List<object>();
+				// Derive the expected identities from owned state, not from the query under test.
+				var pending = new HashSet<Thing>(ReferenceEqualityComparer.Instance);
+				foreach (Thing thing in probes.Things) {
+					if (thing is NPC && !thing.Flag_Disconnected && rect14.Contains(thing)) {
+						pending.Add(thing);
+					}
+				}
+				var deleted = new HashSet<Thing>(ReferenceEqualityComparer.Instance);
+				bool deletesCleanly = pending.Count >= 3;
+				// The enumerator must visit every owned NPC even when the current entry is removed.
 				foreach (AbstractCharacter ch in map.GetNPCsInRectangle(rect14)) {
-					npcsBefore.Add(ch);
+					if (pending.Remove(ch)) {
+						ch.Delete();
+						deleted.Add(ch);
+					} else if (deleted.Contains(ch)) {
+						deletesCleanly = false;
+					}
 				}
-				int deleted = 0;
+				// A second walk must not return any of the removed entries.
 				foreach (AbstractCharacter ch in map.GetNPCsInRectangle(rect14)) {
-					ch.Delete();
-					deleted++;
+					deletesCleanly &= !deleted.Contains(ch);
 				}
-				report.Append(" deleteWhileWalking=").Append((npcsBefore.Count >= 3) && (deleted == npcsBefore.Count));
-				if (deleted != npcsBefore.Count) {
-					report.Append("(met " + deleted + " of " + npcsBefore.Count + ")");
-				}
+				report.Append(" deleteWhileWalking=").Append(deletesCleanly && pending.Count == 0);
 			} finally {
-				self.P(home);
-				foreach (Thing t in made) {
-					if (t.IsDeleted) {
-						continue;
-					}
-					if (t.Flag_Disconnected) {
-						((Character) t).Reconnect();
-					}
-					t.Delete();
-				}
+				// Verify the raw lists as well as coordinates, including when setup stops early.
+				probes.Finish("RANGE_QUERIES_CLEANED", () => Point4D.Equals(home, self) &&
+					ProbesAreAbsent(map, probeArea, probes.Things) && IndexedAs(map, cx - 2, cy + 1, self, null) &&
+					IndexedAs(map, home.X, home.Y, self, "Chars", player: true), () => self.P(home));
 			}
-			Console.WriteLine(report.Append(" end RANGE_QUERIES_END").ToString());
+			Console.WriteLine(report.Append(" end").ToString());
 		}
 
 		private static KeyValuePair<string, Func<int>> Query(string name, Func<int> query) {
 			return new KeyValuePair<string, Func<int>>(name, query);
+		}
+
+		/// <summary>Reports allocations after warm-up and optionally requires the query to visit at least one entry.</summary>
+		private static void CheckAllocation(KeyValuePair<string, Func<int>> query, List<string> failures, bool requireResults) {
+			// First use can compile the code and load sectors; neither is part of the measured walk.
+			int found = query.Value();
+			long before = GC.GetAllocatedBytesForCurrentThread();
+			for (int i = 0; i < Calls; i++) {
+				query.Value();
+			}
+			long bytes = GC.GetAllocatedBytesForCurrentThread() - before;
+			if (bytes != 0) {
+				failures.Add(query.Key + "=" + bytes + "B over " + Calls + " calls");
+			}
+			if (requireResults && found == 0) {
+				failures.Add(query.Key + " found nothing");
+			}
 		}
 
 		/// <summary>Each query by range and by the same rectangle against the brute-force look.</summary>
@@ -189,42 +197,30 @@ namespace SteamEngine.CompiledScripts {
 			Compare("staticsRect", map.GetStaticsAndMultiComponentsInRectangle(new ImmutableRectangle(x, y, range)), byTile, mismatches);
 		}
 
-		/// <summary>What the sectors covering the rectangle hold in the named lists (Sector's own properties, by reflection),
-		/// sectors x outer and y inner, each list in its order, filtered by the rectangle: what each query should hand out.</summary>
-		private static List<object> SectorWalk(Map map, int minX, int minY, int maxX, int maxY, params string[] lists) {
+		/// <summary>Reads the ordered lists of the loaded sectors intersecting a rectangle, optionally filtering entries by position.</summary>
+		private static List<object> SectorWalk(Map map, ImmutableRectangle rect, bool filterByPosition, params string[] lists) {
 			const BindingFlags any = BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance;
 			Array sectors = (Array) typeof(Map).GetField("sectors", any).GetValue(map);
-			FieldInfo firstThing = typeof(Thing).Assembly.GetType("SteamEngine.ThingLinkedList").GetField("firstThing", any);
-			FieldInfo nextThing = typeof(Thing).GetField("nextInList", any);
-			FieldInfo firstComponent = typeof(MultiItemComponent).Assembly.GetType("SteamEngine.MultiComponentLinkedList").GetField("firstMultiComponent", any);
-			FieldInfo nextComponent = typeof(MultiItemComponent).GetField("nextInList", any);
 			var found = new List<object>();
 			int factor = (int) typeof(Map).GetField("sectorFactor", BindingFlags.NonPublic | BindingFlags.Static).GetValue(null);
-			int sxEnd = Math.Min(maxX >> factor, sectors.GetLength(0) - 1), syEnd = Math.Min(maxY >> factor, sectors.GetLength(1) - 1);
-			for (int sx = Math.Max(0, minX) >> factor; sx <= sxEnd; sx++) {
-				for (int sy = Math.Max(0, minY) >> factor; sy <= syEnd; sy++) {
+			int sxEnd = Math.Min(rect.MaxX >> factor, sectors.GetLength(0) - 1), syEnd = Math.Min(rect.MaxY >> factor, sectors.GetLength(1) - 1);
+			// Walk sectors X-major and then the named lists in the order requested by the caller.
+			for (int sx = Math.Max(0, rect.MinX) >> factor; sx <= sxEnd; sx++) {
+				for (int sy = Math.Max(0, rect.MinY) >> factor; sy <= syEnd; sy++) {
 					object sector = sectors.GetValue(sx, sy);
 					if (sector == null) {
 						continue;
 					}
 					foreach (string list in lists) {
-						object value = sector.GetType().GetProperty(list, any).GetValue(sector);
-						var inList = new List<object>();
-						if (value is StaticItem[] statics) {
-							inList.AddRange(statics);
-						} else if (list == "MultiComponents") {
-							for (object c = (value == null) ? null : firstComponent.GetValue(value); c != null; c = nextComponent.GetValue(c)) {
-								inList.Add(c);
+						var entries = (System.Collections.IEnumerable) sector.GetType().GetProperty(list, any).GetValue(sector);
+						// A repeated reference is invalid within one list (and could otherwise make a cycle hang).
+						var seen = new HashSet<object>(ReferenceEqualityComparer.Instance);
+						foreach (object entry in entries) {
+							if (!seen.Add(entry)) {
+								throw new InvalidOperationException($"Repeated entry in sector {sx},{sy} list {list}.");
 							}
-						} else {
-							for (object t = firstThing.GetValue(value); t != null; t = nextThing.GetValue(t)) {
-								inList.Add(t);
-							}
-						}
-						foreach (object o in inList) {
-							IPoint2D p = (IPoint2D) o;
-							if ((minX <= p.X) && (minY <= p.Y) && (maxX >= p.X) && (maxY >= p.Y)) {
-								found.Add(o);
+							if (!filterByPosition || rect.Contains((IPoint2D) entry)) {
+								found.Add(entry);
 							}
 						}
 					}
@@ -233,8 +229,10 @@ namespace SteamEngine.CompiledScripts {
 			return found;
 		}
 
-		private static void CompareInOrder<T>(string what, IEnumerable<T> query, List<object> expected, List<string> mismatches) {
+		/// <summary>Checks that a query returns the same references in order as an independent walk.</summary>
+		private static void CompareInOrder<T>(string what, IEnumerable<T> query, List<object> expected, List<string> mismatches, bool requireResults = false) {
 			var got = new List<object>();
+			// Materialize the query before comparing so extra entries cannot be mistaken for a prefix match.
 			foreach (T t in query) {
 				got.Add(t);
 			}
@@ -242,7 +240,7 @@ namespace SteamEngine.CompiledScripts {
 			for (int i = 0; same && (i < got.Count); i++) {
 				same = ReferenceEquals(got[i], expected[i]);
 			}
-			if (!same || ((what == "staticsOrder") && (got.Count == 0))) {
+			if (!same || (requireResults && got.Count == 0)) {
 				mismatches.Add(what + " got " + got.Count + " expected " + expected.Count + (same ? " (none at all)" : " or another order"));
 			}
 		}

@@ -10,9 +10,12 @@ mistake to avoid.
 (`ConvertToolsTests.cs`), or an in-process `EngineTestFixture` using an isolated temp directory.
 Group tests into folders by the system they exercise (`Gameplay/`, `World/`, `Networking/`, `Timers/`),
 with namespaces under `SteamEngine.Tests`. The folder is organizational; the namespace determines
-the tier. `Networking/HuffmanDecompressorTests` tests compression without booting servers.
-The fixture restores the previous process working directory before removing its temp
-directory. `AuxiliaryServer.Tests/` contains AuxiliaryServer-only tests and references AuxiliaryServer
+the tier. The fixture restores the previous process working directory before removing its temp
+directory. `Networking/HuffmanDecompressorTests` tests compression without booting servers.
+`UoData/MapDataCatalogTests` compares the map APIs' land IDs, heights and ordered statics from
+sampled sectors on facets 0 and 2 against independent reads of the checked-in MUL files. A
+synthetic out-of-bounds statics block verifies that a bad sector leaves its neighbour readable.
+`AuxiliaryServer.Tests/` contains AuxiliaryServer-only tests and references AuxiliaryServer
 without GameCore or game scripts.
 
 **Full-boot tier** (`Tests/Protocol/`, namespace `SteamEngine.Tests.Protocol`) - real end-to-end tests that spawn actual
@@ -42,6 +45,8 @@ the interactions on the loaded world. Before the second potion, it verifies that
 effect's timer remains armed and expires, removing the plugin and restoring baseline strength.
 It verifies that all 500 probe timers reload on `Globals`, at least one fires, and no probe
 logs an old-owner callback between arming the probes and the saved potion effect expiring.
+Each probe counts its own callbacks without saving the count, so only callbacks on the
+reloaded probes satisfy the post-reload check.
 Setup and cleanup use server-side commands, not substitutes for the interactions under test.
 Cleanup removes the disposable account,
 owned scene items and save snapshots, and restores the observer's position.
@@ -162,7 +167,8 @@ Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` con
 `GameServerPairCollection` uses this admin-enabled fixture for `LoginHandshakeTests`,
 `LogoutTests`, `CharacterMovementTests`, `WorldVisibilityTests`, `ItemTransferTests`,
 `ItemStackingTests`, `CommandTests`, `MenuStyleTests`, `InfoDialogTests`,
-`Skills.MenuGameplayTests` and `TriggerDispatchTests`.
+`Skills.MenuGameplayTests`, `TriggerDispatchTests`, `SpatialQueryTests`,
+`ThingsArrayTests` and `MultiMapTests`.
 xUnit owns the pair, so these classes
 share one boot in a mixed filtered run and never dispose it themselves. Other collections
 and independently owned lifecycle tests keep their own fixtures.
@@ -204,10 +210,23 @@ An ordinary test failure with successful cleanup leaves the fixture usable.
 Shared tests must register resources as soon as they appear, restore any pre-existing
 state they change, and delete only their own content. The session scope owns accounts,
 connections and the logout-delay override; tests that alter other shared state must
-provide their own verified restoration. They must never demote or delete the permanent
-administrator and must restore its position if they move it. Commands must capture a log
-position before sending and match only new output. Negative message assertions should
-use a positive ordered fence on the same connection rather than an arbitrary sleep.
+provide their own verified restoration. Synchronous script probes that create Things
+should use `ThingProbeScope` to record each factory result before further setup, attempt
+every deletion, and emit a true cleanup marker only after their scene-specific verification
+passes. They must never demote or delete the permanent administrator and must restore its
+position if they move it. Commands must capture a log position before sending and match
+only new output. Negative message assertions should use a positive ordered fence on the
+same connection rather than an arbitrary sleep.
+
+Server-side helpers must keep temporary values local and cross-command scene state in tags,
+not mutable static fields or global ownership dictionaries. A `[SteamFunction]` stores the tag
+on `self`, the character the command runs on, and every command that reads it must run on that
+same character; administrator-run cleanup reaches an actor's tag through the actor's UID.
+Static readonly tag keys should explain the purpose of their values. Actor-owned tags disappear
+with the disposable account; coordinator tags on the permanent administrator must be removed
+by registered cleanup. Releasing a tag does not delete ground probes: cleanup must still
+delete and verify the owned Things before account deletion. Non-saving scenes may retain a
+`ThingProbeScope` or a scene object in a tag, but save/reload scenes must use saveable values.
 
 ## Trigger and timer probes
 
@@ -284,6 +303,18 @@ packets for an open container and a separately deleted child. Owned objects are 
 after partial setup or failure.
 `ItemStackingTests` uses an ordinary client's pile-on-pile drop to verify that the source
 is deleted and the target amount increases.
+
+`SpatialQueryTests` follows owned objects across sectors, disconnect/reconnect, containment
+and deletion, checking the raw sector lists as well as range results. It checks character
+and wall collision, compares live queries
+against independent world and sector walks, checks LScript enumeration and allocation after
+warm-up, and deletes only owned NPCs during enumeration. A house across a sector edge supplies
+live components for the membership, order and allocation checks. Each probe verifies its cleanup
+before the shared fixture can be reused.
+`ThingsArrayTests` fills the live UID registry to its current capacity, then checks lookup and
+enumeration after the next allocation grows it. `MultiMapTests` checks real facet packets on
+travel and relog and sends the same walk from the same coordinates on both facets. Facet 2
+acknowledges the step; facet 0 rejects it without moving the character.
 
 `CommandTests` uses disposable accounts for privilege checks and restores the administrator's
 position after `.go` parsing checks. `MenuStyleTests` sends real replies to deterministic

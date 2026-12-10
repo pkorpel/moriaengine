@@ -1,5 +1,4 @@
 using System;
-using System.Collections.Generic;
 using SteamEngine.Orchestration;
 using SteamEngine.Regions;
 using SteamEngine.Timers;
@@ -7,14 +6,21 @@ using SteamEngine.Timers;
 namespace SteamEngine.CompiledScripts {
 	/// <summary>Owned objects for real administrator inspection dialogs.</summary>
 	public static class InfoDialogTests {
-		private static NPC titan;
-		private static NPC killer;
-		private static Corpse corpse;
+		// Owns inspection probes on the caller until cleanup, including partial death processing.
+		private static readonly TagKey probesTK = TagKey.Acquire("_infoDialogProbes_");
+
+		/// <summary>Things created for one inspection, plus the corpse that death processing creates.</summary>
+		private sealed class Probes {
+			internal readonly ThingProbeScope Things = new();
+			internal Corpse Corpse;
+		}
 
 		/// <summary>Creates a titan whose real skills can be inspected.</summary>
 		[SteamFunction]
 		public static void TestInfoTitan(Character self) {
-			titan = (NPC) ThingDef.GetByDefname("c_titan").Create(self.P());
+			var probes = new Probes();
+			self.SetTag(probesTK, probes);
+			NPC titan = probes.Things.Create<NPC>(ThingDef.GetByDefname("c_titan"), self.P());
 			titan.DeleteTimer(TimerKey.Acquire("_npcAiTimer_"));
 			Console.WriteLine("INFO_TITAN: " + titan.Uid);
 		}
@@ -31,7 +37,9 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestCoreInfoCorpse(Character self) {
 			Player victim = (Player) self;
-			killer = (NPC) ThingDef.GetByDefname("c_a_jackrabbit").Create(victim.P());
+			var probes = new Probes();
+			self.SetTag(probesTK, probes);
+			NPC killer = probes.Things.Create<NPC>(ThingDef.GetByDefname("c_a_jackrabbit"), victim.P());
 			killer.DeleteTimer(TimerKey.Acquire("_npcAiTimer_"));
 			try {
 				victim.CauseDeath(killer);
@@ -39,7 +47,7 @@ namespace SteamEngine.CompiledScripts {
 				// Find the owned corpse even when death processing fails partway through.
 				foreach (AbstractItem item in victim.GetMap().GetItemsInRange(victim.X, victim.Y, 5)) {
 					if (item is Corpse found && found.Owner == victim) {
-						corpse = found;
+						probes.Corpse = found;
 						break;
 					}
 				}
@@ -47,37 +55,34 @@ namespace SteamEngine.CompiledScripts {
 					victim.Resurrect(null);
 				}
 			}
-			if (corpse == null) {
+			if (probes.Corpse == null) {
 				throw new InvalidOperationException("The disposable victim did not leave a corpse.");
 			}
-			Console.WriteLine("INFO_CORPSE: " + corpse.Uid);
+			Console.WriteLine("INFO_CORPSE: " + probes.Corpse.Uid);
 		}
 
 		/// <summary>Deletes only objects created by these probes and clears their retained references.</summary>
 		[SteamFunction]
-		public static void TestInfoCleanup(Character self) {
-			var errors = new List<Exception>();
-			// Attempt every owned deletion even if another object fails to delete.
-			DeleteOwned(corpse, errors);
-			DeleteOwned(killer, errors);
-			DeleteOwned(titan, errors);
-			corpse = null;
-			killer = null;
-			titan = null;
-			if (errors.Count != 0) {
-				throw new AggregateException("Info probe cleanup failed.", errors);
+		public static void TestInfoCleanup(Character self, ScriptArgs args) {
+			Character owner = string.IsNullOrWhiteSpace(args.Args) ? self :
+				Thing.UidGetCharacter(Convert.ToUInt32(args.Argv[0])) as Character;
+			// An unresolved owner means its probes can no longer be found or verified.
+			if (owner == null) {
+				Console.WriteLine("INFO_CLEANED: False");
+				return;
 			}
-			Console.WriteLine("INFO_CLEANED: True");
-		}
-
-		/// <summary>Collects deletion errors so other owned objects can still be cleaned.</summary>
-		private static void DeleteOwned(Thing thing, List<Exception> errors) {
+			var probes = (Probes) owner.GetTag(probesTK);
+			// No owned resources exist if setup has not installed its scene.
+			if (probes == null) {
+				Console.WriteLine("INFO_CLEANED: True");
+				return;
+			}
 			try {
-				if (thing != null) {
-					thing.Delete();
-				}
-			} catch (Exception error) {
-				errors.Add(error);
+				// The corpse comes from death processing rather than a directly owned factory call.
+				probes.Things.Finish("INFO_CLEANED", () => probes.Corpse == null || probes.Corpse.IsDeleted,
+					() => probes.Corpse?.Delete());
+			} finally {
+				owner.RemoveTag(probesTK);
 			}
 		}
 	}

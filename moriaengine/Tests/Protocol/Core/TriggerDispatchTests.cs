@@ -14,8 +14,10 @@ namespace SteamEngine.Tests.Protocol.Core {
 		[Fact]
 		public void AScriptedGroupCancelsAnItemOrNpcTrigger() {
 			var actor = this.Scope.CreateCharacter(this.Scope.NewAccount(), "Cancellable Triggers");
+			uint uid = this.Scope.Uid(actor);
 			this.Scope.RegisterCleanup(() =>
-				this.Scope.Ask(this.Scope.Admin, ".TestCancellableTriggerCleanup", "CANCELLABLE_CLEANED:"));
+				Assert.Contains("CANCELLABLE_CLEANED: True",
+					this.Scope.Ask(this.Scope.Admin, ".TestCancellableTriggerCleanup " + uid, "CANCELLABLE_CLEANED:")));
 
 			Assert.Equal("CANCELLABLE_TRIGGER: dagger=Continue/Cancel,Continue/Cancel rabbit=Continue/Cancel,Continue/Cancel",
 				this.Scope.Ask(actor, ".TestCancellableTrigger", "CANCELLABLE_TRIGGER:"));

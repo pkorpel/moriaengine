@@ -129,14 +129,16 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestCoreSmokeCheckTimerProbes(Character self) {
 			int found = 0;
+			int fired = 0;
 			// Count the restored probes without stopping them, so the caller can wait for a real callback.
 			for (int i = 0; i < TimerProbeCount; i++) {
 				TimerKey key = TimerKey.Acquire("_coreSmokeTimer_" + i);
-				if (Globals.Instance.GetTimer(key) is CoreSmokeTimerProbe) {
+				if (Globals.Instance.GetTimer(key) is CoreSmokeTimerProbe probe) {
 					found++;
+					fired += probe.Fired;
 				}
 			}
-			Console.WriteLine("CORE_SMOKE_TIMERS: found=" + found + " fired=" + CoreSmokeTimerProbe.Fired);
+			Console.WriteLine("CORE_SMOKE_TIMERS: found=" + found + " fired=" + fired);
 		}
 
 		/// <summary>Reports only existing state; this command never performs the scenario's actions.</summary>
@@ -234,7 +236,8 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>Counts callbacks from the current smoke world and identifies callbacks from its replaced predecessor.</summary>
 	[SaveableClass, DeepCopyableClass]
 	public class CoreSmokeTimerProbe : BoundTimer {
-		internal static int Fired;
+		// Not saved: only callbacks on each replacement probe can satisfy the post-reload check.
+		internal int Fired;
 		// Not saved: loaded probes bind only to the replacement owner.
 		private readonly Globals originalOwner;
 
@@ -252,7 +255,7 @@ namespace SteamEngine.CompiledScripts {
 			if ((this.originalOwner ?? cont) != Globals.Instance) {
 				Console.WriteLine("CORE_SMOKE_STALE_TIMER: old Globals callback");
 			} else {
-				Fired++;
+				this.Fired++;
 			}
 		}
 	}

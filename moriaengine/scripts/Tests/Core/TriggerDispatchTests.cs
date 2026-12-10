@@ -5,14 +5,17 @@ namespace SteamEngine.CompiledScripts {
 	public static class TriggerDispatchTests {
 		private static readonly TriggerKey testTK = TriggerKey.Acquire("testcancellable");
 		private static readonly TriggerKey throwTK = TriggerKey.Acquire("testThrow");
-		private static NPC rabbit;
+		// Holds this actor's world probes until the administrator cleans them after disconnect.
+		private static readonly TagKey probesTK = TagKey.Acquire("_cancellableTriggerProbes_");
 
 		/// <summary>Compares both cancellable dispatches with and without the scripted cancelling group on an item and an NPC.</summary>
 		[SteamFunction]
 		public static void TestCancellableTrigger(Character self) {
+			var ownedThings = new ThingProbeScope();
+			self.SetTag(probesTK, ownedThings);
 			TriggerGroup group = TriggerGroup.GetByDefname("e_test_cancellable");
 			Item dagger = (Item) ThingDef.GetByDefname("i_dagger").Create(self.Backpack);
-			rabbit = (NPC) ThingDef.GetByDefname("c_rabbit").Create(self.X + 2, self.Y, self.Z, self.M);
+			NPC rabbit = ownedThings.Create<NPC>(ThingDef.GetByDefname("c_rabbit"), self.X + 2, self.Y, self.Z, self.M);
 			Console.WriteLine("CANCELLABLE_TRIGGER: dagger=" + CancelResults(dagger, group) +
 				" rabbit=" + CancelResults(rabbit, group));
 		}
@@ -26,12 +29,27 @@ namespace SteamEngine.CompiledScripts {
 				tryBefore + "/" + thing.TryCancellableTrigger(testTK, null);
 		}
 
-		/// <summary>Deletes the test's world NPC; the account scope owns the dagger.</summary>
+		/// <summary>Deletes and verifies the test's world NPC; the account scope owns the dagger.</summary>
 		[SteamFunction]
-		public static void TestCancellableTriggerCleanup(Character self) {
-			rabbit?.Delete();
-			rabbit = null;
-			Console.WriteLine("CANCELLABLE_CLEANED:");
+		public static void TestCancellableTriggerCleanup(Character self, ScriptArgs args) {
+			Character actor = Thing.UidGetCharacter(Convert.ToUInt32(args.Argv[0])) as Character;
+			// An unresolved actor means its probes can no longer be found or verified.
+			if (actor == null) {
+				Console.WriteLine("CANCELLABLE_CLEANED: False");
+				return;
+			}
+			var scene = (ThingProbeScope) actor.GetTag(probesTK);
+			// No probes exist if setup did not reach its first allocation.
+			if (scene == null) {
+				Console.WriteLine("CANCELLABLE_CLEANED: True");
+				return;
+			}
+			try {
+				// Verify deletion before allowing the shared world to be reused.
+				scene.Finish("CANCELLABLE_CLEANED", () => true);
+			} finally {
+				actor.RemoveTag(probesTK);
+			}
 		}
 
 		/// <summary>Reports invocation and exception behaviour for an item and its owner's account.</summary>

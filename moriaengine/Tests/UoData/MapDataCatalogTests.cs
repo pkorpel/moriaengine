@@ -1,9 +1,9 @@
 using System;
-using SteamEngine.Common;
 using System.IO;
+using System.Linq;
+using SteamEngine.Common;
 using SteamEngine.Orchestration;
 using SteamEngine.Regions;
-using SteamEngine.Tests.Fixtures;
 using SteamEngine.UoData;
 using Xunit;
 
@@ -104,6 +104,35 @@ namespace SteamEngine.Tests.UoData {
 				&& entry.Display.Contains("past the end of staidx0.mul", StringComparison.Ordinal));
 		}
 
+		/// <summary>A static block extending past EOF fails only its own sector, not the rest of the facet.</summary>
+		[Fact]
+		public void StaticBlockPastEndDoesNotPoisonOtherSectorsOnTheFacet() {
+			using var folder = new TempDirectory();
+			File.Copy(Path.Combine(ClientDataFiles.FindMulPath(), "tiledata.mul"), Path.Combine(folder.Path, "tiledata.mul"));
+			WriteFacet(folder.Path, 0, 0xa8, -5, sectorRows: 2);
+
+			// The second sector's first index entry claims two statics, but the file holds only one.
+			using (var index = new BinaryWriter(File.OpenWrite(Path.Combine(folder.Path, "staidx0.mul")))) {
+				index.BaseStream.Position = 2 * 12;
+				index.Write(0u);
+				index.Write(14u);
+			}
+
+			var logger = new RecordingLogger();
+			using var host = StartCatalogs(new UoDataConfiguration { MulPath = folder.Path, UseMap = true }, logger, out var catalog);
+			var failed = catalog.GetStaticSector(0, 1, 0);
+			Assert.Empty(failed.statics);
+			Assert.Equal(0, failed.GetTileId(0, 0));
+
+			// The adjacent sector uses the same mapped files and has a valid entry for the same static.
+			var healthy = catalog.GetStaticSector(0, 0, 0);
+			Assert.Equal((0xa8, -5), (healthy.GetTileId(15, 15), healthy.GetTileZ(15, 15)));
+			Assert.Equal(0xeed, Assert.Single(healthy.statics).Id);
+			Assert.Same(failed, catalog.GetStaticSector(0, 1, 0));
+			var error = Assert.Single(logger.Entries.Where(entry => entry.Kind == LogKind.Critical));
+			Assert.Contains("past the end of statics0.mul", error.Display);
+		}
+
 		/// <summary>Starts the catalogs together so map statics can look up their display information.</summary>
 		private static ServiceOrchestrator StartCatalogs(UoDataConfiguration settings, ILogger logger, out IMapDataCatalog map) {
 			var store = new InMemoryConfigStore();
@@ -116,16 +145,18 @@ namespace SteamEngine.Tests.UoData {
 
 		private sealed record MapRoot(IMapDataCatalog Map);
 
-		/// <summary>Writes the four MUL blocks of one engine sector, with one gold static in its bottom-right block.</summary>
-		private static void WriteFacet(string directory, int facet, ushort tileId, sbyte z) {
+		/// <summary>Writes the MUL blocks for vertical sectors, with a gold static in the first sector's bottom-right block.</summary>
+		private static void WriteFacet(string directory, int facet, ushort tileId, sbyte z, int sectorRows = 1) {
 			using var map = new BinaryWriter(File.Create(Path.Combine(directory, $"map{facet}.mul")));
 			using var index = new BinaryWriter(File.Create(Path.Combine(directory, $"staidx{facet}.mul")));
 			using var statics = new BinaryWriter(File.Create(Path.Combine(directory, $"statics{facet}.mul")));
+			// Each sector takes two MUL blocks per axis; preserve the facet's full column stride.
 			for (int x = 0; x < 2; x++) {
-				for (int y = 0; y < 2; y++) {
+				for (int y = 0; y < 2 * sectorRows; y++) {
 					int block = x * Map.GetMulNumYSectors(facet) + y;
 					map.BaseStream.Position = block * 196;
 					map.Write(0);
+					// Fill the 8-by-8 land block with the facet's distinctive tile and height.
 					for (int cell = 0; cell < 64; cell++) {
 						map.Write(tileId);
 						map.Write(z);

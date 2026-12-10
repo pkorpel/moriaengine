@@ -45,19 +45,22 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("TELL_TEST: uid=" + targetUid + " gameStateNull=" + (target.GameState == null));
 		}
 
-		private static double? logoutDelayBefore;
+		// Keeps the caller's original shared logout delay until the session scope restores it.
+		private static readonly TagKey logoutDelayBeforeTK = TagKey.Acquire("_testLogoutDelayBefore_");
 
 		/// <summary>#1487 - the ordinary logout delay, in seconds; "restore" puts back the one before the first change.</summary>
 		[SteamFunction]
 		public static void TestSetLogoutDelay(Character self, ScriptArgs sa) {
 			string arg = string.Concat(sa.Argv[0]);
 			if (arg == "restore") {
-				if (logoutDelayBefore is double before) {
+				if (self.GetTag(logoutDelayBeforeTK) is double before) {
 					LogoutSettings.instance.logoutDelaySeconds = before;
-					logoutDelayBefore = null;
+					self.RemoveTag(logoutDelayBeforeTK);
 				}
 			} else {
-				logoutDelayBefore = logoutDelayBefore ?? LogoutSettings.instance.logoutDelaySeconds;
+				if (!self.HasTag(logoutDelayBeforeTK)) {
+					self.SetTag(logoutDelayBeforeTK, LogoutSettings.instance.logoutDelaySeconds);
+				}
 				LogoutSettings.instance.logoutDelaySeconds = Convert.ToDouble(arg, CultureInfo.InvariantCulture);
 			}
 			Console.WriteLine("LOGOUT_DELAY: " + LogoutSettings.instance.logoutDelaySeconds);
