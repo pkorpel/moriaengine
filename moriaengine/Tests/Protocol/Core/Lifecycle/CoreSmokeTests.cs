@@ -26,7 +26,6 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 	/// <item><description>Saved timer expiration, effects giving their stats back, and stale-Globals timer removal.</description></item>
 	/// </list>
 	/// </remarks>
-	[Collection(CoreSmokeCollection.Name)]
 	public sealed class CoreSmokeTests {
 		private const string StateMarker = "CORE_SMOKE_STATE: ";
 		private const string ActorAccount = "coresmokeactor";
@@ -394,10 +393,5 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			bool CanDrink, int PLevel, bool Linked,
 			string Plugins, string PluginOrder, string SheepStats, string SheepBefore, double Regen, double RegenBefore,
 			string Regions);
-	}
-
-	[CollectionDefinition(Name, DisableParallelization = true)]
-	public sealed class CoreSmokeCollection {
-		public const string Name = "CoreSmoke";
 	}
 }

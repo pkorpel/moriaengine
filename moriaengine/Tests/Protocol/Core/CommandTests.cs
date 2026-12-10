@@ -121,8 +121,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 	}
 
 	/// <summary>Isolates setup-command denials from the shared world if authorization regresses.</summary>
-	[Collection(CommandSetupPermissionCollection.Name)]
-	public class CommandSetupPermissionTests : ProtocolTest {
+	public class CommandSetupPermissionTests : ProtocolTest, IClassFixture<GameServerPairWithAdminFixture> {
 		public CommandSetupPermissionTests(GameServerPairWithAdminFixture fixture) : base(fixture) {
 		}
 
@@ -167,10 +166,5 @@ namespace SteamEngine.Tests.Protocol.Core {
 			Assert.DoesNotContain("Exiting without saving", output);
 			Assert.DoesNotContain("Saving world data", output);
 		}
-	}
-
-	[CollectionDefinition(Name, DisableParallelization = true)]
-	public class CommandSetupPermissionCollection : ICollectionFixture<GameServerPairWithAdminFixture> {
-		public const string Name = "CommandSetupPermission";
 	}
 }

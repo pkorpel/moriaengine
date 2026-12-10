@@ -8,7 +8,6 @@ namespace SteamEngine.Tests.Protocol.Core {
 	/// <summary>#1179 - the perf counters in a live server: off they count nothing, .perfon counts what holds the global lock (here the
 	/// speech packet) and the waits for it, .perfoff stops counting, .perfreset clears it. Server side:
 	/// scripts/Basic/administration/PerfCommands.cs.</summary>
-	[Collection(PerfCommandCollection.Name)]
 	public class PerfCommandTests {
 		private const string Account = "perfcmd";
 		private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
@@ -80,10 +79,5 @@ namespace SteamEngine.Tests.Protocol.Core {
 			int end = output.IndexOf("commands 'perf'", start, StringComparison.Ordinal);
 			return output.Substring(start, end - start);
 		}
-	}
-
-	[CollectionDefinition(Name, DisableParallelization = true)]
-	public class PerfCommandCollection {
-		public const string Name = "PerfCommand";
 	}
 }

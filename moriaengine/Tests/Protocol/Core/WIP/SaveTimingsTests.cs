@@ -6,7 +6,6 @@ using SteamEngine.Tests.Protocol;
 namespace SteamEngine.Tests.Protocol.Core {
 	/// <summary>#1203, #1209 - a save reports where its time went, file by file; a background save writes the same, complete files;
 	/// two in a row don't overlap; a failed write fails the save (#1205). Server side: scripts/Tests/SaveTimingsTests.cs.</summary>
-	[Collection(SaveTimingsCollection.Name)]
 	public class SaveTimingsTests {
 		private const string Account = "savetimings";
 
@@ -32,10 +31,5 @@ namespace SteamEngine.Tests.Protocol.Core {
 				Assert.Contains("SAVE_AUTOSAVE: background=True success=True rearmed=True end", fixture.GameOutputSnapshot());
 			}
 		}
-	}
-
-	[CollectionDefinition(Name, DisableParallelization = true)]
-	public class SaveTimingsCollection {
-		public const string Name = "SaveTimings";
 	}
 }

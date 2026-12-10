@@ -4,8 +4,7 @@ using Xunit;
 
 namespace SteamEngine.Tests.Protocol {
 	/// <summary>Checks the abilities attached to a titan's unresolved tevents.</summary>
-	[Collection(InfoDialogCollection.Name)]
-	public class TitanTeventTests {
+	public class TitanTeventTests : IClassFixture<GameServerPairFixture> {
 		private readonly GameServerPairFixture fixture;
 
 		public TitanTeventTests(GameServerPairFixture servers) {

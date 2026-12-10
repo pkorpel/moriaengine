@@ -342,7 +342,7 @@ acknowledges the step; facet 0 rejects it without moving the character.
 position after `.go` parsing checks. `MenuStyleTests` sends real replies to deterministic
 gump and picture menus, including stale replies and both-mode first-answer behavior.
 `InfoDialogTests` targets owned characters and a corpse with `.x info`, then navigates the
-rendered data views. The separate `InfoDialogCollection` remains available to gameplay tests.
+rendered data views.
 `CommandSetupPermissionTests` uses a separate pair so an authorization regression cannot start
 world setup in the shared fixture. `MenuGameplayTests` checks real Tracking, Summon and
 Polymorph choices separately from the generic adapter tests.

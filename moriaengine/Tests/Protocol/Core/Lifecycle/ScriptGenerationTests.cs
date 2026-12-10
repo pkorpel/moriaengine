@@ -13,7 +13,6 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 	/// function, a recompile unloads, disposes and loads a new generation, a failed generation pauses the game until a
 	/// console retry succeeds, and .exitnosave unloads. The test owns its servers, which it shuts down.
 	/// </summary>
-	[Collection(ScriptGenerationCollection.Name)]
 	public sealed class ScriptGenerationTests {
 		private const string Account = "scriptgeneration";
 		private const string Load = "Loading script services...";
@@ -195,11 +194,6 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 				Assert.True(found >= 0, $"Expected '{marker}' after offset {position}.");
 				position = found + marker.Length;
 			}
-		}
-
-		[CollectionDefinition(Name, DisableParallelization = true)]
-		public sealed class ScriptGenerationCollection {
-			public const string Name = "ScriptGeneration";
 		}
 	}
 }

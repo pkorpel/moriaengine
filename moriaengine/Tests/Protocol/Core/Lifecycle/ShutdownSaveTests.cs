@@ -12,7 +12,6 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 	/// before each shutdown and read after the next boot, shows what was saved. Each test owns its servers and removes the
 	/// snapshots it made. Plain GMs being refused the shutdown commands is in CommandSetupPermissionTests.
 	/// </summary>
-	[Collection(ShutdownSaveCollection.Name)]
 	public class ShutdownSaveTests {
 		private const string Account = "shutdownsave";
 		private const string CharName = "Shutdown Saver";
@@ -254,10 +253,5 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			Assert.True(m.Success, "No " + key + "= in: " + line);
 			return m.Groups[1].Value;
 		}
-	}
-
-	[CollectionDefinition(Name, DisableParallelization = true)]
-	public class ShutdownSaveCollection {
-		public const string Name = "ShutdownSave";
 	}
 }

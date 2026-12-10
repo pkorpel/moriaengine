@@ -4,7 +4,6 @@ using Xunit;
 
 namespace SteamEngine.Tests.Protocol.Core {
 	/// <summary>The #937 defs and constants a boot must load, and the dupe semantics #1744 replaces.</summary>
-	[Collection(DefsAndDupesCollection.Name)]
 	public class DefsAndDupesTests {
 		private const string Account = "defsdupestest";
 		private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
@@ -39,10 +38,5 @@ namespace SteamEngine.Tests.Protocol.Core {
 			Assert.True(m.Success, "No " + key + "= in: " + line);
 			return m.Groups[1].Value;
 		}
-	}
-
-	[CollectionDefinition(Name, DisableParallelization = true)]
-	public class DefsAndDupesCollection {
-		public const string Name = "DefsAndDupes";
 	}
 }

@@ -8,7 +8,6 @@ using Xunit;
 
 namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 	/// <summary>A GameCore's first boot in a folder without an INI. It runs in a temporary folder and needs no server pair.</summary>
-	[Collection(FirstBootCollection.Name)]
 	public class FirstBootTests {
 		private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
 		private static readonly Regex ProblemRE = new Regex(@"\b(ERROR|WARNING|CRITICAL|FATAL):");
@@ -44,10 +43,5 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			Assert.True(ini.FileExists);
 			Assert.False(ini.GetSection("files").GetValue<bool>("generateMissingDefs"));
 		}
-	}
-
-	[CollectionDefinition(Name, DisableParallelization = true)]
-	public class FirstBootCollection {
-		public const string Name = "FirstBoot";
 	}
 }
