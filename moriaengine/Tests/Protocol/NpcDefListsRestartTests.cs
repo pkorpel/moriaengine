@@ -63,8 +63,7 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.True(fixture.WaitForGameOutputSince(marker, mark, TimeSpan.FromSeconds(30)), "No " + marker + " after " + command + ":\n" + fixture.GameOutputSnapshot().Substring(mark));
 			string output = fixture.GameOutputSnapshot();
 			int index = output.LastIndexOf(marker, StringComparison.Ordinal);
-			int end = output.IndexOf('\n', index);
-			return ((end < 0) ? output.Substring(index) : output.Substring(index, end - index)).TrimEnd('\r');
+			return GameServerPairFixture.LineAt(output, index);
 		}
 	}
 

@@ -12,8 +12,8 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void Perf(Character self) {
 			string report = PerfCounters.Report(TopHolders);
-			Console.WriteLine("PERF: " + report.Replace("\n", "\n  PERF: "));
-			foreach (string line in report.Split('\n')) {
+			Console.WriteLine("PERF: " + report.ReplaceLineEndings(Environment.NewLine + "  PERF: "));
+			foreach (string line in report.Split(Environment.NewLine)) {
 				self.SysMessage(line.Trim());
 			}
 			if (!PerfCounters.Enabled) {

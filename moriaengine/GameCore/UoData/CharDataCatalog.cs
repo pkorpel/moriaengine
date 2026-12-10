@@ -65,7 +65,7 @@ namespace SteamEngine.UoData {
 						continue;
 					}
 					if (numWritten == 0) {
-						scr.WriteLine("\n\n\n//-------------- Written " + DateTime.Now + " --------------//\n");
+						scr.WriteLine(Environment.NewLine + Environment.NewLine + Environment.NewLine + "//-------------- Written " + DateTime.Now + " --------------//" + Environment.NewLine);
 					}
 					numWritten++;
 					scr.WriteLine("");

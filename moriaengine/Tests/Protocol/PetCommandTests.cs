@@ -39,8 +39,7 @@ namespace SteamEngine.Tests.Protocol {
 			const string marker = "PET_SETUP_POS: ";
 			int idx = output.LastIndexOf(marker, StringComparison.Ordinal);
 			Assert.True(idx >= 0, "Could not find player position in game output:\n" + output);
-			int end = output.IndexOf('\n', idx);
-			string[] parts = output.Substring(idx + marker.Length, ((end < 0) ? output.Length : end) - idx - marker.Length).Trim().Split(' ');
+			string[] parts = GameServerPairFixture.LineAt(output, idx + marker.Length).Trim().Split(' ');
 			return new int[] {
 				int.Parse(parts[0], System.Globalization.CultureInfo.InvariantCulture),
 				int.Parse(parts[1], System.Globalization.CultureInfo.InvariantCulture),

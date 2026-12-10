@@ -455,7 +455,7 @@ namespace SteamEngine.CompiledScripts {
 				gcs0, gcs1, gcs2, pausedMs,
 				(GC.GetTotalAllocatedBytes() - allocAtStart) / 1048576.0 / wallS,
 				Service<IGameClients>.I.GetAllPlayers().Count(), Counts(), Pct(probe.latenessMs), lockProbes, PerfCounters.Report(14), gcPauses);
-			Out(what, line.Replace("\n", " ## "));
+			Out(what, line.ReplaceLineEndings(" ## "));
 		}
 	}
 }

@@ -42,8 +42,7 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.True(fixture.WaitForGameOutputSince(marker, mark, Wait), "No '" + marker + "' after " + speech);
 			string output = fixture.GameOutputSnapshot();
 			int index = output.LastIndexOf(marker, StringComparison.Ordinal);
-			int end = output.IndexOf('\n', index);
-			return (end < 0) ? output.Substring(index) : output.Substring(index, end - index);
+			return GameServerPairFixture.LineAt(output, index);
 		}
 
 		private static int WaitForServerListingAndGetRedirectPort() {

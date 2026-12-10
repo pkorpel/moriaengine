@@ -30,7 +30,7 @@ namespace SteamEngine.Tests.Protocol {
 
 		private static List<string> Failures(string output) {
 			List<string> found = new List<string>();
-			foreach (string line in output.Split('\n')) {
+			foreach (string line in GameServerPairFixture.Lines(output)) {
 				if (line.Contains("VARGATE_FAIL:") || line.Contains("ERROR")) {
 					found.Add(line);
 				}
@@ -175,8 +175,7 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.True(this.fixture.WaitForGameOutputSince(marker, mark, TimeSpan.FromSeconds(60)), "No " + marker + " after " + command + ":\n" + this.fixture.GameOutputSnapshot());
 			string output = this.fixture.GameOutputSnapshot();
 			int index = output.LastIndexOf(marker, StringComparison.Ordinal);
-			int end = output.IndexOf('\n', index);
-			return (end < 0) ? output.Substring(index) : output.Substring(index, end - index);
+			return GameServerPairFixture.LineAt(output, index);
 		}
 
 		private TestGameClient Connect(string charName) {
@@ -244,8 +243,7 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.True(fixture.WaitForGameOutputSince(marker, mark, TimeSpan.FromSeconds(30)), "No " + marker + " after " + speech + ":\n" + fixture.GameOutputSnapshot());
 			string output = fixture.GameOutputSnapshot();
 			int index = output.LastIndexOf(marker, StringComparison.Ordinal);
-			int end = output.IndexOf('\n', index);
-			return (end < 0) ? output.Substring(index) : output.Substring(index, end - index);
+			return GameServerPairFixture.LineAt(output, index);
 		}
 	}
 

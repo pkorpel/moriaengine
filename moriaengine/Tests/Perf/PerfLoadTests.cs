@@ -19,10 +19,10 @@ namespace SteamEngine.Tests.Perf {
 			using var servers = GameServerPairFixture.BootPreservingSaves();
 			long bootMs = sw.ElapsedMilliseconds;
 			string output = servers.GameOutputSnapshot();
-			File.AppendAllText(OutFile, DateTime.Now.ToString("HH:mm:ss") + " LOAD boot-to-ready=" + bootMs + "ms\n");
-			foreach (string line in output.Split('\n')) {
+			File.AppendAllText(OutFile, DateTime.Now.ToString("HH:mm:ss") + " LOAD boot-to-ready=" + bootMs + "ms" + Environment.NewLine);
+			foreach (string line in GameServerPairFixture.Lines(output)) {
 				if (line.Contains("Loading") || line.Contains("Loaded") || line.Contains("took") || line.Contains("Server Initialisation") || line.Contains("Compiling scripts") || line.Contains("sectors")) {
-					File.AppendAllText(OutFile, "    " + line.Trim() + "\n");
+					File.AppendAllText(OutFile, "    " + line.Trim() + Environment.NewLine);
 				}
 			}
 			using var gm = TestCommands.Connect("perfgm", "Perf Gm Two");
@@ -31,7 +31,7 @@ namespace SteamEngine.Tests.Perf {
 			Assert.True(servers.WaitForGameOutputSince("PERF_PROBE: counts", mark, TimeSpan.FromSeconds(120)));
 			string after = servers.GameOutputSnapshot();
 			int i = after.IndexOf("PERF_PROBE: counts", mark, StringComparison.Ordinal);
-			File.AppendAllText(OutFile, "    " + after.Substring(i, after.IndexOf(" |", i, StringComparison.Ordinal) - i) + "\n");
+			File.AppendAllText(OutFile, "    " + after.Substring(i, after.IndexOf(" |", i, StringComparison.Ordinal) - i) + Environment.NewLine);
 
 			//#1360 - a loaded world's first save (and a second for comparison): #1228's one missed pass line was measured
 			//only after building the world
@@ -40,9 +40,9 @@ namespace SteamEngine.Tests.Perf {
 				gm.SendSpeech(".TestPerf \"save\"");
 				Assert.True(servers.WaitForGameOutputSince("PERF_PROBE: save timings", mark, TimeSpan.FromSeconds(300)));
 				string saved = servers.GameOutputSnapshot();
-				foreach (string line in saved.Substring(mark).Split('\n')) {
+				foreach (string line in GameServerPairFixture.Lines(saved.Substring(mark))) {
 					if (line.Contains("PERF_PROBE: save", StringComparison.Ordinal)) {
-						File.AppendAllText(OutFile, "    LOAD save" + n + " " + line.Trim() + "\n");
+						File.AppendAllText(OutFile, "    LOAD save" + n + " " + line.Trim() + Environment.NewLine);
 					}
 				}
 			}

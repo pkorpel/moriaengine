@@ -24,7 +24,7 @@ namespace SteamEngine.CompiledScripts {
 			defs.Sort((a, b) => string.CompareOrdinal(a.PrettyDefname, b.PrettyDefname));
 			StringBuilder sb = new StringBuilder();
 			foreach (NPCDef def in defs) {
-				sb.Append('[').Append(def.PrettyDefname).Append("]\n");
+				sb.Append('[').Append(def.PrettyDefname).AppendLine("]");
 				Line(sb, "spells", def.Spells?.Select(s => s.PrettyDefname));
 				Line(sb, "summons", def.SummonedCreatures?.Select(s => s.PrettyDefname));
 				Line(sb, "battleSummons", def.BattleSummons?.Select(s => s.PrettyDefname));
@@ -37,7 +37,7 @@ namespace SteamEngine.CompiledScripts {
 				Line(sb, "resists", def.ResistRanges?.OrderBy(p => p.Key.ToLowerInvariant(), StringComparer.Ordinal).Select(p => p.Key.ToLowerInvariant() + " " + Range(p.Value)));
 				if (def.DefaultMovementSettings is DynamicMovementSettings m) {
 					sb.Append("  can=").Append(m.canCrossLand).Append(' ').Append(m.canSwim).Append(' ').Append(m.canCrossLava).Append(' ')
-						.Append(m.canFly).Append(' ').Append(m.ignoreDoors).Append(' ').Append(m.climbPower).Append('\n');
+						.Append(m.canFly).Append(' ').Append(m.ignoreDoors).Append(' ').Append(m.climbPower).AppendLine();
 				}
 			}
 			File.WriteAllText(path, sb.ToString());
@@ -82,14 +82,14 @@ namespace SteamEngine.CompiledScripts {
 			Line(sb, "resists", def.ResistRanges?.Select(p => p.Key + " " + Range(p.Value)));
 			DynamicMovementSettings m = def.DefaultMovementSettings as DynamicMovementSettings;
 			sb.Append("  can=").Append((m == null) ? "none" : (m.canCrossLand + " " + m.canSwim + " " + m.canFly));
-			return sb.ToString().Replace("\n", "") + " end";
+			return sb.ToString().Replace(Environment.NewLine, "") + " end";
 		}
 
 		private static void Line(StringBuilder sb, string name, IEnumerable<string> items) {
 			if (items == null) {
 				return;
 			}
-			sb.Append("  ").Append(name).Append('=').Append(string.Join(" ; ", items)).Append('\n');
+			sb.Append("  ").Append(name).Append('=').AppendLine(string.Join(" ; ", items));
 		}
 
 		private static string Range(int[] range) {

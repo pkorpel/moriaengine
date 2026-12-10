@@ -384,7 +384,7 @@ namespace SteamEngine.CompiledScripts {
 			lastTalk[key] = Errands.Now;
 			CityVenue venue = Residents.WorkplaceOf(a);
 			string[] lines = Script(a, b, (venue == null) ? null : venue.City);
-			ConversationTimer timer = new ConversationTimer { aId = Residents.IdOf(a), bId = Residents.IdOf(b), lines = string.Join("\n", lines), line = 0 };
+			ConversationTimer timer = new ConversationTimer { aId = Residents.IdOf(a), bId = Residents.IdOf(b), lines = string.Join(Environment.NewLine, lines), line = 0 };
 			timer.Step();
 			if (!timer.Done) { //only a talk that goes on keeps a timer: one left without a due time would hold the venue for good
 				int seconds = Math.Max(1, Settings.talkLineSeconds);
@@ -484,7 +484,7 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		private string[] Lines {
-			get { return (this.lines ?? "").Split('\n'); }
+			get { return (this.lines ?? "").Split(new[] { "\r\n", "\n" }, StringSplitOptions.None); }
 		}
 
 		internal bool Done {

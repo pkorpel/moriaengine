@@ -104,8 +104,12 @@ Full process: `docs/wiki/Process/Dev-Process.md` (branches, hooks, CI, tests, re
   description. History pages are exempt (`moriaengine/docs/current/08-history/`, `docs/history/`). Details:
   `.claude/rules/docs.md`, and for code comments `.claude/rules/engine-patterns.md`.
 - **Zero build warnings.**
-- **Line endings vary per file** (some are CRLF), and some sources aren't UTF-8. Keep each file's existing
-  endings and encoding. Search with `grep -a` / `--binary-files=text`.
+- **Line endings follow the platform.** `.gitattributes` stores text files with LF, and each checkout gets
+  its platform's endings. Code must write with the platform newline (`Environment.NewLine`, `WriteLine`,
+  `AppendLine`), never a hard-coded `"\n"` or `"\r\n"`, unless a protocol or format fixes the ending.
+  Text that can come from another platform (committed files, saves, the network) must be read accepting
+  both endings.
+- **Some sources aren't UTF-8.** Keep each file's encoding. Search with `grep -a` / `--binary-files=text`.
 
 ## Topic rules (`.claude/rules/`)
 

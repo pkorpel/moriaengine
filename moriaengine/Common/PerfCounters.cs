@@ -150,7 +150,7 @@ namespace SteamEngine.Common {
 				foreach (var kv in entries.OrderByDescending(kv => kv.Value.ticks).Take(top)) {
 					string name = (kv.Key is Type t) ? t.Name : kv.Key.ToString();
 					Entry e = kv.Value;
-					sb.AppendFormat(CultureInfo.InvariantCulture, "\n  {0}: n={1} total={2:F0}ms ({3:F1}%) avg={4:F1}us max={5:F1}ms",
+					sb.AppendLine().AppendFormat(CultureInfo.InvariantCulture, "  {0}: n={1} total={2:F0}ms ({3:F1}%) avg={4:F1}us max={5:F1}ms",
 						name, e.count, Ms(e.ticks), (window > 0) ? (100 * Ms(e.ticks) / window) : 0, 1000 * Ms(e.ticks) / e.count, Ms(e.max));
 				}
 				return sb.ToString();

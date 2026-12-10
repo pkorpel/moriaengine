@@ -42,8 +42,7 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.True(sawResult, "Expected the approach check to report. Game output:\n" + this.fixture.GameOutputSnapshot());
 			string output = this.fixture.GameOutputSnapshot();
 			int idx = output.LastIndexOf("RANGED_APPROACH_TEST:", StringComparison.Ordinal);
-			int end = output.IndexOf('\n', idx);
-			string line = output.Substring(idx, (end < 0 ? output.Length : end) - idx);
+			string line = GameServerPairFixture.LineAt(output, idx);
 			Assert.Contains("hasLineOfSight=False", line);
 			Assert.Contains("moved=True", line);
 		}

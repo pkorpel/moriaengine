@@ -13,10 +13,10 @@ namespace SteamEngine.Converter {
 		private static readonly string[] woods = { "copper", "iron", "verite", "valorite", "obsidian", "adamantinum", "mithril" };
 
 		public static void Write(string outputPath) {
-			StringBuilder output = new StringBuilder("[Constants craftexp]\n");
+			StringBuilder output = new StringBuilder().AppendLine("[Constants craftexp]");
 			foreach (string name in SphereWorldVars.RecipeItems(ExpVar)) {
 				if (SphereWorldVars.TryGetInt(ExpVar + name, out int value)) {
-					output.Append("craftexp_").Append(name.ToLowerInvariant()).Append(' ').Append(value.ToString(CultureInfo.InvariantCulture)).Append('\n');
+					output.Append("craftexp_").Append(name.ToLowerInvariant()).Append(' ').Append(value.ToString(CultureInfo.InvariantCulture)).AppendLine();
 				}
 			}
 			foreach (string wood in woods) {
@@ -32,7 +32,7 @@ namespace SteamEngine.Converter {
 		private static void Append(StringBuilder output, string item, string resource) {
 			string skill = SphereWorldVars.GetString(SkillVar + resource);
 			if (skill != null) {
-				output.Append("materialskill_").Append(item).Append(' ').Append(skill.Trim(' ', '"').Split(',')[0]).Append('\n');
+				output.Append("materialskill_").Append(item).Append(' ').Append(skill.Trim(' ', '"').Split(',')[0]).AppendLine();
 			}
 		}
 	}

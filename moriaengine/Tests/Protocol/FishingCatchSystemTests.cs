@@ -58,7 +58,7 @@ namespace SteamEngine.Tests.Protocol {
 			client.SendSpeech(".TestFishingSpotCatches \"" + resource + "\" " + skill);
 			string marker = "FISHING_SPOT_CATCHES: " + resource + " skill=" + skill;
 			Assert.True(this.fixture.WaitForGameOutputSince(marker, mark, TimeSpan.FromSeconds(15)), "no " + marker);
-			return LastLineContaining(this.fixture.GameOutputSnapshot(), marker).TrimEnd('\r');
+			return LastLineContaining(this.fixture.GameOutputSnapshot(), marker);
 		}
 
 		private static void AssertHas(string line, string expected) {
@@ -130,11 +130,7 @@ namespace SteamEngine.Tests.Protocol {
 		private static string LastLineContaining(string output, string marker) {
 			int idx = output.LastIndexOf(marker, StringComparison.Ordinal);
 			Assert.True(idx >= 0, "Could not find '" + marker + "' in:\n" + output);
-			int end = output.IndexOf('\n', idx);
-			if (end < 0) {
-				end = output.Length;
-			}
-			return output.Substring(idx, end - idx);
+			return GameServerPairFixture.LineAt(output, idx);
 		}
 
 		private TestGameClient ConnectLoginAndCreateCharacter(string charName) {

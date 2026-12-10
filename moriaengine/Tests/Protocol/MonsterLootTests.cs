@@ -60,8 +60,7 @@ namespace SteamEngine.Tests.Protocol {
 			}
 			string output = this.fixture.GameOutputSnapshot();
 			int idx = output.LastIndexOf(marker, StringComparison.Ordinal);
-			int end = output.IndexOf('\n', idx);
-			return output.Substring(idx, (end < 0 ? output.Length : end) - idx);
+			return GameServerPairFixture.LineAt(output, idx);
 		}
 
 		private static int Value(string line, string key) {

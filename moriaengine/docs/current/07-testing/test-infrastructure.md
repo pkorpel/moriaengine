@@ -151,6 +151,9 @@ test proves server-side state changed, when the wire protocol itself doesn't exp
 directly. `WaitForGameOutput` has a since-position overload for markers more than one
 test method might print (see
 [Known gotchas](known-gotchas.md#assertseen-vs-assertseensince)).
+The captured output has this machine's line endings (`Environment.NewLine`). Read lines with
+`GameServerPairFixture.LineAt` (the rest of the line from an index) and `Lines` (every line);
+never cut at `'\n'`.
 
 `GameServerPairWithAdminFixture` owns a `GameServerPairFixture`, creates the first
 administrator account and character, and enables automatic account creation. It

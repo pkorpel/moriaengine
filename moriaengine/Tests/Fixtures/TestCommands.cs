@@ -29,8 +29,7 @@ namespace SteamEngine.Tests.Fixtures {
 			// Return just the matching line, without unrelated output following the response.
 			string output = servers.GameOutputSnapshot();
 			int index = output.LastIndexOf(marker, StringComparison.Ordinal);
-			int end = output.IndexOf('\n', index);
-			return end < 0 ? output.Substring(index) : output.Substring(index, end - index);
+			return GameServerPairFixture.LineAt(output, index);
 		}
 
 		/// <summary>Closes an owned socket and waits for its exact server-side detachment after the supplied fence.</summary>

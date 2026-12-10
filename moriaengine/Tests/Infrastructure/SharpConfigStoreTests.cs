@@ -191,7 +191,7 @@ namespace SteamEngine.Tests.Infrastructure {
 			using var folder = new TempDirectory();
 			string path = Path.Combine(folder.Path, "steamengine.ini");
 			string notes = string.Join(Environment.NewLine, "[[", "  First line // literal", "Second line", "]]");
-			File.WriteAllText(path, "[unrelated]\nnotes=" + notes + "\n");
+			File.WriteAllText(path, "[unrelated]" + Environment.NewLine + "notes=" + notes + Environment.NewLine);
 
 			var store = Loaded(path);
 			store.Read<WorldSaveConfiguration>();

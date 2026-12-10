@@ -20,8 +20,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 
 				TestCommands.Ask(fixture, client, ".TestSaveTimings", "SAVE_TIMINGS_FAIL:"); //the last line it prints
 				string output = fixture.GameOutputSnapshot();
-				string check = output.Substring(output.IndexOf("SAVE_TIMINGS_CHECK:", StringComparison.Ordinal));
-				check = check.Substring(0, check.IndexOf('\n') < 0 ? check.Length : check.IndexOf('\n'));
+				string check = GameServerPairFixture.LineAt(output, output.IndexOf("SAVE_TIMINGS_CHECK:", StringComparison.Ordinal));
 				foreach (string part in new[] { "success=True", "modes=True", "sameFiles=True", "noTmp=True", "allComplete=True",
 						"everyFileTimed=True", "bytesMatch=True", "sumsFit=True", "sameContent=True", "firstEndedFirst=True" }) {
 					Assert.True(check.Contains(part, StringComparison.Ordinal), part + " missing:\n" + check + "\n" + output);

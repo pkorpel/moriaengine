@@ -65,8 +65,7 @@ namespace SteamEngine.Tests.Protocol {
 			string output = this.fixture.GameOutputSnapshot();
 			int at = output.LastIndexOf(marker, StringComparison.Ordinal);
 			Assert.True(at >= 0, "No " + marker + ". Game output:\n" + output);
-			int end = output.IndexOf('\n', at);
-			return output.Substring(at, ((end < 0) ? output.Length : end) - at);
+			return GameServerPairFixture.LineAt(output, at);
 		}
 
 		protected static int Number(string line, string name) {

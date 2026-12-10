@@ -37,8 +37,7 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.True(sawResult, "Expected the re-engagement check to report. Game output:\n" + this.fixture.GameOutputSnapshot());
 			string output = this.fixture.GameOutputSnapshot();
 			int idx = output.LastIndexOf("REENGAGEMENT_TEST:", StringComparison.Ordinal);
-			int end = output.IndexOf('\n', idx);
-			string line = output.Substring(idx, (end < 0 ? output.Length : end) - idx);
+			string line = GameServerPairFixture.LineAt(output, idx);
 
 			Assert.Contains("engagedBeforeAbort=True", line);
 			Assert.Contains("engagedRightAfterAbort=False", line);

@@ -244,16 +244,13 @@ namespace SteamEngine.Tests.Fixtures {
 			return int.TryParse(Environment.GetEnvironmentVariable("MORIA_BOOT_SECONDS"), out int seconds) && (seconds > 0) ? seconds : 90;
 		}
 
-		private static string FirstLine(string text) {
-			int newline = text.IndexOf('\n');
-			return (newline < 0) ? text : text.Substring(0, newline);
-		}
+		private static string FirstLine(string text) => LineAt(text, 0);
 
 		/// <summary>#929 - a CRITICAL in the server fails no test, and one went unseen for as long as a
 		/// party could form. The run says so, once per distinct message.</summary>
 		private void ReportCriticals() {
 			HashSet<string> seen = new HashSet<string>();
-			foreach (string line in this.GameOutputSnapshot().Split('\n')) {
+			foreach (string line in Lines(this.GameOutputSnapshot())) {
 				int at = line.IndexOf("CRITICAL:", StringComparison.Ordinal);
 				if ((at >= 0) && seen.Add(line.Substring(at))) {
 					ProgressLog.Write(line.Substring(at, Math.Min(line.Length - at, 180)).TrimEnd());
@@ -266,6 +263,16 @@ namespace SteamEngine.Tests.Fixtures {
 				return this.gameOutput.ToString();
 			}
 		}
+
+		/// <summary>The text from the index to the end of its line, without the line ending. The output is captured on
+		/// this machine, so its lines end with <see cref="Environment.NewLine"/>.</summary>
+		public static string LineAt(string output, int index) {
+			int end = output.IndexOf(Environment.NewLine, index, StringComparison.Ordinal);
+			return (end < 0) ? output.Substring(index) : output.Substring(index, end - index);
+		}
+
+		/// <summary>The lines of output captured on this machine, without their <see cref="Environment.NewLine"/> endings.</summary>
+		public static string[] Lines(string output) => output.Split(Environment.NewLine);
 
 		public bool WaitForGameOutput(string marker, TimeSpan timeout) {
 			DateTime deadline = DateTime.UtcNow + timeout;

@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Globalization;
 using SteamEngine.Common;
@@ -79,7 +80,7 @@ namespace SteamEngine.CompiledScripts {
 			foreach (ActiveEffect effect in ActiveEffects.Of(target)) {
 				lines.Add(effect.Name + "|" + effect.Detail);
 			}
-			return string.Join("\n", lines);
+			return string.Join(Environment.NewLine, lines);
 		}
 
 		private static int Hue(EffectSection section) {

@@ -31,7 +31,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 				string summary = LastLineContaining(output, "LOC_VERIFY:");
 				//#1020 - Assert.Contains cuts its message short; list the missing keys themselves
 				System.Text.StringBuilder missing = new System.Text.StringBuilder();
-				foreach (string line in output.Substring(mark).Split('\n')) {
+				foreach (string line in GameServerPairFixture.Lines(output.Substring(mark))) {
 					if (line.Contains("LOC_VERIFY_MISSING:")) {
 						missing.AppendLine(line.Trim());
 					}
@@ -43,11 +43,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		private static string LastLineContaining(string output, string marker) {
 			int idx = output.LastIndexOf(marker, StringComparison.Ordinal);
 			Assert.True(idx >= 0, "Could not find '" + marker + "' in:\n" + output);
-			int end = output.IndexOf('\n', idx);
-			if (end < 0) {
-				end = output.Length;
-			}
-			return output.Substring(idx, end - idx);
+			return GameServerPairFixture.LineAt(output, idx);
 		}
 
 		private TestGameClient ConnectLoginAndCreateCharacter(string charName) {

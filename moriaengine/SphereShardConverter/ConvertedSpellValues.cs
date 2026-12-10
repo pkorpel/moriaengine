@@ -25,28 +25,28 @@ namespace SteamEngine.Converter {
 			StringBuilder output = new StringBuilder();
 			foreach (string spell in SphereWorldVars.RecipeItems(TimeVar, ManaVar, DurationVar, ReqVar)) {
 				if (HandWrittenScripts.IsDefined(spell)) {
-					output.Append("[SpellValuesDef spellvalues_").Append(spell).Append("]\n");
-					output.Append("Spell = ").Append(spell).Append('\n');
+					output.Append("[SpellValuesDef spellvalues_").Append(spell).AppendLine("]");
+					output.Append("Spell = ").Append(spell).AppendLine();
 					string time = SphereWorldVars.GetString(TimeVar + spell);
 					if (time != null) {
-						output.Append("CastTime = ").Append(Tenths(time)).Append('\n');
+						output.Append("CastTime = ").Append(Tenths(time)).AppendLine();
 					}
 					string mana = SphereWorldVars.GetString(ManaVar + spell);
 					if (mana != null) {
-						output.Append("Mana = ").Append(mana.Trim()).Append('\n');
+						output.Append("Mana = ").Append(mana.Trim()).AppendLine();
 					}
 					string duration = SphereWorldVars.GetString(DurationVar + spell);
 					if ((duration != null) && !IsZero(duration)) {
-						output.Append("Duration = ").Append(Tenths(duration)).Append('\n');
+						output.Append("Duration = ").Append(Tenths(duration)).AppendLine();
 					}
 					if (rolledAgainstDefense.Contains(spell)) {
-						output.Append("Resist = ").Append(SphereWorldVars.GetString(EffectVar + spell).Trim(' ', '"')).Append('\n');
+						output.Append("Resist = ").Append(SphereWorldVars.GetString(EffectVar + spell).Trim(' ', '"')).AppendLine();
 					}
 					string requirement = SphereWorldVars.GetString(ReqVar + spell);
 					if (requirement != null) {
-						output.Append("Skill = ").Append(requirement.Trim().Split(' ')[0]).Append('\n');
+						output.Append("Skill = ").Append(requirement.Trim().Split(' ')[0]).AppendLine();
 					}
-					output.Append('\n');
+					output.AppendLine();
 				}
 			}
 			string target = Tools.CombineMultiplePaths(outputPath, "scripts", "systems", "spellvalues.def");
