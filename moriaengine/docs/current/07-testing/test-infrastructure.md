@@ -47,13 +47,13 @@ other files (a resync script, a failure marker, a blocked save root) deletes the
 `CoreSmokeTests` is the big positive scenario, run twice: once across `.serv.recompile` and once across a
 full restart. It owns an admin-enabled pair. An ordinary player acts while the fixture's administrator
 observes public speech, movement, item pickup/drop/equipment and potion sound/effect/deletion packets.
-The actor's private tracking dialog is checked on its own connection. The scene also holds one of every
-plugin whose def is made in code (on the observing administrator, a frozen sheep and a dagger), a dupe that keeps plugin
-order, and GM region edits: an archive region edited, one deleted and one created.
+The actor's private tracking dialog is checked on its own connection. The scene also holds three
+plugins whose defs are made in code (ignition, crafting and snooping on the observing administrator, whose order must
+survive the reload), a dupe that keeps plugin order, and GM region edits: an archive region edited, one deleted and one created.
 Both boots must be clean. The recompile fact keeps both sessions connected; the restart fact saves with
 `.save`, boots the saved world GameCore first, reuses the compiled scripts, starts and restarts the
 auxiliary server, relogs both characters, then saves with the reused scripts. Both compare the saved
-scene state, end discordance and ignition to see the stats they took come back, and repeat the
+scene state, end ignition to see the regeneration it took come back, and repeat the
 interactions on the loaded world. Before the second potion, they verify that the
 saved effect's timer remains armed and expires, removing the plugin and restoring baseline strength.
 They verify that all 500 probe timers reload on `Globals` and at least one fires; across a recompile no

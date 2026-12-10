@@ -143,8 +143,8 @@ A def made in code anywhere else, such as a plugin class's static field, exists 
 made too late), looks at the static fields of def and plugin classes (not of other classes) and logs an ERROR for such a
 def, for a plugin def whose class has no `Bootstrap()` (a role def's class needs one
 too, which the engine can't check: roles live in the scripts), and for one not registered under its name. `CoreSmokeTests` fails on any ERROR
-and saves a world holding one of every plugin made this way, checking they all come back after a recompile and after a
-restart. Add a new one there.
+and saves a world holding a few plugins made this way, checking they come back, in order, after a recompile and after a
+restart.
 
 ## When the world is saved
 

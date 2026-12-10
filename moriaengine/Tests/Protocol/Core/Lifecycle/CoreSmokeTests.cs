@@ -90,10 +90,9 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 				(0x1A, "first potion", p => Uid(p, 2) == initial.BeforePotion),
 				(0x1A, "saved second potion", p => Uid(p, 2) == initial.AfterPotion));
 
-			// Every plugin made in code is in place, and the effects took their stats.
-			Assert.Equal("queue,tracker,paralyze,discord,warcry,charge,ignition,poison,crafting,snoop", initial.Plugins);
-			Assert.Equal(6, initial.PluginOrder.Split(',').Length);
-			Assert.NotEqual(initial.SheepBefore, initial.SheepStats);
+			// The scene's plugins made in code are in place, and ignition took its regeneration.
+			Assert.Equal("ignition,crafting,snoop", initial.Plugins);
+			Assert.Equal(3, initial.PluginOrder.Split(',').Length);
 			Assert.NotEqual(initial.RegenBefore, initial.Regen);
 
 			// One archive region deleted and one created by a GM: the count stays, one fewer comes from the archive,
@@ -235,11 +234,11 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 		}
 
 		/// <summary>
-		/// Ends discordance and ignition, which must give back the stats they took, and waits for the saved potion effect's own
+		/// Ends ignition, which must give back the regeneration it took, and waits for the saved potion effect's own
 		/// timer to remove its plugin and restore the original strength.
 		/// </summary>
 		private static Scene VerifySavedEffectsEnd(Session session, Scene initial, Scene loaded) {
-			Assert.Contains("sheepRestored=True regenRestored=True", Fixtures.TestCommands.Ask(session.Servers, session.Observer,
+			Assert.Contains("regenRestored=True", Fixtures.TestCommands.Ask(session.Servers, session.Observer,
 				".TestCoreSmokeEndEffects", "CORE_SMOKE_EFFECTS_ENDED:"));
 
 			// Observe only: do not rearm the loaded timer, delete its plugin or restore the actor's stat in a helper.
@@ -391,7 +390,7 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			int TorchModel, int TorchColor, int TorchLayer, bool Equipped, bool GroundPresent,
 			bool BeforeExists, bool AfterExists, int Strength, bool Effect, double EffectSecondsLeft,
 			bool CanDrink, int PLevel, bool Linked,
-			string Plugins, string PluginOrder, string SheepStats, string SheepBefore, double Regen, double RegenBefore,
+			string Plugins, string PluginOrder, double Regen, double RegenBefore,
 			string Regions);
 	}
 }

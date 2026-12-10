@@ -15,6 +15,7 @@ namespace SteamEngine.Tests.Fixtures {
 		private readonly HashSet<string> snapshots;
 		private readonly HashSet<string> dates;
 
+		/// <summary>Records the existing snapshots and date directories under <paramref name="saves"/>.</summary>
 		private SaveSnapshots(string saves) {
 			this.saves = saves;
 			this.snapshots = SnapshotDirectories(saves).ToHashSet(StringComparer.Ordinal);

@@ -304,7 +304,7 @@ run; for single events, all three runs.
 | 50 players at about 20% | 1.6% (crowd) to 4.3% (dungeon); 11–14% CPU |
 | Timers p99 well under 100 ms | 7–15 ms (P0–P4), 19–27 ms (P5) |
 | A save freeze cut to a fraction of 2.6–5 s, saves every 15–30 minutes and on shutdown | 0.74 s autosave; saves on shutdown since A3; the interval is in `steamengine.ini` (`autosaveMinutes`, still 60) |
-| Any save boots without an ERROR | Since A1 and A2 (BootLogTests) |
+| Any save boots without an ERROR | Verified at A1 and A2 by `BootLogTests`; current protocol coverage is `CoreSmokeTests` |
 
 ## 6. Further improvements
 

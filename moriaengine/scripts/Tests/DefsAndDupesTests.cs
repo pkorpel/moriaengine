@@ -110,6 +110,7 @@ namespace SteamEngine.CompiledScripts {
 	/// <summary>#1493 - a dupe leaves an item's running timer plugins with the original: the copy would get no timer and the
 	/// plugin would never end. One waiting with no timer running, and a plain one, go along.</summary>
 	internal static class DupeTimedPlugins {
+		/// <summary>Checks that a dupe leaves a running timer plugin behind while copying paused and plain plugins.</summary>
 		internal static bool Check(Character self) {
 			PluginKey runningKey = PluginKey.Acquire("_dupeRunningProbe_"), waitingKey = PluginKey.Acquire("_dupeWaitingProbe_"),
 				plainKey = PluginKey.Acquire("_dupePlainProbe_");

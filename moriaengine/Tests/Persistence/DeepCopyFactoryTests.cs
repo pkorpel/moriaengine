@@ -20,6 +20,7 @@ namespace SteamEngine.Tests.Persistence {
 			}
 		}
 
+		/// <summary>Copies a list into a distinct list containing the same items.</summary>
 		[Fact]
 		public void AListIsCopiedIntoANewListWithTheSameItems() {
 			var original = new List<string> { "a", "b" };
@@ -30,6 +31,7 @@ namespace SteamEngine.Tests.Persistence {
 			Assert.Equal(original, copy);
 		}
 
+		/// <summary>Copies arrays into distinct arrays with the same runtime types and elements.</summary>
 		[Fact]
 		public void ArraysAreCopiedIntoNewArraysOfTheSameType() {
 			int[] numbers = { 3, 5 };

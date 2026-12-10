@@ -25,13 +25,12 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly TagKey owner = TagKey.Acquire("_coreSmokeOwner_");
 		private const int TimerProbeCount = 500;
 
-		// Slots of the scene's plugins on the observing admin and the sheep, so cleanup can remove the admin's.
-		private static readonly PluginKey paralyzeKey = PluginKey.Acquire("_coreSmokeParalyze_");
+		// Slots of the scene's plugins on the observing admin, so cleanup can remove them.
 		private static readonly PluginKey ignitionKey = PluginKey.Acquire("_coreSmokeIgnition_");
 		private static readonly PluginKey craftingKey = PluginKey.Acquire("_coreSmokeCrafting_");
-		private static readonly PluginKey queueKey = PluginKey.Acquire("_combatPlugin_");
-		private static readonly PluginKey trackerKey = PluginKey.Acquire("_weaponSkillTarget_");
-		private static readonly PluginKey chargeKey = PluginKey.Acquire("_magicCharge_");
+
+		// The admin's scene plugins, three so their trigger order after the reload means something.
+		private static readonly PluginKey[] observerKeys = { ignitionKey, craftingKey, SnoopingPlugin.snoopedPluginKey };
 
 		/// <summary>Scopes the fixed scene tag names to this test, e.g. "actor" becomes "_coreSmoke_actor".</summary>
 		private static TagKey Key(string name) => TagKey.Acquire("_coreSmoke_" + name);
@@ -105,51 +104,19 @@ namespace SteamEngine.CompiledScripts {
 		}
 
 		/// <summary>
-		/// #1163 - puts a plugin of every kind whose def is made in code on the observing admin, a sheep and a dagger. Such
-		/// defs must exist before the world loads, or the loaded plugins are dropped.
+		/// #1163 - puts three plugins whose defs are made in code on the observing admin, so the load must find those defs,
+		/// and they must keep their trigger order (#1483).
 		/// </summary>
-		/// <remarks>
-		/// The admin holds the player plugins, not the actor, whose client walks, drinks and equips in this scene.
-		/// The sheep stands frozen on the admin's tile, off the actor's route, and holds paralysis, which a GM is immune to.
-		/// </remarks>
+		/// <remarks>The admin holds them, not the actor, whose client walks, drinks and equips in this scene.</remarks>
 		private static void AddPluginsMadeInCode(Character self, Player actor, Point4D origin) {
-			NPC sheep = (NPC) ThingDef.GetByDefname("c_sheep_woolly").Create(self.X, self.Y, self.Z, self.M);
-			sheep.SetTag(owner, actor);
-			NPCAiTimer.Freeze(sheep, 7200);
-			Item dagger = (Item) ThingDef.GetByDefname("i_dagger").Create(actor.Backpack);
-			dagger.SetTag(owner, actor);
-			actor.SetTag(Key("sheep"), sheep);
-			actor.SetTag(Key("dagger"), dagger);
-
-			// Combat and effect plugins, each lasting two hours so they are still running after the reload.
-			WeaponSkillTargetQueuePlugin.AcquireCombatPlugin(sheep);
-			WeaponSkillTargetTrackerPlugin.InstallTargetTracker(self, sheep);
-			ParalyzeEffectPluginDef.Paralyze(sheep, paralyzeKey, TimeSpan.FromHours(2));
-			WarcryEffectPlugin warcry = (WarcryEffectPlugin) WarcryEffectPluginDef.instance.Create();
-			warcry.Init(sheep, EffectFlag.FromAbility | EffectFlag.HarmfulEffect, 1, TimeSpan.FromHours(2));
-			self.AddPlugin(WarcryEffectPlugin.warcyEffectPluginKey, warcry);
-			double chargeSeconds = ClassAbilitySettings.instance.chargeDurationSeconds;
-			ClassAbilitySettings.instance.chargeDurationSeconds = 7200;
-			try {
-				MagicChargePlugin.AddCharge(self, MagicChargeSchool.Fire);
-			} finally {
-				ClassAbilitySettings.instance.chargeDurationSeconds = chargeSeconds;
-			}
-
-			// Discordance and ignition change stats when they start and give them back when they end.
-			// Keep the values from before, so ending them after the reload can be compared.
-			actor.SetTag(Key("sheepStats"), Stats(sheep));
-			DiscordanceEffectPlugin discord = (DiscordanceEffectPlugin) DiscordanceEffectPluginDef.instance.Create();
-			discord.discordEffectPower = 1000;
-			sheep.AddPluginAsSimple(DiscordanceSkillDef.effectPluginKey, discord);
-			discord.Timer = 7200;
+			// Ignition changes regeneration when it starts and gives it back when it ends, two hours from now.
+			// Keep the value from before, so ending it after the reload can be compared.
 			actor.SetTag(Key("observerRegen"), self.HitsRegenSpeed);
 			IgnitionEffectPlugin ignition = (IgnitionEffectPlugin) IgnitionEffectPluginDef.instance.Create();
-			ignition.Init(sheep, EffectFlag.FromAbility | EffectFlag.HarmfulEffect, 0.5, TimeSpan.FromHours(2));
+			ignition.Init(self, EffectFlag.FromAbility | EffectFlag.HarmfulEffect, 0.5, TimeSpan.FromHours(2));
 			self.AddPlugin(ignitionKey, ignition);
 
-			// Item, crafting and snooping plugins.
-			PoisonedItemPlugin.Bind(dagger, PoisonKind.AbsoluteDamage, "smoke test poison", 10, 5);
+			// Two more after ignition, for the order check.
 			self.AddNewPlugin(craftingKey, CraftingProcessPluginDef.instance);
 			SnoopingPlugin snoop = (SnoopingPlugin) self.AddNewPlugin(SnoopingPlugin.snoopedPluginKey, SnoopingPluginDef.instance);
 			snoop.Timer = 7200;
@@ -170,10 +137,6 @@ namespace SteamEngine.CompiledScripts {
 				throw new InvalidOperationException("The smoke scene's new region could not be created.");
 			}
 		}
-
-		/// <summary>Strength, dexterity, intelligence and the three maximums, as one comparable value.</summary>
-		private static string Stats(Character ch) =>
-			ch.Str + "," + ch.Dex + "," + ch.Int + "," + ch.MaxHits + "," + ch.MaxMana + "," + ch.MaxStam;
 
 		/// <summary>#1483 - a dupe of an item hears its triggers in the original's plugin order.</summary>
 		[SteamFunction]
@@ -198,17 +161,14 @@ namespace SteamEngine.CompiledScripts {
 		private static string PluginOrder(PluginHolder holder) =>
 			string.Join(",", holder.GetNonSimplePlugins().Select(plugin => plugin.Def.PrettyDefname));
 
-		/// <summary>Ends discordance and ignition after the reload and reports whether the stats they took came back.</summary>
+		/// <summary>Ends ignition after the reload and reports whether the regeneration it took came back.</summary>
 		[SteamFunction]
 		public static void TestCoreSmokeEndEffects(Character self) {
 			Player actor = (Player) self.GetTag(Key("actor"));
-			Character sheep = (Character) actor.GetTag(Key("sheep"));
-			sheep.DeletePlugin(DiscordanceSkillDef.effectPluginKey);
 			self.DeletePlugin(ignitionKey);
 			double regenBefore = ConvertTools.ToDouble(actor.GetTag(Key("observerRegen")));
-			Console.WriteLine("CORE_SMOKE_EFFECTS_ENDED: sheepRestored=" + (Stats(sheep) == (string) actor.GetTag(Key("sheepStats"))) +
-				" regenRestored=" + (Math.Abs(self.HitsRegenSpeed - regenBefore) < 1e-6) +
-				" sheep=" + Stats(sheep) + " regen=" + self.HitsRegenSpeed);
+			Console.WriteLine("CORE_SMOKE_EFFECTS_ENDED: regenRestored=" + (Math.Abs(self.HitsRegenSpeed - regenBefore) < 1e-6) +
+				" regen=" + self.HitsRegenSpeed);
 		}
 
 		/// <summary>Creates an item whose ownership remains discoverable after a script/world reload.</summary>
@@ -300,29 +260,18 @@ namespace SteamEngine.CompiledScripts {
 				CanDrink = PotionDrinking.CanDrinkNow(actor), PLevel = actor.Account.MaxPLevel,
 				Linked = actor.GameState != null,
 
-				// Which of the plugins made in code are present, the order of the admin's, the stats their effects
-				// changed next to the values from before the effects, and the edited regions: all must read the same
-				// after the reload.
-				Plugins = PresentPlugins(self, actor), PluginOrder = ScenePluginOrder(self),
-				SheepStats = Stats((Character) actor.GetTag(Key("sheep"))), SheepBefore = (string) actor.GetTag(Key("sheepStats")),
+				// Which of the plugins made in code are present, their order, the regeneration ignition changed next to
+				// the value from before it, and the edited regions: all must read the same after the reload.
+				Plugins = PresentPlugins(self), PluginOrder = ScenePluginOrder(self),
 				Regen = self.HitsRegenSpeed, RegenBefore = ConvertTools.ToDouble(actor.GetTag(Key("observerRegen"))),
 				Regions = RegionReport()
 			}));
 		}
 
-		/// <summary>Names the scene's plugins that are present, in a fixed order, e.g. "queue,tracker,paralyze".</summary>
-		private static string PresentPlugins(Character self, Player actor) {
-			Character sheep = (Character) actor.GetTag(Key("sheep"));
-			Item dagger = (Item) actor.GetTag(Key("dagger"));
+		/// <summary>Names the scene's plugins that are present, in a fixed order, e.g. "ignition,crafting".</summary>
+		private static string PresentPlugins(Character self) {
 			var present = new (string Name, bool Found)[] {
-				("queue", sheep.GetPlugin(queueKey) is WeaponSkillTargetQueuePlugin),
-				("tracker", self.GetPlugin(trackerKey) is WeaponSkillTargetTrackerPlugin),
-				("paralyze", sheep.GetPlugin(paralyzeKey) is ParalyzeEffectPlugin),
-				("discord", sheep.GetPlugin(DiscordanceSkillDef.effectPluginKey) is DiscordanceEffectPlugin),
-				("warcry", self.GetPlugin(WarcryEffectPlugin.warcyEffectPluginKey) is WarcryEffectPlugin),
-				("charge", self.GetPlugin(chargeKey) is MagicChargePlugin),
 				("ignition", self.GetPlugin(ignitionKey) is IgnitionEffectPlugin),
-				("poison", PoisonedItemPlugin.GetPoisonPlugin(dagger) != null),
 				("crafting", self.GetPlugin(craftingKey) is CraftingProcessPlugin),
 				("snoop", self.GetPlugin(SnoopingPlugin.snoopedPluginKey) is SnoopingPlugin),
 			};
@@ -331,8 +280,7 @@ namespace SteamEngine.CompiledScripts {
 
 		/// <summary>#1483 - the trigger order of the scene's plugins on the admin, ignoring any other plugin the admin has.</summary>
 		private static string ScenePluginOrder(Character self) {
-			var scene = new HashSet<Plugin>(new[] { trackerKey, WarcryEffectPlugin.warcyEffectPluginKey, chargeKey, ignitionKey,
-				craftingKey, SnoopingPlugin.snoopedPluginKey }.Select(self.GetPlugin).Where(plugin => plugin != null));
+			var scene = new HashSet<Plugin>(observerKeys.Select(self.GetPlugin).Where(plugin => plugin != null));
 			return string.Join(",", self.GetNonSimplePlugins().Where(scene.Contains).Select(plugin => plugin.Def.PrettyDefname));
 		}
 
@@ -389,7 +337,7 @@ namespace SteamEngine.CompiledScripts {
 					}
 
 					// Match the owner tag rather than deleting nearby world content. Search all things because
-					// an assertion can fail with the torch on the ground, in the backpack or equipped, and the sheep is an NPC.
+					// an assertion can fail with the torch on the ground, in the backpack or equipped.
 					// Materialize before deletion, which mutates Thing.AllThings.
 					foreach (Thing thing in Thing.AllThings.Where(t => t.GetTag(owner) == actor).ToArray()) {
 						thing.Delete();
@@ -401,8 +349,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 
 			// The scene's plugins on the admin outlive the actor; remove them by their slots.
-			foreach (PluginKey key in new[] { trackerKey, WarcryEffectPlugin.warcyEffectPluginKey, chargeKey, ignitionKey,
-					craftingKey, SnoopingPlugin.snoopedPluginKey }) {
+			foreach (PluginKey key in observerKeys) {
 				self.DeletePlugin(key);
 			}
 

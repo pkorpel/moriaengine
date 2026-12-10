@@ -80,6 +80,7 @@ namespace SteamEngine.CompiledScripts {
 			world.AddTriggerGroup(breaker);
 		}
 
+		/// <summary>Redirects a save to the test's blocker root when one is armed.</summary>
 		public void On_BeforeSave(Globals world, ScriptArgs sa) {
 			if (world.GetTag(blockedRootTK) is string blockedRoot) {
 				sa.Argv[0] = blockedRoot;
