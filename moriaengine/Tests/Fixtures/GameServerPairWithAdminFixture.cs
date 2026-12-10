@@ -38,6 +38,16 @@ namespace SteamEngine.Tests.Fixtures {
 			}
 		}
 
+		/// <summary>Wraps a pair booted on a saved world that already holds the administrator.</summary>
+		private GameServerPairWithAdminFixture(GameServerPairFixture servers) {
+			this.servers = servers;
+		}
+
+		/// <summary>Boots the world a previous pair of this test saved, administrator included, without the auxiliary
+		/// server: the caller starts it, after GameCore, the other start order.</summary>
+		internal static GameServerPairWithAdminFixture BootSavedWorldWithoutAuxiliary() =>
+			new(GameServerPairFixture.BootSavedWorldWithoutAuxiliary());
+
 		/// <summary>Reconnects the fixture-owned administrator character, disposing a failed login.</summary>
 		internal TestGameClient ConnectAdmin() {
 			this.health.Check();

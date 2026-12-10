@@ -70,10 +70,17 @@ namespace SteamEngine.Tests.Fixtures {
 
 		/// <summary>Waits for the game-server listing and returns its port and encryption seed.</summary>
 		internal static (int Port, byte[] Seed) GetRedirect(string account, string password) {
-			// A ready GameCore can take a moment to appear in the auxiliary server's list.
+			// A just started AuxiliaryServer may not listen yet, and a ready GameCore can take a moment to appear in its list.
 			DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(30);
 			while (true) {
-				using var login = new TestLoginClient("127.0.0.1", GameServerPairFixture.LoginPort);
+				TestLoginClient connected;
+				try {
+					connected = new TestLoginClient("127.0.0.1", GameServerPairFixture.LoginPort);
+				} catch (SocketException) when (DateTime.UtcNow < deadline) {
+					Thread.Sleep(100);
+					continue;
+				}
+				using var login = connected;
 				login.SendLogin(account, password);
 				if (login.ReadServersList() == 0) {
 					if (DateTime.UtcNow >= deadline) {

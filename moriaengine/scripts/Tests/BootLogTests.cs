@@ -25,37 +25,10 @@ namespace SteamEngine.CompiledScripts {
 				+ " statfWar=" + Constant.GetValue("statf_war") + " sewingKit=" + (TemplateDef.GetByDefname("VENDOR_S_TAILOR") != null));
 		}
 
-		private static readonly TagKey stateHolderTK = TagKey.Acquire("_bootStateHolder_");
-		private static readonly TagKey preStatsTK = TagKey.Acquire("_bootStatePreStats_");
-		private static readonly TagKey preRegenTK = TagKey.Acquire("_bootStatePreRegen_");
-		private static readonly TagKey preOrderTK = TagKey.Acquire("_bootStatePreOrder_");
-		private static readonly PluginKey paralyzeKey = PluginKey.Acquire("_bootTestParalyze_");
-		private static readonly PluginKey ignitionKey = PluginKey.Acquire("_bootTestIgnition_");
-		private static readonly PluginKey craftingKey = PluginKey.Acquire("_bootTestCrafting_");
-
-		/// <summary>#1483 - the order the holder's plugins hear its triggers in.</summary>
-		private static string ListOrder(PluginHolder holder) {
-			string order = "";
-			foreach (Plugin plugin in holder.GetNonSimplePlugins()) {
-				order += ((order.Length == 0) ? "" : ",") + plugin.Def.PrettyDefname;
-			}
-			return "[" + order + "]";
-		}
-
-		/// <summary>#1483 - a dupe's plugins hear its triggers in the original's order (an item: an NPC's AI timer can't be
-		/// copied).</summary>
-		private static bool CopyKeepsOrder(Character self) {
-			Item original = (Item) ThingDef.GetByDefname("i_dagger").Create(self.Backpack);
-			int n = 0;
-			foreach (PluginDef def in new PluginDef[] { ConvictPluginDef.instance, CraftingProcessPluginDef.instance, HiddenPluginDef.instance, HungerPluginDef.instance }) {
-				original.AddNewPlugin(PluginKey.Acquire("_bootOrder" + (n++) + "_"), def);
-			}
-			Thing copy = original.Dupe();
-			bool same = (ListOrder(original) == ListOrder((PluginHolder) copy)) && (ListOrder(original).Split(',').Length >= 4);
-			Console.WriteLine("BOOT_ORDER: original=" + ListOrder(original) + " copy=" + ListOrder((PluginHolder) copy));
-			copy.Delete();
-			original.Delete();
-			return same;
+		/// <summary>The dupe semantics #1744 is to replace: an NPC's dupe and an item's dupe with timers and timed plugins.</summary>
+		[SteamFunction]
+		public static void TestBootDupes(Character self) {
+			Console.WriteLine("BOOT_DUPES: " + DupeTimers(self));
 		}
 
 		/// <summary>#1485 - an NPC's dupe is a new NPC of its def beside it, as Sphere's (a deep copy failed on its AI
@@ -131,105 +104,6 @@ namespace SteamEngine.CompiledScripts {
 
 			protected override void OnTimeout(TagHolder cont) {
 			}
-		}
-
-		private static string Stats(Character ch) {
-			return ch.Str + "," + ch.Dex + "," + ch.Int + "," + ch.MaxHits + "," + ch.MaxMana + "," + ch.MaxStam;
-		}
-
-		/// <summary>#1163 - one of every plugin whose def is made in code and wasn't there when a save loaded, on a player, a sheep
-		/// and a dagger: "setup" before the save, "check" after booting on it. Discordance and ignition change stats when they start
-		/// and put them back when they end, so check ends both and compares.</summary>
-		[SteamFunction]
-		public static void TestBootStates(Character self, ScriptArgs sa) {
-			string what = sa.Args.Trim().Trim('"');
-			if (what == "setup") {
-				NPC sheep = (NPC) ThingDef.GetByDefname("c_sheep_woolly").Create(self.X + 1, self.Y, self.Z, self.M);
-				NPCAiTimer.Freeze(sheep, 7200);
-				Item dagger = (Item) ThingDef.GetByDefname("i_dagger").Create(self.Backpack);
-				self.SetTag(stateHolderTK, "player");
-				sheep.SetTag(stateHolderTK, "sheep");
-				dagger.SetTag(stateHolderTK, "dagger");
-
-				WeaponSkillTargetQueuePlugin.AcquireCombatPlugin(sheep);
-				WeaponSkillTargetTrackerPlugin.InstallTargetTracker(self, sheep);
-				byte plevel = self.Account.PLevel;
-				self.Account.PLevel = 1; //a GM is immune to paralysis, and test accounts start as GMs
-				ParalyzeEffectPluginDef.Paralyze(self, paralyzeKey, TimeSpan.FromHours(2));
-				self.Account.PLevel = plevel;
-
-				sheep.SetTag(preStatsTK, Stats(sheep));
-				DiscordanceEffectPlugin discord = (DiscordanceEffectPlugin) DiscordanceEffectPluginDef.instance.Create();
-				discord.discordEffectPower = 1000;
-				sheep.AddPluginAsSimple(DiscordanceSkillDef.effectPluginKey, discord);
-				discord.Timer = 7200;
-
-				WarcryEffectPlugin warcry = (WarcryEffectPlugin) WarcryEffectPluginDef.instance.Create();
-				warcry.Init(sheep, EffectFlag.FromAbility | EffectFlag.HarmfulEffect, 1, TimeSpan.FromHours(2));
-				self.AddPlugin(WarcryEffectPlugin.warcyEffectPluginKey, warcry);
-
-				double chargeSeconds = ClassAbilitySettings.instance.chargeDurationSeconds;
-				ClassAbilitySettings.instance.chargeDurationSeconds = 7200;
-				try {
-					MagicChargePlugin.AddCharge(self, MagicChargeSchool.Fire);
-				} finally {
-					ClassAbilitySettings.instance.chargeDurationSeconds = chargeSeconds;
-				}
-
-				self.SetTag(preRegenTK, self.HitsRegenSpeed);
-				IgnitionEffectPlugin ignition = (IgnitionEffectPlugin) IgnitionEffectPluginDef.instance.Create();
-				ignition.Init(sheep, EffectFlag.FromAbility | EffectFlag.HarmfulEffect, 0.5, TimeSpan.FromHours(2));
-				self.AddPlugin(ignitionKey, ignition);
-
-				PoisonedItemPlugin.Bind(dagger, PoisonKind.AbsoluteDamage, "boot test poison", 10, 5);
-				self.AddNewPlugin(craftingKey, CraftingProcessPluginDef.instance);
-				SnoopingPlugin snoop = (SnoopingPlugin) self.AddNewPlugin(SnoopingPlugin.snoopedPluginKey, SnoopingPluginDef.instance);
-				snoop.Timer = 7200;
-
-				self.SetTag(preOrderTK, ListOrder(self));
-				Console.WriteLine("BOOT_STATES: setup sheepBefore=" + sheep.GetTag(preStatsTK) + " sheepDiscorded=" + Stats(sheep) +
-					" regenBefore=" + self.GetTag(preRegenTK) + " regenIgnited=" + self.HitsRegenSpeed + " copyKeepsOrder=" + CopyKeepsOrder(self) + " " + DupeTimers(self) +
-					" pluginOrder=" + self.GetTag(preOrderTK));
-				return;
-			}
-
-			Character player = null, sheepAgain = null;
-			Item daggerAgain = null;
-			foreach (Thing thing in Thing.AllThings) {
-				switch (thing.GetTag(stateHolderTK) as string) {
-					case "player":
-						player = (Character) thing;
-						break;
-					case "sheep":
-						sheepAgain = (Character) thing;
-						break;
-					case "dagger":
-						daggerAgain = (Item) thing;
-						break;
-				}
-			}
-			string line = "found=" + (player != null) + "," + (sheepAgain != null) + "," + (daggerAgain != null);
-			if ((player != null) && (sheepAgain != null) && (daggerAgain != null)) {
-				//#1483 - the player's plugins hear its triggers in the order they did before the save
-				line += " sameOrder=" + (ListOrder(player) == (player.GetTag(preOrderTK) as string)) + " orderNow=" + ListOrder(player)
-					+ " orderBefore=" + player.GetTag(preOrderTK);
-				line += " queue=" + (sheepAgain.GetPlugin(PluginKey.Acquire("_combatPlugin_")) is WeaponSkillTargetQueuePlugin)
-					+ " tracker=" + (player.GetPlugin(PluginKey.Acquire("_weaponSkillTarget_")) is WeaponSkillTargetTrackerPlugin)
-					+ " paralyze=" + (player.GetPlugin(paralyzeKey) is ParalyzeEffectPlugin)
-					+ " discord=" + (sheepAgain.GetPlugin(DiscordanceSkillDef.effectPluginKey) is DiscordanceEffectPlugin)
-					+ " warcry=" + (player.GetPlugin(WarcryEffectPlugin.warcyEffectPluginKey) is WarcryEffectPlugin)
-					+ " charge=" + (player.GetPlugin(PluginKey.Acquire("_magicCharge_")) is MagicChargePlugin)
-					+ " ignition=" + (player.GetPlugin(ignitionKey) is IgnitionEffectPlugin)
-					+ " poison=" + (PoisonedItemPlugin.GetPoisonPlugin(daggerAgain) != null)
-					+ " crafting=" + (player.GetPlugin(craftingKey) is CraftingProcessPlugin)
-					+ " snoop=" + (player.GetPlugin(SnoopingPlugin.snoopedPluginKey) is SnoopingPlugin);
-				//the effects end: what they took comes back
-				sheepAgain.DeletePlugin(DiscordanceSkillDef.effectPluginKey);
-				player.DeletePlugin(ignitionKey);
-				line += " sheepStats=" + Stats(sheepAgain) + " sheepBefore=" + sheepAgain.GetTag(preStatsTK)
-					+ " regen=" + player.HitsRegenSpeed + " regenBefore=" + player.GetTag(preRegenTK);
-			}
-			Console.WriteLine("BOOT_STATES: check " + line + " |");
 		}
 	}
 
