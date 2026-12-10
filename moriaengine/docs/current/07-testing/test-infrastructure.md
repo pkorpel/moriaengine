@@ -204,10 +204,13 @@ An ordinary test failure with successful cleanup leaves the fixture usable.
 Shared tests must register resources as soon as they appear, restore any pre-existing
 state they change, and delete only their own content. The session scope owns accounts,
 connections and the logout-delay override; tests that alter other shared state must
-provide their own verified restoration. They must never demote or delete the permanent
-administrator and must restore its position if they move it. Commands must capture a log
-position before sending and match only new output. Negative message assertions should
-use a positive ordered fence on the same connection rather than an arbitrary sleep.
+provide their own verified restoration. Synchronous script probes that create Things
+should use `ThingProbeScope` to record each factory result before further setup, attempt
+every deletion, and emit a true cleanup marker only after their scene-specific verification
+passes. They must never demote or delete the permanent administrator and must restore its
+position if they move it. Commands must capture a log position before sending and match
+only new output. Negative message assertions should use a positive ordered fence on the
+same connection rather than an arbitrary sleep.
 
 ## Trigger and timer probes
 
