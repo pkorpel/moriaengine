@@ -126,9 +126,12 @@ namespace SteamEngine.Tests.Protocol.Core {
 		public CommandSetupPermissionTests(GameServerPairWithAdminFixture fixture) : base(fixture) {
 		}
 
-		/// <summary>Every world setup command rejects a GM below the administrator boundary.</summary>
+		/// <summary>
+		/// Every world setup command and every way to shut the server down rejects a GM below the administrator boundary,
+		/// a shutdown also when nested in another command: authorization checks more than the first word.
+		/// </summary>
 		[Fact]
-		public void WorldSetupsRequireAdministrator() {
+		public void SetupsAndShutdownsRequireAdministrator() {
 			string account = this.Scope.NewAccount();
 			var player = this.Scope.CreateCharacter(account, "Setup Permission Player");
 			this.Scope.RegisterCleanup(() =>
@@ -137,19 +140,32 @@ namespace SteamEngine.Tests.Protocol.Core {
 			this.Scope.Ask(player, ".TestPermissionMe", "PERMISSION_ME:");
 			this.Scope.Ask(this.Scope.Admin, ".TestPermissionPlevel 4", "PERMISSION_PLEVEL: 4");
 
-			// A dedicated pair confines any setup that unexpectedly gets through authorization.
-			string[] commands = { "SetupWorld", "SetupHouses", "SetupTowns", "SetupDungeonEntrances",
+			// A dedicated pair confines any setup or shutdown that unexpectedly gets through authorization.
+			string[] setups = { "SetupWorld", "SetupHouses", "SetupTowns", "SetupDungeonEntrances",
 				"SetupExpertQuest", "SetupMasterQuest", "SetupGrandmasterQuest" };
+			string[] shutdowns = { "exitnosave", "serv.exitnosave", "show exitnosave", "exit", "serv.exit" };
 			int mark = this.Servers.GameOutputSnapshot().Length;
-			foreach (string command in commands) {
+			foreach (string command in setups) {
+				player.SendSpeech("." + command);
+			}
+			foreach (string command in shutdowns) {
 				player.SendSpeech("." + command);
 			}
 			this.Scope.Ask(player, ".TestPermissionProbe", "PERMISSION_PROBE:");
 			string output = this.Servers.GameOutputSnapshot().Substring(mark);
-			foreach (string command in commands) {
+			foreach (string command in setups) {
 				Assert.Contains("'" + account + "' commands '" + command +
 					"'. ERR: No permission to run that command", output);
 			}
+
+			// The fence answered after all of them, so the server is up, and none of them began a save or an exit.
+			// A nested shutdown is refused inside the outer call, so its error is that call's exception.
+			foreach (string command in shutdowns) {
+				string refusal = command.Contains('.') || command.Contains(' ') ? "'. ERR: " : "'. ERR: No permission to run that command";
+				Assert.Contains("'" + account + "' commands '" + command + refusal, output);
+			}
+			Assert.DoesNotContain("Exiting without saving", output);
+			Assert.DoesNotContain("Saving world data", output);
 		}
 	}
 

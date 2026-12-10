@@ -1,21 +1,22 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Reflection;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>#1173 - server side of Tests/Protocol/Core/WIP/ShutdownSaveTests.cs: a mark on the character, set before a shutdown and read
+	/// <summary>#1173 - server side of Tests/Protocol/Core/Lifecycle/ShutdownSaveTests.cs: a mark on the character, set before a shutdown and read
 	/// after the next boot, shows whether the shutdown saved.</summary>
 	public static class ShutdownSaveTests {
 		private static readonly TagKey markTK = TagKey.Acquire("_shutdownSaveMark_");
 		private static readonly SteamEngine.Timers.TimerKey autosaveTK = SteamEngine.Timers.TimerKey.Acquire("PeriodicSave"); //scripts/Basic/PeriodicSave.scp
 
+		/// <summary>Sets the mark the next boot reads back.</summary>
 		[SteamFunction]
 		public static void TestShutdownMark(Character self, ScriptArgs sa) {
 			self.SetTag(markTK, sa.Args.Trim().Trim('"'));
 			Console.WriteLine("SHUTDOWN_SAVE: marked " + self.GetTag(markTK) + " |");
 		}
 
+		/// <summary>Reports the mark, the autosave interval and whether the autosave timer is armed.</summary>
 		[SteamFunction]
 		public static void TestShutdownReport(Character self) {
 			object mark = self.GetTag(markTK);
@@ -28,15 +29,6 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestShutdownRegionReport(Character self) {
 			Console.WriteLine("SHUTDOWN_REGIONS: count=" + SteamEngine.Regions.StaticRegion.AllRegions.Count + " world=" +
 				SteamEngine.Regions.StaticRegion.WorldRegion.Defname + " here=" + self.Region.Defname + " |");
-		}
-
-		/// <summary>Sets the account's max plevel, to try the shutdown commands as a plain GM (4).</summary>
-		[SteamFunction]
-		public static void TestShutdownSetMaxPlevel(Character self, ScriptArgs sa) {
-			int level = int.Parse(sa.Args.Trim().Trim('"'), System.Globalization.CultureInfo.InvariantCulture);
-			typeof(AbstractAccount).GetField("maxPlevel", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(self.Account, (byte) level);
-			self.Account.PLevel = (byte) level;
-			Console.WriteLine("SHUTDOWN_SAVE: maxPlevel=" + self.Account.MaxPLevel + " |");
 		}
 
 		/// <summary>The next save fails after its folder is made: a folder stands where each of its files should go.</summary>
@@ -56,11 +48,11 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("SHUTDOWN_SAVE: failed save " + folder + " setAside=" + setAside + " |");
 		}
 
-		/// <summary>Redirects subsequent saves below a temporary file so their folders cannot be created.</summary>
+		/// <summary>Redirects subsequent saves below the given file, which the test owns, so their folders cannot be created.</summary>
 		[SteamFunction]
-		public static void TestShutdownBreakSaveFolder(Character self) {
+		public static void TestShutdownBreakSaveFolder(Character self, ScriptArgs sa) {
 			E_ShutdownSaveBreaker.Attach();
-			string file = Path.GetTempFileName();
+			string file = (string) sa.Argv[0];
 			Globals.Instance.SetTag(E_ShutdownSaveBreaker.blockedRootTK, Path.Combine(file, "saves"));
 			Console.WriteLine("SHUTDOWN_SAVE: blocked save root under " + file + " |");
 		}
@@ -70,7 +62,8 @@ namespace SteamEngine.CompiledScripts {
 	/// As the latter opens its first file, a folder is made where each file is to go (both the .sav BackupsManager writes and
 	/// WorldSaver's own .sav.tmp), so each File.Create fails, whichever of this and BackupsManager runs first.</summary>
 	/// <remarks>A trigger group, not a plugin: a holder runs its trigger groups before its plugins, and the redirect has to come
-	/// before E_BackupsManager_Global picks the save folder in @beforeSave. Not named *_global, so only an armed world runs it.</remarks>
+	/// before E_BackupsManager_Global picks the save folder in @beforeSave. Not named *_global, so only an armed world runs it.
+	/// Its tags live on the saved Globals, so a test must only arm it for saves that fail.</remarks>
 	public partial class E_ShutdownSaveBreaker : CompiledTriggerGroup {
 		// Present while the next save's writes are to fail; the save that hits it removes it.
 		internal static readonly TagKey breakWritesTK = TagKey.Acquire("_shutdownSaveBreakWrites_");
@@ -93,6 +86,10 @@ namespace SteamEngine.CompiledScripts {
 			}
 		}
 
+		/// <summary>
+		/// When armed, breaks this one save: clears the arming tag, records the save's folder, and puts a folder where each
+		/// file of the save is to go, so every write fails.
+		/// </summary>
 		public void On_OpenSaveStream(Globals world, ScriptArgs sa) {
 			if (!world.HasTag(breakWritesTK)) {
 				return;
