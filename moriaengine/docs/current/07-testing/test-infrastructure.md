@@ -37,7 +37,7 @@ uses one test invocation; it does not merge fixtures or eliminate their server b
 and remain compiled and runnable; the folder marks conversion status, not disabled tests.
 
 `Core/Lifecycle/` holds the tests that start, stop, restart or recompile their own servers, in the
-`SteamEngine.Tests.Protocol.Core.Lifecycle` namespace. Each owns its pair, never a collection fixture,
+`SteamEngine.Tests.Protocol.Core.Lifecycle` namespace. Each test that boots a pair owns it, never a collection fixture,
 records the save snapshots with `SaveSnapshots.Record` while its first pair runs, and calls
 `RemoveCreated` after its last pair has stopped, so only the snapshots it made go. A test that writes
 other files (a resync script, a failure marker, a blocked save root) deletes them in `finally`.
@@ -69,8 +69,9 @@ failed save only warns and leaves the last good save, and a broken newest save f
 before it with its regions. `CommandSetupPermissionTests` checks that a plain GM can't run any of the
 shutdown commands. `ScriptGenerationTests` drives script generations through the live server: resync,
 recompile, a failed generation paused until a console `retry`, and unloading on shutdown.
-`Core/WIP/BootLogTests` keeps the first boot without an INI and the #937 defs and constants check,
-plus the dupe checks that [#1744](https://github.com/pkorpel/moriaengine/issues/1744) replaces.
+`FirstBootTests` boots no pair, only a GameCore in an empty temporary folder: it writes a default `steamengine.ini` and exits
+before compiling scripts. `Core/WIP/DefsAndDupesTests` keeps the #937 defs and constants check, plus the
+dupe checks that [#1744](https://github.com/pkorpel/moriaengine/issues/1744) replaces.
 
 ## Telling "slow" from "stuck": `xunit.runner.json`'s long-running-test heartbeat
 

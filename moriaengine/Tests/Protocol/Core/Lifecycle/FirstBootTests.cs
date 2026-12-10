@@ -6,11 +6,10 @@ using System.Threading.Tasks;
 using SteamEngine.Common;
 using Xunit;
 
-namespace SteamEngine.Tests.Protocol.Core {
-	/// <summary>The first boot without an INI, and the #937 defs and constants a boot must load.</summary>
-	[Collection(BootLogCollection.Name)]
-	public class BootLogTests {
-		private const string Account = "bootlogtest";
+namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
+	/// <summary>A GameCore's first boot in a folder without an INI. It runs in a temporary folder and needs no server pair.</summary>
+	[Collection(FirstBootCollection.Name)]
+	public class FirstBootTests {
 		private static readonly TimeSpan Wait = TimeSpan.FromSeconds(30);
 		private static readonly Regex ProblemRE = new Regex(@"\b(ERROR|WARNING|CRITICAL|FATAL):");
 
@@ -45,41 +44,10 @@ namespace SteamEngine.Tests.Protocol.Core {
 			Assert.True(ini.FileExists);
 			Assert.False(ini.GetSection("files").GetValue<bool>("generateMissingDefs"));
 		}
-
-		/// <summary>
-		/// #937 - the defs that shared a model number or duped one with a name of their own load, and the engine's flag
-		/// values win over Sphere's. Also holds the dupe semantics #1744 replaces, until it does.
-		/// </summary>
-		[Fact]
-		public void DefsLoadAndDupesCopyWhatTheyCopy() {
-			using var fixture = new GameServerPairFixture();
-			var (client, _) = TestGameClient.Connect(Account, Account);
-			using (client) {
-				client.SendCreateCharacter("Boot Checker");
-				client.ReadPacketPayload(0x55, Wait);
-
-				string defs = TestCommands.Ask(fixture, client, ".TestBootDefs", "BOOT_DEFS:");
-				Assert.Contains("missing=[]", defs);
-				// The engine's bits, not defs.def's Sphere 08000 and 020.
-				Assert.Contains("attrStatic=64 statfWar=64", defs);
-				Assert.Contains("sewingKit=True", defs);
-
-				string dupes = TestCommands.Ask(fixture, client, ".TestBootDupes", "BOOT_DUPES:");
-				foreach (string dupe in new[] { "npcDupe", "npcCopyThinks", "npcCopyFresh", "timersStayBehind", "spawnLinkDropped", "itemDupeWithUncopiedTimer", "itemDupeLeavesRunningPlugins" }) {
-					Assert.True(Value(dupes, dupe) == "True", dupe + ": " + dupes);
-				}
-			}
-		}
-
-		private static string Value(string line, string key) {
-			Match m = Regex.Match(line, @"\b" + key + @"=(\S+)");
-			Assert.True(m.Success, "No " + key + "= in: " + line);
-			return m.Groups[1].Value;
-		}
 	}
 
 	[CollectionDefinition(Name, DisableParallelization = true)]
-	public class BootLogCollection {
-		public const string Name = "BootLog";
+	public class FirstBootCollection {
+		public const string Name = "FirstBoot";
 	}
 }

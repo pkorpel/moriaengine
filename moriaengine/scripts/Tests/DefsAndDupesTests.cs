@@ -5,7 +5,7 @@ using SteamEngine.Persistence;
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#937 - what a clean boot must not have cost: defs that shared a model number or were a dupe with a
 	/// name of their own, and the engine's own flag values over Sphere's.</summary>
-	public static class BootLogTests {
+	public static class DefsAndDupesTests {
 		private static readonly string[] Defs = {
 			"c_orc", "c_orc_nb", "c_vrk", "c_alligator",
 			"i_door_sliding", "i_crop_sprouts3", "i_fruit_lettuce", "i_sign_post_new", "i_wooden_sign_post",
@@ -14,21 +14,21 @@ namespace SteamEngine.CompiledScripts {
 		};
 
 		[SteamFunction]
-		public static void TestBootDefs(Character self) {
+		public static void TestDefsAndDupesDefs(Character self) {
 			string missing = "";
 			foreach (string defname in Defs) {
 				if (ThingDef.GetByDefname(defname) == null) {
 					missing += " " + defname;
 				}
 			}
-			Console.WriteLine("BOOT_DEFS: missing=[" + missing.Trim() + "] attrStatic=" + Constant.GetValue("attr_static")
+			Console.WriteLine("DEFS_AND_DUPES_DEFS: missing=[" + missing.Trim() + "] attrStatic=" + Constant.GetValue("attr_static")
 				+ " statfWar=" + Constant.GetValue("statf_war") + " sewingKit=" + (TemplateDef.GetByDefname("VENDOR_S_TAILOR") != null));
 		}
 
 		/// <summary>The dupe semantics #1744 is to replace: an NPC's dupe and an item's dupe with timers and timed plugins.</summary>
 		[SteamFunction]
-		public static void TestBootDupes(Character self) {
-			Console.WriteLine("BOOT_DUPES: " + DupeTimers(self));
+		public static void TestDefsAndDupesCopies(Character self) {
+			Console.WriteLine("DEFS_AND_DUPES_COPIES: " + DupeTimers(self));
 		}
 
 		/// <summary>#1485 - an NPC's dupe is a new NPC of its def beside it, as Sphere's (a deep copy failed on its AI
