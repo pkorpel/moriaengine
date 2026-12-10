@@ -68,14 +68,13 @@ namespace SteamEngine.Tests.Protocol.Core {
 		[Fact]
 		public void GoCommandTakesZAndPlane() {
 			var admin = this.Scope.Admin;
-			string original = this.Scope.Ask(admin, ".TestMultiMapWhere", "MULTIMAP_WHERE:");
+			string original = this.Scope.Ask(admin, ".TestCommandPosition", "COMMAND_POSITION:");
 			var position = Regex.Match(original, @"x=(-?\d+) y=(-?\d+) z=(-?\d+) m=(\d+)");
 			Assert.True(position.Success, original);
 			string coordinates = string.Join(" ", position.Groups[1].Value, position.Groups[2].Value,
 				position.Groups[3].Value, position.Groups[4].Value);
-			this.Scope.RegisterCleanup(() => Assert.Contains(original,
-				this.Scope.Ask(admin, ".TestMultiMapGo \"" + coordinates + "\"", "MULTIMAP_AT:") +
-				this.Scope.Ask(admin, ".TestMultiMapWhere", "MULTIMAP_WHERE:")));
+			this.Scope.RegisterCleanup(() => Assert.Equal(original,
+				this.Scope.Ask(admin, $".TestRestoreCommandPosition \"{coordinates}\"", "COMMAND_POSITION:")));
 
 			string first = this.GoAndReport(".go 1,1,1,10");
 			Assert.Contains("x=1 y=1 ", first);
@@ -117,7 +116,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		/// <summary>Runs a real go command and reads the resulting position on the same connection.</summary>
 		private string GoAndReport(string command) {
 			this.Scope.Admin.SendSpeech(command);
-			return this.Scope.Ask(this.Scope.Admin, ".TestMultiMapWhere", "MULTIMAP_WHERE:");
+			return this.Scope.Ask(this.Scope.Admin, ".TestCommandPosition", "COMMAND_POSITION:");
 		}
 	}
 

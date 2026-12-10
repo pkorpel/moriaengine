@@ -10,9 +10,12 @@ mistake to avoid.
 (`ConvertToolsTests.cs`), or an in-process `EngineTestFixture` using an isolated temp directory.
 Group tests into folders by the system they exercise (`Gameplay/`, `World/`, `Networking/`, `Timers/`),
 with namespaces under `SteamEngine.Tests`. The folder is organizational; the namespace determines
-the tier. `Networking/HuffmanDecompressorTests` tests compression without booting servers.
-The fixture restores the previous process working directory before removing its temp
-directory. `AuxiliaryServer.Tests/` contains AuxiliaryServer-only tests and references AuxiliaryServer
+the tier. The fixture restores the previous process working directory before removing its temp
+directory. `Networking/HuffmanDecompressorTests` tests compression without booting servers.
+`UoData/MapDataCatalogTests` compares the map APIs' land IDs, heights and ordered statics from
+sampled sectors on facets 0 and 2 against independent reads of the checked-in MUL files. A
+synthetic out-of-bounds statics block verifies that a bad sector leaves its neighbour readable.
+`AuxiliaryServer.Tests/` contains AuxiliaryServer-only tests and references AuxiliaryServer
 without GameCore or game scripts.
 
 **Full-boot tier** (`Tests/Protocol/`, namespace `SteamEngine.Tests.Protocol`) - real end-to-end tests that spawn actual
@@ -162,7 +165,8 @@ Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` con
 `GameServerPairCollection` uses this admin-enabled fixture for `LoginHandshakeTests`,
 `LogoutTests`, `CharacterMovementTests`, `WorldVisibilityTests`, `ItemTransferTests`,
 `ItemStackingTests`, `CommandTests`, `MenuStyleTests`, `InfoDialogTests`,
-`Skills.MenuGameplayTests` and `TriggerDispatchTests`.
+`Skills.MenuGameplayTests`, `TriggerDispatchTests`, `SpatialQueryTests`,
+`ThingsArrayTests` and `MultiMapTests`.
 xUnit owns the pair, so these classes
 share one boot in a mixed filtered run and never dispose it themselves. Other collections
 and independently owned lifecycle tests keep their own fixtures.
@@ -287,6 +291,18 @@ packets for an open container and a separately deleted child. Owned objects are 
 after partial setup or failure.
 `ItemStackingTests` uses an ordinary client's pile-on-pile drop to verify that the source
 is deleted and the target amount increases.
+
+`SpatialQueryTests` follows owned objects across sectors, disconnect/reconnect, containment
+and deletion, checking the raw sector lists as well as range results. It checks character
+and wall collision, compares live queries
+against independent world and sector walks, checks LScript enumeration and allocation after
+warm-up, and deletes only owned NPCs during enumeration. A house across a sector edge supplies
+live components for the membership, order and allocation checks. Each probe verifies its cleanup
+before the shared fixture can be reused.
+`ThingsArrayTests` fills the live UID registry to its current capacity, then checks lookup and
+enumeration after the next allocation grows it. `MultiMapTests` checks real facet packets on
+travel and relog and sends the same walk from the same coordinates on both facets. Facet 2
+acknowledges the step; facet 0 rejects it without moving the character.
 
 `CommandTests` uses disposable accounts for privilege checks and restores the administrator's
 position after `.go` parsing checks. `MenuStyleTests` sends real replies to deterministic
