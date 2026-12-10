@@ -27,8 +27,9 @@ scripts/test-full.sh --kill-stale                                          # cle
   filter that matches nothing passes without running anything. A short filter like `SettingsTests` pulls
   in many classes and can run past a timeout.
 - Pick related classes generously: the area you touched plus its neighbours (after touching guards, run
-  `CombatDepth`; after converter or speech changes, run `BootLogTests`).
-- `BootLogTests` fails on any boot ERROR/WARNING. Under load, boots take 90-130 s, so run it alone.
+  `CombatDepth`; after converter or speech changes, run `CoreSmokeTests`).
+- `CoreSmokeTests` fails on any boot ERROR/WARNING, on a new world and a saved one. Under load, boots take 90-130 s,
+  so run it alone.
   A clean boot log proves nothing about lazily resolved things such as character models. Before trusting
   a boot log's error count, check that the log reached `Init done`.
 - A two-boot restart test needs `STUCK_SECONDS=300`. The fixture's boot limit is `MORIA_BOOT_SECONDS`

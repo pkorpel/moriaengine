@@ -224,7 +224,7 @@ each run rewrites its output files whole (`ConvertedFile.Flush`, see above).
 
 ## Nothing defined twice (#937)
 
-A boot logs no error at all, and `BootLogTests` keeps it so, for a new world and a saved one. The engine treats a
+A boot logs no error at all, and `CoreSmokeTests` keeps it so, for a new world and a saved one. The engine treats a
 second definition as an error and drops it, so the converter settles every double before writing:
 
 - **The engine's own scripts win.** `HandWrittenScripts` scans `scripts/` except `converted` before converting. A

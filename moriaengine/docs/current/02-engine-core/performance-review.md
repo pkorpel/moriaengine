@@ -576,13 +576,13 @@ A and B don't depend on each other; within C and D the order matters.
   - *Register the unregistered:* `Snooping.cs:151` and `Discordance.cs:156` build their def without `.Register()`, so those
     two are never registered at all, not just late. They get `.Register()`.
   - *Check every boot:* afterwards, every such static field must hold a def registered under its own name. One that isn't
-    logs an ERROR, which BootLogTests already fails on, so the next forgotten def is caught at once.
+    logs an ERROR, which CoreSmokeTests already fails on, so the next forgotten def is caught at once.
   - *Kept, harmless:* the hand-written fixes of #444, #927 and `GuildDef`.
   - *Rejected:* a `Bootstrap()` per class, which is what #444 and #927 did. It was missed 11 times; it will be missed again.
 - **Benefit:** after a restart a fight, paralysis, discordance, warcry, magic charge, ignition, poisoned weapon, craft,
   snoop or party comes back as it was saved, instead of logging an ERROR and disappearing. Discordance can't leave lowered
   stats behind.
-- **Test:** BootLogTests' saved-world boot, extended.
+- **Test:** CoreSmokeTests' saved scene, across a recompile and a restart.
   - *Setup:* before the save, give characters each of the 11 states: an NPC mid-swing (combat queue and tracker),
     paralysis, discordance, warcry effect, magic charge, ignition, a poisoned weapon, a craft in progress, a snooped pack,
     a party.
@@ -759,7 +759,7 @@ A and B don't depend on each other; within C and D the order matters.
 - **Benefit:** the freeze shrinks to the formatting time (*estimate* well under half of today's 2.6–5 s). The interval can
   then drop to 15–30 minutes.
 - **Test:**
-  - the existing save/restart tests (AuctionRestart, GuildStoneRestart, WorldSetupRestart, BootLogTests);
+  - the existing save/restart tests (AuctionRestart, GuildStoneRestart, WorldSetupRestart, CoreSmokeTests);
   - a test that changes things during the write and finds the save consistent;
   - a test that kills the process mid-write and finds the previous save intact.
 - **Effort:** M–L. **Risk:** M.

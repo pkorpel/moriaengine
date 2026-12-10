@@ -36,20 +36,41 @@ uses one test invocation; it does not merge fixtures or eliminate their server b
 [#1719](https://github.com/pkorpel/moriaengine/issues/1719). They retain their namespaces
 and remain compiled and runnable; the folder marks conversion status, not disabled tests.
 
-`Core/Lifecycle/CoreSmokeTests` owns an admin-enabled pair for a two-client happy-path
-scenario. An ordinary player acts while the fixture's administrator observes public
-speech, movement, item pickup/drop/equipment and potion sound/effect/deletion packets.
-The actor's private tracking dialog is checked on its own connection. Both sessions
-stay connected across `.serv.recompile`; the test compares saved scene state and repeats
-the interactions on the loaded world. Before the second potion, it verifies that the saved
-effect's timer remains armed and expires, removing the plugin and restoring baseline strength.
-It verifies that all 500 probe timers reload on `Globals`, at least one fires, and no probe
-logs an old-owner callback between arming the probes and the saved potion effect expiring.
+`Core/Lifecycle/` holds the tests that start, stop, restart or recompile their own servers, in the
+`SteamEngine.Tests.Protocol.Core.Lifecycle` namespace. Each owns its pair, never a collection fixture,
+records the save snapshots with `SaveSnapshots.Record` while its first pair runs, and calls
+`RemoveCreated` after its last pair has stopped, so only the snapshots it made go. A test that writes
+other files (a resync script, a failure marker, a blocked save root) deletes them in `finally`.
+`GameServerPairFixture.AssertCleanBoot` fails on any ERROR, WARNING, CRITICAL or FATAL line before
+"Init done.".
+
+`CoreSmokeTests` is the big positive scenario, run twice: once across `.serv.recompile` and once across a
+full restart. It owns an admin-enabled pair. An ordinary player acts while the fixture's administrator
+observes public speech, movement, item pickup/drop/equipment and potion sound/effect/deletion packets.
+The actor's private tracking dialog is checked on its own connection. The scene also holds one of every
+plugin whose def is made in code (on the observing administrator, a frozen sheep and a dagger), a dupe that keeps plugin
+order, and GM region edits: an archive region edited, one deleted and one created.
+Both boots must be clean. The recompile fact keeps both sessions connected; the restart fact saves with
+`.save`, boots the saved world GameCore first, reuses the compiled scripts, starts and restarts the
+auxiliary server, relogs both characters and checks that loading reserved the save buffers before the
+first save, then saves with the reused scripts. Both compare the saved scene state, end discordance and ignition to see the stats they took
+come back, and repeat the interactions on the loaded world. Before the second potion, they verify that the
+saved effect's timer remains armed and expires, removing the plugin and restoring baseline strength.
+They verify that all 500 probe timers reload on `Globals` and at least one fires; across a recompile no
+probe may log an old-owner callback between arming the probes and the saved potion effect expiring.
 Each probe counts its own callbacks without saving the count, so only callbacks on the
 reloaded probes satisfy the post-reload check.
 Setup and cleanup use server-side commands, not substitutes for the interactions under test.
-Cleanup removes the disposable account,
-owned scene items and save snapshots, and restores the observer's position.
+Cleanup removes the disposable account, owned scene things and plugins, and restores the observer's
+position.
+
+`ShutdownSaveTests` covers every way down: `.exit` and a console line save, `.exitnosave` doesn't, a
+failed save only warns and leaves the last good save, and a broken newest save falls back to the one
+before it with its regions. `CommandSetupPermissionTests` checks that a plain GM can't run any of the
+shutdown commands. `ScriptGenerationTests` drives script generations through the live server: resync,
+recompile, a failed generation paused until a console `retry`, and unloading on shutdown.
+`Core/WIP/BootLogTests` keeps the first boot without an INI and the #937 defs and constants check,
+plus the dupe checks that [#1744](https://github.com/pkorpel/moriaengine/issues/1744) replaces.
 
 ## Telling "slow" from "stuck": `xunit.runner.json`'s long-running-test heartbeat
 
@@ -168,7 +189,7 @@ Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` con
 `LogoutTests`, `CharacterMovementTests`, `WorldVisibilityTests`, `ItemTransferTests`,
 `ItemStackingTests`, `CommandTests`, `MenuStyleTests`, `InfoDialogTests`,
 `Skills.MenuGameplayTests`, `TriggerDispatchTests`, `SpatialQueryTests`,
-`ThingsArrayTests` and `MultiMapTests`.
+`ThingsArrayTests`, `MultiMapTests` and `RegionTests`.
 xUnit owns the pair, so these classes
 share one boot in a mixed filtered run and never dispose it themselves. Other collections
 and independently owned lifecycle tests keep their own fixtures.
