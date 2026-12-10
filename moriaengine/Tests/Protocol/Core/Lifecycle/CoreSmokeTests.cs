@@ -1,11 +1,9 @@
 using System;
-using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
 using SteamEngine.CompiledScripts;
+using SteamEngine.Tests.Fixtures;
 using Xunit;
 using static SteamEngine.Tests.Fixtures.WorldPackets;
 
@@ -32,9 +30,10 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 		public void AnObserverSeesThePlayerActBeforeAndAfterRecompile() {
 			// This lifecycle test owns its pair: recompile replaces the world underneath every live connection.
 			var fixture = new GameServerPairWithAdminFixture();
-			GameServerPairFixture servers = fixture.Servers;
-			var (originalSnapshots, originalDates) = CaptureExistingSaves(fixture);
+			SaveSnapshots saves = null;
 			TestCleanup.Run(() => {
+				GameServerPairFixture servers = fixture.Servers;
+				saves = SaveSnapshots.Record(servers);
 				// The first account is the permanent admin and only observes/configures the scene.
 				// A separate auto-created account keeps the actor on ordinary-player permission and movement paths.
 				using var observer = fixture.ConnectAdmin();
@@ -49,25 +48,11 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 						servers.GameOutputSnapshot().Substring(timerMark));
 					ExerciseAfterRecompile(servers, actor, observer, initial, loaded);
 				}, () => DisconnectAndDeleteActor(servers, actor, observer));
-			}, () => StopServersAndRemoveCreatedSaves(fixture, originalSnapshots, originalDates));
-		}
-
-		/// <summary>Records the saves to preserve during teardown; stops the pair if the baseline cannot be read.</summary>
-		private static (HashSet<string> Snapshots, HashSet<string> Dates) CaptureExistingSaves(GameServerPairWithAdminFixture fixture) {
-			string saves = Path.Combine(fixture.Servers.RepoRoot, "saves");
-			try {
-				// Record existing snapshots so teardown removes only saves produced while this pair owns the ports.
-				return (SnapshotDirectories(saves).ToHashSet(StringComparer.Ordinal),
-					Directory.GetDirectories(saves).ToHashSet(StringComparer.Ordinal));
-			} catch (Exception error) {
-				// Stop the pair even when ownership capture fails, retaining both failures if disposal also fails.
-				try {
-					fixture.Dispose();
-				} catch (Exception cleanupError) {
-					throw new AggregateException("Save ownership capture and server teardown both failed.", error, cleanupError);
-				}
-				throw;
-			}
+			}, () => {
+				// Stop the processes before removing the snapshots they wrote.
+				fixture.Dispose();
+				saves?.RemoveCreated();
+			});
 		}
 
 		/// <summary>Creates the ordinary character and scene, and verifies that the observer receives their initial appearance.</summary>
@@ -208,28 +193,6 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 				".TestCoreSmokeCleanup", "CORE_SMOKE_CLEANED:"));
 		}
 
-		/// <summary>Stops the pair and removes only snapshots and empty date folders absent from the original baseline.</summary>
-		private static void StopServersAndRemoveCreatedSaves(GameServerPairWithAdminFixture fixture,
-				HashSet<string> originalSnapshots, HashSet<string> originalDates) {
-			string saves = Path.Combine(fixture.Servers.RepoRoot, "saves");
-
-			// Capture ownership while holding the fixture's port lock; stop processes before removing their snapshots.
-			string[] createdSnapshots = null;
-			string[] createdDates = null;
-			TestCleanup.Run(() => {
-				createdSnapshots = SnapshotDirectories(saves).Except(originalSnapshots).ToArray();
-				createdDates = Directory.GetDirectories(saves).Except(originalDates).ToArray();
-			}, fixture.Dispose);
-			foreach (string snapshot in createdSnapshots) {
-				Directory.Delete(snapshot, recursive: true);
-			}
-			foreach (string date in createdDates) {
-				if (!Directory.EnumerateFileSystemEntries(date).Any()) {
-					Directory.Delete(date);
-				}
-			}
-		}
-
 		/// <summary>Drives one happy-path interaction per area, checking public packets on the observer.</summary>
 		private static void ExercisePlayer(TestGameClient actor, TestGameClient observer, Scene scene, bool beforeReload) {
 			// Phase name plus the persisted token distinguishes this speech from all earlier traffic.
@@ -306,10 +269,6 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			string line = SteamEngine.Tests.Fixtures.TestCommands.Ask(servers, observer, command, StateMarker);
 			return JsonSerializer.Deserialize<Scene>(line.Substring(StateMarker.Length));
 		}
-
-		/// <summary>Enumerates timestamped snapshots inside the save root's date folders, not the date folders themselves.</summary>
-		private static IEnumerable<string> SnapshotDirectories(string saves) =>
-			Directory.GetDirectories(saves).SelectMany(Directory.GetDirectories);
 
 		/// <summary>
 		/// Immutable report from the server helper: assembly/scene identity, object serials, current/saved route,

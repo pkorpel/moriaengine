@@ -21,6 +21,13 @@ namespace SteamEngine.Tests.Fixtures {
 			}
 		}
 
+		/// <summary>Selects an existing character by name. The caller reads the world-entry packets it needs.</summary>
+		internal static void Select(TestGameClient client, string[] characters, string character) {
+			int slot = Array.IndexOf(characters, character);
+			Assert.True(slot >= 0, "No character '" + character + "' among: " + string.Join(", ", characters));
+			client.SendSelectCharacter(slot);
+		}
+
 		/// <summary>Sends a command and returns its matching new output line, never an earlier occurrence.</summary>
 		internal static string Ask(GameServerPairFixture servers, TestGameClient client, string command, string marker) {
 			int mark = servers.GameOutputSnapshot().Length;

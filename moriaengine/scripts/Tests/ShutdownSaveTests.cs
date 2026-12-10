@@ -42,7 +42,8 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>The next save fails after its folder is made: a folder stands where each of its files should go.</summary>
 		[SteamFunction]
 		public static void TestShutdownBreakSaveWrites(Character self) {
-			E_ShutdownSaveBreaker_Global.breakWrites = true;
+			E_ShutdownSaveBreaker.Attach();
+			Globals.Instance.SetTag(E_ShutdownSaveBreaker.breakWritesTK, true);
 			Console.WriteLine("SHUTDOWN_SAVE: next save's writes broken |");
 		}
 
@@ -50,7 +51,7 @@ namespace SteamEngine.CompiledScripts {
 		/// no boot tries it.</summary>
 		[SteamFunction]
 		public static void TestShutdownFailedSaveReport(Character self) {
-			string folder = E_ShutdownSaveBreaker_Global.brokenFolder;
+			string folder = Globals.Instance.GetTag(E_ShutdownSaveBreaker.brokenFolderTK) as string;
 			bool setAside = (folder != null) && !Directory.Exists(folder) && Directory.Exists(folder.TrimEnd(Path.DirectorySeparatorChar) + ".failed");
 			Console.WriteLine("SHUTDOWN_SAVE: failed save " + folder + " setAside=" + setAside + " |");
 		}
@@ -58,48 +59,60 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Redirects subsequent saves below a temporary file so their folders cannot be created.</summary>
 		[SteamFunction]
 		public static void TestShutdownBreakSaveFolder(Character self) {
-			var world = Globals.Instance;
-			var breaker = SingletonScript<E_ShutdownSaveBreaker_Global>.Instance;
-			// Trigger groups run newest first, so redirect the path before BackupsManager uses it.
-			world.RemoveTriggerGroup(breaker);
-			world.AddTriggerGroup(breaker);
+			E_ShutdownSaveBreaker.Attach();
 			string file = Path.GetTempFileName();
-			breaker.BlockedSaveRoot = Path.Combine(file, "saves");
+			Globals.Instance.SetTag(E_ShutdownSaveBreaker.blockedRootTK, Path.Combine(file, "saves"));
 			Console.WriteLine("SHUTDOWN_SAVE: blocked save root under " + file + " |");
 		}
 	}
 
-	/// <summary>Redirects saves to a blocked folder or breaks the next save's writes. As the latter opens its first file, a folder is
-	/// made where each file is to go (both the .sav BackupsManager writes and WorldSaver's own .sav.tmp), so each File.Create
-	/// fails, whichever of this and BackupsManager runs first.</summary>
-	public partial class E_ShutdownSaveBreaker_Global : CompiledTriggerGroup {
-		internal static bool breakWrites;
-		internal static string brokenFolder;
-		internal string BlockedSaveRoot { get; set; }
+	/// <summary>Redirects saves to a blocked folder or breaks the next save's writes, as armed by tags on <see cref="Globals"/>.
+	/// As the latter opens its first file, a folder is made where each file is to go (both the .sav BackupsManager writes and
+	/// WorldSaver's own .sav.tmp), so each File.Create fails, whichever of this and BackupsManager runs first.</summary>
+	/// <remarks>A trigger group, not a plugin: a holder runs its trigger groups before its plugins, and the redirect has to come
+	/// before E_BackupsManager_Global picks the save folder in @beforeSave. Not named *_global, so only an armed world runs it.</remarks>
+	public partial class E_ShutdownSaveBreaker : CompiledTriggerGroup {
+		// Present while the next save's writes are to fail; the save that hits it removes it.
+		internal static readonly TagKey breakWritesTK = TagKey.Acquire("_shutdownSaveBreakWrites_");
+		// The folder of the save whose writes were broken, for the set-aside report.
+		internal static readonly TagKey brokenFolderTK = TagKey.Acquire("_shutdownSaveBrokenFolder_");
+		// The save root to use instead of the configured one: a path below a file, which no save can create.
+		internal static readonly TagKey blockedRootTK = TagKey.Acquire("_shutdownSaveBlockedRoot_");
 
-		public void On_BeforeSave(Globals ignored, ScriptArgs sa) {
-			if (this.BlockedSaveRoot != null) {
-				sa.Argv[0] = this.BlockedSaveRoot;
+		/// <summary>Puts the breaker on the world as its newest trigger group, so it runs before BackupsManager.</summary>
+		internal static void Attach() {
+			Globals world = Globals.Instance;
+			E_ShutdownSaveBreaker breaker = SingletonScript<E_ShutdownSaveBreaker>.Instance;
+			world.RemoveTriggerGroup(breaker);
+			world.AddTriggerGroup(breaker);
+		}
+
+		public void On_BeforeSave(Globals world, ScriptArgs sa) {
+			if (world.GetTag(blockedRootTK) is string blockedRoot) {
+				sa.Argv[0] = blockedRoot;
 			}
 		}
 
-		public void On_OpenSaveStream(Globals ignored, ScriptArgs sa) {
-			if (breakWrites) {
-				breakWrites = false;
-				brokenFolder = string.Concat(sa.Argv[0]);
-				List<string> names = new List<string>();
-				if (sa.Argv[1] is string) {
-					names.Add((string) sa.Argv[1]); //this one isn't open yet
-				}
-				foreach (SteamEngine.Persistence.IBaseClassSaveCoordinator coordinator in SteamEngine.Persistence.ObjectSaver.AllCoordinators) {
-					names.Add(coordinator.FileNameToSave);
-				}
-				foreach (string name in names) {
-					Directory.CreateDirectory(Path.Combine(brokenFolder, name + ".sav"));
-					Directory.CreateDirectory(Path.Combine(brokenFolder, name + ".sav.tmp"));
-				}
-				Console.WriteLine("SHUTDOWN_SAVE: save files blocked in " + brokenFolder + " |");
+		public void On_OpenSaveStream(Globals world, ScriptArgs sa) {
+			if (!world.HasTag(breakWritesTK)) {
+				return;
 			}
+			// Break only this save: record its folder, then block every file it is about to write.
+			world.RemoveTag(breakWritesTK);
+			string folder = string.Concat(sa.Argv[0]);
+			world.SetTag(brokenFolderTK, folder);
+			List<string> names = new List<string>();
+			if (sa.Argv[1] is string) {
+				names.Add((string) sa.Argv[1]); //this one isn't open yet
+			}
+			foreach (SteamEngine.Persistence.IBaseClassSaveCoordinator coordinator in SteamEngine.Persistence.ObjectSaver.AllCoordinators) {
+				names.Add(coordinator.FileNameToSave);
+			}
+			foreach (string name in names) {
+				Directory.CreateDirectory(Path.Combine(folder, name + ".sav"));
+				Directory.CreateDirectory(Path.Combine(folder, name + ".sav.tmp"));
+			}
+			Console.WriteLine("SHUTDOWN_SAVE: save files blocked in " + folder + " |");
 		}
 	}
 }

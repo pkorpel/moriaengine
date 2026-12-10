@@ -43,11 +43,7 @@ namespace SteamEngine.Tests.Fixtures {
 			this.health.Check();
 			var (admin, characters) = TestGameClient.Connect(AdminAccount, AdminAccount);
 			try {
-				int slot = Array.IndexOf(characters, AdminCharacter);
-				if (slot < 0) {
-					throw new InvalidOperationException("The fixture's administrator character is missing.");
-				}
-				admin.SendSelectCharacter(slot);
+				TestCommands.Select(admin, characters, AdminCharacter);
 				admin.ReadPacketPayload(0x55, TimeSpan.FromSeconds(30));
 				return admin;
 			} catch {
