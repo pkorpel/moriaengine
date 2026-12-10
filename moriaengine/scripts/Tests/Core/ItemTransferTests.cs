@@ -10,15 +10,14 @@ namespace SteamEngine.CompiledScripts {
 		private static Character actor;
 		private static Point4D observerOrigin;
 		private static Item torch, bag, nonWearable, distant;
-		private static readonly List<Item> ownedChests = new();
+		private static ThingProbeScope ownedThings = new();
 		private static Character containerViewer;
 		private static readonly TagKey ViewChestTK = TagKey.Acquire("_itemTransfer_chest_");
 
 		/// <summary>Creates and registers an owned chest beside the specified character.</summary>
 		private static Item Chest(Character self, int dy = 1) {
-			Item chest = (Item) ((ItemDef) ThingDef.GetByDefname("i_chest_wooden_brass")).Create(self.X + 1, self.Y + dy, self.Z, self.M);
-			ownedChests.Add(chest);
-			return chest;
+			ThingDef def = ThingDef.GetByDefname("i_chest_wooden_brass");
+			return ownedThings.Create<Item>(def, self.X + 1, self.Y + dy, self.Z, self.M);
 		}
 
 		/// <summary>Places an ordinary actor, an observing administrator and uniquely owned items.</summary>
@@ -32,10 +31,10 @@ namespace SteamEngine.CompiledScripts {
 			self.Go(actor.X + 2, actor.Y + 2, actor.Z, actor.M);
 			actor.FindLayer(LayerNames.Hand1)?.Delete();
 			actor.FindLayer(LayerNames.Hand2)?.Delete();
-			torch = (Item) ThingDef.GetByDefname("i_torch").Create(new Point4D(actor));
-			bag = (Item) ThingDef.GetByDefname("i_bag").Create((Container) actor.Backpack);
-			nonWearable = (Item) ThingDef.GetByDefname("i_bag").Create(new Point4D(actor));
-			distant = (Item) ThingDef.GetByDefname("i_dagger").Create(actor.X + 6, actor.Y, actor.Z, actor.M);
+			torch = ownedThings.Create<Item>(ThingDef.GetByDefname("i_torch"), new Point4D(actor));
+			bag = ownedThings.Create<Item>(ThingDef.GetByDefname("i_bag"), (Container) actor.Backpack);
+			nonWearable = ownedThings.Create<Item>(ThingDef.GetByDefname("i_bag"), new Point4D(actor));
+			distant = ownedThings.Create<Item>(ThingDef.GetByDefname("i_dagger"), actor.X + 6, actor.Y, actor.Z, actor.M);
 			Console.WriteLine("ITEM_SCENE: " + JsonSerializer.Serialize(new {
 				Actor = actor.Uid, Pack = actor.Backpack.Uid, Torch = torch.Uid, Bag = bag.Uid,
 				NonWearable = nonWearable.Uid, Distant = distant.Uid, Model = torch.Model, Color = torch.Color,
@@ -61,7 +60,7 @@ namespace SteamEngine.CompiledScripts {
 			Item chest = Chest(self, 0);
 			var uids = new List<int>();
 			for (int i = 0; i < 50; i++) {
-				uids.Add(((Item) dagger.Create((Container) chest)).Uid);
+				uids.Add(ownedThings.Create<Item>(dagger, (Container) chest).Uid);
 			}
 			self.SetTag(ViewChestTK, chest);
 			Console.WriteLine("ITEM_CONTAINER_VIEW: chest=" + chest.Uid + " daggers=" + string.Join(",", uids) + " end");
@@ -93,29 +92,31 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Deletes owned item scenes and chests and restores the administrator's original position.</summary>
 		[SteamFunction]
 		public static void TestItemCleanup(Character self) {
-			// Delete objects that may be on the ground, including after partial setup.
-			foreach (Item item in new[] { torch, nonWearable, distant }) {
-				if (item != null && !item.IsDeleted) {
-					item.Delete();
-				}
+			ThingProbeScope scene = ownedThings;
+			Character viewer = containerViewer;
+			Point4D origin = observerOrigin;
+			try {
+				// Deleting every tracked item also covers contained bags and the open chest's children.
+				scene.Finish("ITEM_CLEANED", () => (viewer == null || viewer.GetTag(ViewChestTK) == null) &&
+					(origin == null || Point4D.Equals(origin, self)),
+					() => {
+						if (viewer != null && !viewer.IsDeleted) {
+							viewer.RemoveTag(ViewChestTK);
+						}
+					},
+					() => {
+						if (origin != null) {
+							self.Go(origin);
+						}
+					});
+			} finally {
+				// Clear references even if deletion or restoration reports a failure.
+				ownedThings = new ThingProbeScope();
+				containerViewer = null;
+				actor = null;
+				observerOrigin = null;
+				torch = bag = nonWearable = distant = null;
 			}
-			foreach (Item chest in ownedChests) {
-				if (!chest.IsDeleted) {
-					chest.Delete();
-				}
-			}
-			ownedChests.Clear();
-			if (containerViewer != null && !containerViewer.IsDeleted) {
-				containerViewer.RemoveTag(ViewChestTK);
-			}
-			containerViewer = null;
-			if (observerOrigin != null) {
-				self.Go(observerOrigin);
-			}
-			actor = null;
-			observerOrigin = null;
-			torch = bag = nonWearable = distant = null;
-			Console.WriteLine("ITEM_CLEANED: True");
 		}
 	}
 }

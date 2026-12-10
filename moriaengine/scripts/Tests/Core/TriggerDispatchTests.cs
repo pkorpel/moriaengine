@@ -6,13 +6,14 @@ namespace SteamEngine.CompiledScripts {
 		private static readonly TriggerKey testTK = TriggerKey.Acquire("testcancellable");
 		private static readonly TriggerKey throwTK = TriggerKey.Acquire("testThrow");
 		private static NPC rabbit;
+		private static ThingProbeScope ownedThings = new();
 
 		/// <summary>Compares both cancellable dispatches with and without the scripted cancelling group on an item and an NPC.</summary>
 		[SteamFunction]
 		public static void TestCancellableTrigger(Character self) {
 			TriggerGroup group = TriggerGroup.GetByDefname("e_test_cancellable");
 			Item dagger = (Item) ThingDef.GetByDefname("i_dagger").Create(self.Backpack);
-			rabbit = (NPC) ThingDef.GetByDefname("c_rabbit").Create(self.X + 2, self.Y, self.Z, self.M);
+			rabbit = ownedThings.Create<NPC>(ThingDef.GetByDefname("c_rabbit"), self.X + 2, self.Y, self.Z, self.M);
 			Console.WriteLine("CANCELLABLE_TRIGGER: dagger=" + CancelResults(dagger, group) +
 				" rabbit=" + CancelResults(rabbit, group));
 		}
@@ -26,12 +27,17 @@ namespace SteamEngine.CompiledScripts {
 				tryBefore + "/" + thing.TryCancellableTrigger(testTK, null);
 		}
 
-		/// <summary>Deletes the test's world NPC; the account scope owns the dagger.</summary>
+		/// <summary>Deletes and verifies the test's world NPC; the account scope owns the dagger.</summary>
 		[SteamFunction]
 		public static void TestCancellableTriggerCleanup(Character self) {
-			rabbit?.Delete();
-			rabbit = null;
-			Console.WriteLine("CANCELLABLE_CLEANED:");
+			ThingProbeScope scene = ownedThings;
+			try {
+				// Verify deletion before allowing the shared world to be reused.
+				scene.Finish("CANCELLABLE_CLEANED", () => rabbit == null || rabbit.IsDeleted);
+			} finally {
+				ownedThings = new ThingProbeScope();
+				rabbit = null;
+			}
 		}
 
 		/// <summary>Reports invocation and exception behaviour for an item and its owner's account.</summary>
