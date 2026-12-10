@@ -7,9 +7,12 @@ using System.Net.Sockets;
 using System.Text;
 using Xunit;
 
-using SteamEngine.Tests.Protocol;
-
-namespace SteamEngine.Tests.Protocol.Core {
+namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
+	/// <summary>
+	/// Script generations through the live server: services load in order, a .def resync adds, changes and unloads a
+	/// function, a recompile unloads, disposes and loads a new generation, a failed generation pauses the game until a
+	/// console retry succeeds, and .exitnosave unloads. The test owns its servers, which it shuts down.
+	/// </summary>
 	[Collection(ScriptGenerationCollection.Name)]
 	public sealed class ScriptGenerationTests {
 		private const string Account = "scriptgeneration";
@@ -19,19 +22,35 @@ namespace SteamEngine.Tests.Protocol.Core {
 		private const string Dispose = "SCRIPT_GENERATION_SERVICE: disposed";
 		private const string FunctionResult = "SCRIPT_GENERATION_FUNCTION: legacy=42";
 		private const string FilesLoaded = "*.def and *.scp script files (";
-		private readonly GameServerPairFixture fixture;
+		// Gitignored, so an interrupted run can't commit it.
+		private static readonly string ResyncFile =
+			Path.Combine(AppContext.BaseDirectory, "..", "..", "..", "..", "scripts", "Tests", "Core", "Lifecycle", "ScriptGenerationResync.scp");
 
-		public ScriptGenerationTests(GameServerPairFixture fixture) {
-			this.fixture = fixture;
-		}
+		private GameServerPairFixture fixture;
 
+		/// <summary>Boots its own pair, without a resync file an interrupted run left behind, and drives every generation change.</summary>
 		[Fact]
 		public void ScriptGenerationsReplaceRecoverAndUnloadThroughTheLiveServer() {
+			File.Delete(ResyncFile);
+			SaveSnapshots saves = null;
+			try {
+				using var fixture = new GameServerPairFixture();
+				this.fixture = fixture;
+				saves = SaveSnapshots.Record(fixture);
+				this.ReplaceRecoverAndUnload();
+			} finally {
+				// The recompiles saved; the pair has stopped by now.
+				saves?.RemoveCreated();
+			}
+		}
+
+		/// <summary>The scenario on the running pair, up to its shutdown.</summary>
+		private void ReplaceRecoverAndUnload() {
 			string boot = this.fixture.GameOutputSnapshot();
 			Assert.Single(GameServerPairFixture.Lines(boot), line => line.Contains(Start));
 			AssertInOrder(boot, Load, Start, FilesLoaded);
-			string resyncFile = this.ResyncFilePath;
-			Assert.False(File.Exists(resyncFile), $"'{resyncFile}' is left over from an interrupted run and was loaded at boot; delete it.");
+
+			// The resync file adds the function, changes it and, deleted, unloads it.
 			using var client = TestCommands.Connect(Account, "GenerationTester");
 			string oldFunction;
 			try {
@@ -43,9 +62,10 @@ namespace SteamEngine.Tests.Protocol.Core {
 					FunctionResult + " resync=123");
 				this.ResyncScriptFile(client, null, FunctionResult + " resync=unloaded");
 			} finally {
-				File.Delete(resyncFile);
+				File.Delete(ResyncFile);
 			}
 
+			// A recompile replaces the generation in order, and its defs don't collide with the old ones.
 			int mark = this.fixture.GameOutputSnapshot().Length;
 			client.SendSpeech(".serv.recompile");
 			Assert.True(this.fixture.WaitForGameOutputSince(Load, mark, TimeSpan.FromSeconds(120)),
@@ -59,6 +79,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 
 			this.FailGenerationAndRetry(client, newFunction);
 
+			// Shutting down unloads the scripts before the core services stop.
 			mark = this.fixture.GameOutputSnapshot().Length;
 			client.SendSpeech(".exitnosave");
 			Assert.True(this.fixture.WaitForGameExit(TimeSpan.FromSeconds(30)));
@@ -66,10 +87,10 @@ namespace SteamEngine.Tests.Protocol.Core {
 			AssertInOrder(this.fixture.GameOutputSnapshot().Substring(mark), Unload, Dispose, "Stopping core services...");
 		}
 
+		/// <summary>Writes (or deletes, when null) the resync file, resyncs, and checks what the function returns now.</summary>
 		private void ResyncScriptFile(TestGameClient client, string contents, string expectedFunctionResult) {
-			string filename = this.ResyncFilePath;
-			if (contents == null) File.Delete(filename);
-			else File.WriteAllText(filename, contents);
+			if (contents == null) File.Delete(ResyncFile);
+			else File.WriteAllText(ResyncFile, contents);
 
 			int mark = this.fixture.GameOutputSnapshot().Length;
 			client.SendSpeech(".TestScriptGenerationResync");
@@ -78,9 +99,10 @@ namespace SteamEngine.Tests.Protocol.Core {
 			TestCommands.Ask(this.fixture, client, ".TestScriptGenerationFunction", expectedFunctionResult);
 		}
 
-		// Gitignored, so an interrupted run can't commit it.
-		private string ResyncFilePath => Path.Combine(this.fixture.RepoRoot, "scripts", "Tests", "ScriptGenerationResync.scp");
-
+		/// <summary>
+		/// Forces the next generation to fail, which pauses the game, then sends retry through the auxiliary server's remote
+		/// console and checks that a fresh generation loads without restarting the core services.
+		/// </summary>
 		private void FailGenerationAndRetry(TestGameClient client, string previousFunction) {
 			// Log in before pausing the game; the same session must still be able to issue retry.
 			using var console = new TcpClient();
@@ -176,7 +198,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		}
 
 		[CollectionDefinition(Name, DisableParallelization = true)]
-		public sealed class ScriptGenerationCollection : ICollectionFixture<GameServerPairFixture> {
+		public sealed class ScriptGenerationCollection {
 			public const string Name = "ScriptGeneration";
 		}
 	}
