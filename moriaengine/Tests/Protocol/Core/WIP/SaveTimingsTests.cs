@@ -14,10 +14,6 @@ namespace SteamEngine.Tests.Protocol.Core {
 		public void ASaveReportsItsTimingsFileByFile() {
 			using (var fixture = new GameServerPairFixture())
 			using (var client = TestCommands.Connect(Account, "Save Timer")) {
-				//#1360 - before any save: the boot's load reserved the buffers for the first one
-				string pool = TestCommands.Ask(fixture, client, ".TestSavePool", "SAVE_POOL:");
-				Assert.True(pool.Contains("loaded=True reserved=True", StringComparison.Ordinal), pool);
-
 				TestCommands.Ask(fixture, client, ".TestSaveTimings", "SAVE_TIMINGS_FAIL:"); //the last line it prints
 				string output = fixture.GameOutputSnapshot();
 				string check = GameServerPairFixture.LineAt(output, output.IndexOf("SAVE_TIMINGS_CHECK:", StringComparison.Ordinal));

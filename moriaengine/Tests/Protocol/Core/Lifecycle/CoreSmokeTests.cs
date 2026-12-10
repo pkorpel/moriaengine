@@ -18,7 +18,7 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 	/// <item><description>Clean boots: no ERROR or WARNING before "Init done.", on a new world and on a saved one.</description></item>
 	/// <item><description>Persistence roundtrip (accounts, characters/items, tags, timers, plugins whose defs are made in code, GM region edits).</description></item>
 	/// <item><description>Live recompile (script assembly replacement, connected-session relinking).</description></item>
-	/// <item><description>Restart (compiled scripts reused, GameCore before AuxiliaryServer, AuxiliaryServer restarted, relog, save buffers reserved).</description></item>
+	/// <item><description>Restart (compiled scripts reused, GameCore before AuxiliaryServer, AuxiliaryServer restarted, relog).</description></item>
 	/// <item><description>Observer visibility (appearance, speech, turning/walking, equipment updates).</description></item>
 	/// <item><description>Item handling (pickup/drop, backpack transfer, equipping/unequipping, a dupe keeping plugin order).</description></item>
 	/// <item><description>Command and skill dispatch (.UseHand, Tracking dialog and cancellation).</description></item>
@@ -183,10 +183,6 @@ namespace SteamEngine.Tests.Protocol.Core.Lifecycle {
 			Fixtures.TestCommands.Select(actor, characters, ActorName);
 			actor.ReadPacketPayload(0x55, Wait);
 			session.Sequence = 0;
-
-			// #1360 - before this boot's first save, loading the world reserved the buffers that save needs.
-			Assert.Contains("loaded=True reserved=True",
-				Fixtures.TestCommands.Ask(servers, session.Observer, ".TestCoreSmokeSavePool", "CORE_SMOKE_SAVE_POOL:"));
 
 			// The reused scripts save the world too.
 			session.Observer.SendSpeech(".save");

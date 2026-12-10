@@ -135,14 +135,6 @@ namespace SteamEngine.Persistence {
 			}
 		}
 
-		internal static int PooledChunks {
-			get {
-				lock (pool) {
-					return pool.Count;
-				}
-			}
-		}
-
 		public override void Flush() {
 		}
 

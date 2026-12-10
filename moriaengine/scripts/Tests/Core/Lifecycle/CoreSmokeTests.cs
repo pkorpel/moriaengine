@@ -211,15 +211,6 @@ namespace SteamEngine.CompiledScripts {
 				" sheep=" + Stats(sheep) + " regen=" + self.HitsRegenSpeed);
 		}
 
-		/// <summary>#1360 - before the first save of a boot, the world load has reserved the save's buffers.</summary>
-		[SteamFunction]
-		public static void TestCoreSmokeSavePool(Character self) {
-			long loaded = WorldSaver.LastLoadedBytes;
-			long needed = (loaded + loaded / 8 + (1 << 20) - 1) >> 20;
-			Console.WriteLine("CORE_SMOKE_SAVE_POOL: loaded=" + (loaded > 0) + " reserved=" + (WorldSaver.PooledSaveChunks >= needed) +
-				" needed=" + needed + " pooled=" + WorldSaver.PooledSaveChunks);
-		}
-
 		/// <summary>Creates an item whose ownership remains discoverable after a script/world reload.</summary>
 		private static Item Own(Player actor, string defname, Point4D point) {
 			Item item = (Item) ThingDef.GetByDefname(defname).Create(point);

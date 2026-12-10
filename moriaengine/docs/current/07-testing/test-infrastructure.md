@@ -52,9 +52,9 @@ plugin whose def is made in code (on the observing administrator, a frozen sheep
 order, and GM region edits: an archive region edited, one deleted and one created.
 Both boots must be clean. The recompile fact keeps both sessions connected; the restart fact saves with
 `.save`, boots the saved world GameCore first, reuses the compiled scripts, starts and restarts the
-auxiliary server, relogs both characters and checks that loading reserved the save buffers before the
-first save, then saves with the reused scripts. Both compare the saved scene state, end discordance and ignition to see the stats they took
-come back, and repeat the interactions on the loaded world. Before the second potion, they verify that the
+auxiliary server, relogs both characters, then saves with the reused scripts. Both compare the saved
+scene state, end discordance and ignition to see the stats they took come back, and repeat the
+interactions on the loaded world. Before the second potion, they verify that the
 saved effect's timer remains armed and expires, removing the plugin and restoring baseline strength.
 They verify that all 500 probe timers reload on `Globals` and at least one fires; across a recompile no
 probe may log an old-owner callback between arming the probes and the saved potion effect expiring.
