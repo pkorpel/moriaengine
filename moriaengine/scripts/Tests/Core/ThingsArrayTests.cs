@@ -12,22 +12,28 @@ namespace SteamEngine.CompiledScripts {
 			// Read capacity without changing the live registry or exposing test-only runtime APIs.
 			var registry = Thing.AllThings;
 			FieldInfo backing = registry.GetType().GetField("array", BindingFlags.Instance | BindingFlags.NonPublic);
-			Thing[] slots = (Thing[]) backing.GetValue(registry);
-			int free = Array.FindAll(slots, thing => thing == null).Length;
-			int occupied = slots.Length - free;
+			Thing[] initialSlots = (Thing[]) backing.GetValue(registry);
+			int initialFree = Array.FindAll(initialSlots, thing => thing == null).Length;
+			int occupied = initialSlots.Length - initialFree;
 			ItemDef def = (ItemDef) ThingDef.GetByDefname("i_gold");
-			var probes = new ThingProbeScope(free + 1);
+			var probes = new ThingProbeScope(initialFree + 2);
 			bool full, grown;
 			try {
+				// #1726 covers this UID-array growth regression. Keep probes unopened and beyond the admin's view to avoid packets.
+				Container container = probes.Create<Container>(ThingDef.GetByDefname("i_chest_wooden_brass"),
+					self.X + Globals.MaxUpdateRange + 10, self.Y, self.Z, self.M);
+				Thing[] slots = (Thing[]) backing.GetValue(registry);
+				int free = Array.FindAll(slots, thing => thing == null).Length;
+
 				// Fill the original array without enumerating it per allocation.
 				for (int i = 0; i < free; i++) {
-					probes.Create<Item>(def, self.X, self.Y, self.Z, self.M);
+					probes.Create<Item>(def, container);
 				}
 				full = ReferenceEquals(slots, backing.GetValue(registry)) && slots[^1] != null &&
 					ReferenceEquals(Thing.UidGetThing(slots[^1].Uid), slots[^1]) && EnumeratesOnce(registry, slots.Length);
 
 				// The next allocation must land in the grown array and be visible by both APIs.
-				Item extra = probes.Create<Item>(def, self.X, self.Y, self.Z, self.M);
+				Item extra = probes.Create<Item>(def, container);
 				Thing[] larger = (Thing[]) backing.GetValue(registry);
 				grown = larger.Length > slots.Length && extra.Uid > slots.Length &&
 					ReferenceEquals(Thing.UidGetThing(extra.Uid), extra) && EnumeratesOnce(registry, slots.Length + 1);

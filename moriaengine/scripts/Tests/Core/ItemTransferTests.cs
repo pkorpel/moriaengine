@@ -7,34 +7,41 @@ using SteamEngine.Common;
 namespace SteamEngine.CompiledScripts {
 	/// <summary>Arranges and inspects item transfers and container deletion without performing the client's actions.</summary>
 	public static class ItemTransferTests {
-		private static Character actor;
-		private static Point4D observerOrigin;
-		private static Item torch, bag, nonWearable, distant;
-		private static ThingProbeScope ownedThings = new();
-		private static Character containerViewer;
+		// Retains the coordinator's items and position backup until its registered cleanup runs.
+		private static readonly TagKey sceneTK = TagKey.Acquire("_itemTransferScene_");
+		// Identifies the open chest on its viewer for the delete/update commands.
 		private static readonly TagKey ViewChestTK = TagKey.Acquire("_itemTransfer_chest_");
 
+		/// <summary>One item scene's inspected items, observer backup and owned probes.</summary>
+		private sealed class Scene {
+			internal Point4D ObserverOrigin;
+			internal Item Torch, NonWearable, Distant;
+			internal readonly ThingProbeScope Probes = new();
+		}
+
 		/// <summary>Creates and registers an owned chest beside the specified character.</summary>
-		private static Item Chest(Character self, int dy = 1) {
+		private static Item Chest(ThingProbeScope probes, Character self, int dy = 1) {
 			ThingDef def = ThingDef.GetByDefname("i_chest_wooden_brass");
-			return ownedThings.Create<Item>(def, self.X + 1, self.Y + dy, self.Z, self.M);
+			return probes.Create<Item>(def, self.X + 1, self.Y + dy, self.Z, self.M);
 		}
 
 		/// <summary>Places an ordinary actor, an observing administrator and uniquely owned items.</summary>
 		[SteamFunction]
 		public static void TestItemScene(Character self, ScriptArgs args) {
-			actor = (Character) Thing.UidGetCharacter(uint.Parse(args.Args.Trim(), CultureInfo.InvariantCulture));
-			observerOrigin = new Point4D(self);
+			Character actor = (Character) Thing.UidGetCharacter(uint.Parse(args.Args.Trim(), CultureInfo.InvariantCulture));
+			var scene = new Scene { ObserverOrigin = new Point4D(self) };
+			self.SetTag(sceneTK, scene);
+			ThingProbeScope ownedThings = scene.Probes;
 
 			// Keep the administrator nearby and leave the actor's hands available for the test torch.
 			MovementSpeedTests.TestTeleportToOpenGround(actor);
 			self.Go(actor.X + 2, actor.Y + 2, actor.Z, actor.M);
 			actor.FindLayer(LayerNames.Hand1)?.Delete();
 			actor.FindLayer(LayerNames.Hand2)?.Delete();
-			torch = ownedThings.Create<Item>(ThingDef.GetByDefname("i_torch"), new Point4D(actor));
-			bag = ownedThings.Create<Item>(ThingDef.GetByDefname("i_bag"), (Container) actor.Backpack);
-			nonWearable = ownedThings.Create<Item>(ThingDef.GetByDefname("i_bag"), new Point4D(actor));
-			distant = ownedThings.Create<Item>(ThingDef.GetByDefname("i_dagger"), actor.X + 6, actor.Y, actor.Z, actor.M);
+			Item torch = scene.Torch = ownedThings.Create<Item>(ThingDef.GetByDefname("i_torch"), new Point4D(actor));
+			Item bag = ownedThings.Create<Item>(ThingDef.GetByDefname("i_bag"), (Container) actor.Backpack);
+			Item nonWearable = scene.NonWearable = ownedThings.Create<Item>(ThingDef.GetByDefname("i_bag"), new Point4D(actor));
+			Item distant = scene.Distant = ownedThings.Create<Item>(ThingDef.GetByDefname("i_dagger"), actor.X + 6, actor.Y, actor.Z, actor.M);
 			Console.WriteLine("ITEM_SCENE: " + JsonSerializer.Serialize(new {
 				Actor = actor.Uid, Pack = actor.Backpack.Uid, Torch = torch.Uid, Bag = bag.Uid,
 				NonWearable = nonWearable.Uid, Distant = distant.Uid, Model = torch.Model, Color = torch.Color,
@@ -45,6 +52,10 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Reports the actual location and deletion state of the scene's items.</summary>
 		[SteamFunction]
 		public static void TestItemState(Character self) {
+			var scene = (Scene) self.GetTag(sceneTK);
+			Item torch = scene.Torch;
+			Item nonWearable = scene.NonWearable;
+			Item distant = scene.Distant;
 			Console.WriteLine("ITEM_STATE: " + JsonSerializer.Serialize(new {
 				TorchContainer = torch.Cont?.Uid ?? 0, TorchGround = torch.IsOnGround,
 				NonWearableContainer = nonWearable.Cont?.Uid ?? 0, NonWearableGround = nonWearable.IsOnGround,
@@ -56,8 +67,10 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestItemContainerViewSetup(Character self) {
 			ItemDef dagger = (ItemDef) ThingDef.GetByDefname("i_dagger");
-			containerViewer = self;
-			Item chest = Chest(self, 0);
+			var scene = new Scene();
+			self.SetTag(sceneTK, scene);
+			ThingProbeScope ownedThings = scene.Probes;
+			Item chest = Chest(ownedThings, self, 0);
 			var uids = new List<int>();
 			for (int i = 0; i < 50; i++) {
 				uids.Add(ownedThings.Create<Item>(dagger, (Container) chest).Uid);
@@ -92,17 +105,19 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Deletes owned item scenes and chests and restores the administrator's original position.</summary>
 		[SteamFunction]
 		public static void TestItemCleanup(Character self) {
-			ThingProbeScope scene = ownedThings;
-			Character viewer = containerViewer;
-			Point4D origin = observerOrigin;
+			var scene = (Scene) self.GetTag(sceneTK);
+			// Cleanup is registered before setup, which might not have installed a scene.
+			if (scene == null) {
+				Console.WriteLine("ITEM_CLEANED: True");
+				return;
+			}
+			Point4D origin = scene.ObserverOrigin;
 			try {
 				// Deleting every tracked item also covers contained bags and the open chest's children.
-				scene.Finish("ITEM_CLEANED", () => (viewer == null || viewer.GetTag(ViewChestTK) == null) &&
+				scene.Probes.Finish("ITEM_CLEANED", () => self.GetTag(ViewChestTK) == null &&
 					(origin == null || Point4D.Equals(origin, self)),
 					() => {
-						if (viewer != null && !viewer.IsDeleted) {
-							viewer.RemoveTag(ViewChestTK);
-						}
+						self.RemoveTag(ViewChestTK);
 					},
 					() => {
 						if (origin != null) {
@@ -111,11 +126,7 @@ namespace SteamEngine.CompiledScripts {
 					});
 			} finally {
 				// Clear references even if deletion or restoration reports a failure.
-				ownedThings = new ThingProbeScope();
-				containerViewer = null;
-				actor = null;
-				observerOrigin = null;
-				torch = bag = nonWearable = distant = null;
+				self.RemoveTag(sceneTK);
 			}
 		}
 	}

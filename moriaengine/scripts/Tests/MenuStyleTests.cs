@@ -6,7 +6,9 @@ namespace SteamEngine.CompiledScripts {
 
 	/// <summary>Deterministic gump and picture-menu adapters for the protocol tests.</summary>
 	public static class MenuStyleTestHelpers {
+		// Counts callbacks on this player's menu so duplicate responses can be detected.
 		private static readonly TagKey answerCountTK = TagKey.Acquire("_menuStyleTestAnswerCount_");
+		// Stores this player's last selection or cancellation for test-side assertions.
 		private static readonly TagKey answerTK = TagKey.Acquire("_menuStyleTestAnswer_");
 
 		/// <summary>Shows a fixed two-row menu through the player's current menu style.</summary>

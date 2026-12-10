@@ -34,8 +34,8 @@ namespace SteamEngine.Tests.Protocol.Core {
 		/// <summary>The corpse's info fields show its actual owner name and non-emitting light value.</summary>
 		[Fact]
 		public void CorpseInfoShowsOwnerNameAndLight() {
-			this.RegisterInfoCleanup();
 			var victim = this.Scope.CreateCharacter(this.Scope.NewAccount(), "Info Victim");
+			this.RegisterInfoCleanup(this.Scope.Uid(victim));
 			uint corpse = ReadUid(this.Scope.Ask(victim, ".TestCoreInfoCorpse", "INFO_CORPSE:"), "INFO_CORPSE:");
 			Assert.Equal("\"Info Victim\"", this.ReadFieldValue(corpse, "OwnerName"));
 			Assert.Equal("Empty", this.ReadFieldValue(corpse, "Light"));
@@ -45,9 +45,10 @@ namespace SteamEngine.Tests.Protocol.Core {
 			ReadUid(this.Scope.Ask(this.Scope.Admin, ".TestInfoTitan", "INFO_TITAN:"), "INFO_TITAN:");
 
 		/// <summary>Registers cleanup before a test creates server-owned inspection probes.</summary>
-		private void RegisterInfoCleanup() =>
+		private void RegisterInfoCleanup(uint? owner = null) =>
 			this.Scope.RegisterCleanup(() =>
-				Assert.Contains("True", this.Scope.Ask(this.Scope.Admin, ".TestInfoCleanup", "INFO_CLEANED:")));
+				Assert.Contains("True", this.Scope.Ask(this.Scope.Admin, ".TestInfoCleanup" +
+					(owner.HasValue ? " " + owner.Value : ""), "INFO_CLEANED:")));
 
 		/// <summary>Creates a disposable player with an ability to inspect.</summary>
 		private uint SetupAbility() {

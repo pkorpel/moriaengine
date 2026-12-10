@@ -20,8 +20,8 @@ namespace SteamEngine.Tests.Protocol.Skills {
 			string account = this.Scope.NewAccount();
 			TestGameClient player = this.Scope.CreateCharacter(account, "Menu Gameplay Player");
 			uint uid = this.Scope.Uid(player);
-			this.Scope.RegisterCleanup(() => this.Scope.Ask(this.Scope.Admin,
-				".TestMenuGameplayCleanup " + uid, "MENU_GAMEPLAY_CLEANUP: uid=" + uid));
+			this.Scope.RegisterCleanup(() => Assert.EndsWith(": True", this.Scope.Ask(this.Scope.Admin,
+				".TestMenuGameplayCleanup " + uid, "MENU_GAMEPLAY_CLEANUP: uid=" + uid)));
 
 			// GM status bypasses Tracking range/target limits and Magery's mana, reagent, light,
 			// fizzle/hunger and cast-time gates; this test focuses on the menu choices themselves.

@@ -14,9 +14,9 @@ namespace SteamEngine.Tests.Protocol.Core {
 		public void CommandAuthorityFollowsMaximumPlevel() {
 			string account = this.Scope.NewAccount();
 			var player = this.Scope.CreateCharacter(account, "Permission Player");
-			Assert.Contains("True", this.Scope.Ask(this.Scope.Admin, ".TestPermissionBegin", "PERMISSION_BEGIN:"));
 			this.Scope.RegisterCleanup(() =>
 				Assert.Contains("True", this.Scope.Ask(this.Scope.Admin, ".TestPermissionCleanup", "PERMISSION_CLEANED:")));
+			Assert.Contains("True", this.Scope.Ask(this.Scope.Admin, ".TestPermissionBegin " + this.Scope.Uid(player), "PERMISSION_BEGIN:"));
 			this.Scope.Ask(player, ".TestPermissionMe", "PERMISSION_ME:");
 
 			// A player can open the real player dialog but cannot mutate protected properties.
@@ -131,6 +131,9 @@ namespace SteamEngine.Tests.Protocol.Core {
 		public void WorldSetupsRequireAdministrator() {
 			string account = this.Scope.NewAccount();
 			var player = this.Scope.CreateCharacter(account, "Setup Permission Player");
+			this.Scope.RegisterCleanup(() =>
+				Assert.Contains("True", this.Scope.Ask(this.Scope.Admin, ".TestPermissionCleanup", "PERMISSION_CLEANED:")));
+			Assert.Contains("True", this.Scope.Ask(this.Scope.Admin, ".TestPermissionBegin " + this.Scope.Uid(player), "PERMISSION_BEGIN:"));
 			this.Scope.Ask(player, ".TestPermissionMe", "PERMISSION_ME:");
 			this.Scope.Ask(this.Scope.Admin, ".TestPermissionPlevel 4", "PERMISSION_PLEVEL: 4");
 

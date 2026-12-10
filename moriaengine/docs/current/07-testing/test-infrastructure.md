@@ -45,6 +45,8 @@ the interactions on the loaded world. Before the second potion, it verifies that
 effect's timer remains armed and expires, removing the plugin and restoring baseline strength.
 It verifies that all 500 probe timers reload on `Globals`, at least one fires, and no probe
 logs an old-owner callback between arming the probes and the saved potion effect expiring.
+Each probe counts its own callbacks without saving the count, so only callbacks on the
+reloaded probes satisfy the post-reload check.
 Setup and cleanup use server-side commands, not substitutes for the interactions under test.
 Cleanup removes the disposable account,
 owned scene items and save snapshots, and restores the observer's position.
@@ -215,6 +217,16 @@ passes. They must never demote or delete the permanent administrator and must re
 position if they move it. Commands must capture a log position before sending and match
 only new output. Negative message assertions should use a positive ordered fence on the
 same connection rather than an arbitrary sleep.
+
+Server-side helpers must keep temporary values local and cross-command scene state in tags,
+not mutable static fields or global ownership dictionaries. A `[SteamFunction]` stores the tag
+on `self`, the character the command runs on, and every command that reads it must run on that
+same character; administrator-run cleanup reaches an actor's tag through the actor's UID.
+Static readonly tag keys should explain the purpose of their values. Actor-owned tags disappear
+with the disposable account; coordinator tags on the permanent administrator must be removed
+by registered cleanup. Releasing a tag does not delete ground probes: cleanup must still
+delete and verify the owned Things before account deletion. Non-saving scenes may retain a
+`ThingProbeScope` or a scene object in a tag, but save/reload scenes must use saveable values.
 
 ## Trigger and timer probes
 
