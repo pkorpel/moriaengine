@@ -21,6 +21,20 @@ namespace SteamEngine.Tests.Fixtures {
 			}
 		}
 
+		/// <summary>Reconnects a saved character and returns its client after world entry.</summary>
+		internal static TestGameClient ConnectExisting(string account, string character) {
+			var (client, characters) = TestGameClient.Connect(account, account);
+			try {
+				Select(client, characters, character);
+				client.ReadPacketPayload(0x55, Wait);
+				return client;
+			} catch {
+				// A failed selection never transfers socket ownership to the caller.
+				client.Dispose();
+				throw;
+			}
+		}
+
 		/// <summary>Selects an existing character by name. The caller reads the world-entry packets it needs.</summary>
 		internal static void Select(TestGameClient client, string[] characters, string character) {
 			int slot = Array.IndexOf(characters, character);

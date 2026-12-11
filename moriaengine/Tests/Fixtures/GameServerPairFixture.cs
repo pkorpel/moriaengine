@@ -27,6 +27,7 @@ namespace SteamEngine.Tests.Fixtures {
 		private Process auxProcess;
 		private readonly Process gameProcess;
 		private FileStream portLock;
+		private readonly List<Action> afterShutdownCleanup = new();
 		private readonly StringBuilder gameOutput = new StringBuilder();
 		private readonly object gameOutputLock = new object();
 
@@ -53,6 +54,10 @@ namespace SteamEngine.Tests.Fixtures {
 			return new GameServerPairFixture(true);
 		}
 
+		/// <summary>Boots the saved world with teardown cleanup registered before either process starts.</summary>
+		internal static GameServerPairFixture BootPreservingSaves(Action cleanup) =>
+			new(true, cleanup: cleanup);
+
 		/// <summary>Boots the last saved world without its auxiliary peer, which the caller starts when it wants it.</summary>
 		internal static GameServerPairFixture BootSavedWorldWithoutAuxiliary() => new(true, startAuxiliary: false);
 
@@ -65,7 +70,7 @@ namespace SteamEngine.Tests.Fixtures {
 		internal static Process StartIsolatedGameCore(string workingDirectory) =>
 			StartHeldOpenStdin("dotnet", ServerBinary("GameCore"), workingDirectory);
 
-		private GameServerPairFixture(bool preserveSaves, bool startAuxiliary = true) {
+		private GameServerPairFixture(bool preserveSaves, bool startAuxiliary = true, Action cleanup = null) {
 			// Tests/bin/Debug/<tfm> -> up 4 levels -> the moriaengine/moriaengine repo root,
 			// regardless of whatever Environment.CurrentDirectory the fast-tier fixture (if it
 			// ran in this same process) already changed.
@@ -105,19 +110,14 @@ namespace SteamEngine.Tests.Fixtures {
 			//was "stopped" but is still alive) used to make every class of both runs fail with
 			//"Game server never appeared"/LoginDenied noise. The OS drops the lock with the process.
 			this.portLock = AcquirePortLock();
+			if (cleanup != null) {
+				this.RegisterAfterShutdownCleanup(cleanup);
+			}
 
 			//#1551 - the servers are built for the same target framework as this test assembly, whose folder is named after it
 			string auxDll = ServerBinary("AuxiliaryServer");
 			string gameDll = ServerBinary("GameCore");
 
-			if (!File.Exists(auxDll)) {
-				this.ReleasePortLock();
-				throw new FileNotFoundException("AuxiliaryServer not built - run build.ps1 first.", auxDll);
-			}
-			if (!File.Exists(gameDll)) {
-				this.ReleasePortLock();
-				throw new FileNotFoundException("GameCore not built - run build.ps1 first.", gameDll);
-			}
 			DateTime bootStarted = DateTime.UtcNow;
 			ProgressLog.Write("BOOT: starting AuxiliaryServer + GameCore");
 
@@ -132,6 +132,14 @@ namespace SteamEngine.Tests.Fixtures {
 			// already-stuck processes), cascading one transient hiccup into a pathological
 			// whole-run spiral instead of one isolated failure.
 			try {
+				// Check the binaries before starting either process so startup and teardown use one failure path.
+				if (!File.Exists(auxDll)) {
+					throw new FileNotFoundException("AuxiliaryServer not built - run build.ps1 first.", auxDll);
+				}
+				if (!File.Exists(gameDll)) {
+					throw new FileNotFoundException("GameCore not built - run build.ps1 first.", gameDll);
+				}
+
 				if (startAuxiliary) {
 					StartAuxiliary();
 				}
@@ -164,9 +172,11 @@ namespace SteamEngine.Tests.Fixtures {
 				}
 			} catch (Exception e) {
 				ProgressLog.Write("BOOT FAILED after " + (int) (DateTime.UtcNow - bootStarted).TotalSeconds + "s: " + FirstLine(e.Message));
-				TryKill(this.gameProcess);
-				TryKill(this.auxProcess);
-				this.ReleasePortLock();
+				try {
+					this.StopAndCleanup();
+				} catch (Exception cleanupError) {
+					throw new AggregateException("Server startup and cleanup failed.", e, cleanupError);
+				}
 				throw;
 			}
 			ProgressLog.Write("READY: servers up in " + (int) (DateTime.UtcNow - bootStarted).TotalSeconds + "s");
@@ -236,6 +246,11 @@ namespace SteamEngine.Tests.Fixtures {
 				this.portLock.Dispose();
 				this.portLock = null;
 			}
+		}
+
+		/// <summary>Registers disk cleanup that must wait until both child processes have stopped.</summary>
+		internal void RegisterAfterShutdownCleanup(Action cleanup) {
+			this.afterShutdownCleanup.Add(cleanup);
 		}
 
 		/// <summary>How long a boot may take to reach Init done: MORIA_BOOT_SECONDS, or 90. Every boot compiles all scripts,
@@ -359,12 +374,41 @@ namespace SteamEngine.Tests.Fixtures {
 			return proc;
 		}
 
+		/// <summary>Stops the servers, cleans their owned resources, and reports critical server output.</summary>
 		public void Dispose() {
-			TryKill(this.gameProcess);
-			TryKill(this.auxProcess);
-			this.ReleasePortLock();
-			ReportCriticals();
-			ProgressLog.Write("STOPPED: servers shut down");
+			try {
+				this.StopAndCleanup();
+			} finally {
+				ReportCriticals();
+			}
+		}
+
+		/// <summary>Stops both servers and runs registered cleanup only after they exit, before releasing the port lock.</summary>
+		private void StopAndCleanup() {
+			var errors = new List<Exception>();
+			try {
+				TryKill(this.gameProcess);
+				TryKill(this.auxProcess);
+				// Leave snapshots alone if a process might still be writing them.
+				if (this.gameProcess is { HasExited: false } || this.auxProcess is { HasExited: false }) {
+					throw new TimeoutException("A server did not stop; after-shutdown cleanup was skipped.");
+				}
+
+				// Run every registered action even when another action fails.
+				foreach (Action cleanup in this.afterShutdownCleanup) {
+					try {
+						cleanup();
+					} catch (Exception error) {
+						errors.Add(error);
+					}
+				}
+				ProgressLog.Write("STOPPED: servers shut down");
+			} finally {
+				this.ReleasePortLock();
+			}
+			if (errors.Count != 0) {
+				throw new AggregateException("Cleanup after server shutdown failed.", errors);
+			}
 		}
 
 		internal static void TryKill(Process proc) {

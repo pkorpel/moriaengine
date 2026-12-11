@@ -57,8 +57,7 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("MINING_SETTINGS_AMBUSH_SET: ratDefname=" + MonsterAmbushSystem.RatDefname);
 		}
 
-		/// <summary>#536 - read-only report, for the real save -> restart -> reload check
-		/// (GmFlagsReloadTests/#438-style, not just "is it written to the save file").</summary>
+		/// <summary>#536 - read-only report for the real save -> restart -> reload check, not just "is it written to the save file".</summary>
 		[SteamFunction]
 		public static void TestReportAmbushRatDefname(Character self) {
 			Console.WriteLine("MINING_AMBUSH_RAT_REPORT: ratDefname=" + MonsterAmbushSystem.RatDefname);

@@ -1,12 +1,15 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using SteamEngine.Persistence;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>#1173 - server side of Tests/Protocol/Core/Lifecycle/ShutdownSaveTests.cs: a mark on the character, set before a shutdown and read
 	/// after the next boot, shows whether the shutdown saved.</summary>
 	public static class ShutdownSaveTests {
+		// Identifies the world state written by the shutdown path under test.
 		private static readonly TagKey markTK = TagKey.Acquire("_shutdownSaveMark_");
+		// Names the production timer whose loaded state the test reports.
 		private static readonly SteamEngine.Timers.TimerKey autosaveTK = SteamEngine.Timers.TimerKey.Acquire("PeriodicSave"); //scripts/Basic/PeriodicSave.scp
 
 		/// <summary>Sets the mark the next boot reads back.</summary>
@@ -24,11 +27,11 @@ namespace SteamEngine.CompiledScripts {
 				" autosaveTimer=" + (Globals.Instance.GetTimer(autosaveTK) != null) + " |");
 		}
 
-		/// <summary>#1190 - how many static regions the world has (the archive map's, from scripts) and which one holds self.</summary>
+		/// <summary>Reports whether the most recent synchronous `.save` completed and names its snapshot.</summary>
 		[SteamFunction]
-		public static void TestShutdownRegionReport(Character self) {
-			Console.WriteLine("SHUTDOWN_REGIONS: count=" + SteamEngine.Regions.StaticRegion.AllRegions.Count + " world=" +
-				SteamEngine.Regions.StaticRegion.WorldRegion.Defname + " here=" + self.Region.Defname + " |");
+		public static void TestShutdownSaveReport(Character self) {
+			SaveTimings timings = WorldSaver.LastTimings;
+			Console.WriteLine("SHUTDOWN_SAVE_TIMINGS: success=" + timings?.Success + " folder=" + timings?.Folder + " |");
 		}
 
 		/// <summary>The next save fails after its folder is made: a folder stands where each of its files should go.</summary>
@@ -39,23 +42,6 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("SHUTDOWN_SAVE: next save's writes broken |");
 		}
 
-		/// <summary>Says whether the save broken by TestShutdownBreakSaveWrites had its folder set aside (renamed to *.failed), so
-		/// no boot tries it.</summary>
-		[SteamFunction]
-		public static void TestShutdownFailedSaveReport(Character self) {
-			string folder = Globals.Instance.GetTag(E_ShutdownSaveBreaker.brokenFolderTK) as string;
-			bool setAside = (folder != null) && !Directory.Exists(folder) && Directory.Exists(folder.TrimEnd(Path.DirectorySeparatorChar) + ".failed");
-			Console.WriteLine("SHUTDOWN_SAVE: failed save " + folder + " setAside=" + setAside + " |");
-		}
-
-		/// <summary>Redirects subsequent saves below the given file, which the test owns, so their folders cannot be created.</summary>
-		[SteamFunction]
-		public static void TestShutdownBreakSaveFolder(Character self, ScriptArgs sa) {
-			E_ShutdownSaveBreaker.Attach();
-			string file = (string) sa.Argv[0];
-			Globals.Instance.SetTag(E_ShutdownSaveBreaker.blockedRootTK, Path.Combine(file, "saves"));
-			Console.WriteLine("SHUTDOWN_SAVE: blocked save root under " + file + " |");
-		}
 	}
 
 	/// <summary>Redirects saves to a blocked folder or breaks the next save's writes, as armed by tags on <see cref="Globals"/>.
@@ -67,8 +53,6 @@ namespace SteamEngine.CompiledScripts {
 	public partial class E_ShutdownSaveBreaker : CompiledTriggerGroup {
 		// Present while the next save's writes are to fail; the save that hits it removes it.
 		internal static readonly TagKey breakWritesTK = TagKey.Acquire("_shutdownSaveBreakWrites_");
-		// The folder of the save whose writes were broken, for the set-aside report.
-		internal static readonly TagKey brokenFolderTK = TagKey.Acquire("_shutdownSaveBrokenFolder_");
 		// The save root to use instead of the configured one: a path below a file, which no save can create.
 		internal static readonly TagKey blockedRootTK = TagKey.Acquire("_shutdownSaveBlockedRoot_");
 
@@ -98,7 +82,6 @@ namespace SteamEngine.CompiledScripts {
 			// Break only this save: record its folder, then block every file it is about to write.
 			world.RemoveTag(breakWritesTK);
 			string folder = string.Concat(sa.Argv[0]);
-			world.SetTag(brokenFolderTK, folder);
 			List<string> names = new List<string>();
 			if (sa.Argv[1] is string) {
 				names.Add((string) sa.Argv[1]); //this one isn't open yet
