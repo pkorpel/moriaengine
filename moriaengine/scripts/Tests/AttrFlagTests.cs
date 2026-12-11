@@ -130,23 +130,6 @@ namespace SteamEngine.CompiledScripts {
 				" decayButContained=" + decayButContained.Uid);
 		}
 
-		/// <summary>#219 (redesigned) - creates a decay-eligible item and immediately triggers
-		/// a real Globals.Save(), so a protocol test can inspect the resulting things.sav and
-		/// confirm the per-item ItemDecayTimer actually got serialized (proving the per-item-
-		/// timer design is genuinely persistent, which was the user's own explicit motivation
-		/// for this redesign - not just assumed because the generic mechanism "should" work).
-		/// A long interval (5 real minutes) so it's still pending, not already fired, at the
-		/// moment the save happens.</summary>
-		[SteamFunction]
-		public static void TestSetupPersistentDecayItemAndSave(Character self) {
-			DecaySettings.instance.itemDecayMinutes = 5;
-			ItemDef plainDef = (ItemDef) ThingDef.GetByDefname("i_rock_plain");
-			Item item = (Item) plainDef.Create(self.P());
-			item.SetAttribute(ItemAttributes.attr_decay, true);
-			Globals.Save();
-			Console.WriteLine("ATTR_DECAY_PERSIST_SETUP: uid=" + item.Uid);
-		}
-
 		/// <summary>Reports whether the item at the given uid still exists - 0 if it decayed
 		/// away (Thing.UidGetItem resolves nothing for a uid no object owns anymore).</summary>
 		[SteamFunction]

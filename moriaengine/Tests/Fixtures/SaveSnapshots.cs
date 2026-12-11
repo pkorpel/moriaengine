@@ -4,11 +4,10 @@ using System.IO;
 using System.Linq;
 
 namespace SteamEngine.Tests.Fixtures {
-	/// <summary>Remembers the save snapshots that existed before a lifecycle test, so teardown removes only the ones it made.</summary>
+	/// <summary>Remembers existing save snapshots so teardown removes only the ones the owned test run made.</summary>
 	/// <remarks>
-	/// A lifecycle test saves, restarts or recompiles its own servers, and every save adds a timestamped snapshot under
-	/// <c>saves/&lt;date&gt;/&lt;time&gt;</c>. Record the baseline while the test's first pair runs, after its boot cleared
-	/// stale snapshots, and remove the new ones after the test's last pair has stopped.
+	/// Every save adds a timestamped snapshot under <c>saves/&lt;date&gt;/&lt;time&gt;</c>. Record the baseline after a
+	/// pair's boot cleared stale snapshots, then remove new snapshots only after its save writers have stopped.
 	/// </remarks>
 	internal sealed class SaveSnapshots {
 		private readonly string saves;
@@ -25,7 +24,28 @@ namespace SteamEngine.Tests.Fixtures {
 		/// <summary>Records the snapshots and date folders the running pair's save root holds now.</summary>
 		internal static SaveSnapshots Record(GameServerPairFixture servers) => new(Path.Combine(servers.RepoRoot, "saves"));
 
-		/// <summary>Deletes the snapshots absent from the record, then the date folders they leave empty. Stop the servers first.</summary>
+		/// <summary>Runs a test across one restart, retaining its snapshots until the final pair stops.</summary>
+		internal static void AcrossRestart(Action<GameServerPairFixture> beforeRestart, Action<GameServerPairFixture> afterRestart) {
+			SaveSnapshots snapshots;
+			using (var first = new GameServerPairFixture()) {
+				snapshots = Record(first);
+				// If setup or an assertion fails, there is no second boot to consume these snapshots.
+				bool preserveForRestart = false;
+				first.RegisterAfterShutdownCleanup(() => {
+					if (!preserveForRestart) {
+						snapshots.RemoveCreated();
+					}
+				});
+				beforeRestart(first);
+				preserveForRestart = true;
+			}
+
+			// Register cleanup even for a restart that fails partway through boot.
+			using var second = GameServerPairFixture.BootPreservingSaves(snapshots.RemoveCreated);
+			afterRestart(second);
+		}
+
+		/// <summary>Deletes snapshots absent from the record, then date folders they leave empty. Stop the servers first.</summary>
 		internal void RemoveCreated() {
 			foreach (string snapshot in SnapshotDirectories(this.saves).Except(this.snapshots).ToArray()) {
 				Directory.Delete(snapshot, recursive: true);

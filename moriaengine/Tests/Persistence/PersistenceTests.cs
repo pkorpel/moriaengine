@@ -1,5 +1,8 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using SteamEngine.Common;
+using SteamEngine.CompiledScripts;
 using SteamEngine.Orchestration;
 using SteamEngine.Persistence;
 using SteamEngine.Tests.Fixtures;
@@ -17,6 +20,30 @@ namespace SteamEngine.Tests.Persistence {
 		private readonly PublishedScriptCatalogs catalogs = PublishedScriptCatalogs.PublishEmpty();
 
 		public void Dispose() => this.catalogs.Withdraw();
+
+		/// <summary>Checks that an unsaveable entry is reported and does not stop the next queued object from saving.</summary>
+		[Fact]
+		public void FlushCacheReportsAnUnsaveableEntryAndWritesTheNextObject() {
+			if (!ObjectSaver.IsSaveableType(typeof(List<>))) {
+				ObjectSaver.RegisterImplementor(new GenericListSaver());
+			}
+			using var saved = new StringWriter();
+			using var log = new StringWriter();
+			ObjectSaver.StartingSaving();
+			Logger.OnConsoleWriteLine += log.WriteLine;
+			try {
+				// The first list fails while writing its contents; the second list is already queued.
+				ObjectSaver.Save(new List<object> { new object() });
+				ObjectSaver.Save(new List<int> { 42 });
+				ObjectSaver.FlushCache(new SaveStream(saved));
+			} finally {
+				Logger.OnConsoleWriteLine -= log.WriteLine;
+				ObjectSaver.StartingSaving();
+			}
+
+			Assert.Contains("The object is of an unsaveable type System.Object", log.ToString());
+			Assert.Contains("0=42" + Environment.NewLine, saved.ToString());
+		}
 
 		[Fact]
 		public void SaveGlobalsWritesCurrentSaveFormatVersion() {

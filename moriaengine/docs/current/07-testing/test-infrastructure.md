@@ -64,11 +64,29 @@ Setup and cleanup use server-side commands, not substitutes for the interactions
 Cleanup removes the disposable account, owned scene things and plugins, and restores the observer's
 position.
 
-`ShutdownSaveTests` covers every way down: `.exit` and a console line save, `.exitnosave` doesn't, a
-failed save only warns and leaves the last good save, and a broken newest save falls back to the one
-before it with its regions. `CommandSetupPermissionTests` checks that a plain GM can't run any of the
-shutdown commands. `ScriptGenerationTests` drives script generations through the live server: resync,
-recompile, a failed generation paused until a console `retry`, and unloading on shutdown.
+`PersistenceRoundTripTests` saves an untouched baseline and then round-trips representative state
+through one restart: generated corpse fields, packed GM flags, tags, things and repeated object
+references, code-made plugin defs, a GM-edited def field and a def tag, static member data, timers,
+serializer-backed framework types and collections. It checks the baseline `//Defs` section is empty
+and verifies the loaded values, types and reference identity. `ShutdownSaveTests` groups shutdown
+coverage into three lifecycles: the `.exit` save reloads and a console line writes a complete things
+file, `.exitnosave` leaves the last valid save loadable without creating a new snapshot, and a failed
+`.exit` save still shuts down while preserving the last good world. `CommandSetupPermissionTests` checks that a plain
+GM can't run any of the shutdown commands. `ScriptGenerationTests` drives script generations
+through the live server: resync, recompile, a failed generation paused until a console `retry`, and
+unloading on shutdown.
+
+The persistence and shutdown tests retain their snapshots through the restart and remove them after
+the final pair stops. `scripts/test-full.sh` holds its run lock across both boots.
+
+`WorldSaveTests` is a shared-pair Core test and does not restart the world. It checks normal and
+background save timing and file integrity, consecutive background writes, failed-write handling
+and recovery, `.nextsave`, autosave completion/re-arming and a save whose folder cannot be created.
+It restores the autosave schedule and write-failure injection after its run. The test
+records the save root's baseline and registers snapshot cleanup for after both processes stop and
+before releasing the port lock; deleting them while `BackupsManager` is running would leave stale
+in-memory backup entries.
+
 `FirstBootTests` boots no pair, only a GameCore in an empty temporary folder: it writes a default `steamengine.ini` and exits
 before compiling scripts. `Core/WIP/DefsAndDupesTests` keeps the #937 defs and constants check, plus the
 dupe checks that [#1744](https://github.com/pkorpel/moriaengine/issues/1744) replaces.
@@ -189,7 +207,7 @@ Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` con
 `GameServerPairCollection` uses this admin-enabled fixture for `LoginHandshakeTests`,
 `LogoutTests`, `CharacterMovementTests`, `WorldVisibilityTests`, `ItemTransferTests`,
 `ItemStackingTests`, `CommandTests`, `MenuStyleTests`, `InfoDialogTests`,
-`Skills.MenuGameplayTests`, `TriggerDispatchTests`, `SpatialQueryTests`,
+`Skills.MenuGameplayTests`, `TriggerDispatchTests`, `WorldSaveTests`, `SpatialQueryTests`,
 `ThingsArrayTests`, `MultiMapTests` and `RegionTests`.
 xUnit owns the pair, so these classes
 share one boot in a mixed filtered run and never dispose it themselves. Other collections
@@ -376,10 +394,9 @@ those assertions - a real regression caught by a full-suite run before this ship
   check fires once, ever, at the very first login any process-level `saves/` state has
   ever seen). See [Known gotchas](known-gotchas.md#the-first-account-is-permanently-gm-elevated)
   for the consequences of this and how fragile it is.
-- A dedicated, differently-named account (e.g. `defpersistencetest`,
-  `decaypersisttest`) is the right call whenever a test needs to trigger a **real**
-  save, or needs guaranteed non-GM authority, or would otherwise interact unpredictably
-  with other Facts sharing `"protocoltest"`. See
+- Shared-pair save checks can use the fixture's admin when they manage their snapshots.
+  Use a dedicated account for a lifecycle that saves and reloads a character, or when
+  the test needs guaranteed non-GM authority or isolation from `"protocoltest"`. See
   [Known gotchas](known-gotchas.md#give-a-test-that-needs-real-isolation-its-own-account)
   for why "just reuse protocoltest" causes real, hard-to-diagnose cross-Fact failures.
 - `AbstractAccount.maxCharactersPerGameAccount` caps every account at **5** character

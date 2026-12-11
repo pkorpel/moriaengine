@@ -19,15 +19,9 @@ every other per-instance timer in this engine (`NPCAiTimer`'s `WanderLeash`,
 stops being eligible. Steady-state cost is zero for everything that isn't currently
 decaying.
 
-Persistence comes for free as a consequence: a `BoundTimer` lives in the same
-`TagHolder.tags` hashtable as ordinary tags (see
-[Tags & timers](../02-engine-core/tags-and-timers.md)), which the generic item-save
-pipeline already serializes - no explicit save/load code was needed for this system at
-all. Verified directly, not assumed: a real save was triggered during #236 and the
-resulting file read back, showing the timer serialize as `%_itemdecay_=(ItemDecayTimer)N`
-plus a separate `[ItemDecayTimer N]` block with its own absolute `fireAt=` tick - the
-same shape already proven for `NPCAiTimer`/`SpawnTimer`. A permanent test
-(`Tests/Protocol/ItemDecayPersistenceTests.cs`) asserts this shape stays true.
+A decay timer uses the generic [bound-timer save path](../02-engine-core/tags-and-timers.md).
+The item's save entry `%_itemDecay_=(ItemDecayTimer)N` points to an `[ItemDecayTimer N]` block
+with the timer's `fireAt=` tick.
 
 ## `ItemDecaySystem.ScheduleOrCancel` - the one function everything calls
 
@@ -154,7 +148,5 @@ readable as a property until #219 added `FlaggedRegion.Flag_NoDecay`.
 
 ## Test coverage
 
-`PlayerAndNpcCorpsesDecayAtDifferentRates` proves the right rate gets picked per corpse
-type (deliberately different tiny rates, checked at an intermediate checkpoint between
-the two), not just that corpses decay at all. `ItemDecayPersistenceTests.cs` proves the
-timer survives a real save/reload.
+`PlayerAndNpcCorpsesDecayAtDifferentRates` uses different rates and checks that the NPC
+corpse decays before the player corpse.
