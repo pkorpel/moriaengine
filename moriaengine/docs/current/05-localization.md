@@ -118,10 +118,10 @@ shouldn't get carried into the new format just because it existed in the old one
 ## Current status
 
 Fully migrated and live: `CompiledLocStringCollection<T>`'s read path, the 6
-`ScriptedLoc` defnames, the server-wide default-language ini setting. A permanent
-regression test (`scripts/Tests/LocalizationVerificationTests.cs` +
-`Tests/Protocol/Core/WIP/LocalizationVerificationTests.cs`) enumerates every live class/field and
-defname/entry and asserts a real (non-sentinel) value exists for both languages.
+`ScriptedLoc` defnames, the server-wide default-language ini setting. The fast-tier test
+`Tests/Infrastructure/LocalizationEntryTests.cs` reads every `CompiledLocStringCollection<T>` subclass through `Loc<T>` and every
+`ScriptedLocResxBridge` entry through `LocManager`. It asserts that every entry has a real (non-sentinel) value in
+both languages, and that each language had entries to check.
 
 Remaining cleanup, not yet done: deleting the now-dead old `.txt` override files, and
 stripping the now-vestigial literal field defaults from the ~39 compiled classes (both
