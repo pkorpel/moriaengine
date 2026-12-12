@@ -2,7 +2,7 @@ using System;
 using System.Text.RegularExpressions;
 using Xunit;
 
-namespace SteamEngine.Tests.Protocol.Core {
+namespace SteamEngine.Tests.Protocol {
 	/// <summary>The #937 defs and constants a boot must load, and the dupe semantics #1744 replaces.</summary>
 	public class DefsAndDupesTests {
 		private const string Account = "defsdupestest";

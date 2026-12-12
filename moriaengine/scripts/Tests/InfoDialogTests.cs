@@ -35,7 +35,7 @@ namespace SteamEngine.CompiledScripts {
 
 		/// <summary>Creates a real corpse owned by the disposable caller and resurrects them without consuming it.</summary>
 		[SteamFunction]
-		public static void TestCoreInfoCorpse(Character self) {
+		public static void TestInfoDialogCorpse(Character self) {
 			Player victim = (Player) self;
 			var probes = new Probes();
 			self.SetTag(probesTK, probes);

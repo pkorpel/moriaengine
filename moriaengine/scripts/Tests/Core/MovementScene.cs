@@ -8,9 +8,9 @@ using SteamEngine.Regions;
 
 namespace SteamEngine.CompiledScripts {
 	/// <summary>Arranges and releases one owned movement scene; player actions come from real client packets.</summary>
-	public static class CoreMovementTests {
+	public static class MovementScene {
 		// Holds this coordinator's cross-command scene; cleanup removes the tag before fixture reuse.
-		private static readonly TagKey sceneTK = TagKey.Acquire("_coreMovementScene_");
+		private static readonly TagKey sceneTK = TagKey.Acquire("_movementScene_");
 
 		/// <summary>One movement scene's participants, route, observer backup and owned probes.</summary>
 		private sealed class Scene {

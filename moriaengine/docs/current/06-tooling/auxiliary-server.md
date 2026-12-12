@@ -47,7 +47,7 @@ launching a `GameCore` child process (building it via MSBuild first if needed) -
 how `AuxiliaryServer` can offer a fresh, not-yet-running shard as a login destination
 rather than only brokering already-running ones. The test harness
 (`Tests/Fixtures/GameServerPairFixture.cs`, see
-[Test infrastructure](../07-testing/test-infrastructure.md)) uses a similar real-process-
+[Writing tests](../07-testing/writing-tests.md#8-fixtures-and-clients)) uses a similar real-process-
 spawning approach for its own full-boot-tier tests, independent of this production
 starter code.
 

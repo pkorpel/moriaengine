@@ -36,7 +36,7 @@ namespace SteamEngine.Tests.Protocol.Core {
 		public void CorpseInfoShowsOwnerNameAndLight() {
 			var victim = this.Scope.CreateCharacter(this.Scope.NewAccount(), "Info Victim");
 			this.RegisterInfoCleanup(this.Scope.Uid(victim));
-			uint corpse = ReadUid(this.Scope.Ask(victim, ".TestCoreInfoCorpse", "INFO_CORPSE:"), "INFO_CORPSE:");
+			uint corpse = ReadUid(this.Scope.Ask(victim, ".TestInfoDialogCorpse", "INFO_CORPSE:"), "INFO_CORPSE:");
 			Assert.Equal("\"Info Victim\"", this.ReadFieldValue(corpse, "OwnerName"));
 			Assert.Equal("Empty", this.ReadFieldValue(corpse, "Light"));
 		}

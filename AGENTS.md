@@ -37,7 +37,7 @@ whatever tool you use.
 cd moriaengine && pwsh ./build.ps1 [-Configuration Release] [-Run Both]   # source of truth for builds
 scripts/test-fast.sh [filter]     # build + generator tests + fast tier: the pre-push hook (CI runs the fast tier)
 scripts/test-fast.sh "FullyQualifiedName~SomeTest"   # one fast-tier test (the filter is ANDed with the tier)
-scripts/test-full.sh [filter]     # fast tier + each Tests/Protocol class in its own run (~3 h for all)
+scripts/test-full.sh [filter]     # fast tier + the shared Core batch + each other Tests/Protocol class in its own run (~3 h for all)
 scripts/run-local.sh start|status|logs|stop    # local shard on ports 2593 (aux) / 2595 (game)
 scripts/worktree-add.sh <n>-<slug>             # sparse worktree ../moria-<n> from origin/main
 ```

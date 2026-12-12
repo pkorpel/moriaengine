@@ -29,7 +29,7 @@ namespace SteamEngine.Tests.Fixtures {
 
 		/// <summary>Registers a unique disposable account before any login can create it.</summary>
 		internal string NewAccount() {
-			string name = "coretest" + Guid.NewGuid().ToString("N").Substring(0, 12);
+			string name = "disposable" + Guid.NewGuid().ToString("N").Substring(0, 12);
 			this.accounts.Add(name);
 			return name;
 		}

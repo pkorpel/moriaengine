@@ -73,7 +73,7 @@ GameCore builds the C# scripts when needed or reuses the last build at boot (see
 - `scripts/Tests/` - **server-side** test support code: `[SteamFunction]` diagnostic
   commands (`Test*`) that protocol tests drive over the wire. This is distinct from
   `Tests/` at the repo root (the actual xUnit test *runner* code) - see
-  [Test infrastructure](../07-testing/test-infrastructure.md) for how the two halves work
+  [Writing tests](../07-testing/writing-tests.md#2-where-a-test-lives) for how the two halves work
   together.
 - `scripts/converted/` - the real Erebor shard content, machine-converted from the
   original Sphere source by `SphereShardConverter` (see
@@ -91,7 +91,7 @@ The xUnit test project. `Tests/Protocol/` holds the full end-to-end, real-proces
 real-wire-protocol test suite (`GameServerPairFixture`, `TestGameClient`,
 `TestLoginClient`, and every `*Tests.cs` file that drives a real game scenario over the
 wire). Everything else directly under `Tests/` is the faster, non-process-spawning tier.
-See [Test infrastructure](../07-testing/test-infrastructure.md).
+See [Writing tests](../07-testing/writing-tests.md#2-where-a-test-lives).
 
 ## `Languages/`
 
@@ -116,8 +116,8 @@ Vendored client encryption (Twofish and UO login encryption) and the Grammatica 
 Runtime save data - the actual persisted world state (`saves/<date>/<time>/*.sav`).
 Treated as scratch/gitignored-in-spirit in practice even though a baseline snapshot
 (`saves/2000-01-01/00_00_00/`) is committed as the clean starting point every fresh boot
-falls back to. See [Test infrastructure](../07-testing/test-infrastructure.md) for why
-stale directories here are a recurring source of confusing test failures.
+falls back to. See [Writing tests](../07-testing/writing-tests.md#why-the-fixtures-are-built-this-way) for why
+test boots delete every other snapshot here.
 
 ## Documentation
 
