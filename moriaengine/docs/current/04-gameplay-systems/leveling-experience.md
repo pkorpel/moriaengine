@@ -29,12 +29,9 @@ stubs (fields + persistence only) - this system is what actually wires them up.
 
 ## `.explevel` - the read-only player dialog
 
-`.explevel` (`scripts/Basic/dialogs/explevel.scp`) already existed in some form before
-this system (a pre-existing dialog this session's own earlier investigation initially
-missed - see [Known gotchas](../07-testing/known-gotchas.md) for the "grep missed a whole
-folder" lesson that recurred a few times this session). It shows Level/Experience plus
-combat stats, and was extended with Attributes/Skills/Abilities spend buttons (see below)
-and Profession display (see [Professions](professions.md)).
+`.explevel` (`scripts/Basic/dialogs/explevel.scp`) shows Level/Experience plus combat stats,
+Attributes/Skills/Abilities spend buttons (see below) and the Profession display (see
+[Professions](professions.md)).
 
 ## Three point pools
 
@@ -181,7 +178,7 @@ deferred indefinitely, tracked only so the idea isn't lost (#130).
 - **`Character.CauseDeath` is a no-op once already dead** - not itself a bug, but caused
   a test to silently "pass" for the wrong reason when it re-killed a victim without
   resurrecting first. See [Corpses & death](corpses-and-death.md) and
-  [Known gotchas](../07-testing/known-gotchas.md).
+  [Writing tests](../07-testing/writing-tests.md#world-and-objects).
 - **Lazy `.def` expression fields evaluated synchronously inside a chat command's own
   call stack get authorization-checked as if they were commands** - `OpNode_Lazy_
   Expression.Run` calls `Commands.AuthorizeCommandThrow` for first-access lazy-expression
@@ -197,6 +194,7 @@ deferred indefinitely, tracked only so the idea isn't lost (#130).
   because every test so far happened to use that one lucky account. Fixed by adding both
   names to the allowlist at `PLEVEL_PLAYER`.
 
-See [Known gotchas](../07-testing/known-gotchas.md) for the fuller test-infrastructure
+See [Writing tests](../07-testing/writing-tests.md#9-accounts-and-characters) and its
+[command arguments](../07-testing/writing-tests.md#command-arguments) for the fuller test-infrastructure
 lessons from this pass (the 5-character-account-slot cap, the `ScriptArgs` dual/triple
 shape problem, the account-sharing interactions between unrelated Facts).

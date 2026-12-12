@@ -3,8 +3,8 @@ using System.Linq;
 using SteamEngine.Networking;
 
 namespace SteamEngine.CompiledScripts {
-	/// <summary>Shared session/world probes and owned-account cleanup for Core protocol tests.</summary>
-	public static class CoreSessionTests {
+	/// <summary>Session and world probes, and owned-account cleanup, for tests using GameTestScope.</summary>
+	public static class TestSessions {
 		/// <summary>Reports ordinary-player authority and attachment without changing it.</summary>
 		[SteamFunction]
 		public static void TestSessionIdentity(Character self) {
@@ -29,8 +29,8 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestSessionCleanupAccount(Character self, ScriptArgs args) {
 			string name = string.Concat(args.Argv[0]);
-			if (!name.StartsWith("coretest", StringComparison.Ordinal)) {
-				throw new InvalidOperationException("Only a disposable Core-test account may be cleaned.");
+			if (!name.StartsWith("disposable", StringComparison.Ordinal)) {
+				throw new InvalidOperationException("Only a disposable test account may be cleaned.");
 			}
 			AbstractAccount account = AbstractAccount.GetByName(name);
 			if (account != null) {

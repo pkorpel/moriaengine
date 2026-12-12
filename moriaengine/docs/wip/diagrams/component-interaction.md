@@ -59,7 +59,7 @@ flowchart LR
   several GameCore instances, for example a live shard and a test shard. Each connects back
   over its own named pipe, and `GameServersManager` keeps track of them. The full-boot tests
   (`Tests/Protocol/`) run their own AuxiliaryServer and GameCore pair instead; see
-  [Test infrastructure](../../current/07-testing/test-infrastructure.md).
+  [Writing tests](../../current/07-testing/writing-tests.md#8-fixtures-and-clients).
 - **RemoteConsole** hasn't been actively developed lately, but this is still the intended
   admin path.
 - The AuxiliaryServer can also launch a GameCore itself (`SEGameServerSetup`,

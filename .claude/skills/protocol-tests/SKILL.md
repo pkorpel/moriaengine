@@ -66,8 +66,7 @@ scripts/test-full.sh "..."; rc=$?; [ $rc -eq 0 ] || exit 1   # before writing th
    boots time out. Retry once.
 4. Still red? A/B against unchanged code (a scratch worktree from `origin/main`, never `git stash`),
    same filter.
-5. The full suite runs each class in its own `dotnet test`, so a green suite says nothing about failures
-   seen only in mixed runs (#890 BankerDialog, #1313 ThingErrand).
+5. Some older classes may fail when not run in isolation (#890 BankerDialog, #1313 ThingErrand).
 
 Classes that already fail on main: read the latest full-suite result, which is posted on the issue that
 ran it (search issues for "full protocol suite"). Don't keep a list here: it goes stale.

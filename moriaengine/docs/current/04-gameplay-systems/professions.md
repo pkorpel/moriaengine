@@ -139,7 +139,7 @@ method - no exception, just nothing happening. This specifically hit `[SteamFunc
 [Races & nations](races-and-nations.md)). Worked around by renaming the command string
 (`"Race"` -> `"ChooseRace"`), not fixed at the engine level - see
 [LScript](../02-engine-core/lscript.md) and
-[Known gotchas](../07-testing/known-gotchas.md) for the general footgun.
+[Writing tests](../07-testing/writing-tests.md#command-arguments) for the general footgun.
 
 ## Still open/deferred
 
