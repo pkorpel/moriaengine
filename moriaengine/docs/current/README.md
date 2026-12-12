@@ -139,11 +139,11 @@ buried in a log whose job was session continuity, not permanent reference.
   process from GameCore.
 
 ### 7. Testing
-- [Test infrastructure](07-testing/test-infrastructure.md) - `GameServerPairFixture`,
-  `TestGameClient`, the two-tier (fast/full-boot) test split, account/character conventions.
-- [Known gotchas](07-testing/known-gotchas.md) - the accumulated list of sharp edges found
-  while building protocol tests against this engine (encoding, account caps, the
-  CanReach-after-deny-chain trap, ScriptArgs' dual shape, and more).
+- [Writing tests](07-testing/writing-tests.md) - how tests should be written: principles, where a test
+  lives, ownership and cleanup, observing the server, validation, the runner, fixtures, accounts and
+  gotchas.
+- [Current state of tests](07-testing/current-state.md) - which tests don't follow the guide yet, and the
+  known problems with tracked plans.
 
 ### 8. History & decisions
 - [Design decisions log](08-history/design-decisions-log.md) - durable "why it works this

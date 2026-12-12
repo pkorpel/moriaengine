@@ -54,10 +54,12 @@ namespace SteamEngine.Tests.Protocol.Core {
 
 			string blocker = Path.GetTempFileName();
 			this.Scope.RegisterCleanup(() => File.Delete(blocker));
-			this.Scope.Ask(admin, ".TestWorldSaveBlockFolder \"" + blocker + "\"", "WORLD_SAVE_BLOCKED_ROOT:");
+			// The command parser reads '\' as an escape, so the path goes with '/', which every platform accepts.
+			string blockerArg = blocker.Replace('\\', '/');
+			this.Scope.Ask(admin, ".TestWorldSaveBlockFolder \"" + blockerArg + "\"", "WORLD_SAVE_BLOCKED_ROOT:");
 			string failedFolder = SaveAndReport(admin);
 			Assert.Contains("success=False", failedFolder);
-			Assert.Contains("folder=" + Path.Combine(blocker, "saves"), failedFolder, StringComparison.Ordinal);
+			Assert.Contains("folder=" + Path.Combine(blockerArg, "saves"), failedFolder, StringComparison.Ordinal);
 			Assert.Equal("The save failed, see the server log.", ReadMessage(admin, "The save failed"));
 			Assert.Contains("autosaveTimer=True", failedFolder);
 

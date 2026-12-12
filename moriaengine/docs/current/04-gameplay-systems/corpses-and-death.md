@@ -90,7 +90,7 @@ The killer argument (`CauseDeath(Character killedBy)`) can be `null`: a kill wit
 character does nothing. This is working as designed, but it's a real test-authoring
 trap - a test that kills the same character twice without resurrecting in between will
 find its second kill silently does nothing, which can make an unrelated assertion
-"pass" for the wrong reason. See 07-testing/known-gotchas.md.
+"pass" for the wrong reason. See [Writing tests](../07-testing/writing-tests.md#world-and-objects).
 
 ## Item-level death rules: `CanFallToCorpse`
 

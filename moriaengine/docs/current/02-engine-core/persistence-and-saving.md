@@ -67,8 +67,7 @@ lines and gives the field the whole list each time, so the order is the script's
 `StartingEquipment`, `SkillValueRanges`...) read the fields and build their objects once for the array they came from, so a
 GM's change shows. A list field naming defs must not be named as its keyword: a line named as a field loads at once in
 `AbstractDef.LoadScriptLines`, before the other scripts, and the rest wait until all are loaded (an `addspell` line needs
-its spell loaded). `Tests/Protocol/Data/NpcDefLists.txt` holds what every NPCDef's lists read as, and
-`NpcDefFieldsTests.TheListsReadAsTheyDid` compares with it. A list line holding a quote, `<` or `>` is warned about and
+its spell loaded). A list line holding a quote, `<` or `>` is warned about and
 left out (FieldValue would run it through LScript once, fixing a per-spawn expression). Array fields can't be edited from
 the def info dialog (no simple text loader for arrays, as #1377's ranges).
 
