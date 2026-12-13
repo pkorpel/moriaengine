@@ -6,6 +6,7 @@
 #
 #   scripts/test-perf.sh                  # PerfProbeTests: the populated-world scenario
 #   scripts/test-perf.sh PerfLoadTests    # boot on the world PerfProbeTests saved last, timing the load
+#   scripts/test-perf.sh PerfProbeReportTests   # the report's longest-GC-pause sampling, on a fresh world
 #
 # Knobs (environment): PERF_SCALE (1.0 = the design world: 30k NPCs, 626k items; 0.1 for a quick smoke run),
 # PERF_PLAYERS (50), PERF_SECONDS (30 per measuring window), PERF_PHASES (all, or a list of players,save,stress),

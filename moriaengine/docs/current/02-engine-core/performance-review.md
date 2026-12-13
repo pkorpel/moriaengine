@@ -961,7 +961,8 @@ prototype commit there and its `AuxiliaryServer/Commands.cs` workaround didn't c
     pause and allocation rate, and since #1220 the longest single GC pause of the window (`gcMaxPauseMs`, with its kind and
     generation). The lock prober samples it every 20 ms, so it's a lower bound: two GCs of one kind between samples, or GCs
     while the game thread holds the lock, show as one;
-  - `gc` forces a blocking gen2 (for the test of the pause sampling);
+  - `gc` forces a blocking gen2, for `Tests/Perf/PerfProbeReportTests` (`scripts/test-perf.sh PerfProbeReportTests`),
+    which checks the report's pause sampling;
   - `save` times a save and prints where its time went (`WorldSaver.LastTimings`, #1203); `savebg` saves as the
     autosave does (#1209: the pause is the formatting, the files are written on a worker) and waits for the write;
   - `bench <plane> <x> <y>` times range queries;

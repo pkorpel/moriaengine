@@ -208,7 +208,7 @@ Tests may use its `Servers` property and `AdminAccount` and `AdminCharacter` con
 `LogoutTests`, `CharacterMovementTests`, `WorldVisibilityTests`, `ItemTransferTests`,
 `ItemStackingTests`, `CommandTests`, `MenuStyleTests`, `InfoDialogTests`,
 `Skills.MenuGameplayTests`, `TriggerDispatchTests`, `WorldSaveTests`, `SpatialQueryTests`,
-`ThingsArrayTests`, `MultiMapTests` and `RegionTests`.
+`ThingsArrayTests`, `MultiMapTests`, `RegionTests` and `PerfCommandTests`.
 xUnit owns the pair, so these classes
 share one boot in a mixed filtered run and never dispose it themselves. Other collections
 and independently owned lifecycle tests keep their own fixtures.
