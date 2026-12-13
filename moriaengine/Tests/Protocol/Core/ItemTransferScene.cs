@@ -2,7 +2,7 @@ using System.Text.Json;
 using Xunit;
 
 namespace SteamEngine.Tests.Protocol.Core {
-	/// <summary>Owned item scene identities and state inspection for Core protocol tests.</summary>
+	/// <summary>Owned item scene identities and state inspection for item transfer tests.</summary>
 	internal sealed record ItemTransferScene(int Actor, int Pack, int Torch, int Bag, int NonWearable, int Distant,
 		int Model, int Color, int Layer, int X, int Y, int Z) {
 		internal sealed record State(int TorchContainer, bool TorchGround,

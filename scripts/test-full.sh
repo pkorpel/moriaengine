@@ -2,7 +2,7 @@
 # Build and run the full suite, including the full-boot tier (SteamEngine.Tests.Protocol,
 # real AuxiliaryServer + GameCore per test class).
 #
-#   scripts/test-full.sh                # fast tier, then each full-boot class on its own
+#   scripts/test-full.sh                # fast tier, the shared Core batch, then each other full-boot class on its own
 #   scripts/test-full.sh <filter>       # one dotnet test run with --filter,
 #                                       #   e.g. "FullyQualifiedName~LevelingTests"
 #   scripts/test-full.sh --kill-stale   # kill leftovers of an earlier run (servers on the
@@ -23,9 +23,10 @@
 # The full-boot fixture listens on fixed ports 2593/2595, so only one run may go at a
 # time on this machine: a lock in /tmp serializes runs across all worktrees (waits up
 # to LOCK_WAIT seconds, default 1800); the fixture itself also refuses to boot while
-# another run holds the ports. Without a filter every full-boot class runs in its own
-# dotnet test; a class whose run crashed is retried once, a STUCK or failing one is not.
-# Ends with a per-class summary; exit 1 if anything failed, got stuck or crashed twice.
+# another run holds the ports. Without a filter the shared Core classes (directly in
+# SteamEngine.Tests.Protocol.Core) run together in one dotnet test, on the shared pair plus
+# any dedicated pair a class declares, and every other full-boot class runs in its own. Nothing is
+# retried. Ends with a per-class summary; exit 1 if anything failed, got stuck or was aborted.
 # See docs/wiki/Process/Dev-Process.md, "Flaky full-boot tests".
 set -u
 
@@ -183,7 +184,7 @@ watch() {
   return 0
 }
 
-run() {  # filter label [project] → 0 pass, 1 fail, 2 hang/crash, 3 stuck; output in $out
+run() {  # filter label [project] → 0 pass, 1 fail, 2 aborted (host crash or hang), 3 stuck; output in $out
   # shellcheck disable=SC2046
   kill $(port_holders) 2>/dev/null   # leftovers of a previous class can't squat the ports
   : > "$out"; : > "$progress"
@@ -218,7 +219,7 @@ if [ $# -ge 1 ]; then
   case "$rc" in
     0) say "test-full: passed" ;;
     1) failure_details; say "test-full: FAILED - full log: $(keep_log run)" ;;
-    2) say "test-full: run hung or crashed - retry once. Full log: $(keep_log run)" ;;
+    2) say "test-full: ABORTED (test host crashed or hung) - full log: $(keep_log run)" ;;
     3) say "test-full: STUCK - full log: $(keep_log run)" ;;
   esac
   exit $(( rc > 0 ))
@@ -238,24 +239,38 @@ if [ "$rc" -eq 0 ]; then add "pass  fast tier"; else add "FAIL  fast tier - $(ke
 
 classes=$(dotnet test moriaengine/Tests/SteamEngine.Tests.csproj --no-build -c Debug --list-tests 2>/dev/null \
   | sed -nE 's/^ +(SteamEngine\.Tests\.Protocol\.[A-Za-z0-9_.]+)\.[A-Za-z0-9_]+(\(.*)?$/\1/p' | sort -u)
-total=$(echo "$classes" | grep -c .)
-i=0
-for c in $classes; do
-  i=$((i + 1))
-  name=${c#SteamEngine.Tests.Protocol.}
-  say "test-full: [$i/$total] $name"
+
+# The shared Core batch: every class directly in SteamEngine.Tests.Protocol.Core runs in one dotnet test, on the
+# shared server pair (plus any dedicated pair a class declares). Every other class, Core.Lifecycle included, gets its
+# own dotnet test.
+shared_pattern='^SteamEngine\.Tests\.Protocol\.Core\.[A-Za-z0-9_]+$'
+shared=$(echo "$classes" | grep -E "$shared_pattern")
+[ -n "$shared" ] || { say "test-full: the shared Core batch selected no class - refusing to run"; exit 1; }
+names=("shared-core-batch"); filters=("$(echo "$shared" | sed 's/.*/FullyQualifiedName~&./' | paste -sd'|')")
+for c in $(echo "$classes" | grep -vE "$shared_pattern"); do
+  names+=("${c#SteamEngine.Tests.Protocol.}"); filters+=("FullyQualifiedName~$c.")
+done
+
+total=${#names[@]}
+for i in "${!names[@]}"; do
+  name=${names[$i]}
+  say "test-full: [$((i + 1))/$total] $name"
   class_started=$(now)
-  tries=1
-  run "FullyQualifiedName~$c." "$name"; rc=$?
-  if [ "$rc" -eq 2 ]; then tries=2; say "  ...   $name crashed - retrying once"; run "FullyQualifiedName~$c." "$name"; rc=$?; fi
+  run "${filters[$i]}" "$name"; rc=$?
   n=$(sed -nE 's/.*Passed: +([0-9]+).*/\1/p' "$out" | tail -1)
   took="$(( $(now) - class_started ))s"
   case "$rc" in
-    0) [ "$tries" -eq 2 ] && add "pass  $name (${n:-?} tests, $took, after a crash)" || add "pass  $name (${n:-?} tests, $took)" ;;
+    0) add "pass  $name (${n:-?} tests, $took)" ;;
     1) add "FAIL  $name ($took) - $(keep_log "$name")"; bad=1; failure_details ;;
-    2) add "HANG  $name (twice) - $(keep_log "$name")"; bad=1 ;;
+    2) add "ABORT $name ($took) - $(keep_log "$name")"; bad=1 ;;
     3) add "STUCK $name ($took) - $(keep_log "$name")"; bad=1 ;;
   esac
+  # One batch line hides which classes failed in it: name them
+  if [ "$i" -eq 0 ] && [ "$rc" -ne 0 ]; then
+    for f in $(sed -nE 's/^ +Failed SteamEngine\.Tests\.Protocol\.(Core\.[A-Za-z0-9_]+)\..*/\1/p' "$out" | sort -u); do
+      add "FAIL    $f (in the shared Core batch)"
+    done
+  fi
 done
 echo "test-full: summary$summary"
 exit "$bad"

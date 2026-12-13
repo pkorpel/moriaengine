@@ -354,7 +354,8 @@ namespace SteamEngine.CompiledScripts {
 				VenueFile.PathOverride = path;
 				try {
 					VenueFile.Export(path);
-					bool written = File.ReadAllText(path).Contains("|" + moved[0] + "," + moved[1] + "," + moved[2] + "\n");
+					string spot = "|" + moved[0] + "," + moved[1] + "," + moved[2];
+					bool written = Array.Exists(File.ReadAllLines(path), line => line.EndsWith(spot, StringComparison.Ordinal));
 					lecebna.Delete();
 					new VenueSetup().Run(self);
 					Item back = Residents.ById(healerId);

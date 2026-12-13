@@ -45,7 +45,7 @@ See the [assembly dependency diagram](../../wip/diagrams/assembly-dependencies.m
 | `Generators.Abstractions` | Attributes shared by GameCore, scripts and the source generators. |
 | `Generators` | Roslyn source generators that add code during GameCore and scripts compilation. See [Scripting & code generation pipeline](../02-engine-core/scripting-pipeline.md). |
 | `Generators.Tests` | xUnit tests for the source generators. |
-| `Tests` | The xUnit test suite. Two tiers: fast unit-style tests at the top level, and `Tests/Protocol/` - full end-to-end tests that boot real `AuxiliaryServer`/`GameCore` child processes and drive them with a real wire-protocol client. See [Test infrastructure](../07-testing/test-infrastructure.md). |
+| `Tests` | The xUnit test suite. Two tiers: fast unit-style tests at the top level, and `Tests/Protocol/` - full end-to-end tests that boot real `AuxiliaryServer`/`GameCore` child processes and drive them with a real wire-protocol client. See [Writing tests](../07-testing/writing-tests.md#2-where-a-test-lives). |
 | `AuxiliaryServer` | The login-server process described above. |
 | `SphereShardConverter` | A one-time offline tool that migrated the original Erebor shard's real Sphere content into moriaengine's own `.def`/`.scp` format (the `scripts/converted/` tree is its output). Not part of the running server. |
 | `RemoteConsole` | The GUI remote-console client described above. |

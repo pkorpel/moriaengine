@@ -210,7 +210,7 @@ testing: a GM needs real elevated plevel (not just a cosmetic `IsGM`-returning f
 target their own invisible test item, and any test character needs to actually be standing
 near a ground item before a target/pickup attempt can succeed for the reason the test
 intends - otherwise a "too far away" denial and the denial the test is actually checking for
-look identical from the outside (see [known testing gotchas](../07-testing/known-gotchas.md)).
+look identical from the outside (see [Writing tests](../07-testing/writing-tests.md#1-principles)).
 
 ## Packet base classes
 
