@@ -64,7 +64,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestWorkVenueSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				VenueClock.Override = 12;
 				List<FoundRoom> rooms = RoomScan.Candidates("Edoras", player.MovementSettings);

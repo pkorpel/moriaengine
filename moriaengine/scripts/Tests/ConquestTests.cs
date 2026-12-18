@@ -190,7 +190,7 @@ namespace SteamEngine.CompiledScripts {
 			SteamEngine.Regions.FlaggedRegion area = (SteamEngine.Regions.FlaggedRegion) SteamEngine.Regions.StaticRegion.GetByDefname("a_Osgiliath_zapadni_breh");
 			int[] spot = ConquestSetup.SpotIn(area, self, 3);
 			self.Go(spot[0], spot[1], spot[2], area.P.M);
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			if ((captainStone != null) && !captainStone.IsDeleted) {
 				captainStone.Delete();
 			}
@@ -237,7 +237,7 @@ namespace SteamEngine.CompiledScripts {
 			KeepCaptains.OnCapture("Gondor_1", (Player) self);
 			Console.WriteLine("CAPTAIN_CAPTURE: lord=" + ((keep.captain == null) ? "none" : keep.captain.Name) + " |");
 			KeepCaptains.DismissFrom(self);
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 		}
 
 		private static NPC keepGuard;
@@ -460,7 +460,7 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>The GM's dialog for myself, as a GM.</summary>
 		[SteamFunction]
 		public static void TestUniformDialog(Character self) {
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			RealmUniform.clock = new DateTime(2026, 11, 4, 12, 0, 0);
 			RealmUniform.ShowFor((Player) self, self);
 			Console.WriteLine("UNIFORM_DIALOG");

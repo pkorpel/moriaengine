@@ -5,7 +5,7 @@ description: Run and debug moriaengine's full-boot protocol tests (Tests/Protoco
 
 # Running full-boot protocol tests
 
-Each class boots a real AuxiliaryServer + GameCore pair on fixed ports 2593/2595. Every boot also
+Each test collection boots a real AuxiliaryServer + GameCore pair on fixed ports 2593/2595. Every boot also
 compiles `moriaengine/scripts/` **from disk**.
 
 ## Run
@@ -23,9 +23,9 @@ scripts/test-full.sh --kill-stale                                          # cle
   compiles from disk, so mid-run edits produce fake mass failures. If you must edit: stop the run, use
   `--kill-stale`, rebuild, and rerun from scratch. A burst of failures right after an edit means
   contamination, not bugs.
-- Filters are substrings of the **class name** (`Q009Tests`, not the file name `Q009Q018Tests`). A
-  filter that matches nothing passes without running anything. A short filter like `SettingsTests` pulls
-  in many classes and can run past a timeout.
+- Use a **class-name** substring (`Q009Tests`, not the file name `Q009Q018Tests`). The runner fails
+  if a filter matches no tests. A short filter like `SettingsTests` pulls in many classes and can
+  run past a timeout.
 - Pick related classes generously: the area you touched plus its neighbours (after touching guards, run
   `CombatDepth`; after converter or speech changes, run `CoreSmokeTests`).
 - `CoreSmokeTests` fails on any boot ERROR/WARNING, on a new world and a saved one. Under load, boots take 90-130 s,
@@ -66,7 +66,10 @@ scripts/test-full.sh "..."; rc=$?; [ $rc -eq 0 ] || exit 1   # before writing th
    boots time out. Retry once.
 4. Still red? A/B against unchanged code (a scratch worktree from `origin/main`, never `git stash`),
    same filter.
-5. Some older classes may fail when not run in isolation (#890 BankerDialog, #1313 ThingErrand).
+5. Passes alone but fails in the whole-tier run? Check for account creation order (only a server's
+   first account has GM authority), leftover world objects, or unfenced log output. An intermittent
+   failure can also come from randomized setup: repeat the check in a temporary server-side loop
+   to try to reproduce it.
 
 Classes that already fail on main: read the latest full-suite result, which is posted on the issue that
 ran it (search issues for "full protocol suite"). Don't keep a list here: it goes stale.

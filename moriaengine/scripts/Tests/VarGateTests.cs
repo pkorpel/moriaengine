@@ -115,7 +115,7 @@ namespace SteamEngine.CompiledScripts {
 			gate.MoreP = target;
 			WalkIs(self, "plain gate", "passed");
 
-			self.Account.PLevel = 4;
+			TestAccounts.SetPLevel(self.Account, 4);
 			gate.Flags = VarGateFlags.RequiresLevel;
 			gate.reqMinLevel = 100;
 			gate.reqMaxLevel = 0;

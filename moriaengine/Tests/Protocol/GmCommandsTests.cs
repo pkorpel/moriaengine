@@ -34,7 +34,6 @@ namespace SteamEngine.Tests.Protocol {
 				uint targetUid = ExtractUidAfter(this.fixture.GameOutputSnapshot(), mark, "KILL_SETUP: uid=");
 
 				client.SendSpeech(".Kill");
-				Thread.Sleep(300);
 				client.SendTargetUid(targetUid);
 				Thread.Sleep(500);
 
@@ -61,7 +60,6 @@ namespace SteamEngine.Tests.Protocol {
 				int originalModel = ExtractIntAfter(setupLine, "model=");
 
 				client.SendSpeech(".Flip");
-				Thread.Sleep(300);
 				client.SendTargetUid(itemUid);
 				Thread.Sleep(500);
 

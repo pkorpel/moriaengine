@@ -46,7 +46,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestGamesSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				VenueClock.Override = 19; //evening: the patrons are in
 				Point4D p = WorldEvents.CentreOf("Edoras");
@@ -280,7 +280,7 @@ namespace SteamEngine.CompiledScripts {
 			Report("riddlesArePlainAscii", ascii);
 
 			//a GM plays nothing for money
-			player.Account.PLevel = 4;
+			TestAccounts.SetPLevel(player.Account, 4);
 			Errands.NowOverride = start.AddDays(1);
 			gold = player.Gold;
 			Queue(1000, 0, 1000, 0, 1000, 0); //winning rolls everywhere: a missing GM rule would show as more gold

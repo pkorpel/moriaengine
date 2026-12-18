@@ -28,7 +28,7 @@ namespace SteamEngine.CompiledScripts {
 				Core(self);
 			} finally {
 				Reputation.NowOverride = null; //a static: never leave it set for whatever runs next
-				self.Account.PLevel = 7;
+				TestAccounts.SetPLevel(self.Account, 7);
 				Console.WriteLine("REPUTATION_CORE_DONE");
 			}
 		}
@@ -97,7 +97,7 @@ namespace SteamEngine.CompiledScripts {
 			Report("citizenshipFollowsTheSetting", (citizenLevel == (int) ReputationLevel.Vazeny) && knownMayNot && knownMay && Reputation.MayBecomeCitizen(self, Edoras));
 			ReputationSettings.instance.citizenshipMinLevel = citizenLevel;
 			Report("nothingCostsNothing", Reputation.PriceFor(self, 0) == 0);
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			Report("aGmIsntJudged", !Reputation.Refuses(self) && (Reputation.PriceFor(self, 100) == 100));
 			self.Account.PLevel = 1;
 
@@ -161,13 +161,13 @@ namespace SteamEngine.CompiledScripts {
 				ResidentsCore(self);
 			} finally {
 				self.Realm = Realm.Gondor;
-				self.Account.PLevel = 7;
+				TestAccounts.SetPLevel(self.Account, 7);
 				Console.WriteLine("REPUTATION_RESIDENTS_DONE");
 			}
 		}
 
 		private static void ResidentsCore(Character self) {
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			List<FoundRoom> rooms = RoomScan.Candidates(Edoras, self.MovementSettings);
 			VenueDraft draft = VenueDraft.OfRoom(rooms[0], rooms[0].M, Edoras);
 			draft.SetType(VenueType.Get("bakery").IndexOf());

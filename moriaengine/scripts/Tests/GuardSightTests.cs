@@ -35,7 +35,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void TestSightGm(Character self) {
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			self.Realm = Realm.Mordor;
 			Console.WriteLine("SIGHT_GM: attacked=" + GuardSpeech.AttacksOnSight(guard, self));
 			self.Realm = Realm.None;
@@ -50,7 +50,7 @@ namespace SteamEngine.CompiledScripts {
 			bool with = GuardSpeech.AttacksOnSight(guard, self);
 			axe.Delete();
 			self.Realm = Realm.None;
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			Console.WriteLine("SIGHT_AXE: without=" + without + " with=" + with);
 		}
 

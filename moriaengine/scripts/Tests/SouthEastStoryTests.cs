@@ -63,7 +63,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestSouthEastSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Point4D harad = WorldEvents.CentreOf("Harad"), umbar = WorldEvents.CentreOf("Umbar"), rhun = WorldEvents.CentreOf("Rhun"), edoras = WorldEvents.CentreOf("Edoras");
 				List<int[]> h = Spots(harad, 2), u = Spots(umbar, 3), r = Spots(rhun, 2);
@@ -134,11 +134,13 @@ namespace SteamEngine.CompiledScripts {
 			log.streak = 0;
 		}
 
+		/// <summary>Holds the errand's NPC still and places the player at the thing's exact position.</summary>
 		private static void Beside(Player player, Thing thing) {
 			if (thing is NPC npc) {
 				NPCAiTimer.Freeze(npc, 60);
 			}
-			player.Go(new Point4D(thing.X, thing.Y, thing.Z, thing.M)); //#1324: Go keeps one in the halls under the mountain
+			// Use the errand's placement height; Go can snap to a different Z on slopes.
+			player.P(thing.P());
 		}
 
 		private static bool Talk(Player player, Errand errand, int choice = -1) {

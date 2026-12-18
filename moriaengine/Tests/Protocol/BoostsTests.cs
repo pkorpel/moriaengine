@@ -149,7 +149,6 @@ namespace SteamEngine.Tests.Protocol {
 			uint otherUid = Number(this.Ask(other, ".TestBoostsPlain", "BOOSTS_PLAIN:"), "uid=");
 			this.Ask(other, ".TestBoostsBless", "BOOSTS_BLESSED:");
 			gm.SendSpeech(".boostsof");
-			Thread.Sleep(300);
 			gm.SendTargetUid(otherUid);
 			var menu = gm.ReadGumpDialogWithStrings(Wait);
 			Has(menu.Strings, "Boosty: Boost Other");

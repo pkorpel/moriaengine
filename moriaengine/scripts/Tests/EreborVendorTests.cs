@@ -69,7 +69,7 @@ namespace SteamEngine.CompiledScripts {
 			Report("anEmptySectionGoesBack", EreborVendors.RemoveSection(vendor, player, section) && (group.TopObj() == player) && !vendor.Entries.Contains(section));
 			stall.Punish();
 			Report("punishmentTakesTheVendorAway", stall.VendorPunished && (vendor.M == MysticHypnosis.ParkedPlane));
-			player.Account.PLevel = 4;
+			TestAccounts.SetPLevel(player.Account, 4);
 			stall.PunishVendor(player);
 			player.Account.PLevel = 1;
 			Report("andBringsItBack", !stall.VendorPunished && (vendor.M == stall.M));

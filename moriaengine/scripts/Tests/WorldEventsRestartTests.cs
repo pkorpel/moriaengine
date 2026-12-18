@@ -64,7 +64,7 @@ namespace SteamEngine.CompiledScripts {
 				Point4D umbar = WorldEvents.CentreOf("Umbar");
 				int[] spot = WorldEvents.Reachable(Map.GetMap(umbar.M), new[] { umbar.X, umbar.Y, umbar.Z }, 20).Find(t => WorldSpots.Distance(t, umbar.X, umbar.Y) >= 3);
 				byte plevel = player.Account.PLevel;
-				player.Account.PLevel = 7;
+				TestAccounts.SetPLevel(player.Account, 7);
 				VenueDraft draft = new VenueDraft();
 				draft.SetType(VenueType.Get("tavern").IndexOf());
 				draft.M = umbar.M;

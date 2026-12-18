@@ -46,7 +46,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void TestPayGm(Character self, ScriptArgs sa) {
-			self.Account.PLevel = (byte) (sa.Args.Contains("on") ? self.Account.MaxPLevel : 1);
+			TestAccounts.SetPLevel(self.Account, sa.Args.Contains("on") ? Globals.MaximalPlevel : 1);
 			Console.WriteLine("PAY_GM: " + self.IsGM);
 		}
 	}

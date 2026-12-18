@@ -50,11 +50,9 @@ namespace SteamEngine.Tests.Protocol {
 				string plainDoor = Regex.Match(setup, @"plainDoor=(\d+)").Groups[1].Value;
 
 				client.SendSpeech(".flip");
-				Thread.Sleep(300);
 				client.SendTargetUid(self);
 				Thread.Sleep(300);
 				client.SendSpeech(".flip \"ALIGN\"");
-				Thread.Sleep(300);
 				client.SendTargetUid(door);
 				Thread.Sleep(300);
 
@@ -64,7 +62,6 @@ namespace SteamEngine.Tests.Protocol {
 
 				//Sphere's own form: the method on the target, as a script's item.flip
 				client.SendSpeech(".x flip");
-				Thread.Sleep(300);
 				client.SendTargetUid(door);
 				Thread.Sleep(300);
 				Assert.Contains("model=1663", this.Ask(client, ".TestFlipReport " + plainDoor, "FLIP_REPORT:"));

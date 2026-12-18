@@ -42,7 +42,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestSetGmOn(Character self) {
 			AbstractAccount acc = self.Account;
 			if (acc != null) {
-				acc.PLevel = acc.MaxPLevel;
+				TestAccounts.SetPLevel(acc, Globals.MaximalPlevel);
 			}
 			Console.WriteLine("GM_MODE_TEST: SET to GM (IsGM=" + self.IsGM + ")");
 		}

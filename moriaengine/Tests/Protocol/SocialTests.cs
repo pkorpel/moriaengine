@@ -92,7 +92,6 @@ namespace SteamEngine.Tests.Protocol {
 					uint candidateUid = ExtractUid(this.fixture.GameOutputSnapshot(), markB);
 
 					clientA.SendPartyAddMemberRequest();
-					Thread.Sleep(300);
 					clientA.SendTargetUid(candidateUid);
 					Thread.Sleep(500);
 					clientB.SendPartyAcceptInvite(leaderUid);

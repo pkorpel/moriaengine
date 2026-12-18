@@ -68,13 +68,13 @@ namespace SteamEngine.CompiledScripts {
 			PvpLeague.OnDeath(victim, self, false);
 			rules += " arena=" + PvpLeague.PointsOf(self);
 			victim.Go(before);
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			PvpLeague.OnDeath(victim, self, false);
 			rules += " gm=" + PvpLeague.PointsOf(self);
 			self.Account.PLevel = 1;
 			PvpLeague.OnDeath(victim, self, false);
 			rules += " again=" + PvpLeague.PointsOf(self);
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			Console.WriteLine("LEAGUE_KILL: kill=" + afterKill + rules + " |");
 		}
 
@@ -111,7 +111,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestLeagueOwnPoints(Character self) {
 			self.Account.PLevel = 1;
 			PvpLeague.AddPoints(self, 7);
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			Console.WriteLine("LEAGUE_OWN: points=" + PvpLeague.PointsOf(self) + " season=" + PvpLeague.Season + " end=" + PvpLeague.SeasonEnd.ToString("d.M. yyyy", System.Globalization.CultureInfo.InvariantCulture));
 		}
 
@@ -124,7 +124,7 @@ namespace SteamEngine.CompiledScripts {
 			Boosters.Clear(player); //#1471
 			self.Account.PLevel = 1;
 			PvpLeague.AddPoints(player, 100);
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			NPCDef def = (NPCDef) ThingDef.GetByDefname("c_wolf");
 			List<NPC> npcs = new List<NPC>();
 			for (int i = 0; i < 11; i++) {
@@ -253,7 +253,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestPortZoneGoAside(Character self) {
 			Point4D spot = Area("a_Arena_Mordor").P;
 			self.Go(spot.X + 15, spot.Y, spot.Z, spot.M);
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			Console.WriteLine("PORTZONE_ASIDE: at=" + self.X + "," + self.Y + "," + self.Z + "," + self.M + " |");
 		}
 
@@ -287,7 +287,7 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestPortZoneState(Character self) {
 			Player player = (Player) self;
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			Console.WriteLine("PORTZONE_STATE: dead=" + player.Flag_Dead + " at=" + self.X + "," + self.Y + "," + self.Z + "," + self.M +
 				" gold=" + GoldUtils.CountGoldIn(player.Backpack) + " riding=" + (self.Mount == portZoneHorse) +
 				" horseFar=" + (Point2D.GetSimpleDistance(self, portZoneHorse) > PortZone.MountReach) + " |");
@@ -301,7 +301,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestTournamentReady(Character self) {
 			Player player = (Player) self;
 			MovementSpeedTests.TestTeleportToOpenGround(self);
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			player.Profession = Professions.Warrior;
 			PvpTournament.NewTournament();
 			foreach (AbstractItem item in new List<AbstractItem>(player.Backpack)) {
@@ -349,7 +349,7 @@ namespace SteamEngine.CompiledScripts {
 		[SteamFunction]
 		public static void TestTournamentNew(Character self) {
 			PvpTournament.NewTournament();
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			Console.WriteLine("TOURNAMENT_NEW");
 		}
 

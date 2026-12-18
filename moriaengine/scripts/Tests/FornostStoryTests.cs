@@ -63,7 +63,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestFornostSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Point4D fornost = WorldEvents.CentreOf("Fornost"), edoras = WorldEvents.CentreOf("Edoras");
 				List<int[]> f = Spots(fornost, 2);

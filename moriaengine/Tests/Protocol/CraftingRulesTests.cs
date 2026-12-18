@@ -146,7 +146,6 @@ namespace SteamEngine.Tests.Protocol {
 
 			//the hammer goes in the hand and asks what for, ingots open the menu, a forge isn't asked for yet
 			client.SendDoubleClick(hammer);
-			Thread.Sleep(300);
 			client.SendTargetUid(ingots);
 			Assert.Contains(client.ReadGumpDialogWithStrings(Wait).Strings, line => line.Contains("Blacksmithing", StringComparison.Ordinal));
 			client.SendDoubleClick(ingots);
@@ -195,11 +194,9 @@ namespace SteamEngine.Tests.Protocol {
 			string cook = this.Ask(client, ".TestStageCookReady", "STAGE_COOK:");
 			uint raw = Uid(cook, "raw");
 			client.SendDoubleClick(raw);
-			Thread.Sleep(300);
 			client.SendTargetUid(hammer);
 			WaitForMessage(client, "sort of fire");
 			client.SendDoubleClick(raw);
-			Thread.Sleep(300);
 			client.SendTargetUid(Uid(cook, "forge"));
 			WaitForMessage(client, "smells good|Jidlo");
 			Thread.Sleep(200);
@@ -276,7 +273,6 @@ namespace SteamEngine.Tests.Protocol {
 
 		private static void Use(TestGameClient client, uint source, uint on) {
 			client.SendDoubleClick(source);
-			Thread.Sleep(300);
 			client.SendTargetUid(on);
 		}
 

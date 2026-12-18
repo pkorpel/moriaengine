@@ -107,7 +107,6 @@ namespace SteamEngine.Tests.Protocol {
 			client.SendDoubleClick(Uid(player, "pack"));
 			Thread.Sleep(300);
 			client.SendDoubleClick(Uid(player, "scroll"));
-			Thread.Sleep(300);
 			client.SendTargetUid(Uid(player, "box"));
 			Thread.Sleep(3000);
 			string report = this.Ask(client, ".TestCoreReport", "CORE_REPORT:");

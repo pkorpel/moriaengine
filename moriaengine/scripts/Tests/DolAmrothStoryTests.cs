@@ -62,7 +62,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestDolAmrothSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Point4D city = WorldEvents.CentreOf("Dol_Amroth"), edoras = WorldEvents.CentreOf("Edoras");
 				List<int[]> d = Spots(city, 2);

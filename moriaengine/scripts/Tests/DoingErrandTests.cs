@@ -54,7 +54,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestDoingErrandsSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Point4D edoras = WorldEvents.CentreOf("Edoras");
 				string[] types = { "tavern", "temple", "harbour", "smithy" };

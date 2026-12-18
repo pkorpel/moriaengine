@@ -63,7 +63,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestEreborSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Point4D erebor = WorldEvents.CentreOf("Erebor"), dale = WorldEvents.CentreOf("Dol"), edoras = WorldEvents.CentreOf("Edoras");
 				List<int[]> e = Spots(erebor, 3), d = Spots(dale, 2);
@@ -280,7 +280,7 @@ namespace SteamEngine.CompiledScripts {
 			bool inTheHalls = false;
 			if (deep != null) {
 				byte plevel = player.Account.PLevel;
-				player.Account.PLevel = 7;
+				TestAccounts.SetPLevel(player.Account, 7);
 				CityVenue hallMarket = OpenAir("Erebor", "market", deep, gate.M);
 				player.Account.PLevel = plevel;
 				Item deepMerchant = null;

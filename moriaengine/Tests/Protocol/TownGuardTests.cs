@@ -62,20 +62,17 @@ namespace SteamEngine.Tests.Protocol {
 				this.Press(mayor, stone, Posts);
 				var posts = mayor.ReadGumpDialogWithStrings(Wait);
 				mayor.SendGumpResponse(posts.GumpUid, MoveFirst);
-				Thread.Sleep(300);
 				mayor.SendTargetGround((int) Number(here, "posX"), (int) Number(here, "posY"), (int) Number(here, "posZ"));
 				mayor.ReadGumpDialogWithStrings(Wait);
 				Assert.Contains("guards=1 standing=True held=False", this.Report(mayor));
 
 				//not on an honest Gondoran, on a criminal yes
 				mayor.SendSpeech(".townguardskill");
-				Thread.Sleep(300);
 				mayor.SendTargetUid(otherUid);
 				Thread.Sleep(300);
 				Assert.Contains("fightsMe=False", this.Report(other));
 				this.Ask(other, ".TestTownCriminalNow", "TOWN_CRIMINAL_NOW:");
 				mayor.SendSpeech(".townguardskill");
-				Thread.Sleep(300);
 				mayor.SendTargetUid(otherUid);
 				Thread.Sleep(300);
 				Assert.Contains("fightsMe=True", this.Report(other));

@@ -39,9 +39,7 @@ namespace SteamEngine.Tests.Protocol {
 				Assert.Contains(dialog.Strings, s => s.Contains("Nove misto"));
 				Assert.Contains(dialog.Strings, s => s.Contains("Edoras"));
 				game.SendGumpResponse(dialog.GumpUid, 3, new Dictionary<int, string>()); //corners by cursor
-				Thread.Sleep(500);
 				game.SendTargetGround(x, y, z);
-				Thread.Sleep(500);
 				game.SendTargetGround(x + 4, y + 3, z);
 				dialog = game.ReadGumpDialogWithStrings(Wait);
 				Assert.Contains(dialog.Strings, s => s.Contains("1 obdelnik"));

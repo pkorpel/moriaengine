@@ -33,7 +33,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void TestDiyVendorBecomeGm(Character self) {
-			self.Account.PLevel = Globals.MaximalPlevel;
+			TestAccounts.SetPLevel(self.Account, Globals.MaximalPlevel);
 			Console.WriteLine("DIY_GM plevel=" + self.Account.PLevel);
 		}
 

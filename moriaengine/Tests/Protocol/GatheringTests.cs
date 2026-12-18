@@ -32,8 +32,7 @@ namespace SteamEngine.Tests.Protocol {
 		[Fact]
 		public void TamingSetsControlMaster() {
 			using (var client = this.ConnectLoginAndCreateCharacter("Tamer")) {
-				client.SendSpeech(".TestSetGmOn");
-				Assert.True(this.fixture.WaitForGameOutput("GM_MODE_TEST: SET to GM (IsGM=True)", TimeSpan.FromSeconds(10)));
+				TestCommands.Ask(this.fixture, client, ".TestSetGmOn", "GM_MODE_TEST: SET to GM (IsGM=True)");
 
 				int markSetup = this.fixture.GameOutputSnapshot().Length;
 				client.SendSpeech(".TestSpawnTameable");
@@ -41,14 +40,10 @@ namespace SteamEngine.Tests.Protocol {
 				uint npcUid = ExtractUidAfter(this.fixture.GameOutputSnapshot(), markSetup, "TAME_SETUP: npc=#");
 
 				client.SendSkillUse(35); // AnimalTaming
-				Thread.Sleep(300);
 				client.SendTargetUid(npcUid);
-				Thread.Sleep(2500); //#962 - a GM's taming ends on i_taming's first timer
-
-				int markCheck = this.fixture.GameOutputSnapshot().Length;
-				client.SendSpeech(".TestCheckControlMaster " + npcUid);
-				Assert.True(this.fixture.WaitForGameOutputSince("TAME_CHECK:", markCheck, TimeSpan.FromSeconds(10)));
-				Assert.Contains("controlMaster=Tamer", LastLineContaining(this.fixture.GameOutputSnapshot(), "TAME_CHECK:"));
+				//#962 - a GM's taming ends on i_taming's first timer
+				Assert.Contains("controlMaster=Tamer", this.PollReport(client, ".TestCheckControlMaster " + npcUid, "TAME_CHECK:",
+					report => report.Contains("controlMaster=Tamer", StringComparison.Ordinal)));
 			}
 		}
 
@@ -58,31 +53,22 @@ namespace SteamEngine.Tests.Protocol {
 		[Fact]
 		public void MiningYieldsOre() {
 			using (var client = this.ConnectLoginAndCreateCharacter("Miner")) {
-				client.SendSpeech(".TestSetGmOn");
-				Assert.True(this.fixture.WaitForGameOutput("GM_MODE_TEST: SET to GM (IsGM=True)", TimeSpan.FromSeconds(10)));
+				TestCommands.Ask(this.fixture, client, ".TestSetGmOn", "GM_MODE_TEST: SET to GM (IsGM=True)");
 
 				// #370 - Mining now requires a pickaxe equipped; without this the skill-select
 				// below would be denied before ever reaching the real vein-mining logic.
-				client.SendSpeech(".TestGrantAndEquipPickaxe");
-				Assert.True(this.fixture.WaitForGameOutput("TOOL_SETUP:", TimeSpan.FromSeconds(10)));
+				TestCommands.Ask(this.fixture, client, ".TestGrantAndEquipPickaxe", "TOOL_SETUP:");
 
 				// #336 - Mining's real anti-macro delay is a 20-second base, far longer than
 				// this test's own short wait below; speed it up for this fixture.
-				client.SendSpeech(".TestSpeedUpGatheringDelayForTest");
-				Assert.True(this.fixture.WaitForGameOutput("GATHERING_DELAY_SPED_UP:", TimeSpan.FromSeconds(10)));
+				TestCommands.Ask(this.fixture, client, ".TestSpeedUpGatheringDelayForTest", "GATHERING_DELAY_SPED_UP:");
 
 				var (x, y, z) = client.ReadSpawnPosition(TimeSpan.FromSeconds(10));
 				this.ForceCopperVein(client, x, y); //#813 - open rock is mostly empty now
 
 				client.SendSkillUse(45); // Mining
-				Thread.Sleep(300);
 				client.SendTargetGround(x, y, z); // the exact spawn tile is impassable real map data (see V-6's identical finding)
-				Thread.Sleep(1500);
-
-				int markCheck = this.fixture.GameOutputSnapshot().Length;
-				client.SendSpeech(".TestCheckHasOre");
-				Assert.True(this.fixture.WaitForGameOutputSince("BACKPACK_CHECK:", markCheck, TimeSpan.FromSeconds(10)));
-				Assert.Contains("count=1", LastLineContaining(this.fixture.GameOutputSnapshot(), "BACKPACK_CHECK:"));
+				Assert.Contains("count=1", this.PollBackpack(client, ".TestCheckHasOre"));
 			}
 		}
 
@@ -92,21 +78,14 @@ namespace SteamEngine.Tests.Protocol {
 		[Fact]
 		public void LumberjackingYieldsWood() {
 			using (var client = this.ConnectLoginAndCreateCharacter("Lumberjack")) {
-				client.SendSpeech(".TestSetGmOn");
-				Assert.True(this.fixture.WaitForGameOutput("GM_MODE_TEST: SET to GM (IsGM=True)", TimeSpan.FromSeconds(10)));
+				TestCommands.Ask(this.fixture, client, ".TestSetGmOn", "GM_MODE_TEST: SET to GM (IsGM=True)");
 
 				// #370 - Lumberjacking now requires a hatchet equipped, same consistency
 				// decision as Mining's own pickaxe gate.
-				client.SendSpeech(".TestGrantAndEquipHatchet");
-				Assert.True(this.fixture.WaitForGameOutput("TOOL_SETUP:", TimeSpan.FromSeconds(10)));
+				TestCommands.Ask(this.fixture, client, ".TestGrantAndEquipHatchet", "TOOL_SETUP:");
 
-				// #533 - same speed-up this test's MiningYieldsOre sibling already has (line 71)
-				// but this test was missing - at the current 2.0s base delay (#533) the stroke
-				// doesn't land within this test's 1.5s sleep below without it. Confirmed as a
-				// real gap, not speculation: MiningYieldsOre has this call, LumberjackingYields-
-				// Wood did not.
-				client.SendSpeech(".TestSpeedUpGatheringDelayForTest");
-				Assert.True(this.fixture.WaitForGameOutput("GATHERING_DELAY_SPED_UP:", TimeSpan.FromSeconds(10)));
+				// #533 - the base gathering delay is long enough to make the yield poll slow, so speed it up
+				TestCommands.Ask(this.fixture, client, ".TestSpeedUpGatheringDelayForTest", "GATHERING_DELAY_SPED_UP:");
 
 				int markFind = this.fixture.GameOutputSnapshot().Length;
 				client.SendSpeech(".TestGoToNearbyFoliage");
@@ -120,14 +99,8 @@ namespace SteamEngine.Tests.Protocol {
 				Assert.True(this.fixture.WaitForGameOutputSince("WOOD_VEIN_FORCED:", markForce, TimeSpan.FromSeconds(10)), "no WOOD_VEIN_FORCED");
 
 				client.SendSkillUse(44); // Lumberjacking
-				Thread.Sleep(300);
 				client.SendTargetStatic(fx, fy, fz, model);
-				Thread.Sleep(1500);
-
-				int markCheck = this.fixture.GameOutputSnapshot().Length;
-				client.SendSpeech(".TestCheckHasLog");
-				Assert.True(this.fixture.WaitForGameOutputSince("BACKPACK_CHECK:", markCheck, TimeSpan.FromSeconds(10)));
-				Assert.Contains("count=1", LastLineContaining(this.fixture.GameOutputSnapshot(), "BACKPACK_CHECK:"));
+				Assert.Contains("count=1", this.PollBackpack(client, ".TestCheckHasLog"));
 			}
 		}
 
@@ -157,10 +130,8 @@ namespace SteamEngine.Tests.Protocol {
 				//#1) - .TestPromoteToGM's reflection-based maxPlevel override is the
 				//account-order-independent fix, same precedent as AttrFlagTests.cs/this
 				//session's own earlier findings.
-				client.SendSpeech(".TestPromoteToGM");
-				Assert.True(this.fixture.WaitForGameOutput("PROMOTE_TO_GM:", TimeSpan.FromSeconds(10)));
-				client.SendSpeech(".TestSpeedUpGatheringDelayForTest");
-				Assert.True(this.fixture.WaitForGameOutput("GATHERING_DELAY_SPED_UP:", TimeSpan.FromSeconds(10)));
+				TestCommands.Ask(this.fixture, client, ".TestPromoteToGM", "PROMOTE_TO_GM:");
+				TestCommands.Ask(this.fixture, client, ".TestSpeedUpGatheringDelayForTest", "GATHERING_DELAY_SPED_UP:");
 
 				int markSetup = this.fixture.GameOutputSnapshot().Length;
 				client.SendSpeech(".TestGrantPickaxeToBackpack");
@@ -189,12 +160,7 @@ namespace SteamEngine.Tests.Protocol {
 				Assert.Contains("equipped=True", LastLineContaining(this.fixture.GameOutputSnapshot(), "TOOL_EQUIP_CHECK:"));
 
 				client.SendTargetGround(x, y, z);
-				Thread.Sleep(1500);
-
-				int markCheck = this.fixture.GameOutputSnapshot().Length;
-				client.SendSpeech(".TestCheckHasOre");
-				Assert.True(this.fixture.WaitForGameOutputSince("BACKPACK_CHECK:", markCheck, TimeSpan.FromSeconds(10)));
-				Assert.Contains("count=1", LastLineContaining(this.fixture.GameOutputSnapshot(), "BACKPACK_CHECK:"));
+				Assert.Contains("count=1", this.PollBackpack(client, ".TestCheckHasOre"));
 			}
 		}
 
@@ -453,6 +419,28 @@ namespace SteamEngine.Tests.Protocol {
 			int mark = this.fixture.GameOutputSnapshot().Length;
 			client.SendSpeech(".TestForceVein " + x + " " + y + " \"copper\" 5");
 			Assert.True(this.fixture.WaitForGameOutputSince("VEIN_FORCED:", mark, TimeSpan.FromSeconds(10)), "no VEIN_FORCED");
+		}
+
+		/// <summary>Asks for the backpack check until it reports a yield; see <see cref="PollReport"/>.</summary>
+		private string PollBackpack(TestGameClient client, string command) =>
+			this.PollReport(client, command, "BACKPACK_CHECK:", report => !report.Contains("count=0", StringComparison.Ordinal));
+
+		/// <summary>Repeats a report command until <paramref name="done"/> accepts the report or the deadline passes, and returns
+		/// the last report: the action under test ends on a server timer, so a fixed wait is too short on a slow machine.</summary>
+		private string PollReport(TestGameClient client, string command, string marker, Func<string, bool> done) {
+			DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(15);
+			string report;
+			do {
+				// Re-read server state because the action completes asynchronously on a timer.
+				report = TestCommands.Ask(this.fixture, client, command, marker);
+				// Return only when the observed state satisfies the caller's completion condition.
+				if (done(report)) {
+					return report;
+				}
+				// Leave time for the next observation instead of blocking for a fixed action delay.
+				Thread.Sleep(200);
+			} while (DateTime.UtcNow < deadline);
+			return report;
 		}
 
 		private static string LastLineContaining(string output, string marker) {

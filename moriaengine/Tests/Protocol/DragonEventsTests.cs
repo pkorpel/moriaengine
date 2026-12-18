@@ -38,13 +38,16 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.DoesNotContain("lost=0 ", spin);
 			Assert.Contains("lingering=none frozen=True", spin);
 			//the aura, then its first tick a second later
-			Assert.Contains("reached=1 aura=True", this.Do(client, "aura"));
+			//every player character in the sector is reached, including ones earlier tests left on the same open ground,
+			//so only this player's own aura is checked
+			Assert.Matches(@"reached=[1-9]\d* aura=True", this.Do(client, "aura"));
 			Thread.Sleep(1500);
 			string tick = this.Do(client, "auratick");
 			Assert.DoesNotContain("lost=0 ", tick);
 			Assert.DoesNotContain("stamLost=0 ", tick);
 			//the cage: a mage can't slip out; fire east, the step refused; a click weakens it, the next one a second later puts it out
-			Assert.Contains("caged=1 fire=True refused=True clicked=True standing=True", this.Do(client, "cage"));
+			//the cage takes every player in the dragon's sector too, so only this player's own cage is checked
+			Assert.Matches(@"caged=[1-9]\d* fire=True refused=True clicked=True standing=True", this.Do(client, "cage"));
 			Thread.Sleep(1200);
 			Assert.Contains("clicked=True gone=True open=True", this.Do(client, "cageclick"));
 			//the blood: 3 puddles below 85%, 6 more past 65% and 45% at once

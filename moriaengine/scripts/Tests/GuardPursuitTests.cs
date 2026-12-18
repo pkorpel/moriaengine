@@ -135,7 +135,7 @@ namespace SteamEngine.CompiledScripts {
 			}
 			guard.Delete();
 			self.Realm = Realm.None;
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			Console.WriteLine("PURSUIT_TOWN: townGem=" + (gem != null) + " wildFought=" + wildFought + " dropped=" + dropped);
 		}
 	}

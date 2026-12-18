@@ -43,7 +43,6 @@ namespace SteamEngine.Tests.Protocol {
 			Expect(client, "Predmet musis mit u sebe");
 
 			client.SendSpeech(".setequip3");
-			Thread.Sleep(300);
 			client.SendTargetUid(npc);
 			Expect(client, "Charakter byl uspesne zaznamenan");
 		}

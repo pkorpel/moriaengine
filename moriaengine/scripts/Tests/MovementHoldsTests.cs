@@ -136,7 +136,7 @@ namespace SteamEngine.CompiledScripts {
 			VerificationTestUtils.CleanupNearbyNpcs(self, 10);
 			NPC foe = (NPC) ((NPCDef) ThingDef.GetByDefname("c_sheep_woolly")).Create(self.X + 1, self.Y, self.Z, self.M);
 			NPCAiTimer.Freeze(foe, 300);
-			self.Account.PLevel = 4;
+			TestAccounts.SetPLevel(self.Account, 4);
 			self.Hits = self.MaxHits;
 
 			ParalyzeEffectPluginDef.Paralyze(self, gmTestParalysisPK, TimeSpan.FromSeconds(30), foe, EffectFlag.FromAbility);

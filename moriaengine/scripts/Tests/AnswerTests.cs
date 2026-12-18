@@ -51,7 +51,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestAnswersChain(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Chain(player);
 			} finally {

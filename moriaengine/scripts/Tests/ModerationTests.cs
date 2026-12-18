@@ -29,7 +29,7 @@ namespace SteamEngine.CompiledScripts {
 			wolf.AggroMode = AggroMode.Hostile;
 			self.Account.PLevel = 1;
 			bool ignored = !wolf.ShouldAggroOn(self);
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			wolf.Delete();
 			Console.WriteLine("JAIL_REPORT: inJail=" + inJail + " goRedirected=" + goRedirected + " loginRedirected=" + loginRedirected + " monstersIgnore=" + ignored);
 		}

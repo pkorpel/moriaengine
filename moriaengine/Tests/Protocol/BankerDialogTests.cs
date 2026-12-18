@@ -68,10 +68,7 @@ namespace SteamEngine.Tests.Protocol {
 		[Fact]
 		public void DoubleClickingBankerWithinRangeLeadsToTheBankBox() {
 			using (var client = this.ConnectLoginAndCreateCharacter("BankerDClickNearChecker")) {
-				int mark = this.fixture.GameOutputSnapshot().Length;
-				client.SendSpeech(".TestSetupNearbyBankerForDialogCheck");
-				Assert.True(this.fixture.WaitForGameOutputSince("ECONOMY_SETUP: STARTED", mark, TimeSpan.FromSeconds(10)));
-				uint bankerUid = ExtractUid(this.fixture.GameOutputSnapshot(), mark, "uid=");
+				uint bankerUid = UidOn(TestCommands.Ask(this.fixture, client, ".TestSetupNearbyBankerForDialogCheck", "ECONOMY_SETUP: STARTED"));
 				Thread.Sleep(500);
 
 				client.SendSpeech(".TestBankerPortDress"); //no pants, no banker
@@ -83,7 +80,7 @@ namespace SteamEngine.Tests.Protocol {
 				client.SendGumpResponse(gump.GumpUid, 1); //Otevrit banku
 				Thread.Sleep(500);
 
-				mark = this.fixture.GameOutputSnapshot().Length;
+				int mark = this.fixture.GameOutputSnapshot().Length;
 				client.SendSpeech(".TestReportBankOpenToMe");
 				Assert.True(this.fixture.WaitForGameOutputSince("BANK_OPEN_TEST: open=True", mark, TimeSpan.FromSeconds(10)),
 					"Expected double-clicking a nearby banker to lead to the bank box. Game output:\n" + this.fixture.GameOutputSnapshot());
@@ -93,16 +90,13 @@ namespace SteamEngine.Tests.Protocol {
 		[Fact]
 		public void DoubleClickingBankerBeyondRangeDoesNotOpenBankBox() {
 			using (var client = this.ConnectLoginAndCreateCharacter("BankerDClickFarChecker")) {
-				int mark = this.fixture.GameOutputSnapshot().Length;
-				client.SendSpeech(".TestSetupFarBankerForDialogCheck");
-				Assert.True(this.fixture.WaitForGameOutputSince("ECONOMY_SETUP: STARTED", mark, TimeSpan.FromSeconds(10)));
-				uint bankerUid = ExtractUid(this.fixture.GameOutputSnapshot(), mark, "uid=");
+				uint bankerUid = UidOn(TestCommands.Ask(this.fixture, client, ".TestSetupFarBankerForDialogCheck", "ECONOMY_SETUP: STARTED"));
 				Thread.Sleep(500);
 
 				client.SendDoubleClick(bankerUid);
 				Thread.Sleep(500);
 
-				mark = this.fixture.GameOutputSnapshot().Length;
+				int mark = this.fixture.GameOutputSnapshot().Length;
 				client.SendSpeech(".TestReportBankOpenToMe");
 				Assert.True(this.fixture.WaitForGameOutputSince("BANK_OPEN_TEST: open=False", mark, TimeSpan.FromSeconds(10)),
 					"Expected double-clicking a far-away banker to fall back to the default (no bank box opened). " +
@@ -120,15 +114,11 @@ namespace SteamEngine.Tests.Protocol {
 			throw new TimeoutException("Never saw a system message containing '" + expectedSubstring + "'.");
 		}
 
-		private static uint ExtractUid(string output, int since, string marker) {
-			int idx = output.IndexOf(marker, since, StringComparison.Ordinal);
-			Assert.True(idx >= 0, "Could not find '" + marker + "' after position " + since + " in:\n" + output);
-			int start = idx + marker.Length;
-			int end = start;
-			while ((end < output.Length) && char.IsDigit(output[end])) {
-				end++;
-			}
-			return uint.Parse(output.Substring(start, end - start), System.Globalization.CultureInfo.InvariantCulture);
+		/// <summary>The "uid=" number on a setup line.</summary>
+		private static uint UidOn(string line) {
+			System.Text.RegularExpressions.Match m = System.Text.RegularExpressions.Regex.Match(line, @"uid=(\d+)");
+			Assert.True(m.Success, "No 'uid=' in: " + line);
+			return uint.Parse(m.Groups[1].Value, System.Globalization.CultureInfo.InvariantCulture);
 		}
 
 		private TestGameClient ConnectLoginAndCreateCharacter(string charName) {

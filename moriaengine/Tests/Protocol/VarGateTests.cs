@@ -121,11 +121,9 @@ namespace SteamEngine.Tests.Protocol {
 			client.SendGumpResponse(menu.GumpUid, Guards, new[] { NpcFlag }, null);
 			list = client.ReadGumpDialogWithStrings(Wait);
 			client.SendGumpResponse(list.GumpUid, New);
-			Thread.Sleep(300);
 			client.SendTargetUid(Number(placed, "notGem="));
 			list = client.ReadGumpDialogWithStrings(Wait);
 			client.SendGumpResponse(list.GumpUid, New);
-			Thread.Sleep(300);
 			client.SendTargetUid(Number(placed, "gem="));
 			list = client.ReadGumpDialogWithStrings(Wait);
 			Has(list.Strings, "Spawn 0");

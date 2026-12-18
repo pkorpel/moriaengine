@@ -62,7 +62,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void TestRentalGm(Character self) {
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			Console.WriteLine("RENTAL_GM: " + self.IsGM);
 		}
 

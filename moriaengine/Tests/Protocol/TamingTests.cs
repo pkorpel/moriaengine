@@ -39,7 +39,6 @@ namespace SteamEngine.Tests.Protocol {
 
 		private static void Tame(TestGameClient client, uint npc) {
 			client.SendSkillUse(TamingSkill);
-			Thread.Sleep(300);
 			client.SendTargetUid(npc);
 			Thread.Sleep(300);
 		}

@@ -135,7 +135,7 @@ namespace SteamEngine.CompiledScripts {
 			CityVenue house = player.GetTag(houseTK) as CityVenue;
 			if ((house == null) || house.IsDeleted) {
 				byte plevel = player.Account.PLevel;
-				player.Account.PLevel = 7;
+				TestAccounts.SetPLevel(player.Account, 7);
 				try {
 					Point4D p = WorldEvents.CentreOf("Edoras");
 					int[] spot = WorldSpots.NearestStandable(Map.GetMap(p.M), p.X + 8, p.Y, 8);
@@ -777,7 +777,7 @@ namespace SteamEngine.CompiledScripts {
 					noStrangers &= !WorldEvents.PlayersNear("Minas_Tirith").Contains(player);
 					KillAll(lost, player, n => n == lost.Npcs[1]);
 					player.Realm = Realm.Gondor;
-					account.PLevel = 4;
+					TestAccounts.SetPLevel(account, 4);
 					noStrangers &= !WorldEvents.PlayersNear("Minas_Tirith").Contains(player);
 					KillAll(lost, player, n => n == lost.Npcs[2]);
 					account.PLevel = 1;

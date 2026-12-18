@@ -75,7 +75,6 @@ namespace SteamEngine.Tests.Protocol {
 				owner.SendDoubleClick(sign);
 				var gump = owner.ReadGumpDialogWithStrings(Wait);
 				owner.SendGumpResponse(gump.GumpUid, LockButton);
-				Thread.Sleep(300);
 				owner.SendTargetUid(ingot);
 				Thread.Sleep(300);
 				Assert.Contains("ingot=False", this.Ask(owner, ".TestLockReport", "LOCK_REPORT:"));
@@ -118,7 +117,6 @@ namespace SteamEngine.Tests.Protocol {
 			owner.SendDoubleClick(sign);
 			var gump = owner.ReadGumpDialogWithStrings(Wait);
 			owner.SendGumpResponse(gump.GumpUid, LockButton);
-			Thread.Sleep(300);
 			owner.SendTargetUid(thing);
 			gump = owner.ReadGumpDialogWithStrings(Wait);
 			owner.SendGumpResponse(gump.GumpUid, levelButton);
@@ -129,7 +127,6 @@ namespace SteamEngine.Tests.Protocol {
 			owner.SendDoubleClick(sign);
 			var gump = owner.ReadGumpDialogWithStrings(Wait);
 			owner.SendGumpResponse(gump.GumpUid, LockButton);
-			Thread.Sleep(300);
 			owner.SendTargetUid(thing);
 			Thread.Sleep(300);
 		}

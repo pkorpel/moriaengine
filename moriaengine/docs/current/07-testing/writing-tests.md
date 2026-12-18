@@ -209,6 +209,9 @@ Conventions:
   - `TestGameClient.ExpectPackets` consumes the required events in any order under one deadline.
   - `UntilSpeech` checks every packet up to a positive response.
   - `MoveAndExpectAcknowledgement` verifies a step's sequence.
+  - `SendTargetUid`, `SendTargetGround` and `SendTargetStatic` first wait for the server's open
+    target cursor (0x6c), because the server drops a target sent before its cursor. Send the
+    target straight after the action that opens the cursor.
 - **Packets on one connection are handled in order,** inside the global lock. A command sent after
   an action sees the action's effects, so it is a valid fence. Movement is the exception: a step may be
   queued and applied later by the movement worker, so wait for its acknowledgement
@@ -242,8 +245,8 @@ Conventions:
   isolation.
 - Run the changed protocol classes through `scripts/test-full.sh '<filter>'`, together with related
   classes, to check shared-state isolation.
-  - A filter is a class-name substring. A filter that matches nothing passes without running
-    anything, so check that the expected tests ran and that the shared pair really was shared.
+  - Use a class-name substring. The runner fails if no tests match; still check that the expected
+    tests ran and that the shared pair really was shared.
   - A filter doesn't fix the execution order.
 - Where a change affects ownership, verify cleanup on the failure path: fail temporarily after the
   change and see the state restored.
@@ -255,16 +258,11 @@ Conventions:
 - `scripts/test-fast.sh [filter]` builds, then runs the generator tests and the fast tier.
 - `scripts/test-full.sh '<filter>'` runs one `dotnet test` with that filter. Classes in one
   collection share its fixture inside that run.
-- `scripts/test-full.sh` (no filter) runs these in order:
-  1. The fast tiers.
-  2. The **shared Core batch**: every class directly in `SteamEngine.Tests.Protocol.Core`, in one
-     `dotnet test`, on the shared pair plus any dedicated pair a class declares.
-  3. Every other protocol class, each in its own `dotnet test`.
-
-  Running Core together and everything else per class is interim: the whole protocol tier should
-  run in one `dotnet test` (#1757). It refuses an empty batch, and the summary names each class that failed in the batch. Nothing
-  is retried: a failure, a stuck test and a crashed or hung test host (`ABORT`) are reported as
-  they happened.
+- `scripts/test-full.sh` (no filter) runs the fast tiers, then the whole protocol tier in one
+  `dotnet test`. Each collection boots its own pair, one after another. A test must therefore
+  pass whatever ran before it, on any platform. The summary names every failed test. Nothing is
+  retried: a failure, a stuck test and a crashed or hung test host (`ABORT`) are reported as they
+  happened. A stuck test or an aborted host ends the whole tier, so the tests after it don't run.
 - **Live progress:**
   - each result as it arrives;
   - a `still running (Ns)` line from xUnit's long-running heartbeat (`Tests/xunit.runner.json`:
@@ -337,8 +335,13 @@ Conventions:
   - A fixture's admin is that account. Older tests often log in first as `protocoltest` and
     silently run with GM authority.
   - Player behaviour must be tested from an ordinary account (`Scope.NewAccount()`).
-- `TestSetGmOn` raises `PLevel` but passes the real `CommandsAuthorization` check only on the first
-  account. On another account use `TestPromoteToGM`.
+- A server-side helper that needs a plevel above the player's calls
+  `TestAccounts.SetPLevel(account, plevel)`, never `account.PLevel = n`. The setter clamps to
+  `MaxPLevel`, so the assignment gives GM authority only when the account happened to be created
+  first, which depends on test order. `SetPLevel` raises `MaxPLevel` too, and commands are
+  authorized against `MaxPLevel`, so lowering `PLevel` afterwards doesn't take command authority
+  away. `TestAccounts.SetMaxPLevel` sets both exactly. `TestSetGmOn` and `TestPromoteToGM` use
+  `SetPLevel`.
 - An account has 5 character slots (`AbstractAccount.maxCharactersPerGameAccount`), and accepts
   one connection at a time. Two simultaneous characters need two accounts. Older classes reuse
   one fixed account per class and never delete it, which is one reason a test must never be

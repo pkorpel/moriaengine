@@ -114,7 +114,7 @@ namespace SteamEngine.CompiledScripts {
 			Report("petsAndWorthlessDontCount", Count(player, Deeds.Slayer) == 10);
 
 			//a GM's kill
-			player.Account.PLevel = 4;
+			TestAccounts.SetPLevel(player.Account, 4);
 			Monster(player).CauseDeath(player);
 			player.Account.PLevel = 1;
 			Report("aGmDoesNoDeeds", Count(player, Deeds.Slayer) == 10);
@@ -191,7 +191,7 @@ namespace SteamEngine.CompiledScripts {
 			bool done = false;
 			if (spot != null) {
 				byte plevel = player.Account.PLevel;
-				player.Account.PLevel = 7;
+				TestAccounts.SetPLevel(player.Account, 7);
 				VenueDraft draft = new VenueDraft();
 				draft.SetType(VenueType.Get("tavern").IndexOf());
 				draft.M = edoras.M;

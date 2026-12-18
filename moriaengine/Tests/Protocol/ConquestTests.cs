@@ -223,7 +223,6 @@ namespace SteamEngine.Tests.Protocol {
 			gm.SendDoubleClick(stone);
 			var (confirm, _, _) = GumpWith(gm, "Prejes si dosadit");
 			gm.SendGumpResponse(confirm, 1, new Dictionary<int, string>());
-			Thread.Sleep(500);
 			gm.SendTargetUid(captainUid);
 			Thread.Sleep(500);
 			Assert.Contains("captain=Kapitan Conquest Captain isCaptain=True captainName=Kapitan Conquest Captain owner=Gondor guards= alive=False", this.Ask(gm, ".TestCaptainState", "CAPTAIN_STATE:"));
@@ -274,12 +273,10 @@ namespace SteamEngine.Tests.Protocol {
 
 			//.keep_blacklist, the target: the keep's guard turns on them; a second time changes nothing
 			captain.SendSpeech(".keep_blacklist");
-			Thread.Sleep(500);
 			captain.SendTargetUid(outlawUid);
 			Thread.Sleep(500);
 			Assert.Contains("bans=1 guardAttacks=True", this.Ask(captain, ".TestBanState", "BAN_STATE:"));
 			captain.SendSpeech(".keep_blacklist");
-			Thread.Sleep(500);
 			captain.SendTargetUid(outlawUid);
 			Thread.Sleep(500);
 			Assert.Contains("bans=1", this.Ask(captain, ".TestBanState", "BAN_STATE:"));

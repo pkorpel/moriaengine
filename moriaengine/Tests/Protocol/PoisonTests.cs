@@ -58,7 +58,6 @@ namespace SteamEngine.Tests.Protocol {
 
 		private static void OnTo(TestGameClient client, uint bottle, uint target) {
 			client.SendDoubleClick(bottle);
-			Thread.Sleep(300);
 			client.SendTargetUid(target);
 		}
 
@@ -137,7 +136,6 @@ namespace SteamEngine.Tests.Protocol {
 			Expect(client, "Na takove mnozstvi jedna lahvicka nestaci");
 
 			uint arrows = this.Give(client, "i_arrow_piercing_copper 20");
-			Thread.Sleep(300);
 			client.SendTargetUid(arrows);
 			Expect(client, "Uspesne jsi aplikoval jed");
 			Assert.Matches(@"amount=20 power=[67]", this.Ask(client, ".TestPoisonArrows", "POISON_ARROWS:")); //9-10 at 75 percent

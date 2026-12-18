@@ -34,13 +34,11 @@ namespace SteamEngine.Tests.Protocol {
 			uint self = Number(ready, "uid=");
 
 			client.SendSpeech(".jail");
-			Thread.Sleep(500);
 			client.SendTargetUid(self);
 			Thread.Sleep(500);
 			Assert.Contains("inJail=True goRedirected=True loginRedirected=True monstersIgnore=True", this.Ask(client, ".TestJailReport", "JAIL_REPORT:"));
 
 			client.SendSpeech(".forgive");
-			Thread.Sleep(500);
 			client.SendTargetUid(self);
 			Thread.Sleep(500);
 			Assert.Contains("jailed=False backWhereItWas=True", this.Ask(client, ".TestForgiveReport", "FORGIVE_REPORT:"));
@@ -74,7 +72,6 @@ namespace SteamEngine.Tests.Protocol {
 			uint self = uint.Parse(ready.Substring(ready.IndexOf("uid=") + 4).Trim());
 
 			client.SendSpeech(".lagr");
-			Thread.Sleep(500);
 			client.SendTargetUid(self);
 			Thread.Sleep(500);
 			string sent = this.Ask(client, ".TestCampReport", "CAMP_REPORT:");
@@ -93,7 +90,6 @@ namespace SteamEngine.Tests.Protocol {
 
 			//d_lagr_menu: OK saves the levels typed in
 			client.SendSpeech(".lagrmenu");
-			Thread.Sleep(500);
 			client.SendTargetUid(self);
 			var (gumpUid, _, strings) = client.ReadGumpDialogWithStrings(TimeSpan.FromSeconds(10));
 			Assert.Contains("Zavrit za AFK", strings);
@@ -163,8 +159,8 @@ namespace SteamEngine.Tests.Protocol {
 			this.fixture = servers;
 		}
 
-		private string Ask(TestGameClient client, string speech, string marker) {
-			return TestCommands.Ask(this.fixture, client, speech, marker);
+		private string Ask(TestGameClient client, string speech, string marker, TimeSpan? timeout = null) {
+			return TestCommands.Ask(this.fixture, client, speech, marker, timeout);
 		}
 
 		private static string Field(string line, string key) {
@@ -174,16 +170,41 @@ namespace SteamEngine.Tests.Protocol {
 
 		private void Targeted(TestGameClient client, string command, uint self) {
 			client.SendSpeech(command);
-			Thread.Sleep(500);
 			client.SendTargetUid(self);
-			Thread.Sleep(300);
 		}
 
-		/// <summary>A check left to run out.</summary>
+		/// <summary>Starts a check and waits until its timeout changes the failure or camp state.</summary>
 		private string MissOne(TestGameClient client, uint self) {
+			string before = this.Ask(client, ".TestAfkState", "AFK_STATE:");
+			string failures = Field(before, "fails=");
+			string inCamp = Field(before, "inCamp=");
+			string level = Field(before, "afkLevel=");
+			string owed = Field(before, "owed=");
 			this.Targeted(client, ".afk 2", self);
-			Thread.Sleep(3500);
-			return this.Ask(client, ".TestAfkState", "AFK_STATE:");
+			return this.WaitForAfkState(client, state =>
+				state.Contains("check=False countdown=False", StringComparison.Ordinal) &&
+				((Field(state, "fails=") != failures) || (Field(state, "inCamp=") != inCamp) ||
+					(Field(state, "afkLevel=") != level) || (Field(state, "owed=") != owed)),
+				"the timed-out check to update its failure or camp state");
+		}
+
+		/// <summary>Polls the fenced AFK report until <paramref name="completed"/> holds, bounded by 10 seconds.</summary>
+		private string WaitForAfkState(TestGameClient client, Func<string, bool> completed, string expected) {
+			DateTime deadline = DateTime.UtcNow + TimeSpan.FromSeconds(10);
+			string state = "";
+			while (true) {
+				TimeSpan remaining = deadline - DateTime.UtcNow;
+				Assert.True(remaining > TimeSpan.Zero, "Timed out waiting for " + expected + ". Last state: " + state);
+				// Bound each report command by the overall wait deadline.
+				state = this.Ask(client, ".TestAfkState", "AFK_STATE:", remaining);
+				Assert.True(DateTime.UtcNow <= deadline, "AFK state arrived after the deadline: " + state);
+				// Return only after observing the requested server state.
+				if (completed(state)) {
+					return state;
+				}
+				// Leave a short interval for the server timer to update before polling again.
+				Thread.Sleep((int) Math.Min(200, Math.Max(1, remaining.TotalMilliseconds)));
+			}
 		}
 
 		[Fact]
@@ -208,8 +229,9 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.Contains("check=True", this.Ask(client, ".TestAfkState", "AFK_STATE:"));
 			//the right one ends it
 			client.SendGumpResponse(againUid, D_AfkCheckOk, new System.Collections.Generic.Dictionary<int, string> { { 1, "TEXT: " + Field(state, "letters=").ToUpperInvariant() } });
-			Thread.Sleep(500);
-			Assert.Contains("check=False countdown=False letters= dots=0 fails=0 inCamp=False", this.Ask(client, ".TestAfkState", "AFK_STATE:"));
+			Assert.Contains("check=False countdown=False letters= dots=0 fails=0 inCamp=False",
+				this.WaitForAfkState(client, current => current.Contains("check=False countdown=False letters= dots=0 fails=0 inCamp=False", StringComparison.Ordinal),
+					"the correctly answered check to close"));
 
 			//two failures are let go, the third sends to the camp for AFK, at Erebor's first AFK level
 			Assert.Contains("fails=1 inCamp=False", this.MissOne(client, self));
@@ -223,8 +245,9 @@ namespace SteamEngine.Tests.Protocol {
 			//.runafk: the warning, then the check
 			this.Targeted(client, ".runafk", self);
 			Assert.Contains("check=False countdown=True", this.Ask(client, ".TestAfkState", "AFK_STATE:"));
-			Thread.Sleep(3500);
-			Assert.Contains("check=True countdown=False", this.Ask(client, ".TestAfkState", "AFK_STATE:"));
+			Assert.Contains("check=True countdown=False",
+				this.WaitForAfkState(client, current => current.Contains("check=True countdown=False", StringComparison.Ordinal),
+					"the warning countdown to start the check"));
 			Assert.Contains("catchUp=True loggedIn=True loggedOut=True", this.Ask(client, ".TestAfkLogInOut", "AFK_INOUT:")); //#1473
 			this.Ask(client, ".TestAfkRestore", "AFK_RESTORED");
 		}
@@ -244,7 +267,6 @@ namespace SteamEngine.Tests.Protocol {
 			client.SendGumpResponse(logUid, 100000, new System.Collections.Generic.Dictionary<int, string>()); //Trest on the camp line
 			var (inputUid, _) = client.ReadGumpDialog(TimeSpan.FromSeconds(10));
 			client.SendGumpResponse(inputUid, 1, new System.Collections.Generic.Dictionary<int, string> { { 1, "10.0" } });
-			Thread.Sleep(300);
 			Assert.Contains("mining=400 afkLevel=2 count=3", this.Ask(client, ".TestAfkLogState", "AFKLOG_STATE:")); //the punishment is logged too
 
 			client.SendSpeech(".afklog");
@@ -252,7 +274,6 @@ namespace SteamEngine.Tests.Protocol {
 			client.SendGumpResponse(logUid, 1000000, new System.Collections.Generic.Dictionary<int, string>()); //Milost
 			var (confirmUid, _) = client.ReadGumpDialog(TimeSpan.FromSeconds(10));
 			client.SendGumpResponse(confirmUid, 1, new System.Collections.Generic.Dictionary<int, string>());
-			Thread.Sleep(300);
 			Assert.Contains("afkLevel=1 count=4", this.Ask(client, ".TestAfkLogState", "AFKLOG_STATE:"));
 
 			client.SendSpeech(".afklog makrar");
@@ -280,7 +301,6 @@ namespace SteamEngine.Tests.Protocol {
 
 		private void Targeted(TestGameClient client, string command, uint target) {
 			client.SendSpeech(command);
-			Thread.Sleep(500);
 			client.SendTargetUid(target);
 			Thread.Sleep(300);
 		}

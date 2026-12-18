@@ -1,6 +1,5 @@
 using System;
 using System.Collections.Generic;
-using System.Reflection;
 using SteamEngine.Common;
 
 namespace SteamEngine.CompiledScripts {
@@ -55,7 +54,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestErrandSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				List<FoundRoom> rooms = RoomScan.Candidates("Edoras", player.MovementSettings);
 				VenueDraft draft = VenueDraft.OfRoom(rooms[0], rooms[0].M, "Edoras");
@@ -150,8 +149,7 @@ namespace SteamEngine.CompiledScripts {
 		/// command is tried as a plain player.</summary>
 		[SteamFunction]
 		public static void TestErrandPlevel(Character self, int plevel) {
-			typeof(AbstractAccount).GetField("maxPlevel", BindingFlags.NonPublic | BindingFlags.Instance).SetValue(self.Account, (byte) plevel);
-			self.Account.PLevel = (byte) plevel;
+			TestAccounts.SetMaxPLevel(self.Account, plevel);
 			Console.WriteLine("ERRAND_PLEVEL: " + self.Account.PLevel + " max=" + self.Account.MaxPLevel);
 		}
 

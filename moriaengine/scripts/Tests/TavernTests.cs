@@ -52,7 +52,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestTavernSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				VenueClock.Override = 19; //evening: the bard and the patrons are in
 				List<FoundRoom> rooms = RoomScan.Candidates("Edoras", player.MovementSettings);
@@ -207,7 +207,7 @@ namespace SteamEngine.CompiledScripts {
 			bool broke = Tavern.Play(player, patronBody, 100000000); //a new hour whose first bet can't be paid still starts the count afresh
 			bool nextHour = Tavern.Play(player, patronBody, bet);
 			Report("gamesAreCappedAnHour", fourth && !fifth && untouched && !broke && nextHour);
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			Report("aGmDoesNotGamble", !Tavern.Play(player, patronBody, bet));
 			player.Account.PLevel = 1;
 

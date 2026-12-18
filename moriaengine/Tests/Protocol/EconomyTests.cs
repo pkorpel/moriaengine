@@ -198,7 +198,6 @@ namespace SteamEngine.Tests.Protocol {
 				game.SendDoubleClick(backpackUid);
 				Thread.Sleep(500);
 				game.SendSpeech("sell");
-				Thread.Sleep(500);
 				game.SendTargetUid(itemUid);
 				Thread.Sleep(500);
 				int mark = this.OutputMark();

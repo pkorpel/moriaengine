@@ -63,7 +63,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestTirithSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Point4D tirith = WorldEvents.CentreOf("Minas_Tirith"), edoras = WorldEvents.CentreOf("Edoras");
 				List<int[]> t = Spots(tirith, 2);

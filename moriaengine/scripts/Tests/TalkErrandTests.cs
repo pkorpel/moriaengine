@@ -24,7 +24,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestTalkErrandsSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Point4D p = WorldEvents.CentreOf("Edoras");
 				Map map = Map.GetMap(p.M);

@@ -33,9 +33,7 @@ namespace SteamEngine.Tests.Protocol {
 
 				//a GM moves a piece, and the setup leaves it there
 				client.SendSpeech(".HouseMove");
-				Thread.Sleep(500);
 				client.SendTargetUid(sign);
-				Thread.Sleep(500);
 				client.SendTargetGround(x + 1, y, z);
 				Thread.Sleep(500);
 				Assert.Contains("signAt=" + (x + 1) + "," + y, this.Ask(client, ".TestHouseSetupReport", "SETUP_REPORT:"));
@@ -47,11 +45,9 @@ namespace SteamEngine.Tests.Protocol {
 
 				//a door by name, only inside a house
 				client.SendSpeech(".HouseDoor \"i_door_metal\"");
-				Thread.Sleep(500);
 				client.SendTargetGround(Number(outdoors, "inX"), Number(outdoors, "inY"), z);
 				Thread.Sleep(500);
 				client.SendSpeech(".HouseDoor \"i_door_metal\"");
-				Thread.Sleep(500);
 				client.SendTargetGround(x, y + 3, z);
 				Thread.Sleep(500);
 				Assert.Contains("doors=1 doorsOutside=0", this.Ask(client, ".TestHouseSetupReport", "SETUP_REPORT:"));
@@ -65,10 +61,9 @@ namespace SteamEngine.Tests.Protocol {
 				var facings = client.ReadGumpDialogWithStrings(Wait);
 				Assert.Contains(facings.Strings, line => line.StartsWith("Bambusove", StringComparison.Ordinal));
 				client.SendGumpResponse(facings.GumpUid, FourthFacingButton);
-				Thread.Sleep(500);
 				client.SendTargetGround(Number(outdoors, "inX") + 1, Number(outdoors, "inY"), z);
-				Thread.Sleep(500);
-				client.SendTargetGround(Number(outdoors, "inX") + 2, Number(outdoors, "inY"), z);
+				client.FenceWorldTraffic();
+				Assert.False(client.TargetCursorOpen, "The door was placed, but the server asks for another one.");
 				Thread.Sleep(500);
 				Assert.Contains("doors=2 doorsOutside=0", this.Ask(client, ".TestHouseSetupReport", "SETUP_REPORT:"));
 				string doorReport = this.Ask(client, ".TestHouseSetupReport", "SETUP_DOOR:");
@@ -107,7 +102,6 @@ namespace SteamEngine.Tests.Protocol {
 				gump = client.ReadGumpDialogWithStrings(Wait);
 				Assert.Contains("owner=House Setter", this.Ask(client, ".TestHouseSetupReport", "SETUP_REPORT:"));
 				client.SendGumpResponse(gump.GumpUid, LockButton);
-				Thread.Sleep(500);
 				client.SendTargetUid(sign);
 				gump = client.ReadGumpDialogWithStrings(Wait);
 				client.SendGumpResponse(gump.GumpUid, PublicLevelButton);

@@ -1,4 +1,6 @@
 using System;
+using System.Collections.Generic;
+using System.Text;
 using System.Threading;
 using Xunit;
 
@@ -28,10 +30,10 @@ namespace SteamEngine.Tests.Protocol {
 		[Fact]
 		public void DefAttrLineParsesAndSeedsNewInstances() {
 			using (var client = this.ConnectLoginAndCreateCharacter("AttrDefTester")) {
-				client.SendSpeech(".TestAttrDefParsing");
 				// ItemAttributes.ToString() lists flags in enum declaration order (attr_magic
 				// before attr_static), not the order they appeared in the ".def" line.
-				this.AssertSeen("ATTR_DEF_TEST: defDefault=attr_magic, attr_static instanceAttributes=attr_magic, attr_static hasStatic=True hasMagic=True hasNewbie=False", TimeSpan.FromSeconds(10));
+				Assert.Contains("ATTR_DEF_TEST: defDefault=attr_magic, attr_static instanceAttributes=attr_magic, attr_static hasStatic=True hasMagic=True hasNewbie=False",
+					TestCommands.Ask(this.fixture, client, ".TestAttrDefParsing", "ATTR_DEF_TEST:"));
 			}
 		}
 
@@ -44,8 +46,8 @@ namespace SteamEngine.Tests.Protocol {
 		public void ProgrammaticToggleWorks() {
 			this.EnsureAutoAccountCreationEnabled();
 			using (var client = this.ConnectLoginAndCreateCharacter(AccountB, "AttrBoolTester")) {
-				client.SendSpeech(".TestAttrProgrammaticToggle");
-				this.AssertSeen("ATTR_BOOL_TEST: beforeAny=False afterToggle=True afterUntoggle=True", TimeSpan.FromSeconds(10));
+				Assert.Contains("ATTR_BOOL_TEST: beforeAny=False afterToggle=True afterUntoggle=True",
+					TestCommands.Ask(this.fixture, client, ".TestAttrProgrammaticToggle", "ATTR_BOOL_TEST:"));
 			}
 		}
 
@@ -56,10 +58,8 @@ namespace SteamEngine.Tests.Protocol {
 		[Fact]
 		public void DeathDropRespectsAttrFlags() {
 			using (var client = this.ConnectLoginAndCreateCharacter("AttrDeathTester")) {
-				client.SendSpeech(".TestDeathDropAttrItems");
-				this.AssertSeen(
-					"ATTR_DEATH_RESULT: newbieStayed=True blessedStayed=True cursedStayed=False insuredStayed=True plainStayed=False insuredConsumed=True",
-					TimeSpan.FromSeconds(10));
+				Assert.Contains("ATTR_DEATH_RESULT: newbieStayed=True blessedStayed=True cursedStayed=False insuredStayed=True plainStayed=False insuredConsumed=True",
+					TestCommands.Ask(this.fixture, client, ".TestDeathDropAttrItems", "ATTR_DEATH_RESULT:"));
 			}
 		}
 
@@ -74,9 +74,7 @@ namespace SteamEngine.Tests.Protocol {
 		[Fact]
 		public void OnlyEligibleGroundItemDecaysAway() {
 			using (var client = this.ConnectLoginAndCreateCharacter("AttrDecayTester")) {
-				client.SendSpeech(".TestSetupDecayItems");
-				this.AssertSeen("ATTR_DECAY_SETUP:", TimeSpan.FromSeconds(10));
-				string setupLine = LastLineContaining(this.fixture.GameOutputSnapshot(), "ATTR_DECAY_SETUP:");
+				string setupLine = TestCommands.Ask(this.fixture, client, ".TestSetupDecayItems", "ATTR_DECAY_SETUP:");
 				uint plainNoFlags = ExtractUidAfter(setupLine, "plainNoFlags=");
 				uint decayQuestItem = ExtractUidAfter(setupLine, "decayQuestItem=");
 				uint lockeddownItem = ExtractUidAfter(setupLine, "lockeddownItem=");
@@ -199,12 +197,9 @@ namespace SteamEngine.Tests.Protocol {
 				client.SendSpeech(".TestSetGmOn");
 				Thread.Sleep(500);
 
-				client.SendSpeech(".TestCreateAttrTestItem");
-				this.AssertSeen("ATTR_ITEM_SETUP:", TimeSpan.FromSeconds(10));
-				uint itemUid = ExtractUidAfter(this.fixture.GameOutputSnapshot(), "ATTR_ITEM_SETUP: uid=");
+				uint itemUid = ExtractUidAfter(TestCommands.Ask(this.fixture, client, ".TestCreateAttrTestItem", "ATTR_ITEM_SETUP:"), "ATTR_ITEM_SETUP: uid=");
 
 				client.SendSpeech(".AttrList");
-				Thread.Sleep(300);
 				client.SendTargetUid(itemUid);
 				var (gumpUid, _) = client.ReadGumpDialog(TimeSpan.FromSeconds(10));
 
@@ -231,9 +226,7 @@ namespace SteamEngine.Tests.Protocol {
 		public void QualityFlagsPrependNamePrefix() {
 			this.EnsureAutoAccountCreationEnabled();
 			using (var client = this.ConnectLoginAndCreateCharacter(AccountC, "QualityTester")) {
-				client.SendSpeech(".TestSetupQualityDisplayItems");
-				this.AssertSeen("ATTR_QUALITY_TEST:", TimeSpan.FromSeconds(10));
-				string line = LastLineContaining(this.fixture.GameOutputSnapshot(), "ATTR_QUALITY_TEST:");
+				string line = TestCommands.Ask(this.fixture, client, ".TestSetupQualityDisplayItems", "ATTR_QUALITY_TEST:");
 
 				string plainName = ExtractValueAfter(line, "plain=");
 				Assert.Equal("magic " + plainName, ExtractValueAfter(line, "magic="));
@@ -265,12 +258,9 @@ namespace SteamEngine.Tests.Protocol {
 				//first-ever account (the only one with MaxPLevel auto-elevated) - AccountC
 				//isn't that account, so this needs TestPromoteToGM's own maxPlevel override
 				//instead (same account-order-independent promotion SocialTests.cs itself uses).
-				owner.SendSpeech(".TestPromoteToGM");
-				Thread.Sleep(500);
+				TestCommands.Ask(this.fixture, owner, ".TestPromoteToGM", "PROMOTE_TO_GM:");
 
-				owner.SendSpeech(".TestSetupInvisItem");
-				this.AssertSeen("ATTR_INVIS_SETUP:", TimeSpan.FromSeconds(10));
-				string setupLine = LastLineContaining(this.fixture.GameOutputSnapshot(), "ATTR_INVIS_SETUP:");
+				string setupLine = TestCommands.Ask(this.fixture, owner, ".TestSetupInvisItem", "ATTR_INVIS_SETUP:");
 				uint itemUid = ExtractUidAfter(setupLine, "uid=");
 				int x = ExtractSignedIntAfter(setupLine, "x=");
 				int y = ExtractSignedIntAfter(setupLine, "y=");
@@ -285,14 +275,30 @@ namespace SteamEngine.Tests.Protocol {
 
 					//owner (acting as the revealer) targets the item, then the stranger
 					owner.SendSpeech(".Reveal");
-					Thread.Sleep(300);
 					owner.SendTargetUid(itemUid);
-					Thread.Sleep(300);
 					owner.SendTargetUid(strangerUid);
-					Thread.Sleep(300);
+					//the stranger's check below runs on another connection, so wait for the grant itself
+					UntilSystemMessage(owner, "Visibility granted.");
 
 					Assert.True(this.CheckCanSee(stranger, itemUid), "Stranger should see the item after being explicitly revealed to.");
 				}
+			}
+		}
+
+		/// <summary>Reads the client's packets up to the given system message, failing with every speech text seen instead.</summary>
+		private static void UntilSystemMessage(TestGameClient client, string text) {
+			var seen = new List<string>();
+			try {
+				// Consume packets until the requested system message is found.
+				client.UntilSpeech(text, (id, payload) => {
+					// Keep only system-message text for the timeout diagnostic.
+					if (id == 0xAE) {
+						seen.Add(Encoding.BigEndianUnicode.GetString(payload, 47, payload.Length - 49));
+					}
+				});
+			} catch (Exception e) when (e is TimeoutException || e is Xunit.Sdk.XunitException) {
+				// Add the consumed messages so the failed wait shows what the client received.
+				throw new Xunit.Sdk.XunitException("No '" + text + "'; speech seen: " + string.Join(" | ", seen), e);
 			}
 		}
 
@@ -323,9 +329,7 @@ namespace SteamEngine.Tests.Protocol {
 		public void OwnedItemOnlyPickupableByOwnerOrGM() {
 			this.EnsureAutoAccountCreationEnabled();
 			using (var owner = this.ConnectLoginAndCreateCharacter(AccountC, "OwnedOwnerTester")) {
-				owner.SendSpeech(".TestSetupOwnedItem");
-				this.AssertSeen("ATTR_OWNED_SETUP:", TimeSpan.FromSeconds(10));
-				string setupLine = LastLineContaining(this.fixture.GameOutputSnapshot(), "ATTR_OWNED_SETUP:");
+				string setupLine = TestCommands.Ask(this.fixture, owner, ".TestSetupOwnedItem", "ATTR_OWNED_SETUP:");
 				uint itemUid = ExtractUidAfter(setupLine, "uid=");
 				int x = ExtractSignedIntAfter(setupLine, "x=");
 				int y = ExtractSignedIntAfter(setupLine, "y=");
@@ -349,9 +353,7 @@ namespace SteamEngine.Tests.Protocol {
 		public void NoDropTradeItemCannotBeDroppedOnGround() {
 			this.EnsureAutoAccountCreationEnabled();
 			using (var client = this.ConnectLoginAndCreateCharacter(AccountD, "NoDropGroundTester")) {
-				client.SendSpeech(".TestSetupNoDropTradeItem");
-				this.AssertSeen("ATTR_NODROPTRADE_SETUP:", TimeSpan.FromSeconds(10));
-				string setupLine = LastLineContaining(this.fixture.GameOutputSnapshot(), "ATTR_NODROPTRADE_SETUP:");
+				string setupLine = TestCommands.Ask(this.fixture, client, ".TestSetupNoDropTradeItem", "ATTR_NODROPTRADE_SETUP:");
 				uint itemUid = ExtractUidAfter(setupLine, "uid=");
 				int x = ExtractSignedIntAfter(setupLine, "x=");
 				int y = ExtractSignedIntAfter(setupLine, "y=");
@@ -378,9 +380,7 @@ namespace SteamEngine.Tests.Protocol {
 		public void NoDropTradeItemCannotBeAddedToSecureTrade() {
 			this.EnsureAutoAccountCreationEnabled();
 			using (var initiator = this.ConnectLoginAndCreateCharacter(AccountC, "NoDropTradeInitiator")) {
-				initiator.SendSpeech(".TestSetupNoDropTradeItem");
-				this.AssertSeen("ATTR_NODROPTRADE_SETUP:", TimeSpan.FromSeconds(10));
-				string setupLine = LastLineContaining(this.fixture.GameOutputSnapshot(), "ATTR_NODROPTRADE_SETUP:");
+				string setupLine = TestCommands.Ask(this.fixture, initiator, ".TestSetupNoDropTradeItem", "ATTR_NODROPTRADE_SETUP:");
 				uint itemUid = ExtractUidAfter(setupLine, "uid=");
 				int x = ExtractSignedIntAfter(setupLine, "x=");
 				int y = ExtractSignedIntAfter(setupLine, "y=");
@@ -446,11 +446,6 @@ namespace SteamEngine.Tests.Protocol {
 				end++;
 			}
 			return int.Parse(rest.Substring(0, end), System.Globalization.CultureInfo.InvariantCulture);
-		}
-
-		private void AssertSeen(string marker, TimeSpan timeout) {
-			bool saw = this.fixture.WaitForGameOutput(marker, timeout);
-			Assert.True(saw, "Expected to see '" + marker + "' within " + timeout + ". Game output:\n" + this.fixture.GameOutputSnapshot());
 		}
 
 		private void AssertSeenSince(string marker, int since, TimeSpan timeout) {

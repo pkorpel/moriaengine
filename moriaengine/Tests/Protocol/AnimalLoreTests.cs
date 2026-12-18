@@ -36,7 +36,6 @@ namespace SteamEngine.Tests.Protocol {
 
 		private static void Look(TestGameClient client, uint target) {
 			client.SendSkillUse(AnimalLoreSkill);
-			Thread.Sleep(300);
 			client.SendTargetUid(target);
 		}
 

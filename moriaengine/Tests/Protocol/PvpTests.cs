@@ -94,7 +94,6 @@ namespace SteamEngine.Tests.Protocol {
 
 			//.rprank, the info dialog, its button to the changer, OK with a rank and a reason
 			gm.SendSpeech(".rprank");
-			Thread.Sleep(500);
 			gm.SendTargetUid(self);
 			var (infoUid, _, strings) = gm.ReadGumpDialogWithStrings(TimeSpan.FromSeconds(10));
 			Assert.Contains("RP Rank - Rp Rank Tester", strings);
@@ -202,7 +201,6 @@ namespace SteamEngine.Tests.Protocol {
 			client.SendGumpResponse(main, D_ButtonChests, new Dictionary<int, string>());
 			var (chests, _, _) = client.ReadGumpDialogWithStrings(Wait);
 			client.SendGumpResponse(chests, Value(ready, "chestButton"), new Dictionary<int, string>());
-			Thread.Sleep(500);
 			client.SendTargetUid(chest);
 			client.ReadGumpDialogWithStrings(Wait);
 			client.SendSpeech(".pvpturnaj_arena");
@@ -210,7 +208,6 @@ namespace SteamEngine.Tests.Protocol {
 			client.SendGumpResponse(main, D_ButtonTeams, new Dictionary<int, string>());
 			var (teams, _, _) = client.ReadGumpDialogWithStrings(Wait);
 			client.SendGumpResponse(teams, Value(ready, "slotButton"), new Dictionary<int, string>());
-			Thread.Sleep(500);
 			client.SendTargetUid(me);
 			var (_, _, roster) = client.ReadGumpDialogWithStrings(Wait);
 			Assert.Contains("Tournament Fighter", roster);

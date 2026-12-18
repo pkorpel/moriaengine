@@ -51,7 +51,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestVenueLifeSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				VenueClock.Override = 19;
 				Theatre.StepByHand = true;
@@ -322,7 +322,7 @@ namespace SteamEngine.CompiledScripts {
 			bool third = Pits.Bet(player, pitmaster, 0, bet);
 			long capped = GoldUtils.CountGoldOn(player);
 			bool fourth = Pits.Bet(player, pitmaster, 0, bet);
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			bool gm = Pits.Bet(player, pitmaster, 0, bet);
 			player.Account.PLevel = 1;
 			Report("betsAreCappedAndGmsDontBet", third && !fourth && (GoldUtils.CountGoldOn(player) == capped) && !gm);
