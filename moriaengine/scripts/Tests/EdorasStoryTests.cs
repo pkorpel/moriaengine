@@ -63,7 +63,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestEdorasSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Point4D edoras = WorldEvents.CentreOf("Edoras"), hobitin = WorldEvents.CentreOf("Hobitin");
 				List<int[]> e = Spots(edoras, 2);

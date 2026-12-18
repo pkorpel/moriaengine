@@ -61,7 +61,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestWarCampSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				StaticRegion area = StaticRegion.GetByDefname("a_Barad_dur");
 				ImmutableRectangle rect = area.Rectangles[0];

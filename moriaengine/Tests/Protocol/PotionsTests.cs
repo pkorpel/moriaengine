@@ -48,7 +48,6 @@ namespace SteamEngine.Tests.Protocol {
 			using var client = this.Connect("Bomb Thrower");
 			string given = this.Ask(client, ".TestPotionsGiveBomb", "POTIONS_GIVEN:");
 			client.SendSpeech(".throwexplosion");
-			Thread.Sleep(400);
 			client.SendTargetGround((int) Number(given, "x="), (int) Number(given, "y="), (int) Number(given, "z="));
 			Thread.Sleep(1500);
 			Assert.Contains("left=1 onGround=1 armed=1", this.Ask(client, ".TestPotionsThrown", "POTIONS_THROWN:"));
@@ -63,7 +62,6 @@ namespace SteamEngine.Tests.Protocol {
 			client.SendDoubleClick(Number(start, "pack="));
 			Thread.Sleep(300);
 			client.SendDoubleClick(Number(start, "potion="));
-			Thread.Sleep(300);
 			client.SendTargetUid(Number(start, "pet="));
 			Thread.Sleep(300);
 			string figurine = this.Ask(client, ".TestPotionsFigurine", "POTIONS_FIGURINE:");
@@ -81,14 +79,12 @@ namespace SteamEngine.Tests.Protocol {
 			client.SendDoubleClick(Number(keg, "pack="));
 			Thread.Sleep(300);
 			client.SendDoubleClick(Number(keg, "keg="));
-			Thread.Sleep(300);
 			client.SendTargetUid(Number(keg, "heals="));
 			Thread.Sleep(300);
 			Assert.Contains("count=5 heals=0 bottles=8", this.Ask(client, ".TestPotionsKegReport", "POTIONS_KEGSTATE:"));
 
 			//no mixing
 			client.SendDoubleClick(Number(keg, "keg="));
-			Thread.Sleep(300);
 			client.SendTargetUid(Number(keg, "other="));
 			Thread.Sleep(300);
 			Assert.Contains("count=5 ", this.Ask(client, ".TestPotionsKegReport", "POTIONS_KEGSTATE:"));
@@ -96,7 +92,6 @@ namespace SteamEngine.Tests.Protocol {
 			//bottles draw it back
 			uint bottles = Number(this.Ask(client, ".TestPotionsKegBottles", "POTIONS_BOTTLES:"), "uid=");
 			client.SendDoubleClick(Number(keg, "keg="));
-			Thread.Sleep(300);
 			client.SendTargetUid(bottles);
 			Thread.Sleep(300);
 			Assert.Contains("count=0 heals=5 bottles=3", this.Ask(client, ".TestPotionsKegReport", "POTIONS_KEGSTATE:"));

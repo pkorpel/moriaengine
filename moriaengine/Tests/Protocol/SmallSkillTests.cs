@@ -15,8 +15,8 @@ namespace SteamEngine.Tests.Protocol {
 			this.fixture = servers;
 		}
 
-		private string Ask(TestGameClient client, string speech, string marker) {
-			return TestCommands.Ask(this.fixture, client, speech, marker);
+		private string Ask(TestGameClient client, string speech, string marker, TimeSpan? timeout = null) {
+			return TestCommands.Ask(this.fixture, client, speech, marker, timeout);
 		}
 
 		private static void Expect(TestGameClient client, params string[] patterns) {
@@ -34,6 +34,25 @@ namespace SteamEngine.Tests.Protocol {
 			}
 		}
 
+		/// <summary>Asks for the sheep's report until the herding roll has given it a goal, failing after <see cref="Wait"/>.</summary>
+		private void PollUntilHerded(TestGameClient client, uint sheep) {
+			DateTime deadline = DateTime.UtcNow + Wait;
+			while (true) {
+				TimeSpan remaining = deadline - DateTime.UtcNow;
+				Assert.True(remaining > TimeSpan.Zero, "The sheep was never herded.");
+				// Bound each fenced server report by the same overall deadline.
+				string report = this.Ask(client, ".TestSmallReport " + sheep, "SMALL_REPORT:", remaining);
+				Assert.True(DateTime.UtcNow <= deadline, "The sheep's herding report arrived after the deadline: " + report);
+				Match hasGoal = Regex.Match(report, @"hasGoal=(True|False)");
+				Assert.True(hasGoal.Success, "Malformed sheep report: " + report);
+				// An explicit true state proves the herding action set a goal.
+				if (hasGoal.Groups[1].Value == "True") {
+					return;
+				}
+				Thread.Sleep(250);
+			}
+		}
+
 		private static uint Uid(string line) {
 			return uint.Parse(Regex.Match(line, @"#(\d+)").Groups[1].Value);
 		}
@@ -41,11 +60,10 @@ namespace SteamEngine.Tests.Protocol {
 		[Fact]
 		public void EachDoesItsLittle() {
 			using var client = TestCommands.Connect("smalltest", "Small Tester");
-			this.Ask(client, ".TestSmallPrepare", "SMALL_PREPARED:");
+			Match spot = Regex.Match(this.Ask(client, ".TestSmallPrepare", "SMALL_PREPARED:"), @"x=(\d+) y=(\d+) z=(-?\d+)");
 			uint sheep = Uid(this.Ask(client, ".TestSmallThing \"c_a_jackrabbit\"", "SMALL_THING:"));
 
 			client.SendSkillUse(Begging);
-			Thread.Sleep(300);
 			client.SendTargetUid(sheep);
 			Expect(client, "U koho chces zebrat", "You grovel at Test Sheep's feet");
 
@@ -58,9 +76,9 @@ namespace SteamEngine.Tests.Protocol {
 			Expect(client, "What would you like to herd");
 			client.SendTargetUid(sheep);
 			Expect(client, "Where do you want them to go");
-			client.SendTargetUid(sheep);
-			Thread.Sleep(3000);
-			Assert.DoesNotContain("goal= ", this.Ask(client, ".TestSmallReport " + sheep, "SMALL_REPORT:"));
+			//a spot the sheep has to walk to: on arrival its AI clears the goal again
+			client.SendTargetGround(int.Parse(spot.Groups[1].Value) + 7, int.Parse(spot.Groups[2].Value), int.Parse(spot.Groups[3].Value));
+			this.PollUntilHerded(client, sheep);
 
 			uint kindling = Uid(this.Ask(client, ".TestSmallThing \"i_kindling\"", "SMALL_THING:"));
 			client.SendDoubleClick(kindling);

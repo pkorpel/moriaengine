@@ -36,7 +36,6 @@ namespace SteamEngine.Tests.Protocol {
 				Assert.DoesNotContain("none", beside);
 				uint uid = uint.Parse(Regex.Match(beside, @"uid=(\d+)").Groups[1].Value, CultureInfo.InvariantCulture);
 				game.SendSpeech(".resident");
-				Thread.Sleep(500);
 				game.SendTargetUid(uid);
 				var dialog = game.ReadGumpDialogWithStrings(Wait);
 				Assert.Contains(dialog.Strings, s => s.Contains("Hostinsky"));

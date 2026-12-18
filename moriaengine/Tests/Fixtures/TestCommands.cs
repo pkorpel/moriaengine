@@ -42,11 +42,12 @@ namespace SteamEngine.Tests.Fixtures {
 			client.SendSelectCharacter(slot);
 		}
 
-		/// <summary>Sends a command and returns its matching new output line, never an earlier occurrence.</summary>
-		internal static string Ask(GameServerPairFixture servers, TestGameClient client, string command, string marker) {
+		/// <summary>Sends a command and returns its matching new output line, never an earlier occurrence. Uses the supplied
+		/// timeout when present, otherwise the standard command wait.</summary>
+		internal static string Ask(GameServerPairFixture servers, TestGameClient client, string command, string marker, TimeSpan? timeout = null) {
 			int mark = servers.GameOutputSnapshot().Length;
 			client.SendSpeech(command);
-			Assert.True(servers.WaitForGameOutputSince(marker, mark, Wait), "No '" + marker + "' after " + command);
+			Assert.True(servers.WaitForGameOutputSince(marker, mark, timeout ?? Wait), "No '" + marker + "' after " + command);
 			// Return just the matching line, without unrelated output following the response.
 			string output = servers.GameOutputSnapshot();
 			int index = output.LastIndexOf(marker, StringComparison.Ordinal);

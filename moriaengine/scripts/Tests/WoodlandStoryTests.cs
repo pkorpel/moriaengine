@@ -64,7 +64,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestWoodlandSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Point4D wood = WorldEvents.CentreOf(Woodland), edoras = WorldEvents.CentreOf("Edoras");
 				List<int[]> w = Spots(wood, 2);

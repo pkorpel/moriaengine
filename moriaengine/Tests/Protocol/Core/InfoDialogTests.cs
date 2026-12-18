@@ -61,11 +61,10 @@ namespace SteamEngine.Tests.Protocol.Core {
 		private static uint ReadUid(string line, string marker) =>
 			uint.Parse(line.Substring(marker.Length).Trim(), CultureInfo.InvariantCulture);
 
-		/// <summary>Opens the targeted object's actual info gump after observing its target cursor.</summary>
+		/// <summary>Opens the targeted object's actual info gump through the real target cursor.</summary>
 		private (int GumpUid, string LayoutText, List<string> Strings) OpenInfo(uint uid) {
 			var admin = this.Scope.Admin;
 			admin.SendSpeech(".x info");
-			admin.ReadPacketPayload(0x6c, Wait);
 			admin.SendTargetUid(uid);
 			return admin.ReadGumpDialogWithStrings(Wait);
 		}

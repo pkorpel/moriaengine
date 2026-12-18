@@ -31,7 +31,6 @@ namespace SteamEngine.Tests.Protocol {
 				master.SendDoubleClick((uint) Number(deed, "pack"));
 				Thread.Sleep(300);
 				master.SendDoubleClick((uint) Number(deed, "uid"));
-				Thread.Sleep(500);
 				master.SendTargetGround((int) Number(deed, "x"), (int) Number(deed, "y"), (int) Number(deed, "z"));
 				Thread.Sleep(500);
 				this.Ask(master, ".TestGuildStoneFind", "GUILD_STONE:");
@@ -58,7 +57,6 @@ namespace SteamEngine.Tests.Protocol {
 				master.SendDoubleClick(stone);
 				gump = master.ReadGumpDialogWithStrings(Wait);
 				master.SendGumpResponse(gump.GumpUid, 5);
-				Thread.Sleep(300);
 				master.SendTargetUid(joinerUid);
 				Thread.Sleep(300);
 				joiner.SendDoubleClick(stone);
@@ -105,7 +103,6 @@ namespace SteamEngine.Tests.Protocol {
 				master.SendDoubleClick(stone);
 				gump = master.ReadGumpDialogWithStrings(Wait);
 				master.SendGumpResponse(gump.GumpUid, 8);
-				Thread.Sleep(300);
 				master.SendTargetUid(joinerUid);
 				Thread.Sleep(500);
 				this.Ask(master, ".TestGuildStoneReport", "GUILD_REPORT:");

@@ -25,6 +25,13 @@ namespace SteamEngine.Tests.Fixtures {
 		private readonly NetworkStream stream;
 		private readonly Queue<(byte Id, byte[] Payload)> packetQueue = new Queue<(byte, byte[])>();
 		private readonly List<byte> seenIds = new List<byte>();
+		/// <summary>Whether the server has opened a target cursor (0x6c) that no target sent since answers. Kept as frames are
+		/// decoded, so reading the packet itself doesn't change it.</summary>
+		private bool targetCursorOpen;
+
+		/// <summary>Whether a target cursor the server opened is still unanswered, as of the frames decoded so far. Fence
+		/// first (FenceWorldTraffic) to see the server's state after an action.</summary>
+		internal bool TargetCursorOpen => this.targetCursorOpen;
 		public int LocalPort => ((System.Net.IPEndPoint) this.tcp.Client.LocalEndPoint).Port;
 
 		/// <summary>Default read timeout for any socket read that doesn't compute its own
@@ -250,6 +257,9 @@ namespace SteamEngine.Tests.Fixtures {
 				}
 				byte[] payload = new byte[payloadLen];
 				Array.Copy(frame, pos + 1, payload, 0, payloadLen);
+				if (id == 0x6c) {
+					this.targetCursorOpen = payload[5] != 3; // cursor type 3 is the server cancelling it
+				}
 				this.packetQueue.Enqueue((id, payload));
 				pos += 1 + payloadLen;
 			}
@@ -520,6 +530,7 @@ namespace SteamEngine.Tests.Fixtures {
 		/// y(2) + skip(1) + z(1) + model(2).
 		/// </summary>
 		public void SendTargetGround(int x, int y, int z) {
+			this.AwaitTargetCursor();
 			byte[] packet = new byte[19];
 			packet[0] = 0x6c;
 			packet[1] = 1; // targGround = true
@@ -543,6 +554,7 @@ namespace SteamEngine.Tests.Fixtures {
 		/// targGround=true.
 		/// </summary>
 		public void SendTargetStatic(int x, int y, int z, int model) {
+			this.AwaitTargetCursor();
 			byte[] packet = new byte[19];
 			packet[0] = 0x6c;
 			packet[1] = 1; // targGround = true
@@ -556,11 +568,35 @@ namespace SteamEngine.Tests.Fixtures {
 		/// <summary>Same packet as <see cref="SendTargetGround"/>, but resolving to a specific
 		/// thing (a creature to tame/kill/sell-to, an item, etc.) by uid instead of a ground point.</summary>
 		public void SendTargetUid(uint uid) {
+			this.AwaitTargetCursor();
 			byte[] packet = new byte[19];
 			packet[0] = 0x6c;
 			packet[1] = 0; // targGround = false
 			EncodeIntBigEndian((int) uid, packet, 7);
 			this.stream.Write(packet, 0, packet.Length);
+		}
+
+		/// <summary>Waits until the server has opened a target cursor and marks it answered, consuming no packet. The server
+		/// drops a target that arrives before its cursor is open, so a fixed wait before targeting can't be trusted.</summary>
+		private void AwaitTargetCursor() {
+			DateTime deadline = DateTime.UtcNow.AddSeconds(10);
+			while (!this.targetCursorOpen) {
+				// Read and dispatch server frames until the cursor packet arrives or the deadline expires.
+				TimeSpan remaining = deadline - DateTime.UtcNow;
+				if (remaining <= TimeSpan.Zero) {
+					throw new TimeoutException("No target cursor (0x6c) to answer. Ids seen: " +
+						string.Join(",", this.seenIds.ConvertAll(b => "0x" + b.ToString("x2"))));
+				}
+				this.stream.ReadTimeout = Math.Max(1, (int) remaining.TotalMilliseconds);
+				try {
+					this.FillQueueFromOneFrame();
+				} catch (IOException e) {
+					// Translate a socket timeout into the cursor-specific failure callers can diagnose.
+					throw new TimeoutException("No target cursor (0x6c) to answer. Ids seen: " +
+						string.Join(",", this.seenIds.ConvertAll(b => "0x" + b.ToString("x2"))), e);
+				}
+			}
+			this.targetCursorOpen = false;
 		}
 
 		/// <summary>Sends DoubleClickInPacket (0x06) - id(1) + uid(4). Used for e.g. opening a

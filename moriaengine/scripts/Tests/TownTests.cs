@@ -90,7 +90,7 @@ namespace SteamEngine.CompiledScripts {
 		/// <summary>Back to GM: the tests of this class share an account, and TestTownPrepare demotes it.</summary>
 		[SteamFunction]
 		public static void TestTownBecomeGm(Character self) {
-			self.Account.PLevel = self.Account.MaxPLevel;
+			TestAccounts.SetPLevel(self.Account, Globals.MaximalPlevel);
 			Console.WriteLine("TOWN_GM: done");
 		}
 

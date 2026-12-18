@@ -16,7 +16,6 @@ namespace SteamEngine.Tests.Protocol {
 
 		private static void Presun(TestGameClient game, uint what, System.Action where) {
 			game.SendSpeech(".presun");
-			Thread.Sleep(Pause);
 			game.SendTargetUid(what);
 			Thread.Sleep(Pause);
 			where();
@@ -36,11 +35,8 @@ namespace SteamEngine.Tests.Protocol {
 				Presun(game, (uint) Number(setup, "hare"), () => game.SendTargetUid((uint) Number(setup, "rock")));
 
 				game.SendSpeech(".presun");
-				Thread.Sleep(Pause);
 				game.SendTargetGround(Number(setup, "sx"), Number(setup, "sy"), Number(setup, "sz")); //nothing to move there: asked again
-				Thread.Sleep(Pause);
 				game.SendTargetUid((uint) Number(setup, "bones"));
-				Thread.Sleep(Pause);
 				game.SendTargetGround(Number(setup, "tx"), Number(setup, "ty"), Number(setup, "tz"));
 				Thread.Sleep(Pause);
 

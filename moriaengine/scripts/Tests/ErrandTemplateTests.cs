@@ -17,7 +17,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestErrandTemplatesSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				List<FoundRoom> rooms = RoomScan.Candidates("Edoras", player.MovementSettings);
 				string[] types = { "tavern", "smithy", "temple" };

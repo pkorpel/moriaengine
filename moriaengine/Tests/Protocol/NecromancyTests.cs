@@ -56,14 +56,12 @@ namespace SteamEngine.Tests.Protocol {
 
 			//a button casts, as does the command; a word of the spell then the cursor
 			client.SendGumpResponse(dialog.GumpUid, 1);
-			Thread.Sleep(300);
 			client.SendTargetUid(Uid(ready, "dummy"));
 			Thread.Sleep(3500);
 			report = this.Ask(client, ".TestNecroReport", "NECRO_REPORT:");
 			Assert.Matches(@"mana=(278|2[89]\d)", report);
 
 			client.SendSpeech(".frostbolt");
-			Thread.Sleep(300);
 			client.SendTargetUid(Uid(ready, "dummy"));
 			Thread.Sleep(2500);
 			report = this.Ask(client, ".TestNecroReport", "NECRO_REPORT:");
@@ -72,7 +70,6 @@ namespace SteamEngine.Tests.Protocol {
 			//a Mystic heals only himself
 			this.Ask(client, ".TestNecroMakeMystic", "NECRO_MYSTIC:");
 			this.Ask(client, ".TestNecroCast \"s_heal\"", "NECRO_CAST:");
-			Thread.Sleep(300);
 			client.SendTargetUid(Uid(ready, "dummy"));
 			Expect(client, "Toto kouzlo muzes pouzit jen na sebe");
 		}
@@ -97,7 +94,6 @@ namespace SteamEngine.Tests.Protocol {
 			for (int tries = 0; ; tries++) { //the cast can fizzle, then nothing is said
 				this.Ask(client, ".TestNecroMana", "NECRO_MANA:");
 				client.SendSpeech(".necroanimate");
-				Thread.Sleep(300);
 				client.SendTargetUid(Uid(ready, "corpse"));
 				try {
 					Expect(client, "Na toto monstrum nestaci tvoje hul");
@@ -112,7 +108,6 @@ namespace SteamEngine.Tests.Protocol {
 			for (int tries = 0; (tries < 5) && !report.Contains("raised=True"); tries++) {
 				this.Ask(client, ".TestNecroMana", "NECRO_MANA:");
 				client.SendSpeech(".necroanimate");
-				Thread.Sleep(300);
 				client.SendTargetUid(Uid(ready, "corpse"));
 				Thread.Sleep(9500);
 				report = this.Ask(client, ".TestAnimateReport", "ANIMATE_REPORT:");
@@ -134,7 +129,6 @@ namespace SteamEngine.Tests.Protocol {
 			Assert.Contains("Skeleton Sword", dialog.Strings);
 			Assert.DoesNotContain("Black Bear", dialog.Strings);
 			client.SendGumpResponse(dialog.GumpUid, int.Parse(Regex.Match(row, @"row=(\d+)").Groups[1].Value));
-			Thread.Sleep(300);
 			client.SendTargetGround(int.Parse(Regex.Match(ready, @"x=(\d+)").Groups[1].Value), int.Parse(Regex.Match(ready, @"y=(\d+)").Groups[1].Value), int.Parse(Regex.Match(ready, @"z=(-?\d+)").Groups[1].Value));
 			Thread.Sleep(3500);
 			Assert.Contains("found=True", this.Ask(client, ".TestSummonReport \"c_zombie_necro\"", "SUMMON_REPORT:"));

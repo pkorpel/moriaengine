@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 # Build and run the full suite, including the full-boot tier (SteamEngine.Tests.Protocol,
-# real AuxiliaryServer + GameCore per test class).
+# real AuxiliaryServer + GameCore per test collection).
 #
-#   scripts/test-full.sh                # fast tier, the shared Core batch, then each other full-boot class on its own
+#   scripts/test-full.sh                # fast tiers, then the whole full-boot tier in one dotnet test
 #   scripts/test-full.sh <filter>       # one dotnet test run with --filter,
 #                                       #   e.g. "FullyQualifiedName~LevelingTests"
 #   scripts/test-full.sh --kill-stale   # kill leftovers of an earlier run (servers on the
@@ -14,8 +14,8 @@
 # HEARTBEAT_SECONDS (20). Nothing waits silently:
 #   - a test running longer than STUCK_SECONDS (120) is killed together with its whole
 #     process tree and reported as STUCK with its name;
-#   - once the server pair dies or stops answering logins for 30 s, the remaining tests of
-#     that class fail within seconds (ServerHealth in the test project) instead of retrying
+#   - once the server pair dies or stops answering logins for 30 s, the tests still to run on
+#     that pair fail within seconds (ServerHealth in the test project) instead of retrying
 #     for minutes each;
 #   - the servers exit by themselves if the test process dies (ParentProcessWatchdog), and
 #     stopping this script (Ctrl+C, kill, or its parent going away) kills the whole run.
@@ -23,10 +23,9 @@
 # The full-boot fixture listens on fixed ports 2593/2595, so only one run may go at a
 # time on this machine: a lock in /tmp serializes runs across all worktrees (waits up
 # to LOCK_WAIT seconds, default 1800); the fixture itself also refuses to boot while
-# another run holds the ports. Without a filter the shared Core classes (directly in
-# SteamEngine.Tests.Protocol.Core) run together in one dotnet test, on the shared pair plus
-# any dedicated pair a class declares, and every other full-boot class runs in its own. Nothing is
-# retried. Ends with a per-class summary; exit 1 if anything failed, got stuck or was aborted.
+# another run holds the ports. Without a filter the whole full-boot tier runs in one dotnet
+# test, each collection on its own server pair. Nothing is retried. Ends with a summary naming
+# every failed test; exit 1 if anything failed, got stuck or was aborted.
 # See docs/wiki/Process/Dev-Process.md, "Flaky full-boot tests".
 set -u
 
@@ -154,6 +153,7 @@ drain() {
         elapsed=$((10#$h * 3600 + 10#$m * 60 + 10#$s))
         if [ "$elapsed" -ge "$STUCK" ]; then
           seen=$n
+          stuck_test=$(short "$test")
           say "  STUCK $(short "$test") - running ${elapsed}s (limit STUCK_SECONDS=$STUCK), killing $label"
           stop_current; return 3
         fi
@@ -186,7 +186,7 @@ watch() {
 
 run() {  # filter label [project] → 0 pass, 1 fail, 2 aborted (host crash or hang), 3 stuck; output in $out
   # shellcheck disable=SC2046
-  kill $(port_holders) 2>/dev/null   # leftovers of a previous class can't squat the ports
+  kill $(port_holders) 2>/dev/null   # leftovers of a previous run can't squat the ports
   : > "$out"; : > "$progress"
   dotnet test "${3:-moriaengine/Tests/SteamEngine.Tests.csproj}" --no-build -c Debug \
     --logger "console;verbosity=normal" \
@@ -205,7 +205,11 @@ run() {  # filter label [project] → 0 pass, 1 fail, 2 aborted (host crash or h
   return 1
 }
 
-logs="${TMPDIR:-/tmp}/moria-test-full"   # full dotnet test output of every class that didn't pass
+reported_test_total() {
+  sed -nE 's/.*Total:[[:space:]]*([0-9]+).*/\1/p; s/.*Total tests:[[:space:]]*([0-9]+).*/\1/p' "$out" | tail -1
+}
+
+logs="${TMPDIR:-/tmp}/moria-test-full"   # full dotnet test output of every run that didn't pass
 rm -rf "$logs"; mkdir -p "$logs"
 keep_log() { cp "$out" "$logs/$1.log"; echo "$logs/$1.log"; }
 
@@ -216,6 +220,11 @@ failure_details() {  # first lines of each failure's message
 if [ $# -ge 1 ]; then
   say "test-full: $1"
   run "$1" "$1"; rc=$?
+  total=$(reported_test_total)
+  if [ "$rc" -eq 0 ] && { [ -z "$total" ] || [ "$total" -eq 0 ]; }; then
+    say "test-full: FAILED - no tests ran or no test summary was reported; full log: $(keep_log run)"
+    exit 1
+  fi
   case "$rc" in
     0) say "test-full: passed" ;;
     1) failure_details; say "test-full: FAILED - full log: $(keep_log run)" ;;
@@ -237,40 +246,29 @@ say "test-full: fast tier"
 run "FullyQualifiedName!~SteamEngine.Tests.Protocol&FullyQualifiedName!~SteamEngine.Tests.Perf." "fast tier"; rc=$?
 if [ "$rc" -eq 0 ]; then add "pass  fast tier"; else add "FAIL  fast tier - $(keep_log fast-tier)"; failure_details; bad=1; fi
 
-classes=$(dotnet test moriaengine/Tests/SteamEngine.Tests.csproj --no-build -c Debug --list-tests 2>/dev/null \
-  | sed -nE 's/^ +(SteamEngine\.Tests\.Protocol\.[A-Za-z0-9_.]+)\.[A-Za-z0-9_]+(\(.*)?$/\1/p' | sort -u)
-
-# The shared Core batch: every class directly in SteamEngine.Tests.Protocol.Core runs in one dotnet test, on the
-# shared server pair (plus any dedicated pair a class declares). Every other class, Core.Lifecycle included, gets its
-# own dotnet test.
-shared_pattern='^SteamEngine\.Tests\.Protocol\.Core\.[A-Za-z0-9_]+$'
-shared=$(echo "$classes" | grep -E "$shared_pattern")
-[ -n "$shared" ] || { say "test-full: the shared Core batch selected no class - refusing to run"; exit 1; }
-names=("shared-core-batch"); filters=("$(echo "$shared" | sed 's/.*/FullyQualifiedName~&./' | paste -sd'|')")
-for c in $(echo "$classes" | grep -vE "$shared_pattern"); do
-  names+=("${c#SteamEngine.Tests.Protocol.}"); filters+=("FullyQualifiedName~$c.")
-done
-
-total=${#names[@]}
-for i in "${!names[@]}"; do
-  name=${names[$i]}
-  say "test-full: [$((i + 1))/$total] $name"
-  class_started=$(now)
-  run "${filters[$i]}" "$name"; rc=$?
-  n=$(sed -nE 's/.*Passed: +([0-9]+).*/\1/p' "$out" | tail -1)
-  took="$(( $(now) - class_started ))s"
-  case "$rc" in
-    0) add "pass  $name (${n:-?} tests, $took)" ;;
-    1) add "FAIL  $name ($took) - $(keep_log "$name")"; bad=1; failure_details ;;
-    2) add "ABORT $name ($took) - $(keep_log "$name")"; bad=1 ;;
-    3) add "STUCK $name ($took) - $(keep_log "$name")"; bad=1 ;;
-  esac
-  # One batch line hides which classes failed in it: name them
-  if [ "$i" -eq 0 ] && [ "$rc" -ne 0 ]; then
-    for f in $(sed -nE 's/^ +Failed SteamEngine\.Tests\.Protocol\.(Core\.[A-Za-z0-9_]+)\..*/\1/p' "$out" | sort -u); do
-      add "FAIL    $f (in the shared Core batch)"
-    done
-  fi
+# The whole protocol tier runs in one dotnet test: each collection boots its own server pair, one after the other.
+say "test-full: protocol tier"
+started=$(now); stuck_test=""
+run "FullyQualifiedName~SteamEngine.Tests.Protocol." "protocol tier"; rc=$?
+n=$(sed -nE 's/.*Passed: +([0-9]+).*/\1/p' "$out" | tail -1)
+total=$(reported_test_total)
+took="$(( $(now) - started ))s"
+case "$rc" in
+  0)
+    if [ -z "$total" ] || [ "$total" -eq 0 ]; then
+      add "FAIL  protocol tier (no tests ran or no test summary was reported, $took) - $(keep_log protocol-tier)"
+      bad=1
+    else
+      add "pass  protocol tier (${n:-?} of $total tests, $took)"
+    fi
+    ;;
+  1) add "FAIL  protocol tier ($took) - $(keep_log protocol-tier)"; bad=1; failure_details ;;
+  2) add "ABORT protocol tier ($took) - $(keep_log protocol-tier)"; bad=1 ;;
+  3) add "STUCK protocol tier ($took) at $stuck_test - $(keep_log protocol-tier)"; bad=1 ;;
+esac
+# One line for the tier hides which tests failed: name them
+for t in $(sed -nE 's/^ +Failed SteamEngine\.Tests\.Protocol\.([A-Za-z0-9_.]+).*/\1/p' "$out" | sort -u); do
+  add "FAIL    $t"
 done
 echo "test-full: summary$summary"
 exit "$bad"

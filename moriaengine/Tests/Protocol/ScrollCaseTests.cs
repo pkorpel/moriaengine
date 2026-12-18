@@ -42,7 +42,6 @@ namespace SteamEngine.Tests.Protocol {
 
 			//a double click casts a plain scroll, at half mana, and takes it
 			client.SendDoubleClick(Uid(ready, "plain"));
-			Thread.Sleep(300);
 			client.SendTargetUid(Uid(ready, "self"));
 			Thread.Sleep(2500);
 			string report = this.Report(client);
@@ -51,12 +50,10 @@ namespace SteamEngine.Tests.Protocol {
 
 			//mana shield is for yourself alone and costs its full 30
 			client.SendDoubleClick(Uid(ready, "shield"));
-			Thread.Sleep(300);
 			client.SendTargetUid(Uid(ready, "dummy"));
 			Expect(client, "Kouzlo lze zamerit pouze na sebe");
 			Assert.Contains("shieldscrolls=2", this.Report(client));
 			client.SendDoubleClick(Uid(ready, "shield"));
-			Thread.Sleep(300);
 			client.SendTargetUid(Uid(ready, "self"));
 			Thread.Sleep(3500);
 			report = this.Report(client);
@@ -78,7 +75,6 @@ namespace SteamEngine.Tests.Protocol {
 			string blessed = "";
 			for (int tries = 0; (tries < 6) && !blessed.Contains("main=True"); tries++) {
 				client.SendDoubleClick(Uid(ready, "bless"));
-				Thread.Sleep(300);
 				client.SendTargetUid(Uid(ready, "dummy"));
 				Thread.Sleep(3500);
 				blessed = this.Ask(client, ".TestMassBlessReport", "MASS_BLESS:");
@@ -117,7 +113,6 @@ namespace SteamEngine.Tests.Protocol {
 			client.SendDoubleClick(Uid(ready, "case"));
 			dialog = client.ReadGumpDialogWithStrings(Wait);
 			client.SendGumpResponse(dialog.GumpUid, 18);
-			Thread.Sleep(300);
 			client.SendTargetUid(Uid(ready, "shield"));
 			Expect(client, "Uloz dalsi svitek");
 			Assert.Contains("shieldincase=1", this.Report(client));

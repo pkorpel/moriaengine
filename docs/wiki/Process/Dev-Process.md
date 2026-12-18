@@ -88,22 +88,15 @@ ports.
 
 ### Flaky full-boot tests
 
-Known since issues #100 and #121: a whole-suite `dotnet test` run goes quiet in a
-random full-boot class and never finishes. `OwnerAggroTests` and
-`LevelingIsolatedTests` fail intermittently, and connection races hit
-Economy/Social/CombatScenario.
-
-So `scripts/test-full.sh` without a filter runs the fast tier, then the **shared Core
-batch** (every class directly in `SteamEngine.Tests.Protocol.Core`, in one `dotnet test` on
-the shared pair plus any dedicated pair a class declares), then **each other full-boot class in
-its own `dotnet test`**. The batch is refused when it selects nothing, and the summary names each class that failed
-in it. It shows live progress the whole time (each result as it
+`scripts/test-full.sh` without a filter runs the fast tiers, then the **whole full-boot tier
+in one `dotnet test`**, each test collection on its own server pair. A test must pass whatever
+ran before it. It shows live progress the whole time (each result as it
 lands, `still running (Ns)` lines, the server pair's boot/ready/unresponsive events, a
 heartbeat at least every 20 s). A test running longer than `STUCK_SECONDS` (120) is
 killed with its whole process tree and reported `STUCK`; a run whose test host crashed or
-hung is reported `ABORT`. Nothing is retried. Once the server pair
-dies or stops answering, the run's remaining tests fail within seconds. It ends with a per-class summary
-(`pass` / `FAIL` / `STUCK` / `ABORT`), with the full log of
+hung is reported `ABORT`; either ends the run. Nothing is retried. Once a server pair
+dies or stops answering, the tests still to run on it fail within seconds. It ends with a summary
+(`pass` / `FAIL` / `STUCK` / `ABORT`) naming every failed test, with the full log of
 everything that didn't pass in `$TMPDIR/moria-test-full/`. Stopping it (Ctrl+C, kill, or its
 parent going away) kills the whole run; `scripts/test-full.sh --kill-stale` cleans up
 leftovers, and a run refuses to start while any exist. Details:

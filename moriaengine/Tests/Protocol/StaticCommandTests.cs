@@ -39,7 +39,6 @@ namespace SteamEngine.Tests.Protocol {
 				int z = ExtractIntAfter(posLine, "z=");
 
 				client.SendSpeech(".static i_rock_plain");
-				Thread.Sleep(300);
 				client.SendTargetGround(x + 1, y, z);
 				Thread.Sleep(500);
 
@@ -67,7 +66,6 @@ namespace SteamEngine.Tests.Protocol {
 				int z = ExtractIntAfter(posLine, "z=");
 
 				client.SendSpeech(".add i_rock_plain");
-				Thread.Sleep(300);
 				client.SendTargetGround(x + 1, y, z);
 				Thread.Sleep(500);
 

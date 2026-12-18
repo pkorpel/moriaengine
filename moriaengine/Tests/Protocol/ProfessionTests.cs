@@ -48,7 +48,6 @@ namespace SteamEngine.Tests.Protocol {
 
 				int profMark = this.fixture.GameOutputSnapshot().Length;
 				client.SendSpeech(".Profession mag");
-				Thread.Sleep(300);
 				client.SendTargetUid(selfUid);
 				Thread.Sleep(300);
 

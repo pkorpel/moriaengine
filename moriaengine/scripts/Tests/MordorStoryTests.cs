@@ -63,7 +63,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestMordorStoriesSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Point4D nurn = WorldEvents.CentreOf("Nurn"), camp = WorldEvents.CentreOf("Barad-dur");
 				List<int[]> n = Spots(nurn, 2);

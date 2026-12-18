@@ -60,7 +60,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestHaradUmbarSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				CityVenue serai = OpenAir("a_Harad", CityFlavour.Harad, "caravanserai", 0);
 				CityVenue temple = OpenAir("a_Harad", CityFlavour.Harad, "temple", 12);

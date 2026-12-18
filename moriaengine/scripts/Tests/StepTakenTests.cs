@@ -33,7 +33,7 @@ namespace SteamEngine.CompiledScripts {
 				self.P(self.X - 2, self.Y, self.Z); //a teleport isn't a step
 				Check("teleportNotAStep", (groupHeard == 2) && (probe.heard == 2));
 
-				self.Account.PLevel = (byte) Globals.PlevelOfGM; //a GM's step is a step too: the handlers decide what a GM skips
+				TestAccounts.SetPLevel(self.Account, Globals.PlevelOfGM); //a GM's step is a step too: the handlers decide what a GM skips
 				Point4D beforeGm = new Point4D(self.P());
 				bool gmStepped = Step(self, Direction.East, false);
 				Check("gmStepRaised", gmStepped && (groupHeard == 3) && (probe.heard == 3) && beforeGm.Equals(probe.left));

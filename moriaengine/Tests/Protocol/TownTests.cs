@@ -136,7 +136,6 @@ namespace SteamEngine.Tests.Protocol {
 
 				//suggested, and it waits for the mayor
 				mayor.SendSpeech(".navrhban");
-				Thread.Sleep(300);
 				mayor.SendTargetUid(otherUid);
 				var input = mayor.ReadGumpDialogWithStrings(Wait);
 				mayor.SendGumpResponse(input.GumpUid, 1, new Dictionary<int, string> { { 1, "Krade" } });
@@ -167,7 +166,6 @@ namespace SteamEngine.Tests.Protocol {
 
 				//and a mayor bans directly
 				this.Press(mayor, stone, AddBan);
-				Thread.Sleep(300);
 				mayor.SendTargetUid(otherUid);
 				input = mayor.ReadGumpDialogWithStrings(Wait);
 				mayor.SendGumpResponse(input.GumpUid, 1, new Dictionary<int, string> { { 1, "Znovu" } });
@@ -182,14 +180,12 @@ namespace SteamEngine.Tests.Protocol {
 				Assert.Contains("banned=0 suggested=0", this.Report(other));
 				uint head = (uint) Number(this.Ask(mayor, ".TestTownHead " + otherUid, "TOWN_HEAD:"), "uid");
 				mayor.SendSpeech(".navrhban");
-				Thread.Sleep(300);
 				mayor.SendTargetUid(head);
 				input = mayor.ReadGumpDialogWithStrings(Wait);
 				mayor.SendGumpResponse(input.GumpUid, 1, new Dictionary<int, string> { { 1, "Hlava" } });
 				Thread.Sleep(300);
 				Assert.Contains("banned=0 suggested=1", this.Report(other));
 				this.Press(mayor, stone, AddBan);
-				Thread.Sleep(300);
 				mayor.SendTargetUid(head);
 				input = mayor.ReadGumpDialogWithStrings(Wait);
 				mayor.SendGumpResponse(input.GumpUid, 1, new Dictionary<int, string> { { 1, "Hlava" } });
@@ -199,7 +195,6 @@ namespace SteamEngine.Tests.Protocol {
 				//an NPC's head is no one to blacklist
 				uint npcHead = (uint) Number(this.Ask(mayor, ".TestTownHead \"npc\"", "TOWN_HEAD:"), "uid");
 				mayor.SendSpeech(".navrhban");
-				Thread.Sleep(300);
 				mayor.SendTargetUid(npcHead);
 				string refusal = "";
 				DateTime until = DateTime.UtcNow.AddSeconds(5);
@@ -215,7 +210,6 @@ namespace SteamEngine.Tests.Protocol {
 				mayor.ReadGumpDialogWithStrings(Wait);
 				Assert.Contains("banned=0", this.Report(other));
 				mayor.SendSpeech(".remember");
-				Thread.Sleep(300);
 				mayor.SendTargetUid(otherUid);
 				Assert.NotNull(TryReadMessageContaining(mayor, "zapamatovan", Wait));
 				Assert.Contains("name=Maskovany_Muz", this.Ask(other, ".TestTownDisguise \"Maskovany Muz\"", "TOWN_DISGUISE:"));
@@ -234,7 +228,6 @@ namespace SteamEngine.Tests.Protocol {
 				//a plain player's commands; and the memory answers only the blacklists' cursors, not any other one
 				uint mayorUid = (uint) Number(this.Ask(mayor, ".TestTownReportUid", "TOWN_UID:"), "uid");
 				other.SendSpeech(".remember");
-				Thread.Sleep(300);
 				other.SendTargetUid(mayorUid);
 				Assert.NotNull(TryReadMessageContaining(other, "zapamatovan", Wait));
 				other.SendSpeech(".remember"); //an ordinary cursor
@@ -328,7 +321,6 @@ namespace SteamEngine.Tests.Protocol {
 				gm.SendDoubleClick(stone);
 				var list = gm.ReadGumpDialogWithStrings(Wait);
 				gm.SendGumpResponse(list.GumpUid, RealmOffice);
-				Thread.Sleep(300);
 				gm.SendTargetUid(generalUid);
 				Thread.Sleep(300);
 				string appointed = this.Ask(general, ".TestRealmReport", "REALM_REPORT:");
@@ -399,7 +391,6 @@ namespace SteamEngine.Tests.Protocol {
 				general.SendDoubleClick(stone);
 				list = general.ReadGumpDialogWithStrings(Wait);
 				general.SendGumpResponse(list.GumpUid, RealmAddBan);
-				Thread.Sleep(300);
 				general.SendTargetUid(gmHead);
 				var input = general.ReadGumpDialogWithStrings(Wait);
 				general.SendGumpResponse(input.GumpUid, 1, new Dictionary<int, string> { { 1, "Zradce" } });

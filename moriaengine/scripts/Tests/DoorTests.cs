@@ -71,7 +71,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void TestDoorGm(Character self) {
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			Console.WriteLine("DOOR_GM: done");
 		}
 

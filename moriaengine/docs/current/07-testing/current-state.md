@@ -57,11 +57,5 @@ keeping its regressions, before any new test is added to it.
   registration, orphaned or one-language resx keys, and Czech diacritics are untested (#1641).
 - A `TimerKey` saved as a value reloads with the wrong name (#1753), so `PersistenceRoundTripTests` doesn't cover
   `TimerKey` values.
-- `AttrFlagTests.InvisItemHiddenUnlessExplicitlyRevealed` fails (#1574).
-- Outside Core, `scripts/test-full.sh` still runs each protocol class in its own `dotnet test`, which
-  hides tests that fail when run with others. #1757 runs the whole tier in one process and fixes
-  those tests.
-- `BankerDialogTests` fails when its class isn't first in a run (#890). `ThingErrandTests` can fail in a
-  mixed run (#1313).
 - The protocol test client is 7.0.15.1. A green protocol test proves nothing about the 3.0.6m client
   most players use.

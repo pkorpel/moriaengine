@@ -50,7 +50,6 @@ namespace SteamEngine.Tests.Protocol {
 
 				//a friend sees lists, not what's above them
 				owner.SendGumpResponse(gump.GumpUid, FriendAdd);
-				Thread.Sleep(300);
 				owner.SendTargetUid(friend);
 				Thread.Sleep(300);
 				Assert.Contains("friends=1", this.Ask(owner, ".TestHouseReport", "HOUSE_REPORT:"));
@@ -64,7 +63,6 @@ namespace SteamEngine.Tests.Protocol {
 				owner.SendDoubleClick(sign);
 				gump = owner.ReadGumpDialogWithStrings(Wait);
 				owner.SendGumpResponse(gump.GumpUid, CoOwnerAdd);
-				Thread.Sleep(300);
 				owner.SendTargetUid(friend);
 				Thread.Sleep(300);
 				Assert.Contains("friends=1 coowners=0", this.Ask(owner, ".TestHouseReport", "HOUSE_REPORT:"));
@@ -97,7 +95,6 @@ namespace SteamEngine.Tests.Protocol {
 				owner.SendDoubleClick(sign);
 				gump = owner.ReadGumpDialogWithStrings(Wait);
 				owner.SendGumpResponse(gump.GumpUid, Transfer);
-				Thread.Sleep(300);
 				owner.SendTargetUid(friend);
 				Thread.Sleep(300);
 				Assert.Contains("owner=House Friend", this.Ask(owner, ".TestHouseReport", "HOUSE_REPORT:"));

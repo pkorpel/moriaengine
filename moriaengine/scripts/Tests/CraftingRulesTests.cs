@@ -244,7 +244,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void TestStageGm(Character self, ScriptArgs sa) {
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			SimpleQueue<CraftingSelection> queue = new SimpleQueue<CraftingSelection>();
 			string[] args = sa.Args.Trim('"').Split(' ');
 			queue.Enqueue(new CraftingSelection((ItemDef) ThingDef.GetByDefname(args[0]), 1));

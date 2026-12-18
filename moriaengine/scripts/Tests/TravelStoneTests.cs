@@ -95,7 +95,7 @@ namespace SteamEngine.CompiledScripts {
 			self.Realm = Realm.Mordor;
 			Report("mordorPaysPlainAtHome", TravelStops.Price(self, enemyStone, fornost) == plain);
 			self.Realm = Realm.Gondor;
-			self.Account.PLevel = 4;
+			TestAccounts.SetPLevel(self.Account, 4);
 			Report("gmIsOfferedEverything", TravelStops.Offered(self).Count == TravelStops.All.Length);
 			Console.WriteLine("TRAVEL_SIDES_DONE");
 		}
@@ -156,7 +156,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void TestTravelFollowersSetup(Character self) {
-			self.Account.PLevel = 4; //only a GM can tell a wild NPC to stop
+			TestAccounts.SetPLevel(self.Account, 4); //only a GM can tell a wild NPC to stop
 			int[] arrival = Named("Edoras").Arrival;
 			self.Go(new Point4D(arrival[0], arrival[1], arrival[2], 0));
 			NPCDef rabbit = (NPCDef) ThingDef.GetByDefname("c_a_jackrabbit");

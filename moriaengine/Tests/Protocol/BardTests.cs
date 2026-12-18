@@ -40,7 +40,6 @@ namespace SteamEngine.Tests.Protocol {
 
 		private static void Use(TestGameClient client, int skill, uint target) {
 			client.SendSkillUse(skill);
-			Thread.Sleep(300);
 			client.SendTargetUid(target);
 		}
 
@@ -135,12 +134,10 @@ namespace SteamEngine.Tests.Protocol {
 
 			//not one that knows the art, and another skill drops it
 			client.SendSpeech(".provo");
-			Thread.Sleep(300);
 			client.SendTargetUid(this.Animal(client, "0 knows"));
 			Expect(client, "Tohle nemuzes vyprovokovat");
 
 			client.SendSpeech(".provo");
-			Thread.Sleep(300);
 			client.SendTargetUid(first);
 			Expect(client, "Proti komu");
 			client.SendTargetUid(second);

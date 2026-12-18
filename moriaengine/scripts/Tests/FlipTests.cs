@@ -95,7 +95,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void TestFlipSelfSetup(Character self) {
-			self.Account.PLevel = 7;
+			TestAccounts.SetPLevel(self.Account, 7);
 			self.Direction = Direction.NorthWest;
 			Item door = Make("i_flip_door_probe", self);
 			Console.WriteLine("FLIP_CMD: self=" + (uint) self.FlaggedUid + " door=" + (uint) door.FlaggedUid + " plainDoor=" + door.Uid);

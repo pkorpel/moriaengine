@@ -45,7 +45,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void TestChatGm(Character self) {
-			self.Account.PLevel = self.Account.MaxPLevel;
+			TestAccounts.SetPLevel(self.Account, Globals.MaximalPlevel);
 			Console.WriteLine("CHAT_GM: done");
 		}
 
@@ -102,7 +102,7 @@ namespace SteamEngine.CompiledScripts {
 			ChatSystem.Unmute(self, 0);
 			Check("off the list", ChatSystem.Hears(self, ChatChannel.Gondor, "Sauron"));
 
-			self.Account.PLevel = self.Account.MaxPLevel;
+			TestAccounts.SetPLevel(self.Account, Globals.MaximalPlevel);
 			Check("a GM hears both realms", ChatSystem.Hears(self, ChatChannel.Gondor, "X") && ChatSystem.Hears(self, ChatChannel.Mordor, "X"));
 			Check("a GM hears GMs", ChatSystem.Hears(self, ChatChannel.Gm, "X"));
 			self.Account.PLevel = 1;

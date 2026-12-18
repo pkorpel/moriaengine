@@ -54,7 +54,6 @@ namespace SteamEngine.Tests.Protocol {
 				//no party across the realms, by the target cursor either
 				a.SendGumpResponse(menu.GumpUid, 0);
 				a.SendPartyAddMemberRequest();
-				Thread.Sleep(300);
 				a.SendTargetUid(cUid);
 				Thread.Sleep(300);
 				c.SendPartyAcceptInvite(aUid);

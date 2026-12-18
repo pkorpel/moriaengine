@@ -48,7 +48,7 @@ namespace SteamEngine.CompiledScripts {
 
 		[SteamFunction]
 		public static void TestHouseGm(Character self, ScriptArgs sa) {
-			self.Account.PLevel = (byte) ((sa.Args == "on") ? 7 : 1);
+			TestAccounts.SetPLevel(self.Account, (sa.Args == "on") ? 7 : 1);
 			Console.WriteLine("HOUSE_GM: " + sa.Args);
 		}
 

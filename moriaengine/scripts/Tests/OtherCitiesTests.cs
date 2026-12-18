@@ -59,7 +59,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestOtherCitiesSetup(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				player.SetTag(venueTK, OpenAir("Erebor", "smithy")); //the names (Erebor's centre is under the mountain, its floors in the sight line)
 				CityVenue market = OpenAir("Dol_Amroth", "market");
@@ -76,7 +76,7 @@ namespace SteamEngine.CompiledScripts {
 		public static void TestOtherCitiesChain(Character self) {
 			Player player = (Player) self;
 			byte plevel = player.Account.PLevel;
-			player.Account.PLevel = 7;
+			TestAccounts.SetPLevel(player.Account, 7);
 			try {
 				Chain(player);
 			} finally {

@@ -15,7 +15,6 @@ namespace SteamEngine.Tests.Protocol {
 
 		private static void SetHome(TestGameClient game, uint npc, System.Action where) {
 			game.SendSpeech(".sethome");
-			Thread.Sleep(Pause);
 			game.SendTargetUid(npc);
 			Thread.Sleep(Pause);
 			where();
@@ -39,11 +38,8 @@ namespace SteamEngine.Tests.Protocol {
 				this.Run(game, ".TestSetHomeReport \"npc\"", "SETHOME_DONE npc");
 
 				game.SendSpeech(".sethome");
-				Thread.Sleep(Pause);
 				game.SendTargetGround(sx, sy, sz); //no NPC there: asked again
-				Thread.Sleep(Pause);
 				game.SendTargetUid(npc);
-				Thread.Sleep(Pause);
 				game.SendTargetUid((uint) Number(setup, "chest"));
 				Thread.Sleep(Pause);
 				this.Run(game, ".TestSetHomeReport \"chest\"", "SETHOME_DONE chest");

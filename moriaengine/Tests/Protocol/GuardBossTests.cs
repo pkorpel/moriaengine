@@ -39,7 +39,6 @@ namespace SteamEngine.Tests.Protocol {
 				Assert.Contains("No guards", string.Join(" | ", links.Strings));
 				Assert.True(Regex.IsMatch(links.LayoutText, @"4005\s+4007\s+1\s+0\s+2\}"), "no + Guarded by button: " + links.LayoutText);
 				gm.SendGumpResponse(links.GumpUid, 2);
-				Thread.Sleep(300);
 				gm.SendTargetUid(b);
 				links = gm.ReadGumpDialogWithStrings(Wait);
 				Assert.Contains("alive 1", string.Join(" | ", links.Strings));

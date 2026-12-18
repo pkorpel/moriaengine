@@ -105,7 +105,6 @@ namespace SteamEngine.Tests.Protocol {
 				start = game.ReadGumpDialogWithStrings(Wait); //a buyout under the start brings it back
 				Assert.Contains("Nova aukce", start.Strings);
 				game.SendGumpResponse(start.GumpUid, 1, new System.Collections.Generic.Dictionary<int, string> { { 10, "2.000" }, { 11, "0" } });
-				Thread.Sleep(500);
 				game.SendTargetUid(staff);
 				auction = game.ReadGumpDialogWithStrings(Wait);
 				Assert.Contains(name + " (elven)", auction.Strings); //the user: a weapon's material must show

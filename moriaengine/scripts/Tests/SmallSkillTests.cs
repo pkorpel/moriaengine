@@ -13,7 +13,7 @@ namespace SteamEngine.CompiledScripts {
 			foreach (SkillName skill in new[] { SkillName.Begging, SkillName.SpiritSpeak, SkillName.Herding, SkillName.Camping }) {
 				self.SetRealSkillValue((int) skill, 1200);
 			}
-			Console.WriteLine("SMALL_PREPARED: done");
+			Console.WriteLine("SMALL_PREPARED: x=" + self.X + " y=" + self.Y + " z=" + self.Z);
 		}
 
 		[SteamFunction]
@@ -34,10 +34,12 @@ namespace SteamEngine.CompiledScripts {
 			Console.WriteLine("SMALL_CROOK: #" + crook.Uid);
 		}
 
+		/// <summary>Reports whether the sheep has a herding goal and whether the player contacted spirits.</summary>
 		[SteamFunction]
 		public static void TestSmallReport(Character self, ScriptArgs sa) {
 			NPC npc = (NPC) Thing.UidGetCharacter(int.Parse(sa.Args.Trim('"'), CultureInfo.InvariantCulture));
-			Console.WriteLine("SMALL_REPORT: goal=" + npc.PetGoalPoint + " spirits=" + (self.GetTimer(SpiritContactTimer.Key) != null));
+			Console.WriteLine("SMALL_REPORT: hasGoal=" + (npc.PetGoalPoint != null) + " goal=" + npc.PetGoalPoint
+				+ " spirits=" + (self.GetTimer(SpiritContactTimer.Key) != null));
 		}
 
 		[SteamFunction]
